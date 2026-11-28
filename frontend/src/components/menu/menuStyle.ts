@@ -48,3 +48,36 @@ export const setMenuStyle = (style: MenuStyle) => {
 
 export const useMenuStyle = (): MenuStyle =>
   React.useSyncExternalStore(subscribe, read, () => DEFAULT);
+
+/** Whether the sidebar is folded to its thin rail; remembered in this browser. */
+const COLLAPSED_KEY = "tts-webui-sidebar-collapsed";
+const COLLAPSED_EVENT = "tts-webui-sidebar-collapsed";
+
+const readCollapsed = () => {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+
+const subscribeCollapsed = (cb: () => void) => {
+  window.addEventListener(COLLAPSED_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(COLLAPSED_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+
+export const setSidebarCollapsed = (collapsed: boolean) => {
+  try {
+    window.localStorage.setItem(COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+    // private window: the choice only lasts for this page load
+  }
+  window.dispatchEvent(new Event(COLLAPSED_EVENT));
+};
+
+export const useSidebarCollapsed = (): boolean =>
+  React.useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);

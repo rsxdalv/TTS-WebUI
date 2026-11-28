@@ -311,7 +311,7 @@ export const Header = ({}) => {
   return (
     <>
       <div className="flex items-center w-full pb-1">
-        <h1 className="text-3xl font-bold text-start w-full whitespace-nowrap text-gray-900 dark:text-gray-100">
+        <h1 className="text-3xl font-bold text-start w-full whitespace-nowrap pr-4 text-gray-900 dark:text-gray-100">
           TTS WebUI
         </h1>
         <div className="mr-2 relative w-96 flex-shrink-0 h-12 z-10">

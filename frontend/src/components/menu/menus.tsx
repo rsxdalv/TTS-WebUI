@@ -1,11 +1,17 @@
 import React from "react";
 import Link from "@/shims/link";
 import { useRouter } from "@/shims/router";
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+} from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon, splitSoon } from "./labels";
-import { useMenuStyle, type MenuStyle } from "./menuStyle";
+import { setSidebarCollapsed, useMenuStyle, useSidebarCollapsed, type MenuStyle } from "./menuStyle";
 
 /* ------------------------------------------------------------------ shared */
 
@@ -408,37 +414,64 @@ const OverflowMenu = ({ routes }: { routes: Route[] }) => {
 
 /* ---------------------------------------------------------------- sidebar */
 
+// Every page renders its own Template, so the sidebar is mounted again on each
+// navigation; what the user opened and where they scrolled is kept out here.
+const openGroups = new Set<string>();
+let savedScroll = 0;
+
 const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: number }) => {
   const has = !!route.subroutes?.length;
   const here = contains(route, path);
-  const [open, setOpen] = React.useState(here && has);
+  const current = exact(route, path);
+  const [open, setOpen] = React.useState(has && (here || openGroups.has(route.href)));
   React.useEffect(() => {
-    if (here && has) setOpen(true);
+    if (here && has) {
+      openGroups.add(route.href);
+      setOpen(true);
+    }
   }, [here, has]);
+  const toggle = () => {
+    if (open) openGroups.delete(route.href);
+    else openGroups.add(route.href);
+    setOpen(!open);
+  };
   return (
     <li>
-      <div className="flex items-center" style={{ paddingLeft: depth * 12 }}>
-        {has ? (
+      <div
+        className={cn(
+          "group flex items-center rounded-md",
+          current ? "bg-gray-100 dark:bg-gray-800" : "hover:bg-gray-50 dark:hover:bg-gray-800/60",
+        )}
+      >
+        <Link
+          href={route.href}
+          target={route.target}
+          data-active={current}
+          className={cn(
+            "min-w-0 flex-1 truncate rounded-md px-2.5 py-1.5 leading-5",
+            current
+              ? "font-semibold text-gray-900 dark:text-gray-100"
+              : here
+                ? "font-medium text-gray-800 dark:text-gray-200"
+                : "text-gray-600 dark:text-gray-400",
+          )}
+        >
+          <MenuLabel text={route.text} />
+        </Link>
+        {has && (
           <button
             type="button"
-            aria-label={open ? "Collapse" : "Expand"}
+            aria-label={`${open ? "Collapse" : "Expand"} ${typeof route.text === "string" ? route.text : route.href}`}
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
-            className="rounded p-0.5 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+            onClick={toggle}
+            className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           >
             <ChevronRightIcon className={cn("h-4 w-4 transition-transform", open && "rotate-90")} />
           </button>
-        ) : (
-          <span className="inline-block w-5" />
         )}
-        <ItemLink
-          route={route}
-          active={exact(route, path)}
-          className={cn("min-w-0 flex-1 truncate px-1 py-0.5", here && !exact(route, path) && "font-medium")}
-        />
       </div>
       {has && open && (
-        <ul>
+        <ul className="my-0.5 ml-3 space-y-0.5 border-l border-gray-200 pl-2 dark:border-gray-700">
           {orderSoon(route.subroutes!).map((s) => (
             <TreeNode key={s.href} route={s} path={path} depth={depth + 1} />
           ))}
@@ -450,15 +483,57 @@ const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: n
 
 export const Sidebar = ({ routes }: { routes: Route[] }) => {
   const path = usePath();
+  const collapsed = useSidebarCollapsed();
+  const scroller = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollTop = savedScroll;
+  }, [collapsed]);
+  const Icon = collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon;
+  const label = collapsed ? "Show menu" : "Hide menu";
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r bg-white p-3 text-sm dark:bg-gray-900 md:block">
-      <nav aria-label="Menu">
-        <ul>
-          {routes.map((r) => (
-            <TreeNode key={r.href} route={r} path={path} depth={0} />
-          ))}
-        </ul>
-      </nav>
+    <aside
+      className={cn(
+        "sticky top-0 hidden h-screen shrink-0 flex-col border-r bg-white text-sm transition-[width] duration-200 dark:bg-gray-900 md:flex",
+        collapsed ? "w-12" : "w-64",
+      )}
+    >
+      <div
+        className={cn(
+          "flex h-14 shrink-0 items-center border-b px-2",
+          collapsed ? "justify-center" : "justify-between pl-4",
+        )}
+      >
+        {!collapsed && (
+          <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Menu</span>
+        )}
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-expanded={!collapsed}
+          onClick={() => setSidebarCollapsed(!collapsed)}
+          className="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+        >
+          <Icon className="h-5 w-5" />
+        </button>
+      </div>
+      {!collapsed && (
+        <div
+          ref={scroller}
+          onScroll={(e) => {
+            savedScroll = e.currentTarget.scrollTop;
+          }}
+          className="min-h-0 flex-1 overflow-y-auto px-2 py-3"
+        >
+          <nav aria-label="Menu">
+            <ul className="space-y-0.5">
+              {routes.map((r) => (
+                <TreeNode key={r.href} route={r} path={path} depth={0} />
+              ))}
+            </ul>
+          </nav>
+        </div>
+      )}
     </aside>
   );
 };

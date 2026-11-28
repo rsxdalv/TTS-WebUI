@@ -11,7 +11,15 @@ import React from "react";
  * the server sends are handled here.
  */
 
-export type AudioRef = { id: string; url: string; mime: string; seconds: number; bytes: number };
+export type AudioRef = {
+  id: string;
+  url: string;
+  mime: string;
+  seconds: number;
+  bytes: number;
+  /** The Outputs history folder the clip was saved to, once it was. */
+  history?: string;
+};
 export type ToolOutput = { text: string; isError?: boolean; audio?: AudioRef[] };
 
 export type TextPart = { type: "text"; text: string };
@@ -203,6 +211,26 @@ export const useAssistantChat = () => {
     }
   }, []);
 
+  /** A clip was saved to the Outputs history: remember where, so its button says so after a reload. */
+  const markClipSaved = React.useCallback((clipId: string, folder: string) => {
+    const mark = (list: ChatMessage[]) =>
+      list.map((m) => ({
+        ...m,
+        parts: m.parts.map((p) =>
+          p.type === "dynamic-tool" && p.output?.audio?.some((a) => a.id === clipId)
+            ? {
+                ...p,
+                output: { ...p.output, text: p.output.text, audio: p.output.audio.map((a) => (a.id === clipId ? { ...a, history: folder } : a)) },
+              }
+            : p,
+        ),
+      }));
+    const next = mark(latest.current);
+    latest.current = next;
+    setMessages(next);
+    save(next);
+  }, []);
+
   const clear = React.useCallback(() => {
     abort.current?.abort();
     setMessages([]);
@@ -210,5 +238,5 @@ export const useAssistantChat = () => {
     save([]);
   }, []);
 
-  return { messages, status, error, send, stop, clear };
+  return { messages, status, error, send, stop, clear, markClipSaved };
 };

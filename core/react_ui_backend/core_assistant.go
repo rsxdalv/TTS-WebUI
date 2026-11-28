@@ -10,6 +10,7 @@ package react_ui_backend
 //	POST /api/go-data/assistant/test       lists the models the saved settings can reach (a key check)
 //	POST /api/go-data/assistant/chat       one turn; answers an AI SDK UI message stream (SSE)
 //	GET  /api/go-data/assistant/audio/{id} a clip the assistant generated
+//	POST /api/go-data/assistant/audio/{id}/save  copies a clip into the Outputs history
 //
 // The settings are the section "assistant" of config.json, saved through the
 // core like the OpenAI TTS API's (core_openai_api.go). Keys go in with PUT and
@@ -22,13 +23,16 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/assistant"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/mcp"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 )
 
 func init() {
@@ -40,6 +44,7 @@ func init() {
 			"POST /api/go-data/assistant/test",
 			"POST /api/go-data/assistant/chat",
 			"GET /api/go-data/assistant/audio/{id}",
+			"POST /api/go-data/assistant/audio/{id}/save",
 		},
 		Handler: func(d Deps) http.Handler { return newAssistantAPI(d) },
 	})
@@ -63,6 +68,8 @@ type assistantConfig struct {
 	OpenAIModel    string
 	OpenAIKey      string
 	MaxSteps       int
+	// SaveToHistory saves every generated clip in the Outputs history.
+	SaveToHistory bool
 }
 
 func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
@@ -86,6 +93,7 @@ func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
 	}
 	c.OpenAIModel, _ = str("openai_model")
 	c.OpenAIKey, _ = str("openai_api_key")
+	_ = json.Unmarshal(section["save_to_history"], &c.SaveToHistory)
 	var f float64
 	if json.Unmarshal(section["max_steps"], &f) == nil && f >= 1 && f <= assistant.MaxStepsLimit {
 		c.MaxSteps = int(f)
@@ -99,6 +107,7 @@ type assistantView struct {
 	OpenAIBaseURL       string `json:"openai_base_url"`
 	OpenAIModel         string `json:"openai_model"`
 	MaxSteps            int    `json:"max_steps"`
+	SaveToHistory       bool   `json:"save_to_history"`
 	AnthropicKeySet     bool   `json:"anthropic_key_set"`
 	AnthropicKeyFromEnv bool   `json:"anthropic_key_from_env"`
 	OpenAIKeySet        bool   `json:"openai_key_set"`
@@ -140,6 +149,8 @@ func (a *assistantAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.test(w, r)
 	case r.Method == http.MethodPost && path == "/api/go-data/assistant/chat":
 		a.chat(w, r)
+	case r.Method == http.MethodPost && strings.HasPrefix(path, "/api/go-data/assistant/audio/") && strings.HasSuffix(path, "/save"):
+		a.saveClip(w, r)
 	case r.Method == http.MethodGet && strings.HasPrefix(path, "/api/go-data/assistant/audio/"):
 		a.audio(w, r)
 	default:
@@ -199,7 +210,7 @@ func (a *assistantAPI) view(ctx context.Context, c assistantConfig) assistantVie
 	_, _, aEnv, oEnv := a.keys(c)
 	v := assistantView{
 		Provider: c.Provider, AnthropicModel: c.AnthropicModel, OpenAIBaseURL: c.OpenAIBase, OpenAIModel: c.OpenAIModel,
-		MaxSteps:        c.MaxSteps,
+		MaxSteps: c.MaxSteps, SaveToHistory: c.SaveToHistory,
 		AnthropicKeySet: c.AnthropicKey != "", AnthropicKeyFromEnv: aEnv,
 		OpenAIKeySet: c.OpenAIKey != "", OpenAIKeyFromEnv: oEnv,
 	}
@@ -227,6 +238,7 @@ type assistantPut struct {
 	OpenAIBaseURL   *string         `json:"openai_base_url"`
 	OpenAIModel     *string         `json:"openai_model"`
 	MaxSteps        *int            `json:"max_steps"`
+	SaveToHistory   *bool           `json:"save_to_history"`
 	AnthropicAPIKey json.RawMessage `json:"anthropic_api_key"` // null removes, a string sets
 	OpenAIAPIKey    json.RawMessage `json:"openai_api_key"`
 }
@@ -290,6 +302,9 @@ func (a *assistantAPI) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.MaxSteps != nil {
 		set("max_steps", *in.MaxSteps)
+	}
+	if in.SaveToHistory != nil {
+		set("save_to_history", *in.SaveToHistory)
 	}
 	for _, k := range []struct {
 		raw  json.RawMessage
@@ -379,7 +394,7 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 	cfg := assistantConfigOf(section)
 	prov, problem := a.provider(cfg)
 	if prov == nil {
-		writeAPIError(w, http.StatusBadRequest, problem+". Set it up on the Settings tab of the Assistant page.")
+		writeAPIError(w, http.StatusBadRequest, problem+". Set it up in Settings, section Assistant.")
 		return
 	}
 
@@ -401,6 +416,9 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tools.Close()
+	if cfg.SaveToHistory {
+		tools.History = a.saveToHistory
+	}
 
 	stream := assistant.NewUIStream(w)
 	runErr := assistant.Run(r.Context(), assistant.Config{
@@ -415,6 +433,69 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		stream.Error(runErr.Error())
 	}
 	stream.Finish()
+}
+
+// saveToHistory writes a clip in the layout the History page reads
+// (outputs/<date>__assistant__<title>/<same>.{wav,json,png}) and returns the folder.
+func (a *assistantAPI) saveToHistory(wav []byte, c assistant.ClipInfo) (string, error) {
+	fields := []openai.Field{
+		{Key: "model", Value: c.Model}, {Key: "voice", Value: c.Voice},
+		{Key: "provider", Value: "assistant"}, {Key: "_type", Value: "assistant_mcp_tts"},
+	}
+	if c.Speed > 0 {
+		fields = append(fields, openai.Field{Key: "speed", Value: c.Speed})
+	}
+	saved, _, err := openai.SaveClipFields(a.d.Root, time.Now(), "assistant", c.Text, "0.1.0", fields, wav)
+	if err != nil {
+		return "", err
+	}
+	return saved.Folder, nil
+}
+
+// saveClip copies one of the assistant's clips into the Outputs history. The
+// browser says how the clip was made (the tool call's text, model and voice);
+// the audio is read from the clip store, never from the request.
+func (a *assistantAPI) saveClip(w http.ResponseWriter, r *http.Request) {
+	if !requireJSON(w, r) {
+		return
+	}
+	path, ok := a.store().Path(r.PathValue("id"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	body, ok := readBody(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Text  string  `json:"text"`
+		Model string  `json:"model"`
+		Voice string  `json:"voice"`
+		Speed float64 `json:"speed"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil || dec.More() {
+		writeAPIError(w, http.StatusBadRequest, "body must be one JSON object with known fields")
+		return
+	}
+	if strings.TrimSpace(in.Text) == "" || utf8.RuneCountInString(in.Text) > mcp.MaxTextChars ||
+		!shortLine(in.Model, 200) || !shortLine(in.Voice, 200) || in.Speed < 0 || in.Speed > 4 {
+		writeAPIError(w, http.StatusBadRequest, "text is required (up to 5000 characters); model and voice are short single lines")
+		return
+	}
+	wav, err := os.ReadFile(path)
+	if err != nil {
+		writeAPIError(w, http.StatusNotFound, "that clip is no longer stored; generate it again")
+		return
+	}
+	folder, err := a.saveToHistory(wav, assistant.ClipInfo{Text: in.Text, Model: in.Model, Voice: in.Voice, Speed: in.Speed})
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "saving to the Outputs history failed: "+err.Error())
+		return
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]string{"folder": folder})
 }
 
 func (a *assistantAPI) audio(w http.ResponseWriter, r *http.Request) {

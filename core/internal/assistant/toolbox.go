@@ -125,6 +125,26 @@ func WAVSeconds(wav []byte) float64 {
 	return 0
 }
 
+// ClipInfo is what the History entry of a clip records about how it was made.
+type ClipInfo struct {
+	Text  string
+	Model string
+	Voice string
+	Speed float64
+}
+
+// HistorySaver stores a clip in the Outputs history and returns the folder it
+// went to (outputs/<name>). It is the host's: this package does not know the
+// History layout.
+type HistorySaver func(wav []byte, c ClipInfo) (folder string, err error)
+
+// clipInfoOf reads the arguments of a generate_speech call.
+func clipInfoOf(args map[string]any) ClipInfo {
+	str := func(k string) string { s, _ := args[k].(string); return s }
+	speed, _ := args["speed"].(float64)
+	return ClipInfo{Text: str("text"), Model: str("model"), Voice: str("voice"), Speed: speed}
+}
+
 // MCPToolbox exposes the tools of an MCP server (here: this app's own, over an
 // in-memory pipe) to the model. Audio never goes to the model: it is saved and
 // the model reads a one-line note with the clip id; the browser gets the clip.
@@ -133,6 +153,8 @@ type MCPToolbox struct {
 	ss    *sdk.ServerSession
 	defs  []ToolDef
 	audio *AudioStore
+	// History, when set, saves every clip to the Outputs history as it is made.
+	History HistorySaver
 }
 
 // OpenMCP connects to srv in memory and lists its allowed tools. Close it when
@@ -206,8 +228,18 @@ func (t *MCPToolbox) Call(ctx context.Context, name string, input json.RawMessag
 				continue
 			}
 			secs := WAVSeconds(v.Data)
-			out.Audio = append(out.Audio, AudioRef{ID: id, URL: AudioURLPrefix + id, MIME: v.MIMEType, Seconds: secs, Bytes: len(v.Data)})
-			parts = append(parts, fmt.Sprintf("[audio clip %s: %.1f s, %d KiB; it is shown to the user in the chat and can be played there]", id, secs, len(v.Data)>>10))
+			ref := AudioRef{ID: id, URL: AudioURLPrefix + id, MIME: v.MIMEType, Seconds: secs, Bytes: len(v.Data)}
+			note := fmt.Sprintf("[audio clip %s: %.1f s, %d KiB; it is shown to the user in the chat and can be played there", id, secs, len(v.Data)>>10)
+			if t.History != nil {
+				if folder, err := t.History(v.Data, clipInfoOf(args)); err != nil {
+					note += "; saving it to the Outputs history failed: " + clean(err.Error())
+				} else {
+					ref.History = folder
+					note += "; it was also saved to the Outputs history"
+				}
+			}
+			out.Audio = append(out.Audio, ref)
+			parts = append(parts, note+"]")
 		}
 	}
 	out.Text = strings.Join(parts, "\n")

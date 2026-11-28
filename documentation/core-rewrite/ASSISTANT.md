@@ -9,12 +9,14 @@ not run is marked *(not run)*.
 ## What it does
 
 - The user types; the model may call the MCP tools (`list_models`, `generate_speech`, see [MCP.md](MCP.md)), up to a
-  step limit; the answer streams back. Generated clips play in the chat (player and download link).
+  step limit; the answer streams back. Generated clips play in the chat (player, download link and a "Save to
+  history" button). The chat fills the page.
 - Providers: **Anthropic** (Messages API) and **any OpenAI-compatible endpoint** (Chat Completions: OpenAI,
   OpenRouter, LM Studio, Ollama, llama.cpp, vLLM). Plain `net/http`, no new dependency (D-rule: pure Go, third-party
   deps need a decision).
-- Settings tab on the page: provider, model, endpoint, keys (write only), step limit, a "Test connection" button that
-  lists the endpoint's models.
+- Settings are in the **Settings window, section Assistant** (the page's Settings button opens it): provider, model,
+  endpoint, keys (write only), step limit, "Save every clip to the Outputs history", and a "Test connection" button that
+  lists the endpoint's models. A change applies to the next message, no restart.
 
 ## Where things are
 
@@ -22,11 +24,13 @@ not run is marked *(not run)*.
 |---|---|
 | Loop, providers, MCP toolbox, stream encoder | `core/internal/assistant` |
 | HTTP routes and settings | `core/react_ui_backend/core_assistant.go` (claim `core-assistant`) |
-| Page, chat, settings, tool cards | `frontend/src/pages/assistant`, `frontend/src/components/assistant` |
+| Page, chat, tool cards, clip player | `frontend/src/pages/assistant`, `frontend/src/components/assistant` |
+| Settings section | `frontend/src/components/settings/AssistantSettings.tsx` (entry in `SettingsDialog.tsx`) |
 | Optional bearer key of the TTS API in the MCP backend | `core/internal/mcp/backend.go` (`WithKey`) |
 
 Routes (all `/api/go-data/assistant/...`, **this machine only**, like the OpenAI TTS API settings):
-`GET|PUT settings`, `POST test`, `POST chat` (SSE), `GET audio/{id}`.
+`GET|PUT settings`, `POST test`, `POST chat` (SSE), `GET audio/{id}`, `POST audio/{id}/save` (copy a clip into the
+Outputs history).
 
 ## Decisions
 
@@ -40,6 +44,7 @@ Routes (all `/api/go-data/assistant/...`, **this machine only**, like the OpenAI
 | A6 | History is **kept in the browser** (localStorage, one chat, "New chat" clears it); the server keeps nothing. Unfinished tool calls are dropped when the history is sent back. | No database in this app for it; a dangling tool call makes the APIs refuse the request. |
 | A7 | Keys are saved in `config.json`, section `assistant`, through the core (`/api/config/replace-section`), like the OpenAI TTS API's key. **Write only**: no response carries a key. | Same pattern and same trust as the existing key. |
 | A8 | The env names are `TTS_ASSISTANT_ANTHROPIC_KEY` and `TTS_ASSISTANT_OPENAI_KEY` and win over the saved keys. **`OPENAI_API_KEY` is never used.** | That variable protects the local TTS server; it must never be sent to a remote LLM. |
+| A9 | **Saving to the Outputs history is the user's choice.** A "Save to history" button on every clip, and a setting that saves every clip as it is made. Both write `outputs/<date>__assistant__<text>/<same>.{wav,json,png}` (the layout the History page reads, through `openai.SaveClipFields`); the entry's model type is `assistant_mcp_tts` and records the text, model and voice of the call. The audio is read from the clip store, never from the request. | Most clips are throwaways while trying prompts; the history should only get the ones that are kept. |
 
 Not taken over from apps/assistant, on purpose: Authelia sign-in and access levels (this app has no accounts), the
 privacy layer that masks personal data (built for the food business's fields), attachments, Postgres chat history and
@@ -78,8 +83,8 @@ fake TTS API, stream, clip served.
 
 1. A real Anthropic key and a real OpenAI-compatible endpoint (LM Studio or Ollama). *(not run)*
 2. A real TTS engine behind the OpenAI TTS API extension. *(not run)*
-3. Clips are kept in `data/assistant/audio/` (newest 100); they are not in the Outputs history. Saving a clip to the
-   history is a follow-up.
+3. The chat's own copies of the clips are kept in `data/assistant/audio/` (newest 100), so a reload can still play
+   them; the Outputs history keeps the saved ones for good.
 4. More tools (transcription, voices, outputs) need their own design in MCP.md first (it lists them as non-goals).
 5. One chat only. A list of chats is a follow-up.
 6. The page's chat client is small and handwritten. Moving to the AI SDK's `useChat` and AI Elements is possible

@@ -1,21 +1,102 @@
 import React from "react";
-import { DownloadIcon, Loader2Icon, WrenchIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CheckIcon, DownloadIcon, HistoryIcon, Loader2Icon, WrenchIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { errorText, goSendJson } from "../../functions/goData";
 import type { AudioRef, ToolPart } from "./chat";
 
-/** A clip the assistant generated: a player and a download link. */
-export const AudioClip = ({ clip }: { clip: AudioRef }) => (
+/** What the History entry records: the words and the model and voice that made the clip. */
+type ClipSource = { text: string; model: string; voice: string; speed: number };
+
+const sourceOf = (input: unknown): ClipSource => {
+  const i = (input ?? {}) as Record<string, unknown>;
+  return {
+    text: typeof i.text === "string" ? i.text : "",
+    model: typeof i.model === "string" ? i.model : "",
+    voice: typeof i.voice === "string" ? i.voice : "",
+    speed: typeof i.speed === "number" ? i.speed : 0,
+  };
+};
+
+/** The clip's "Save to history" control: a button, then a link to where it went. */
+const SaveToHistory = ({
+  clip,
+  source,
+  onSaved,
+}: {
+  clip: AudioRef;
+  source: ClipSource;
+  onSaved?: (clipId: string, folder: string) => void;
+}) => {
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  if (clip.history) {
+    return (
+      <Link to="/outputs/outputs" className="inline-flex items-center gap-1 underline underline-offset-2" title={clip.history}>
+        <CheckIcon className="h-3 w-3" /> Saved to history
+      </Link>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-2">
+      {error && (
+        <span role="alert" className="text-destructive" title={error}>
+          Could not save
+        </span>
+      )}
+      <button
+        type="button"
+        disabled={busy || !source.text}
+        title={source.text ? "Save this clip to the Outputs history" : "The text of this clip is not known"}
+        className="inline-flex items-center gap-1 underline underline-offset-2 disabled:opacity-50"
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            const r = await goSendJson<{ folder: string }>(
+              "POST",
+              `/api/go-data/assistant/audio/${encodeURIComponent(clip.id)}/save`,
+              source,
+            );
+            onSaved?.(clip.id, r.folder);
+          } catch (e) {
+            setError(errorText(e));
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? <Loader2Icon className="h-3 w-3 animate-spin" /> : <HistoryIcon className="h-3 w-3" />}
+        Save to history
+      </button>
+    </span>
+  );
+};
+
+/** A clip the assistant generated: a player, a download link and the History button. */
+export const AudioClip = ({
+  clip,
+  source,
+  onSaved,
+}: {
+  clip: AudioRef;
+  source: ClipSource;
+  onSaved?: (clipId: string, folder: string) => void;
+}) => (
   <div className="flex flex-col gap-1 border-t px-3 py-2">
     {/* controls only: the file is a WAV from this server's own store */}
     <audio controls preload="metadata" src={clip.url} className="h-10 w-full" />
-    <div className="flex items-center justify-between text-xs text-muted-foreground">
+    <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
       <span>
         {clip.seconds > 0 ? `${clip.seconds.toFixed(1)} s · ` : ""}
         {Math.max(1, Math.round(clip.bytes / 1024))} KiB WAV
       </span>
-      <a href={clip.url} download={clip.id} className="inline-flex items-center gap-1 underline underline-offset-2">
-        <DownloadIcon className="h-3 w-3" /> Download
-      </a>
+      <span className="flex items-center gap-4">
+        <SaveToHistory clip={clip} source={source} onSaved={onSaved} />
+        <a href={clip.url} download={clip.id} className="inline-flex items-center gap-1 underline underline-offset-2">
+          <DownloadIcon className="h-3 w-3" /> Download
+        </a>
+      </span>
     </div>
   </div>
 );
@@ -42,7 +123,13 @@ const preview = (part: ToolPart): string => {
  * One tool call: name, state, and (opened) its input and what the model read.
  * Clips are always visible, outside the folded part.
  */
-export const ToolCard = ({ part }: { part: ToolPart }) => {
+export const ToolCard = ({
+  part,
+  onClipSaved,
+}: {
+  part: ToolPart;
+  onClipSaved?: (clipId: string, folder: string) => void;
+}) => {
   const running = part.state === "input-available";
   const failed = part.state === "output-error" || !!part.output?.isError;
   const note = preview(part);
@@ -78,7 +165,9 @@ export const ToolCard = ({ part }: { part: ToolPart }) => {
           )}
         </div>
       </details>
-      {part.output?.audio?.map((clip) => <AudioClip key={clip.id} clip={clip} />)}
+      {part.output?.audio?.map((clip) => (
+        <AudioClip key={clip.id} clip={clip} source={sourceOf(part.input)} onSaved={onClipSaved} />
+      ))}
     </div>
   );
 };

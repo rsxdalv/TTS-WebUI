@@ -1,38 +1,49 @@
 import React from "react";
-import { useSearchParams } from "react-router-dom";
 import { Template } from "../../components/Template";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
 import { AssistantChat } from "../../components/assistant/AssistantChat";
-import { AssistantSettings } from "../../components/assistant/AssistantSettings";
 import { useAssistantSettings } from "../../components/assistant/settings";
 
 /**
+ * A CSS height that makes a box fill the window from where it starts to where
+ * the page's own bottom padding starts, so it fits under whatever is above it
+ * instead of guessing a number of rem. Only the offset is measured; the window
+ * height is left to CSS (100dvh), so it follows the window without a listener.
+ * Template pads its content; the box ends there.
+ */
+const useFillHeight = (ref: React.RefObject<HTMLElement | null>) => {
+  const [height, setHeight] = React.useState<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    const main = el?.closest("main");
+    if (!el || !main) return;
+    const measure = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const pad = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+      setHeight(`max(22rem, calc(100dvh - ${Math.round(top + pad)}px))`);
+    };
+    measure();
+    // What sits above the box can change height (a banner, the header).
+    const ro = new ResizeObserver(measure);
+    ro.observe(main);
+    return () => ro.disconnect();
+  }, [ref]);
+  return height;
+};
+
+/**
  * Assistant: a chat with an LLM that uses this app's own MCP tools (list the
- * speech models, generate speech) and plays the clips in the chat. The model and
- * its keys are on the Settings tab. See documentation/core-rewrite/ASSISTANT.md.
+ * speech models, generate speech) and plays the clips in the chat. It fills the
+ * page. The model and its keys are in the Settings window, section Assistant.
+ * See documentation/core-rewrite/ASSISTANT.md.
  */
 const AssistantPage = () => {
-  const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "settings" ? "settings" : "chat";
-  const { settings, setSettings, error } = useAssistantSettings();
-  const open = (value: string) => setParams(value === "settings" ? { tab: "settings" } : {}, { replace: true });
-
+  const { settings, error } = useAssistantSettings();
+  const box = React.useRef<HTMLDivElement>(null);
+  const height = useFillHeight(box);
   return (
     <Template title="Assistant">
-      <div className="w-full max-w-4xl">
-        <Tabs value={tab} onValueChange={open}>
-          <TabsList>
-            <TabsTrigger value="chat">Chat</TabsTrigger>
-            <TabsTrigger value="settings">Settings</TabsTrigger>
-          </TabsList>
-          {/* Both tabs stay mounted: a chat that is answering must not stop when Settings is opened. */}
-          <TabsContent value="chat" forceMount className="data-[state=inactive]:hidden">
-            <AssistantChat settings={settings} settingsError={error} onOpenSettings={() => open("settings")} />
-          </TabsContent>
-          <TabsContent value="settings" className="pt-2">
-            <AssistantSettings settings={settings} onSaved={setSettings} />
-          </TabsContent>
-        </Tabs>
+      <div ref={box} className="w-full" style={{ height }}>
+        <AssistantChat settings={settings} settingsError={error} />
       </div>
     </Template>
   );

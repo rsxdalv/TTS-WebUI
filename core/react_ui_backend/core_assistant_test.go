@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,15 +17,138 @@ const llmKeyForTest = "sk-LLM-SENTINEL-9f8e7d6c"
 
 func assistantFront(t *testing.T, f *fakeCore) string {
 	t.Helper()
+	front, _ := assistantFrontRoot(t, f)
+	return front
+}
+
+// assistantFrontRoot also returns the install root, to look at what was saved in outputs/.
+func assistantFrontRoot(t *testing.T, f *fakeCore) (front, root string) {
+	t.Helper()
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
-	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-assistant"), Core: core})
+	root = exportFixture(t)
+	h, err := NewHandler(Config{Root: root, Port: testPort, Routes: routes(t, "core-assistant"), Core: core})
 	if err != nil {
 		t.Fatal(err)
 	}
-	front := httptest.NewServer(h)
-	t.Cleanup(front.Close)
-	return front.URL
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	return srv.URL, root
+}
+
+// scriptedLLM answers the first request with a generate_speech call and the next with text.
+func scriptedLLM(t *testing.T) *httptest.Server {
+	t.Helper()
+	var mu sync.Mutex
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		mu.Lock()
+		n++
+		call := n
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/event-stream")
+		if call == 1 {
+			_, _ = io.WriteString(w, "data: "+`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"generate_speech","arguments":"{\"text\":\"save me please\",\"model\":\"kokoro\"}"}}]},"finish_reason":"tool_calls"}]}`+"\n\n")
+		} else {
+			_, _ = io.WriteString(w, "data: "+`{"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}]}`+"\n\ndata: [DONE]\n\n")
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func assistantConfigWith(llm *httptest.Server, ttsPort int, extra string) string {
+	return `{"extension_openai_tts_api":{"host":"127.0.0.1","port":` + strconv.Itoa(ttsPort) + `},` +
+		`"assistant":{"provider":"openai","openai_base_url":"` + llm.URL + `/v1","openai_model":"m"` + extra + `}}`
+}
+
+const oneUserMessage = `{"messages":[{"id":"u1","role":"user","parts":[{"type":"text","text":"say it"}]}]}`
+
+// clipsInOutputs lists the History folders under <root>/outputs.
+func clipsInOutputs(t *testing.T, root string) []string {
+	t.Helper()
+	entries, _ := os.ReadDir(filepath.Join(root, "outputs"))
+	var out []string
+	for _, e := range entries {
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && strings.Contains(e.Name(), "__assistant__") {
+			out = append(out, e.Name())
+		}
+	}
+	return out
+}
+
+func TestAssistantSavesClipsToHistoryOnlyWhenAsked(t *testing.T) {
+	llm := scriptedLLM(t)
+	f := newFakeCore(t)
+	f.config = assistantConfigWith(llm, fakeTTSServer(t, ""), "")
+	front, root := assistantFrontRoot(t, f)
+
+	// Off by default: the clip is in the chat's store, not in the History.
+	resp := request(t, "POST", front+"/api/go-data/assistant/chat", strings.NewReader(oneUserMessage), jsonHdr)
+	stream := readAll(t, resp)
+	if strings.Contains(stream, `"history"`) || len(clipsInOutputs(t, root)) != 0 {
+		t.Fatalf("saved without being asked:\n%s", stream)
+	}
+
+	// The per-clip button: the audio comes from the store, the words from the request.
+	var id string
+	for _, line := range strings.Split(stream, "\n") {
+		if i := strings.Index(line, "/api/go-data/assistant/audio/"); i >= 0 && strings.Contains(line, "tool-output-available") {
+			id = line[i+len("/api/go-data/assistant/audio/"):]
+			id = id[:strings.Index(id, `"`)]
+		}
+	}
+	if id == "" {
+		t.Fatalf("no clip in the stream:\n%s", stream)
+	}
+	save := front + "/api/go-data/assistant/audio/" + id + "/save"
+	if r := request(t, "POST", save, strings.NewReader(`{"text":""}`), jsonHdr); r.StatusCode != 400 {
+		t.Errorf("empty text: %d", r.StatusCode)
+	}
+	if r := request(t, "POST", front+"/api/go-data/assistant/audio/..%2fx/save", strings.NewReader(`{"text":"x"}`), jsonHdr); r.StatusCode != 404 {
+		t.Errorf("bad id: %d", r.StatusCode)
+	}
+	if r := request(t, "POST", save, strings.NewReader(`{"text":"x"}`), map[string]string{"Content-Type": "application/json", "X-Forwarded-For": "10.0.0.2"}); r.StatusCode != 403 {
+		t.Errorf("another device: %d", r.StatusCode)
+	}
+	r := request(t, "POST", save, strings.NewReader(`{"text":"save me please","model":"kokoro"}`), jsonHdr)
+	body := readAll(t, r)
+	if r.StatusCode != 200 || !strings.Contains(body, `"folder":"outputs/`) {
+		t.Fatalf("%d %s", r.StatusCode, body)
+	}
+	folders := clipsInOutputs(t, root)
+	if len(folders) != 1 {
+		t.Fatalf("History folders = %v", folders)
+	}
+	for _, ext := range []string{".wav", ".json", ".png"} {
+		if _, err := os.Stat(filepath.Join(root, "outputs", folders[0], folders[0]+ext)); err != nil {
+			t.Errorf("missing %s: %v", ext, err)
+		}
+	}
+	meta, _ := os.ReadFile(filepath.Join(root, "outputs", folders[0], folders[0]+".json"))
+	for _, want := range []string{`"text": "save me please"`, `"model": "kokoro"`, `"date"`, `"hash"`} {
+		if !strings.Contains(string(meta), want) {
+			t.Errorf("metadata lacks %s: %s", want, meta)
+		}
+	}
+}
+
+func TestAssistantSavesEveryClipWhenTheSettingIsOn(t *testing.T) {
+	llm := scriptedLLM(t)
+	f := newFakeCore(t)
+	f.config = assistantConfigWith(llm, fakeTTSServer(t, ""), `,"save_to_history":true`)
+	front, root := assistantFrontRoot(t, f)
+	if got := readAll(t, request(t, "GET", front+"/api/go-data/assistant/settings", nil, nil)); !strings.Contains(got, `"save_to_history":true`) {
+		t.Errorf("settings view: %s", got)
+	}
+	stream := readAll(t, request(t, "POST", front+"/api/go-data/assistant/chat", strings.NewReader(oneUserMessage), jsonHdr))
+	if !strings.Contains(stream, `"history":"outputs/`) || !strings.Contains(stream, "saved to the Outputs history") {
+		t.Errorf("the clip must report its History folder:\n%s", stream)
+	}
+	if n := len(clipsInOutputs(t, root)); n != 1 {
+		t.Errorf("History folders = %d", n)
+	}
 }
 
 func TestAssistantKeysGoInAndNeverOut(t *testing.T) {
@@ -89,7 +214,7 @@ func TestAssistantChatNeedsASetup(t *testing.T) {
 	resp := request(t, "POST", front+"/api/go-data/assistant/chat",
 		strings.NewReader(`{"messages":[{"role":"user","parts":[{"type":"text","text":"hi"}]}]}`), jsonHdr)
 	body := readAll(t, resp)
-	if resp.StatusCode != 400 || !strings.Contains(body, "Anthropic API key") || !strings.Contains(body, "Settings tab") {
+	if resp.StatusCode != 400 || !strings.Contains(body, "Anthropic API key") || !strings.Contains(body, "section Assistant") {
 		t.Errorf("%d %s", resp.StatusCode, body)
 	}
 }

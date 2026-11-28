@@ -75,6 +75,8 @@ type AudioRef struct {
 	MIME    string  `json:"mime"`
 	Seconds float64 `json:"seconds"`
 	Bytes   int     `json:"bytes"`
+	// History is the Outputs history folder the clip was saved to, when it was.
+	History string `json:"history,omitempty"`
 }
 
 // ToolResult is the outcome of a tool call. Text is what the model reads.

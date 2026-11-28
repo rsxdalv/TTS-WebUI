@@ -108,6 +108,8 @@ const TestGradioProxy = lazy(() => import("./pages/test-gradio-proxy"));
  * empty.
  */
 const OutputsByName = lazy(() => import("./pages/outputs/[name]"));
+/** The same list, paged: stays fast with a long history. */
+const OutputsPaged = lazy(() => import("./pages/outputs/paged"));
 
 /** The loading state of a page, while a page loads. */
 const Loading = () => (
@@ -212,6 +214,7 @@ export const AppRoutes = () => (
 
       {/* The outputs page takes the collection name as a parameter. */}
       <Route path="/outputs/:name" element={<OutputsByName />} />
+      <Route path="/outputs/paged/:name" element={<OutputsPaged />} />
     </Routes>
   </Suspense>
 );

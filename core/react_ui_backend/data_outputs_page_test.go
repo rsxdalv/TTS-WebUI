@@ -1,0 +1,140 @@
+package react_ui_backend
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+type outputsPageAnswer struct {
+	Items []struct {
+		Text string `json:"text"`
+	} `json:"items"`
+	Total int     `json:"total"`
+	Next  *string `json:"next"`
+}
+
+func outputsPageFixture(t *testing.T) (root string, srv *httptest.Server) {
+	t.Helper()
+	root = t.TempDir()
+	put := func(dir, body string) {
+		d := filepath.Join(root, "c", dir)
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if body != "" {
+			if err := os.WriteFile(filepath.Join(d, dir+".json"), []byte(body), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// The order comes from the timestamp in the name; the "date" field is only
+	// checked to be there.
+	put("2024-01-01_10-00-00__a", `{"date":"x","text":"jan"}`)
+	put("2024-03-01_10-00-00__b", `{"date":"x","text":"mar"}`)
+	put("2024-02-01_10-00-00__c", `{"date":"x","text":"feb"}`)
+	put("2024-04-01_10-00-00__nojson", "")
+	put("2024-05-01_10-00-00__broken", `{nope`)
+	put("2024-06-01_10-00-00__nodate", `{"text":"nodate"}`)
+	put("no_stamp_here", `{"date":"x","text":"nostamp"}`)
+	put("2024-07-01_10-00-00__e", `{"date":"x","text":"jul"}`)
+	if err := os.WriteFile(filepath.Join(root, "c", "file.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /api/go-data/outputs-page/{name}", newDataOutputsPage(Deps{Root: root}))
+	srv = httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return root, srv
+}
+
+func outputsPageGet(t *testing.T, srv *httptest.Server, query string) outputsPageAnswer {
+	t.Helper()
+	resp, body := get(t, srv, "/api/go-data/outputs-page/c"+query, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("%s: %d %s", query, resp.StatusCode, body)
+	}
+	var a outputsPageAnswer
+	if err := json.Unmarshal([]byte(body), &a); err != nil {
+		t.Fatalf("%s: %v\n%s", query, err, body)
+	}
+	return a
+}
+
+func texts(a outputsPageAnswer) []string {
+	out := []string{}
+	for _, it := range a.Items {
+		out = append(out, it.Text)
+	}
+	return out
+}
+
+// The page is newest first by the timestamp in the folder name, skips folders
+// that have no usable JSON or no date, and a name without a timestamp is last.
+func TestOutputsPageOrderAndSkips(t *testing.T) {
+	_, srv := outputsPageFixture(t)
+	a := outputsPageGet(t, srv, "")
+	if want := []string{"jul", "mar", "feb", "jan", "nostamp"}; !slices.Equal(texts(a), want) {
+		t.Fatalf("got %v, want %v", texts(a), want)
+	}
+	if a.Total != 8 || a.Next != nil {
+		t.Errorf("total %d (folders, 8), next %v (none)", a.Total, a.Next)
+	}
+}
+
+// Walking the pages with the cursor gives every item once, in order, also when
+// the folder the cursor names is deleted between two requests.
+func TestOutputsPageCursor(t *testing.T) {
+	root, srv := outputsPageFixture(t)
+	var got []string
+	query := "?limit=2"
+	for pages := 0; ; pages++ {
+		if pages > 10 {
+			t.Fatal("the cursor does not advance")
+		}
+		a := outputsPageGet(t, srv, query)
+		got = append(got, texts(a)...)
+		if a.Next == nil {
+			break
+		}
+		if pages == 0 {
+			// The cursor folder disappears (a delete from the page).
+			if err := os.RemoveAll(filepath.Join(root, "c", *a.Next)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		query = "?limit=2&before=" + *a.Next
+	}
+	if want := []string{"jul", "mar", "feb", "jan", "nostamp"}; !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+}
+
+func TestOutputsPageBadInput(t *testing.T) {
+	_, srv := outputsPageFixture(t)
+	for path, want := range map[string]int{
+		"/api/go-data/outputs-page/.hidden":        404,
+		"/api/go-data/outputs-page/a%2fb":          404,
+		"/api/go-data/outputs-page/c?limit=0":      400,
+		"/api/go-data/outputs-page/c?limit=x":      400,
+		"/api/go-data/outputs-page/c?before=..":    400,
+		"/api/go-data/outputs-page/c?before=a%2fb": 400,
+		"/api/go-data/outputs-page/nosuch":         200,
+	} {
+		if resp, body := get(t, srv, path, nil); resp.StatusCode != want {
+			t.Errorf("%s: %d %q, want %d", path, resp.StatusCode, body, want)
+		}
+	}
+	// A missing collection is an empty page, and limit is capped.
+	if _, body := get(t, srv, "/api/go-data/outputs-page/nosuch", nil); !strings.Contains(body, `"items":[]`) || !strings.Contains(body, `"total":0`) {
+		t.Errorf("empty collection: %s", body)
+	}
+	if a := outputsPageGet(t, srv, "?limit=100000"); len(a.Items) != 5 {
+		t.Errorf("a large limit still answers: %d items", len(a.Items))
+	}
+}

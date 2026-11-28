@@ -229,10 +229,6 @@ export const routes: Route[] = [
     text: "Tools",
     subroutes: [
       {
-        href: "/tools/gpu_info",
-        text: "GPU Info",
-      },
-      {
         href: "/extensions/huggingface_cache_manager",
         text: "Huggingface Cache Manager",
       },

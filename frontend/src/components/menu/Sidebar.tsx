@@ -17,6 +17,7 @@ import { useTheme } from "@/lib/theme";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon } from "./labels";
 import { SearchTrigger } from "./CommandPalette";
+import { GPUStatus } from "./GPUStatus";
 import { openSettings } from "../settings/SettingsDialog";
 import {
   closeSidebarDrawer,
@@ -132,6 +133,7 @@ const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
         collapsed && "items-center",
       )}
     >
+      <GPUStatus collapsed={collapsed} />
       <button
         type="button"
         onClick={() => openSettings()}

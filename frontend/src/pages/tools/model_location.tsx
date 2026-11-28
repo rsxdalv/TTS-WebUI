@@ -10,6 +10,16 @@ type Locations = {
   xdg_cache_home: string;
 };
 
+// What the answer adds to the four settings: the kind of location chosen when the uv
+// platform was installed. It is not a setting, so a save leaves it out.
+type Answer = Locations & { install_choice?: string };
+
+const CHOICE_TEXT: Record<string, string> = {
+  default: "the default (your home folder) or what .env already said",
+  "self-contained": "inside this install (data/model-cache)",
+  custom: "a folder you picked",
+};
+
 const FIELDS: [keyof Locations, string, string][] = [
   ["huggingface_hub_cache", "HUGGINGFACE_HUB_CACHE", "Hugging Face cache (takes precedence over HF_HOME)"],
   ["hf_home", "HF_HOME", "Hugging Face home"],
@@ -20,12 +30,16 @@ const FIELDS: [keyof Locations, string, string][] = [
 /** Model cache locations, saved to .env by the Go core. Needs a restart. */
 const ModelLocationPage = () => {
   const [values, setValues] = React.useState<Locations | null>(null);
+  const [choice, setChoice] = React.useState("");
   const [message, setMessage] = React.useState("");
   const [error, setError] = React.useState("");
 
   React.useEffect(() => {
-    goGetJson<Locations>("/api/go-data/model-locations")
-      .then(setValues)
+    goGetJson<Answer>("/api/go-data/model-locations")
+      .then(({ install_choice, ...locations }) => {
+        setValues(locations);
+        setChoice(install_choice ?? "");
+      })
       .catch((e) => setError(errorText(e)));
   }, []);
 
@@ -49,6 +63,11 @@ const ModelLocationPage = () => {
           Empty means unset. The tts-webui model directory
           (./data/models/) cannot be changed here.
         </p>
+        {choice && (
+          <p className="text-sm text-gray-600">
+            Chosen at install: {CHOICE_TEXT[choice] ?? choice}. The fields below are what is in use now.
+          </p>
+        )}
         {error && <div className="text-red-600">{error}</div>}
         {values &&
           FIELDS.map(([key, label, hint]) => (

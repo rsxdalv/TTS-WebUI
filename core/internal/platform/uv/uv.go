@@ -64,6 +64,7 @@ type Options struct {
 type Platform struct {
 	root          paths.Root
 	gpu           gpu.Label
+	modelCache    string // the model cache choice platform.json records (WithModelCache)
 	env           []string
 	archive       *Archive
 	prefix        []string
@@ -91,6 +92,9 @@ func New(o Options) *Platform {
 
 // WithGPU returns a copy that installs with this GPU choice.
 func (p *Platform) WithGPU(l gpu.Label) *Platform { q := *p; q.gpu = l; return &q }
+
+// WithModelCache returns a copy that records this kind of model cache choice in platform.json.
+func (p *Platform) WithModelCache(kind string) *Platform { q := *p; q.modelCache = kind; return &q }
 
 // WithEnv returns a copy whose commands also carry env.
 func (p *Platform) WithEnv(env []string) platform.Platform {
@@ -136,6 +140,9 @@ type State struct {
 	Python      string `json:"python"`
 	GPU         string `json:"gpu"`
 	InstalledAt string `json:"installed_at"`
+	// ModelCache is the kind of model cache location chosen at install ("self-contained",
+	// "default" or "custom"); the values themselves live in .env. Empty when no one asked.
+	ModelCache string `json:"model_cache,omitempty"`
 }
 
 // Info reads platform.json; ok is false when the platform is not installed.
@@ -228,7 +235,7 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 		return err
 	}
 	st := State{Name: Name, UVVersion: Version, Python: PythonVersion, GPU: string(p.gpu),
-		InstalledAt: time.Now().UTC().Format(time.RFC3339)}
+		InstalledAt: time.Now().UTC().Format(time.RFC3339), ModelCache: p.modelCache}
 	b, _ := json.MarshalIndent(st, "", "  ")
 	if err := os.WriteFile(p.stateFile(), b, 0o644); err != nil {
 		return err
@@ -241,6 +248,9 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error {
 	if g := p.GPU(); g != "" {
 		p = p.WithGPU(g)
+	}
+	if st, ok := p.Info(); ok && p.modelCache == "" {
+		p = p.WithModelCache(st.ModelCache)
 	}
 	return p.Install(ctx, emit)
 }

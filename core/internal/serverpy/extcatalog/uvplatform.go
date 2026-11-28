@@ -95,6 +95,7 @@ func (s *Store) failInstall(w http.ResponseWriter, err error) {
 		writeStd(w, http.StatusConflict, map[string]any{
 			"error": need.Error(), "needs": "gpu_choice",
 			"proposed": need.Proposed, "reason": need.Reason, "choices": need.Choices,
+			"model_cache": s.modelCacheInfo(),
 		})
 		return
 	}
@@ -113,7 +114,7 @@ func writeStd(w http.ResponseWriter, code int, v any) {
 }
 
 // installPlatform installs a platform of a plan.
-func (s *Store) installPlatform(ctx context.Context, name string, l gpu.Label, emit func(string)) bool {
+func (s *Store) installPlatform(ctx context.Context, name string, l gpu.Label, cache cacheChoice, emit func(string)) bool {
 	if name == "onnx" {
 		return s.installONNX(ctx, emit)
 	}
@@ -123,7 +124,14 @@ func (s *Store) installPlatform(ctx context.Context, name string, l gpu.Label, e
 	}
 	var log []string
 	rec := func(line string) { log = append(log, line); emit(line) }
-	err := s.opts.UV.WithGPU(l).Install(ctx, rec)
+	err := s.opts.UV.WithGPU(l).WithModelCache(cache.Kind).Install(ctx, rec)
+	if err == nil {
+		// A cache folder that cannot be made does not undo a finished install: it is said, and
+		// the Model Location page changes it later.
+		if cerr := s.applyModelCache(cache, rec); cerr != nil {
+			rec("Warning: the model cache location was not saved: " + cerr.Error())
+		}
+	}
 	if err != nil {
 		if ctx.Err() != nil {
 			rec("Cancelled: the uv platform was not finished (install again to continue; downloads are kept)")
@@ -148,7 +156,9 @@ func (s *Store) serveUVPlatform(w http.ResponseWriter, r *http.Request) {
 		"cache_dir": s.opts.UV.CacheDir()}
 	if info, ok := s.opts.UV.Info(); ok {
 		ans["gpu"], ans["installed_at"], ans["python"] = info.GPU, info.InstalledAt, info.Python
+		ans["model_cache_choice"] = info.ModelCache
 	}
+	ans["model_cache"] = s.modelCacheInfo()
 	l, why := s.proposeGPU(r.Context())
 	ans["proposed"], ans["reason"] = string(l), why
 	writeStd(w, http.StatusOK, ans)

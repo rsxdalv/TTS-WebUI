@@ -21,7 +21,7 @@ import (
 func (s *Store) serveInstallEntry(w http.ResponseWriter, r *http.Request) {
 	o, err := body(w, r)
 	if err == nil {
-		err = only(o, "entry", "gpu")
+		err = only(o, "entry", "gpu", "model_cache", "model_cache_path")
 	}
 	if err != nil {
 		s.fail(w, err)
@@ -39,6 +39,9 @@ func (s *Store) serveInstallEntry(w http.ResponseWriter, r *http.Request) {
 	pl, err := s.planPasted(r.Context(), entry)
 	if err == nil {
 		err = s.chooseGPU(&pl, o.Str("gpu"))
+	}
+	if err == nil {
+		err = s.chooseModelCache(&pl, o)
 	}
 	if err != nil {
 		s.failInstall(w, err)

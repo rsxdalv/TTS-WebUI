@@ -41,6 +41,11 @@ type Loadable struct {
 	// but Python builds no tab for it and the React menu does not list a Gradio
 	// tab for it.
 	ReactPage string `json:"react_page,omitempty"`
+	// SkipGradioTab (entry key "skip_gradio_tab": true) is for an extension that
+	// runs in its own venv and that the React UI opens by itself (its engine
+	// page): Python builds no Gradio tab for it, the React menu keeps it. One
+	// entry at a time moves over this way. Autostart still starts it.
+	SkipGradioTab bool `json:"skip_gradio_tab,omitempty"`
 }
 
 // Resolved is the answer of Resolve.
@@ -103,6 +108,9 @@ func (s *Store) Resolve(kind, class string) (Resolved, error) {
 			Proxy:        x.Str("proxy"),
 			Enabled:      !slices.Contains(disabled, pkg),
 			ReactPage:    x.Str("react_page"),
+		}
+		if v, ok := x.Get("skip_gradio_tab"); ok {
+			l.SkipGradioTab, _ = v.(bool)
 		}
 		l.Installed, l.Version = installs.Of(pkg, l.Proxy)
 		if installs.Err != nil && NeedsPip(pkg, l.Proxy) {

@@ -13,8 +13,9 @@ from tts_webui.utils.generic_error_tab_advanced import generic_error_tab_advance
 
 def _is_builtin_tab(ext):
     """A built-in tab is part of the host. A built-in entry that is "native"
-    (extension_model_downloader) has its code in the checkout but runs in its
-    own venv, which is installed and updated like any other native entry."""
+    has its code in the checkout but runs in its own venv, which is installed and
+    updated like any other native entry (the Model Downloader was the only one;
+    it is a React page now, so no entry is like this today)."""
     return "builtin" in ext["package_name"] and ext["proxy"] != "native"
 
 

@@ -54,7 +54,7 @@ launcher's real supervisor wiring (`launcher/gocore_test.go`) or the supervisor 
 |---|---|---|---|---|
 | pip_list | `/tools/pip_list` | `GET /api/go-data/pip-list` (`core-pip`) | piplist (runs pip) | **No, by nature.** Answers 409 `no Python environment`; the page says so |
 | log_viewer | `/tools/log_viewer` | `GET/POST /api/go-data/logs/{op}` (`core-logs`) | logview | Yes (empty list when there are no logs) |
-| model_downloader | `/tools/model-downloader` | `POST /api/go-data/model-download` (`go-model-download`, NDJSON with progress; see CONTRACTS.md section 6) | Go, the Hugging Face Hub API | Yes (needs the internet). The native extension entry stays in the lists with `react_page`; the page does not use its venv |
+| model_downloader | `/tools/model-downloader` | `POST /api/go-data/model-download` (`go-model-download`, NDJSON with progress; see CONTRACTS.md section 6) | Go, the Hugging Face Hub API | Yes (needs the internet). The native extension (own venv, `extension_model_downloader`) is retired: entry and module deleted |
 | model_location | `/tools/model_location` | `GET/PUT /api/go-data/model-locations` (`core-model-locations`) | appenv (new `GET /api/env/model-locations`) | Yes |
 | gradio_settings | `/tools/server_settings` | `GET/PUT /api/go-data/server-settings` (`core-settings`) | appconfig `replace-section` | Yes |
 | extension lists, with install and uninstall (the Gradio list tabs are retired) | `/tools/extensions` | `GET /api/go-data/extensions/{kind}`, `.../{kind}/state` (`core-extensions`), `POST .../install`, `.../uninstall`, `.../parse` and `.../add` (`core-extensions-install`; the Custom Extensions Installer page is `/tools/custom-extensions`, its Gradio tab is retired) | extcatalog `list`, `resolve`, `install`, `uninstall` | Yes (tested with a missing env) |
@@ -129,7 +129,7 @@ All pages are in the Tools menu (Header.tsx).
 ## Left alone
 
 - `conda_storage_optimizer`: removed (see [EXT-D.md](EXT-D.md)); it had no replacement because `conda clean --all` means nothing on the uv platform.
-- `model_downloader`, `huggingface_cache_manager`, `demucs`, `vocos`: class C, native extensions stay.
+- `huggingface_cache_manager`, `demucs`, `vocos`: class C, native extensions stay. (`model_downloader` was in this list; it became a Go route and a React page, and the extension is retired.)
 - The launcher and supervisor were changed for the Go core to boot without Gradio (see the baseline section).
 
 ## Checked and not checked

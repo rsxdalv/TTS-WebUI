@@ -591,7 +591,7 @@ class ExtensionLoadingTest(unittest.TestCase):
             mock.patch.object(
                 at,
                 "resolve_extension_class",
-                side_effect=lambda cls: [] if cls == "tutorials" else [cls],
+                side_effect=lambda cls: [] if cls == "tutorials" else [{"name": cls}],
             ),
             mock.patch.object(
                 at,

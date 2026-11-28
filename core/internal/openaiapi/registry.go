@@ -163,7 +163,7 @@ func (s *Server) registerAPI(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusCreated, map[string]string{"registered": reg.Model, "url": reg.URL})
 	case r.Method == http.MethodGet && rest == "":
 		list := []map[string]any{}
-		for _, reg := range s.reg.List() {
+		for _, reg := range s.liveRegistrations() {
 			list = append(list, map[string]any{"model": reg.Model, "url": reg.URL, "has_api_key": reg.APIKey != ""})
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"registrations": list})

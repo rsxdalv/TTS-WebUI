@@ -176,7 +176,7 @@ func TestV1ModelsIsTheOpenAIList(t *testing.T) {
 	fe := &fakeEngines{models: []string{"mms", "kokoro"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "k")}
 	_, base := startWith(t, c, "", fe, 0)
-	register(t, base, "extra", "http://127.0.0.1:9", "")
+	register(t, base, "extra", newEngine(t, "", nil).srv.URL, "") // a live engine: a dead one is not listed
 	auth := map[string]string{"Authorization": "Bearer k"}
 
 	if code, _ := do(t, "GET", base+"/v1/models", "", nil); code != 401 {

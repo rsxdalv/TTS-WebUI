@@ -119,8 +119,9 @@ func register(t *testing.T, base, model, url, key string) {
 func TestRegisterRoutesKeepTheHarnessShapes(t *testing.T) {
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
 	_, base := startWith(t, c, "", nil, 0)
-	code, body := do(t, "POST", base+RegisterPath, `{"model":"mms","url":"http://127.0.0.1:9/","api_key":"k"}`, nil)
-	if code != 201 || !strings.Contains(body, `"registered":"mms"`) || !strings.Contains(body, `"url":"http://127.0.0.1:9"`) {
+	eng := newEngine(t, "", nil)
+	code, body := do(t, "POST", base+RegisterPath, `{"model":"mms","url":"`+eng.srv.URL+`/","api_key":"k"}`, nil)
+	if code != 201 || !strings.Contains(body, `"registered":"mms"`) || !strings.Contains(body, `"url":"`+eng.srv.URL+`"`) {
 		t.Errorf("register: %d %s", code, body)
 	}
 	code, body = do(t, "GET", base+RegisterPath, "", nil)
@@ -271,7 +272,8 @@ func TestModelsAreTheUnionOnceEach(t *testing.T) {
 	fe := &fakeEngines{models: []string{"mms", "kokoro"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
 	_, base := startWith(t, c, legacy(t, nil), fe, 0)
-	register(t, base, "extra", "http://127.0.0.1:9", "")
+	live := newEngine(t, "", nil)
+	register(t, base, "extra", live.srv.URL, "")
 	_, body := do(t, "GET", base+"/v1/audio/models", "", nil)
 	var doc struct{ Models []struct{ ID string } }
 	if err := json.Unmarshal([]byte(body), &doc); err != nil {
@@ -310,5 +312,22 @@ func TestEnginesRegisterOnTheLoopbackAddressEvenWhenItListensOnEveryInterface(t 
 	s.Stop()
 	if h := s.ProxyHost(); h != "" {
 		t.Errorf("a stopped listener has no address: %q", h)
+	}
+}
+
+func TestAnEngineThatIsGoneIsNotListed(t *testing.T) {
+	gone := newEngine(t, "", nil)
+	live := newEngine(t, "", nil)
+	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
+	_, base := startWith(t, c, "", nil, 0)
+	register(t, base, "gone", gone.srv.URL, "")
+	register(t, base, "live", live.srv.URL, "")
+	gone.srv.Close() // killed: it could not unregister
+	_, models := do(t, "GET", base+"/v1/audio/models", "", nil)
+	if strings.Contains(models, `"gone"`) || !strings.Contains(models, `"live"`) {
+		t.Errorf("models: %s", models)
+	}
+	if _, list := do(t, "GET", base+RegisterPath, "", nil); strings.Contains(list, `"gone"`) || !strings.Contains(list, `"live"`) {
+		t.Errorf("registrations: %s", list)
 	}
 }

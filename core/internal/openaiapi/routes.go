@@ -242,7 +242,7 @@ func (s *Server) modelIDs(r *http.Request) []string {
 			add(id)
 		}
 	}
-	for _, reg := range s.reg.List() {
+	for _, reg := range s.liveRegistrations() {
 		add(reg.Model)
 	}
 	return ids
@@ -328,4 +328,41 @@ func (s *Server) toLegacy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.proxy.ServeHTTP(w, r)
+}
+
+// alive says whether something accepts connections at a registration's address.
+func alive(reg Registration) bool {
+	u, err := url.Parse(reg.URL)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	host := u.Host
+	if u.Port() == "" {
+		port := "80"
+		if u.Scheme == "https" {
+			port = "443"
+		}
+		host = net.JoinHostPort(u.Hostname(), port)
+	}
+	c, err := net.DialTimeout("tcp", host, 300*time.Millisecond)
+	if err != nil {
+		return false
+	}
+	_ = c.Close()
+	return true
+}
+
+// liveRegistrations is the registry without the engines that are gone: one that
+// was killed could not unregister, and would stay in the lists until a request
+// failed against it.
+func (s *Server) liveRegistrations() []Registration {
+	var out []Registration
+	for _, reg := range s.reg.List() {
+		if alive(reg) {
+			out = append(out, reg)
+		} else {
+			s.reg.removeIfURL(reg.Model, reg.URL)
+		}
+	}
+	return out
 }

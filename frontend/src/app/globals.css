@@ -26,6 +26,12 @@ body {
     rgb(var(--background-start-rgb));
 }
 
+/* A page that frames Gradio or an extension (FullscreenFrame): the embedded page is flat in the start
+   colour, so the page behind it is too, without the fade to white. */
+body.has-frame {
+  background: rgb(var(--background-start-rgb));
+}
+
 @layer base {
   :root {
     --background: 0 0% 100%;

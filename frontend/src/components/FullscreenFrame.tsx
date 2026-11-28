@@ -34,6 +34,12 @@ export const FullscreenFrame = ({
   // Gradio takes its theme from this query parameter, so the frame follows the toggle, not the OS.
   const themedSrc = src + (src.includes("?") ? "&" : "?") + "__theme=" + theme;
 
+  // See body.has-frame in globals.css.
+  React.useEffect(() => {
+    document.body.classList.add("has-frame");
+    return () => document.body.classList.remove("has-frame");
+  }, []);
+
   React.useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);

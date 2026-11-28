@@ -34,6 +34,7 @@ const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
 const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
 const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
+const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
@@ -195,6 +196,7 @@ export const AppRoutes = () => (
       <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/custom-extensions" element={<ToolsCustomExtensions />} />
+      <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
       <Route path="/tools/model_location" element={<ToolsModelLocation />} />

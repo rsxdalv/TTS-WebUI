@@ -9,8 +9,11 @@ import { HostStatus, launcherUrl } from "../functions/hostStatus";
  */
 export const LauncherExtensionsLink = ({
   text = "Extensions page of the launcher",
+  hash = "extensions",
 }: {
   text?: string;
+  /** The launcher section to open; empty for its front page. */
+  hash?: string;
 }) => {
   const [url, setUrl] = React.useState("");
   React.useEffect(() => {
@@ -19,7 +22,7 @@ export const LauncherExtensionsLink = ({
       .catch(() => undefined);
   }, []);
   return url ? (
-    <a className="underline" href={url + "#extensions"}>
+    <a className="underline" href={hash ? `${url}#${hash}` : url}>
       {text}
     </a>
   ) : (

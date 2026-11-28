@@ -208,6 +208,7 @@ export const routes: Route[] = [
       },
       { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/engines", text: "Engines" },
+      { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },

@@ -185,10 +185,6 @@ export const routes: Route[] = [
         href: "/outputs/favorites",
         text: "Favorites",
       },
-      {
-        href: "/outputs/outputs?view=gallery",
-        text: "Gallery",
-      },
       // {
       //   href: "/outputs/generations",
       //   text: "Generations View (Beta)",

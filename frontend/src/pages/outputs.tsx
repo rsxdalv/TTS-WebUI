@@ -5,22 +5,16 @@ import { Template } from "../components/Template";
 const OUTPUT_PAGES = [
   {
     title: "History",
-    description: "Everything you generated. The next part loads as you scroll.",
+    description:
+      "Everything you generated, as a list or a gallery of images. The next part loads as you scroll.",
     href: "/outputs/outputs",
-    tags: ["List"],
+    tags: ["List", "Gallery"],
   },
   {
     title: "Favorites",
     description: "The generations you marked as favorites.",
     href: "/outputs/favorites",
     tags: ["List"],
-  },
-  {
-    title: "Gallery",
-    description:
-      "A grid of the images from your generations, with the generation of the picked image beside it.",
-    href: "/outputs/outputs?view=gallery",
-    tags: ["Images"],
   },
   {
     title: "FFMPEG Metadata",

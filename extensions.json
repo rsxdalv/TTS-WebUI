@@ -686,7 +686,8 @@
                 "proxy": "native",
                 "torch": "cpu",
                 "validation": "unvalidated",
-                "skip_gradio_tab": true
+                "skip_gradio_tab": true,
+                "react_page": "/tools/model-downloader"
             }
         ],
         "conversational-ai": [

@@ -1,9 +1,8 @@
 import React from "react";
-import { FolderCogIcon, LayoutPanelLeftIcon, PaletteIcon, ServerIcon } from "lucide-react";
+import { FolderCogIcon, PaletteIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
 import { AppearanceSettings } from "./AppearanceSettings";
-import { MenuLayoutSettings } from "./MenuLayoutSettings";
 import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
 
@@ -16,7 +15,6 @@ import { ServerSettings } from "./ServerSettings";
  */
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
-  { id: "menu-layout", label: "Menu layout", icon: LayoutPanelLeftIcon, render: () => <MenuLayoutSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
   { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
 ] as const;

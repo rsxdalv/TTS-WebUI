@@ -52,7 +52,6 @@ const EnginePage = lazy(() => import("./pages/engines/engine"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 /** The settings pages. */
-const SettingsMenuLayout = lazy(() => import("./pages/settings/menu-layout"));
 const SettingsAppearance = lazy(() => import("./pages/settings/appearance"));
 const SettingsServer = lazy(() => import("./pages/settings/server"));
 const SettingsModelLocation = lazy(() => import("./pages/settings/model-location"));
@@ -221,7 +220,6 @@ export const AppRoutes = () => (
 
       <Route path="/settings" element={<RedirectKeepingSearch to="/settings/appearance" />} />
       <Route path="/settings/appearance" element={<SettingsAppearance />} />
-      <Route path="/settings/menu-layout" element={<SettingsMenuLayout />} />
       <Route path="/settings/server" element={<SettingsServer />} />
       <Route path="/settings/model-location" element={<SettingsModelLocation />} />
 

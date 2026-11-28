@@ -97,3 +97,55 @@ func TestServeFromDisk(t *testing.T) {
 		}
 	}
 }
+
+func TestFileModeSetting(t *testing.T) {
+	root := t.TempDir()
+	cfg := filepath.Join(root, "config.json")
+	none := func(string) string { return "" }
+
+	s, err := newFileModeSetting(root, none)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Mode(); got != FileModeDisk {
+		t.Fatalf("no config.json: %q, want the default, disk", got)
+	}
+
+	// config.json is read again when it changes: a saved setting applies at once.
+	for _, c := range []struct{ doc, want string }{
+		{`{"proxy":{"file_mode":"router"}}`, "router"},
+		{`{"proxy":{"file_mode":"proxy","lan":false}}`, "proxy"}, // a longer file with another value
+		{`{"proxy":{"file_mode":"warp"}}`, "disk"},               // not valid: the default
+		{`{"proxy":{}}`, "disk"},
+	} {
+		if err := os.WriteFile(cfg, []byte(c.doc), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if got := s.Mode(); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.doc, got, c.want)
+		}
+	}
+
+	// The environment wins over config.json and locks the setting.
+	os.WriteFile(cfg, []byte(`{"proxy":{"file_mode":"router"}}`), 0o644)
+	e, err := newFileModeSetting(root, func(k string) string {
+		if k == EnvFileMode {
+			return " Proxy "
+		}
+		return ""
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Mode() != FileModeProxy || !e.EnvLocked() {
+		t.Errorf("env: mode %q locked %v", e.Mode(), e.EnvLocked())
+	}
+	if _, err := newFileModeSetting(root, func(string) string { return "warp" }); err == nil {
+		t.Error("an unknown value in the environment must be an error")
+	}
+
+	var nilSetting *fileModeSetting
+	if nilSetting.Mode() != FileModeProxy {
+		t.Error("a missing setting is proxy, what tests that build their own Deps get")
+	}
+}

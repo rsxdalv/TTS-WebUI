@@ -4,8 +4,32 @@ import { Label } from "../ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
+import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+
+type FileMode = "disk" | "proxy" | "router";
+
+const FILE_MODES: { value: FileMode; label: string; hint: string }[] = [
+  {
+    value: "disk",
+    label: "Read from disk (default)",
+    hint: "The app reads the generated file straight from the folder Gradio saved it in, and asks Gradio for it only when it is somewhere else. Seeking in audio works.",
+  },
+  {
+    value: "proxy",
+    label: "Fetch through the app",
+    hint: "The app always fetches the file from Gradio and sends it on. The oldest behaviour; use it if disk misbehaves.",
+  },
+  {
+    value: "router",
+    label: "Straight from Gradio",
+    hint: "The page asks Gradio for the file itself, through the app's address. Works only when Gradio is under a path of this app on this computer; otherwise it falls back to fetching through the app.",
+  },
+];
 
 type View = {
+  file_mode: "" | FileMode;
+  file_mode_effective: FileMode;
+  file_mode_locked: boolean;
   lan: boolean;
   allowed_hosts: string[];
   env_locked: boolean;
@@ -72,7 +96,8 @@ const Warning = ({ children }: { children: React.ReactNode }) => (
  * Settings > Gradio proxy: who can reach the app's front door (the router on
  * the public port that serves the app and puts the Gradio pages under its
  * prefix), and the Gradio-only options of config.json that Server settings
- * leaves out. Only what changed is sent. Both apply when the app is restarted.
+ * leaves out. Only what changed is sent. Those two apply when the app is
+ * restarted; how generated files reach the page applies at once.
  * The network switch can be changed only on this computer (the server refuses
  * it over the network).
  */
@@ -87,6 +112,7 @@ export const GradioProxySettings = () => {
     quiet: true,
   });
   const [share, setShare] = React.useState(false);
+  const [fileMode, setFileMode] = React.useState<FileMode>("disk");
   const [threads, setThreads] = React.useState("40");
   const [busy, setBusy] = React.useState(false);
   const [applied, setApplied] = React.useState(false);
@@ -98,6 +124,7 @@ export const GradioProxySettings = () => {
     setHosts(v.allowed_hosts.join(", "));
     setFlags({ show_api: v.show_api, show_error: v.show_error, debug: v.debug, quiet: v.quiet });
     setShare(v.share);
+    setFileMode(v.file_mode || "disk");
     setThreads(String(v.max_threads));
   }, []);
 
@@ -124,6 +151,8 @@ export const GradioProxySettings = () => {
     if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
     for (const { key } of FLAGS) if (flags[key] !== saved[key]) body[key] = flags[key];
     if (share !== saved.share) body.share = share;
+    // The default is stored as nothing, so it stays the default if that changes.
+    if (fileMode !== (saved.file_mode || "disk")) body.file_mode = fileMode === "disk" ? "" : fileMode;
     if (Number.isInteger(threadsNumber) && threadsNumber !== saved.max_threads) body.max_threads = threadsNumber;
   }
   const changed = Object.keys(body).length > 0;
@@ -134,7 +163,8 @@ export const GradioProxySettings = () => {
     setError("");
     try {
       load(await goSendJson<View>("PUT", "/api/go-data/gradio-proxy", body));
-      setApplied(true);
+      // The file setting applies at once; the rest waits for a restart.
+      if (Object.keys(body).some((k) => k !== "file_mode")) setApplied(true);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -148,7 +178,7 @@ export const GradioProxySettings = () => {
       <p className="text-sm text-muted-foreground">
         The app&rsquo;s front door serves the pages and puts the Gradio pages under{" "}
         <code>{saved?.gradio_prefix || "/"}</code>. Stored in <code>config.json</code>; a change takes
-        effect when the app is restarted.
+        effect when the app is restarted, except the choice for generated files.
       </p>
 
       {saved && (
@@ -193,6 +223,44 @@ export const GradioProxySettings = () => {
                   autoComplete="off"
                 />
               </Field>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Generated files</CardTitle>
+              <CardDescription>
+                How the page gets the audio and images a generation produces. Applies at once, no restart.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              {saved.file_mode_locked && (
+                <Warning>
+                  The launcher was started with <code>TTS_GO_FILE_MODE</code> set, which overrides this choice
+                  (it is using <code>{saved.file_mode_effective}</code>). Remove that variable to use the setting.
+                </Warning>
+              )}
+              <RadioGroup
+                value={fileMode}
+                onValueChange={(v) => setFileMode(v as FileMode)}
+                disabled={saved.file_mode_locked}
+                className="gap-3"
+                aria-label="How generated files reach the page"
+              >
+                {FILE_MODES.map(({ value, label, hint }) => (
+                  <div key={value} className="flex items-start gap-2">
+                    <RadioGroupItem value={value} id={`file-mode-${value}`} className="mt-1" />
+                    <Label htmlFor={`file-mode-${value}`} className="flex flex-col gap-0.5 font-normal">
+                      <span className="font-medium">{label}</span>
+                      <span className="text-xs text-muted-foreground">{hint}</span>
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">
+                Stored in <code>config.json</code> as <code>proxy.file_mode</code> (nothing stored means the
+                default).
+              </p>
             </CardContent>
           </Card>
 

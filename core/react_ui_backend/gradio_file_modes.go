@@ -1,7 +1,8 @@
 package react_ui_backend
 
-// How the browser gets the files a Gradio call returns. TTS_GO_FILE_MODE picks
-// one (process environment or the react-ui env files, like GRADIO_BACKEND):
+// How the browser gets the files a Gradio call returns. Settings > Gradio proxy
+// picks one (config.json["proxy"]["file_mode"], applied at once); TTS_GO_FILE_MODE,
+// in the process environment or the react-ui env files, overrides it:
 //
 //	proxy   result URLs become /api/gradio-file-proxy/<path>; Go
 //	        fetches the file from Gradio and sends it on.
@@ -20,6 +21,7 @@ package react_ui_backend
 // old behaviour. Every file response from the proxy route carries X-File-Source: disk or proxy.
 
 import (
+	"encoding/json"
 	"fmt"
 	"mime"
 	"net/http"
@@ -27,6 +29,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -50,6 +53,84 @@ func parseFileMode(v string) (string, error) {
 	default:
 		return "", fmt.Errorf("%s must be proxy, router or disk, got %q", EnvFileMode, v)
 	}
+}
+
+// fileModeSetting is the mode in force. TTS_GO_FILE_MODE, when it is set,
+// wins and locks the setting (like TTS_GO_PROXY_LISTEN). Otherwise it is
+// config.json["proxy"]["file_mode"], which Settings > Gradio proxy writes and
+// which is read again whenever the file changes, so a change applies at once.
+// Anything else is the default, disk. A nil setting is proxy (what tests that
+// build their own Deps get).
+type fileModeSetting struct {
+	root string
+	env  string // the validated TTS_GO_FILE_MODE, "" when unset
+
+	mu     sync.Mutex
+	stamp  time.Time
+	size   int64
+	stored string // config.json value, "" when absent or not valid
+}
+
+func newFileModeSetting(root string, lookup func(string) string) (*fileModeSetting, error) {
+	s := &fileModeSetting{root: root}
+	if v := strings.TrimSpace(lookup(EnvFileMode)); v != "" {
+		m, err := parseFileMode(v)
+		if err != nil {
+			return nil, err
+		}
+		s.env = m
+	}
+	return s, nil
+}
+
+// EnvLocked reports whether the environment decides, so the stored value has no effect.
+func (s *fileModeSetting) EnvLocked() bool { return s != nil && s.env != "" }
+
+// Stored is the value in config.json ("" when none, or one that is not valid).
+func (s *fileModeSetting) Stored() string {
+	if s == nil {
+		return ""
+	}
+	path := filepath.Join(s.root, "config.json")
+	st, err := os.Stat(path)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err != nil {
+		s.stored, s.stamp, s.size = "", time.Time{}, 0
+		return ""
+	}
+	if st.ModTime().Equal(s.stamp) && st.Size() == s.size {
+		return s.stored
+	}
+	s.stamp, s.size, s.stored = st.ModTime(), st.Size(), ""
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var doc struct {
+		Proxy struct {
+			FileMode string `json:"file_mode"`
+		} `json:"proxy"`
+	}
+	if json.Unmarshal(b, &doc) == nil {
+		if m, err := parseFileMode(doc.Proxy.FileMode); err == nil && strings.TrimSpace(doc.Proxy.FileMode) != "" {
+			s.stored = m
+		}
+	}
+	return s.stored
+}
+
+// Mode is the mode in force now.
+func (s *fileModeSetting) Mode() string {
+	switch {
+	case s == nil:
+		return FileModeProxy
+	case s.env != "":
+		return s.env
+	case s.Stored() != "":
+		return s.Stored()
+	}
+	return FileModeDisk
 }
 
 // isLoopbackBackend reports whether the backend URL points at this machine.
@@ -187,4 +268,18 @@ func diskContentType(path string) string {
 		return t
 	}
 	return ""
+}
+
+// effectiveFor is the mode in force when config.json holds stored ("" for none):
+// the environment first, then stored, then the default.
+func (s *fileModeSetting) effectiveFor(stored string) string {
+	switch {
+	case s == nil:
+		return FileModeProxy
+	case s.env != "":
+		return s.env
+	case stored != "":
+		return stored
+	}
+	return FileModeDisk
 }

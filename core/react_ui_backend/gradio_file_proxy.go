@@ -42,13 +42,9 @@ func init() {
 func newGradioFileProxy(deps Deps) http.Handler {
 	// Redirects are followed, as fetch() does. No timeout: files can be large.
 	client := &http.Client{Transport: &http.Transport{DisableCompression: false}}
-	var roots []string // disk mode only
-	if deps.FileMode == FileModeDisk {
-		lookup := deps.Lookup
-		if lookup == nil {
-			lookup = os.Getenv
-		}
-		roots = diskRoots(deps.Root, lookup)
+	lookup := deps.Lookup
+	if lookup == nil {
+		lookup = os.Getenv
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.PathValue("path")
@@ -72,10 +68,12 @@ func newGradioFileProxy(deps Deps) http.Handler {
 			backend, path = b, tail
 		}
 		// Disk mode: read the file from this machine when it is in a known
-		// folder; anything else goes the usual way below.
-		if deps.FileMode == FileModeDisk && isLoopbackBackend(backend) &&
+		// folder; anything else goes the usual way below. The folders are
+		// looked up each time: Gradio makes its temp folder when it first
+		// needs it, which can be after this handler was built.
+		if deps.Files.Mode() == FileModeDisk && isLoopbackBackend(backend) &&
 			(r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-			serveFromDisk(w, r, path, roots) {
+			serveFromDisk(w, r, path, diskRoots(deps.Root, lookup)) {
 			return
 		}
 		target, err := url.Parse(backend + path)

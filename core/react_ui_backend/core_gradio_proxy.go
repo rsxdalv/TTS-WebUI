@@ -28,7 +28,7 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "core-gradio-proxy",
 		Patterns: []string{"GET /api/go-data/gradio-proxy", "PUT /api/go-data/gradio-proxy"},
-		Handler:  func(d Deps) http.Handler { return newGradioProxy(d.Core, gradioPrefix(d.GradioBackend)) },
+		Handler:  func(d Deps) http.Handler { return newGradioProxy(d.Core, gradioPrefix(d.GradioBackend), d.Files) },
 	})
 }
 
@@ -57,9 +57,17 @@ type gradioProxyView struct {
 	Debug      bool `json:"debug"`
 	Quiet      bool `json:"quiet"`
 	MaxThreads int  `json:"max_threads"`
+
+	// FileMode is what config.json says ("" is the default); FileModeEffective is
+	// what is in force; FileModeLocked: TTS_GO_FILE_MODE is set and wins. Unlike
+	// the options above, it applies at once.
+	FileMode          string `json:"file_mode"`
+	FileModeEffective string `json:"file_mode_effective"`
+	FileModeLocked    bool   `json:"file_mode_locked"`
 }
 
 type gradioProxyPut struct {
+	FileMode     *string   `json:"file_mode"`
 	LAN          *bool     `json:"lan"`
 	AllowedHosts *[]string `json:"allowed_hosts"`
 	Share        *bool     `json:"share"`
@@ -78,17 +86,19 @@ func boolOr(m map[string]json.RawMessage, k string, def bool) bool {
 	return def
 }
 
-func gradioProxyViewOf(opts, proxy map[string]json.RawMessage, prefix string) gradioProxyView {
+func gradioProxyViewOf(opts, proxy map[string]json.RawMessage, prefix string, files *fileModeSetting) gradioProxyView {
 	v := gradioProxyView{
-		LAN:          boolOr(proxy, "lan", false),
-		AllowedHosts: []string{},
-		GradioPrefix: prefix,
-		Share:        boolOr(opts, "share", false),
-		ShowAPI:      boolOr(opts, "show_api", defShowAPI),
-		ShowError:    boolOr(opts, "show_error", false),
-		Debug:        boolOr(opts, "debug", false),
-		Quiet:        boolOr(opts, "quiet", defQuiet),
-		MaxThreads:   defMaxThreads,
+		FileMode:       storedFileMode(proxy),
+		FileModeLocked: files.EnvLocked(),
+		LAN:            boolOr(proxy, "lan", false),
+		AllowedHosts:   []string{},
+		GradioPrefix:   prefix,
+		Share:          boolOr(opts, "share", false),
+		ShowAPI:        boolOr(opts, "show_api", defShowAPI),
+		ShowError:      boolOr(opts, "show_error", false),
+		Debug:          boolOr(opts, "debug", false),
+		Quiet:          boolOr(opts, "quiet", defQuiet),
+		MaxThreads:     defMaxThreads,
 	}
 	var hosts []string
 	if json.Unmarshal(proxy["allowed_hosts"], &hosts) == nil && hosts != nil {
@@ -99,7 +109,17 @@ func gradioProxyViewOf(opts, proxy map[string]json.RawMessage, prefix string) gr
 		v.MaxThreads = n
 	}
 	_, v.EnvLocked = os.LookupEnv(switches.EnvProxyListen)
+	v.FileModeEffective = files.effectiveFor(v.FileMode)
 	return v
+}
+
+// storedFileMode is the valid file_mode of the proxy section, "" when absent or invalid.
+func storedFileMode(proxy map[string]json.RawMessage) string {
+	v := strOf(proxy, "file_mode")
+	if m, err := parseFileMode(v); err == nil && strings.TrimSpace(v) != "" {
+		return m
+	}
+	return ""
 }
 
 // loadNamed reads one section of the config document ({} when absent).
@@ -133,7 +153,7 @@ func replaceNamed(core *Core, r *http.Request, name string, section map[string]j
 	return nil
 }
 
-func newGradioProxy(core *Core, prefix string) http.Handler {
+func newGradioProxy(core *Core, prefix string, files *fileModeSetting) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			opts, err := loadNamed(core, r, settingsSection)
@@ -146,7 +166,7 @@ func newGradioProxy(core *Core, prefix string) http.Handler {
 				coreError(w, err)
 				return
 			}
-			writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix))
+			writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix, files))
 			return
 		}
 		if !loopbackHost(r.Host) {
@@ -170,6 +190,15 @@ func newGradioProxy(core *Core, prefix string) http.Handler {
 		if in.MaxThreads != nil && (*in.MaxThreads < 1 || *in.MaxThreads > maxThreadsTop) {
 			writeAPIError(w, http.StatusBadRequest, "max_threads must be between 1 and 1000")
 			return
+		}
+		fileMode := ""
+		if in.FileMode != nil && strings.TrimSpace(*in.FileMode) != "" {
+			m, err := parseFileMode(*in.FileMode)
+			if err != nil {
+				writeAPIError(w, http.StatusBadRequest, "file_mode must be disk, proxy, router or empty (the default)")
+				return
+			}
+			fileMode = m
 		}
 		var hosts []string
 		if in.AllowedHosts != nil {
@@ -227,6 +256,14 @@ func newGradioProxy(core *Core, prefix string) http.Handler {
 			set(proxy, "allowed_hosts", hosts)
 			proxyChanged = true
 		}
+		if in.FileMode != nil {
+			if fileMode == "" {
+				delete(proxy, "file_mode") // back to the default
+			} else {
+				set(proxy, "file_mode", fileMode)
+			}
+			proxyChanged = true
+		}
 		if optsChanged {
 			if err := replaceNamed(core, r, settingsSection, opts); err != nil {
 				coreError(w, err)
@@ -239,6 +276,6 @@ func newGradioProxy(core *Core, prefix string) http.Handler {
 				return
 			}
 		}
-		writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix))
+		writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix, files))
 	})
 }

@@ -99,7 +99,7 @@ func TestGradioProxyWritesNeedALoopbackHost(t *testing.T) {
 	f := newFakeCore(t)
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
-	h := newGradioProxy(core, "/gradio-legacy")
+	h := newGradioProxy(core, "/gradio-legacy", nil)
 
 	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/gradio-proxy", strings.NewReader(`{"lan":true}`))
 	req.Header.Set("Content-Type", "application/json")
@@ -112,5 +112,39 @@ func TestGradioProxyWritesNeedALoopbackHost(t *testing.T) {
 		if strings.HasPrefix(q, "POST") {
 			t.Fatalf("a refused request wrote: %s", q)
 		}
+	}
+}
+
+func TestGradioProxyFileMode(t *testing.T) {
+	front, f := gradioProxyFront(t)
+
+	// Nothing stored: the default is in force.
+	b := readAll(t, request(t, "GET", front+"/api/go-data/gradio-proxy", nil, nil))
+	for _, want := range []string{`"file_mode":""`, `"file_mode_effective":"disk"`, `"file_mode_locked":false`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("missing %s in %s", want, b)
+		}
+	}
+
+	r := request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"file_mode":"Router"}`), jsonHdr)
+	b = readAll(t, r)
+	if r.StatusCode != 200 || !strings.Contains(b, `"file_mode":"router"`) || !strings.Contains(b, `"file_mode_effective":"router"`) {
+		t.Fatalf("put: %d %s", r.StatusCode, b)
+	}
+	got := f.requests()
+	if last := got[len(got)-1]; !strings.Contains(last, `"namespace":"proxy"`) || !strings.Contains(last, `"file_mode":"router"`) || !strings.Contains(last, `"lan":false`) {
+		t.Fatalf("write: %s", last)
+	}
+
+	// An empty value goes back to the default: the key is removed.
+	r = request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"file_mode":""}`), jsonHdr)
+	b = readAll(t, r)
+	got = f.requests()
+	if last := got[len(got)-1]; r.StatusCode != 200 || strings.Contains(last, "file_mode") || !strings.Contains(b, `"file_mode_effective":"disk"`) {
+		t.Fatalf("reset: %d %s | %s", r.StatusCode, b, last)
+	}
+
+	if r := request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"file_mode":"warp"}`), jsonHdr); r.StatusCode != 400 {
+		t.Errorf("an unknown mode: %d", r.StatusCode)
 	}
 }

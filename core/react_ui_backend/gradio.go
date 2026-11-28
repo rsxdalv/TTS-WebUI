@@ -41,7 +41,7 @@ func init() {
 				backend:   d.GradioBackend,
 				core:      d.Core,
 				auth:      d.GradioAuth,
-				fileMode:  d.FileMode,
+				files:     d.Files,
 				publicDir: filepath.Join(d.Root, "frontend", "public"),
 			}
 		},
@@ -53,7 +53,7 @@ type gradioRoute struct {
 	engine    string // set on a per-call copy: the package whose process answers
 	core      *Core  // for engines that own an api name (gradio_engines.go)
 	auth      string
-	fileMode  string // how result file URLs are written (gradio_file_modes.go)
+	files     *fileModeSetting // how result file URLs are written (gradio_file_modes.go)
 	publicDir string
 }
 
@@ -390,7 +390,7 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 		}
 		return nil, outcome
 	}
-	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine, c.route.fileMode)
+	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine, c.route.files.Mode())
 }
 
 // gradioSubmitAll is gradioSubmit followed by Array__fromAsync: every data
@@ -908,7 +908,7 @@ func tortoise(c *gradioCall, params any) (any, error) {
 		if t, _ := prop(e, "type"); t != "data" {
 			continue
 		}
-		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine, c.route.fileMode)
+		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine, c.route.files.Mode())
 		if err != nil {
 			return nil, err
 		}

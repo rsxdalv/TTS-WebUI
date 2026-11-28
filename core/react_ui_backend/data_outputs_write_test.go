@@ -27,6 +27,11 @@ func fakeHistoryCore(t *testing.T, seen *[]string) *Core {
 			_, _ = io.WriteString(w, `{"error":"already exists"}`)
 		case r.URL.Path == "/api/history/copy":
 			_, _ = io.WriteString(w, `{"__gradio__":"Dropdown","props":{"value":"Saved"}}`)
+		case r.URL.Path == "/api/history/delete" && strings.Contains(string(b), "gone"):
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"error":"not found: outputs/gone"}`)
+		case r.URL.Path == "/api/history/delete":
+			_, _ = io.WriteString(w, `{"ok":true}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -50,7 +55,7 @@ func TestOutputsWrite(t *testing.T) {
 		return w.Code, w.Body.String()
 	}
 	const js = "application/json"
-	const col, save = "/api/go-data/outputs-collections", "/api/go-data/outputs-save"
+	const col, save, del = "/api/go-data/outputs-collections", "/api/go-data/outputs-save", "/api/go-data/outputs-delete"
 
 	if code, body := call(col, js, `{"name":"new"}`); code != 200 || strings.TrimSpace(body) != `{"collections":["outputs","favorites","collections/new"]}` {
 		t.Errorf("create: %d %s (only the list is passed on, not the Gradio marker)", code, body)
@@ -64,6 +69,12 @@ func TestOutputsWrite(t *testing.T) {
 	}
 	if code, _ := call(save, js, `{"directory":"outputs/again","to":"favorites"}`); code != 409 {
 		t.Errorf("saved twice: %d", code)
+	}
+	if code, body := call(del, js, `{"directory":"outputs\\a"}`); code != 200 || strings.TrimSpace(body) != `{"ok":true}` {
+		t.Errorf("delete: %d %s", code, body)
+	}
+	if code, _ := call(del, js, `{"directory":"outputs/gone"}`); code != 404 {
+		t.Errorf("delete of something that is not there: %d", code)
 	}
 	// Refused before the service is asked.
 	n := len(seen)
@@ -79,6 +90,9 @@ func TestOutputsWrite(t *testing.T) {
 		"save no target": {save, js, `{"directory":"outputs/a"}`, 400},
 		"save extra":     {save, js, `{"directory":"outputs/a","to":"favorites","overwrite":true}`, 400},
 		"not json":       {save, js, `nope`, 400},
+		"delete no dir":  {del, js, `{}`, 400},
+		"delete extra":   {del, js, `{"directory":"outputs/a","recursive":true}`, 400},
+		"delete form":    {del, "text/plain", `directory=outputs/a`, 415},
 		"other path":     {"/api/go-data/outputs-other", js, `{}`, 404},
 	} {
 		if code, _ := call(c.path, c.ct, c.body); code != c.want {

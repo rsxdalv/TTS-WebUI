@@ -199,9 +199,14 @@ export const HistoryCard = ({
     ...rest
   },
   isFavorite,
+  onDelete,
+  onAddFavorite,
 }: {
   metadata: GenerationRaw;
   isFavorite?: boolean;
+  /** Replace what the delete and favorite buttons do (the default asks Gradio). */
+  onDelete?: () => void;
+  onAddFavorite?: () => void;
 }) => {
   const promptText = prompt || text || "(No title)";
   // Detect if prompt is Japanese
@@ -227,8 +232,8 @@ export const HistoryCard = ({
     return await response.json();
   };
 
-  const addFavorite = () => favorite("", { folder_root });
-  const removeFavorite = () => deleteFavorite("", { folder_root });
+  const addFavorite = onAddFavorite ?? (() => favorite("", { folder_root }));
+  const removeFavorite = onDelete ?? (() => deleteFavorite("", { folder_root }));
   const openFolder = () => {
     fetch("/api/gradio/open_folder", {
       method: "POST",

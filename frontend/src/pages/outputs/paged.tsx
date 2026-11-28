@@ -20,50 +20,78 @@ type Page = { items: GenerationRaw[]; total: number; next: string | null };
 const PAGE_SIZE = 50;
 
 /**
- * Under a card: save a copy of the generation into another collection (what
- * "Save to collection" does in the Gradio History tab). The copy never replaces
- * anything, so saving the same generation twice says so.
+ * A card with what the Gradio History tab has under it, through Go: delete,
+ * favorite (a save into "favorites"), and save a copy into another collection.
+ * A copy never replaces anything, so saving the same generation twice says so.
+ * One line under the card says what happened.
  */
-const SaveTo = ({
-  folder,
+const PagedCard = ({
+  generation,
   collection,
   collections,
+  onDeleted,
 }: {
-  folder: string | undefined;
+  generation: GenerationRaw;
   collection: string;
   collections: string[];
+  onDeleted: (filename: string) => void;
 }) => {
+  const folder = generation.folder_root;
   const [message, setMessage] = React.useState("");
   const [failed, setFailed] = React.useState(false);
   const targets = collections.filter((c) => c !== collection);
-  if (!folder || !targets.length) return null;
-  const save = async (to: string) => {
-    setMessage("Saving…");
+
+  const run = async (busy: string, work: () => Promise<unknown>, done: string) => {
+    setMessage(busy);
     setFailed(false);
     try {
-      await goSendJson("POST", "/api/go-data/outputs-save", { directory: folder, to });
-      setMessage(`Saved to ${to}`);
+      await work();
+      setMessage(done);
+      return true;
     } catch (e) {
       setFailed(true);
       setMessage(errorText(e));
+      return false;
     }
   };
+  const save = (to: string) =>
+    run("Saving…", () => goSendJson("POST", "/api/go-data/outputs-save", { directory: folder, to }), `Saved to ${to}`);
+  const remove = async () => {
+    if (!folder) return;
+    // Not recoverable: the folder is removed from the disk.
+    if (!window.confirm("Delete this generation from the disk? This cannot be undone.")) return;
+    const ok = await run("Deleting…", () => goSendJson("POST", "/api/go-data/outputs-delete", { directory: folder }), "Deleted");
+    if (ok) onDeleted(generation.filename);
+  };
+
   return (
-    <div className="flex w-full max-w-md items-center gap-2 px-1 pb-1 text-sm">
-      {/* The value stays empty, so the same collection can be picked again after an error. */}
-      <Select value="" onValueChange={save}>
-        <SelectTrigger aria-label="Save to collection" className="h-8 w-56">
-          <SelectValue placeholder="Save to collection…" />
-        </SelectTrigger>
-        <SelectContent>
-          {targets.map((c) => (
-            <SelectItem key={c} value={c}>
-              {c}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {message && <span className={failed ? "text-red-600" : "text-gray-500"}>{message}</span>}
+    <div className="flex flex-col items-start">
+      <HistoryCard
+        metadata={generation}
+        isFavorite={collection === "favorites"}
+        onDelete={remove}
+        onAddFavorite={() => save("favorites")}
+      />
+      {folder && (
+        <div className="flex w-full max-w-md items-center gap-2 px-1 pb-1 text-sm">
+          {targets.length > 0 && (
+            // The value stays empty, so the same collection can be picked again after an error.
+            <Select value="" onValueChange={save}>
+              <SelectTrigger aria-label="Save to collection" className="h-8 w-56">
+                <SelectValue placeholder="Save to collection…" />
+              </SelectTrigger>
+              <SelectContent>
+                {targets.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {message && <span className={failed ? "text-red-600" : "text-gray-500"}>{message}</span>}
+        </div>
+      )}
     </div>
   );
 };
@@ -247,10 +275,16 @@ export default function PagedHistory() {
         {createError && <div className="text-red-600">{createError}</div>}
         <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {items.map((generation) => (
-            <div key={generation.filename} className="flex flex-col items-start">
-              <HistoryCard metadata={generation} isFavorite={isFavorites} />
-              <SaveTo folder={generation.folder_root} collection={collection} collections={choices} />
-            </div>
+            <PagedCard
+              key={generation.filename}
+              generation={generation}
+              collection={collection}
+              collections={choices}
+              onDeleted={(filename) => {
+                setItems((old) => old.filter((g) => g.filename !== filename));
+                setTotal((n) => (n === null ? n : Math.max(0, n - 1)));
+              }}
+            />
           ))}
         </div>
         <div ref={sentinel} className="h-px" />

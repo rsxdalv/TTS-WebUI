@@ -9,6 +9,13 @@ package react_ui_backend
 //	  -> {"collections": ["outputs", "favorites", "collections/<name>", ...]}
 //	POST /api/go-data/outputs-save  {"directory": "<generation folder>", "to": "<collection>"}
 //	  -> {"ok": true}
+//	POST /api/go-data/outputs-delete  {"directory": "<generation folder>"}
+//	  -> {"ok": true}
+//
+// A favorite is a save to "favorites". Delete removes one generation folder
+// for good (the service refuses anything that is not a generation folder
+// inside outputs/, favorites/ or collections/<name>); it cannot be undone, so
+// the page asks first.
 //
 // "directory" is the card's folder_root ("outputs/<folder>", "favorites/...",
 // "collections/<name>/<folder>"); "to" is "outputs", "favorites" or
@@ -31,6 +38,7 @@ func init() {
 		Patterns: []string{
 			"POST /api/go-data/outputs-collections",
 			"POST /api/go-data/outputs-save",
+			"POST /api/go-data/outputs-delete",
 		},
 		Handler: func(d Deps) http.Handler { return newOutputsWrite(d.Core) },
 	})
@@ -84,6 +92,24 @@ func newOutputsWrite(core *Core) http.Handler {
 			}
 			body, _ := json.Marshal(in)
 			resp, err := core.do(r.Context(), http.MethodPost, "/api/history/copy", bytesReader(body), "application/json")
+			if err != nil {
+				coreError(w, err)
+				return
+			}
+			if resp.StatusCode != http.StatusOK {
+				relay(w, resp)
+				return
+			}
+			resp.Body.Close()
+			writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
+		case "/api/go-data/outputs-delete":
+			dir, ok := strictBody(raw, "directory")
+			if !ok || dir == "" {
+				writeAPIError(w, http.StatusBadRequest, `body must be {"directory": "<generation folder>"}`)
+				return
+			}
+			body, _ := json.Marshal(map[string]string{"directory": dir})
+			resp, err := core.do(r.Context(), http.MethodPost, "/api/history/delete", bytesReader(body), "application/json")
 			if err != nil {
 				coreError(w, err)
 				return

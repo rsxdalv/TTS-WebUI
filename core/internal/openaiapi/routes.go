@@ -153,7 +153,9 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 }
 
 // speech serves POST /v1/audio/speech: to the engine that registered the model,
-// started on demand, and otherwise to the Python server.
+// started on demand, and otherwise to the Python server. For flac, opus, pcm, mp3
+// and aac (and no streaming) the answer is made here: the engine is asked for WAV
+// and the WAV that comes back is converted (see convert.go).
 func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSpeechBody))
 	if err != nil {
@@ -161,10 +163,27 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Model string `json:"model"`
+		Model  string `json:"model"`
+		Format string `json:"response_format"`
+		Stream bool   `json:"stream"`
 	}
-	if json.Unmarshal(body, &req) == nil && req.Model != "" {
-		reg, ok, handled := s.registered(w, r, req.Model)
+	if json.Unmarshal(body, &req) != nil {
+		req.Model, req.Format, req.Stream = "", "", false // not JSON: the Python server refuses it
+	}
+	if f, ok := formatToConvert(req.Format, req.Stream); ok {
+		if wavBody, ok := withWAVFormat(body); ok {
+			s.speechConverted(w, r, req.Model, f, wavBody)
+			return
+		}
+	}
+	s.dispatchSpeech(w, r, req.Model, body)
+}
+
+// dispatchSpeech sends a speech request to the engine of the model, or to the
+// Python server when no engine serves it.
+func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model string, body []byte) {
+	if model != "" {
+		reg, ok, handled := s.registered(w, r, model)
 		if handled {
 			return
 		}
@@ -197,12 +216,22 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 // models serves GET /v1/audio/models: what the Python server lists, the models
 // of the engines that can be started, and the registered ones, once each.
 func (s *Server) models(w http.ResponseWriter, r *http.Request) {
-	seen := map[string]bool{}
 	items := []map[string]string{}
+	for _, id := range s.modelIDs(r) {
+		items = append(items, map[string]string{"id": id})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"models": items})
+}
+
+// modelIDs is every model once: the Python server's, the engines that can be
+// started, and the registered ones.
+func (s *Server) modelIDs(r *http.Request) []string {
+	seen := map[string]bool{}
+	var ids []string
 	add := func(id string) {
 		if id != "" && !seen[id] {
 			seen[id] = true
-			items = append(items, map[string]string{"id": id})
+			ids = append(ids, id)
 		}
 	}
 	for _, id := range s.legacyModels(r) {
@@ -216,7 +245,36 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	for _, reg := range s.reg.List() {
 		add(reg.Model)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"models": items})
+	return ids
+}
+
+// openAIModel is a model as OpenAI's /v1/models lists it.
+func openAIModel(id string) map[string]any {
+	return map[string]any{"id": id, "object": "model", "created": 0, "owned_by": "tts-webui"}
+}
+
+// openAIModels serves GET /v1/models, the list clients such as Open WebUI use to
+// check a provider: {"object":"list","data":[{"id":...,"object":"model"}]}.
+func (s *Server) openAIModels(w http.ResponseWriter, r *http.Request) {
+	data := []map[string]any{}
+	for _, id := range s.modelIDs(r) {
+		data = append(data, openAIModel(id))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": data})
+}
+
+// openAIModelByID serves GET /v1/models/{id}.
+func (s *Server) openAIModelByID(w http.ResponseWriter, r *http.Request) {
+	id, err := url.PathUnescape(strings.TrimPrefix(r.URL.Path, "/v1/models/"))
+	if err == nil && id != "" {
+		for _, m := range s.modelIDs(r) {
+			if m == id {
+				writeJSON(w, http.StatusOK, openAIModel(id))
+				return
+			}
+		}
+	}
+	apiError(w, http.StatusNotFound, "invalid_request_error", fmt.Sprintf("The model %q does not exist", id))
 }
 
 // legacyModels asks the Python server for its models. It gets the client's key,

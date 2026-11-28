@@ -40,7 +40,7 @@ func envValue(env []string, key string) string {
 
 // mountOpenAIAPI makes the listener (not started), mounts its control API on mux
 // and returns the Gradio environment entry that names the internal port.
-func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager) (*openaiapi.Server, string, error) {
+func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager, ffmpeg func() string) (*openaiapi.Server, string, error) {
 	port, err := freePort()
 	if err != nil {
 		return nil, "", fmt.Errorf("allocating the OpenAI API legacy port: %w", err)
@@ -50,6 +50,7 @@ func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Stor
 		Config:     cfg,
 		LegacyAddr: net.JoinHostPort("127.0.0.1", strconv.Itoa(port)),
 		Engines:    engineAPI{cat: cat, procs: procs},
+		FFmpeg:     ffmpeg,
 		Lookup:     func(k string) string { return envValue(env, k) },
 		Logf:       func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})

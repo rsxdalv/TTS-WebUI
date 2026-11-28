@@ -109,6 +109,9 @@ type Options struct {
 	// RegisterWait is how long a request waits for a started engine to register
 	// its model. Zero is 90 seconds.
 	RegisterWait time.Duration
+	// FFmpeg returns the path of an ffmpeg for mp3 and aac, or "" when there is
+	// none (they are then answered as WAV). Nil: none.
+	FFmpeg func() string
 	// Lookup reads the environment (OPENAI_API_KEY, AUTO_ACTIVATE_OPENAI_API).
 	Lookup func(string) string
 	Logf   func(format string, args ...any)
@@ -344,6 +347,10 @@ func (s *Server) handler() http.Handler {
 			s.speech(w, r)
 		case r.Method == http.MethodGet && path == "/v1/audio/models":
 			s.models(w, r)
+		case r.Method == http.MethodGet && path == "/v1/models":
+			s.openAIModels(w, r)
+		case r.Method == http.MethodGet && strings.HasPrefix(path, "/v1/models/"):
+			s.openAIModelByID(w, r)
 		case r.Method == http.MethodGet && strings.HasPrefix(path, voicesPrefix):
 			s.voices(w, r)
 		default:

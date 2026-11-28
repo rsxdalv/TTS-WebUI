@@ -16,25 +16,19 @@ import (
 // ErrNoFFmpeg means no usable ffmpeg was found, or it cannot make the format.
 var ErrNoFFmpeg = errors.New("audioenc: ffmpeg is not available for this format")
 
-// FindFFmpeg looks for ffmpeg the way the rest of the core does, but with the uv
-// platform's pinned build first: it has libmp3lame, and the old conda build in
-// installer_files/env (ffmpeg 4.4.2 for Windows) does not, so its mp3 is broken.
-// Then the project environment, then PATH. It returns "" when there is none.
+// FindFFmpeg returns the uv platform's pinned ffmpeg (platforms/uv/tools/ffmpeg),
+// else one on PATH, else "". It does not look in the old conda env: that ffmpeg
+// (4.4.2 for Windows) has no libmp3lame, so its mp3 is broken, and the main env
+// belongs to the legacy-env platform alone (see platform/guard_test.go). An install
+// that has only the old env gets mp3 and aac once the uv platform is installed.
 func FindFFmpeg(root string) string {
 	name := "ffmpeg"
 	if runtime.GOOS == "windows" {
 		name = "ffmpeg.exe"
 	}
-	for _, dir := range []string{
-		filepath.Join(root, "platforms", "uv", "tools", "ffmpeg", "bin"),
-		filepath.Join(root, "installer_files", "env", "Library", "bin"),
-		filepath.Join(root, "installer_files", "env", "bin"),
-		filepath.Join(root, "installer_files", "env", "Scripts"),
-	} {
-		p := filepath.Join(dir, name)
-		if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
-			return p
-		}
+	p := filepath.Join(root, "platforms", "uv", "tools", "ffmpeg", "bin", name)
+	if st, err := os.Stat(p); err == nil && st.Mode().IsRegular() {
+		return p
 	}
 	if p, err := exec.LookPath("ffmpeg"); err == nil {
 		return p

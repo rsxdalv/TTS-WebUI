@@ -13,7 +13,7 @@ import {
 import { cn } from "../../lib/utils";
 import type { Route } from "../Header";
 import { MenuLabel } from "./labels";
-import { openSettings } from "../settings/SettingsDialog";
+import { openSettings, sectionOfPath } from "../settings/SettingsDialog";
 
 /**
  * The floating command palette of the sidebar layout: every page of the menu,
@@ -95,7 +95,7 @@ export const CommandPalette = ({ routes }: { routes: Route[] }) => {
   const go = (route: Route) => {
     setOpen(false);
     // Settings is a window in this layout, not a page.
-    if (route.href.startsWith("/settings")) return openSettings();
+    if (route.href.startsWith("/settings")) return openSettings(sectionOfPath(route.href));
     if (/^[a-z][a-z\d+.-]*:/i.test(route.href)) window.open(route.href, route.target ?? "_blank", "noreferrer");
     else router.push(route.href);
   };

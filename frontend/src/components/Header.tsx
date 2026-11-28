@@ -242,15 +242,18 @@ export const routes: Route[] = [
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
-      { href: "/tools/model_location", text: "Model Location" },
-      { href: "/tools/server_settings", text: "Server Settings" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
     ],
   },
   {
     href: "/settings",
     text: "Settings",
-    subroutes: [{ href: "/settings/menu-layout", text: "Menu layout" }],
+    subroutes: [
+      { href: "/settings/appearance", text: "Appearance" },
+      { href: "/settings/menu-layout", text: "Menu layout" },
+      { href: "/settings/server", text: "Server settings" },
+      { href: "/settings/model-location", text: "Model location" },
+    ],
   },
 ];
 
@@ -345,15 +348,6 @@ const SlimBar = () => (
     </Link>
     <SearchTrigger className="max-w-xs" />
     <div className="ml-auto flex items-center gap-2">
-      <ExternalLinksMenu />
-      <ThemeToggle />
-    </div>
-  </div>
-);
-
-export const Header = ({}) => {
-  const { host, noHost, routes: menuRoutes } = useMenuRoutes();
-  const router = useRouter();
       <button
         type="button"
         aria-label="Settings"
@@ -363,6 +357,15 @@ export const Header = ({}) => {
       >
         <SettingsIcon className="h-4 w-4" />
       </button>
+      <ExternalLinksMenu />
+      <ThemeToggle />
+    </div>
+  </div>
+);
+
+export const Header = ({}) => {
+  const { host, noHost, routes: menuRoutes } = useMenuRoutes();
+  const router = useRouter();
   const sidebar = useMenuStyle() === "sidebar";
   return (
     <>

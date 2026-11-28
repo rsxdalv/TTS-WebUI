@@ -49,11 +49,12 @@ const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
-const ToolsModelLocation = lazy(() => import("./pages/tools/model_location"));
-const ToolsServerSettings = lazy(() => import("./pages/tools/server_settings"));
 
 /** The settings pages. */
 const SettingsMenuLayout = lazy(() => import("./pages/settings/menu-layout"));
+const SettingsAppearance = lazy(() => import("./pages/settings/appearance"));
+const SettingsServer = lazy(() => import("./pages/settings/server"));
+const SettingsModelLocation = lazy(() => import("./pages/settings/model-location"));
 
 /** The outputs pages. */
 const Outputs = lazy(() => import("./pages/outputs"));
@@ -212,11 +213,15 @@ export const AppRoutes = () => (
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
-      <Route path="/tools/model_location" element={<ToolsModelLocation />} />
-      <Route path="/tools/server_settings" element={<ToolsServerSettings />} />
+      {/* These two moved to Settings. */}
+      <Route path="/tools/model_location" element={<RedirectKeepingSearch to="/settings/model-location" />} />
+      <Route path="/tools/server_settings" element={<RedirectKeepingSearch to="/settings/server" />} />
 
-      <Route path="/settings" element={<RedirectKeepingSearch to="/settings/menu-layout" />} />
+      <Route path="/settings" element={<RedirectKeepingSearch to="/settings/appearance" />} />
+      <Route path="/settings/appearance" element={<SettingsAppearance />} />
       <Route path="/settings/menu-layout" element={<SettingsMenuLayout />} />
+      <Route path="/settings/server" element={<SettingsServer />} />
+      <Route path="/settings/model-location" element={<SettingsModelLocation />} />
 
       <Route
         path="/extensions/huggingface_cache_manager"

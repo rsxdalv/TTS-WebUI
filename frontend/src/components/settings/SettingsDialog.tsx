@@ -1,25 +1,31 @@
 import React from "react";
-import { LayoutPanelLeftIcon } from "lucide-react";
+import { FolderCogIcon, LayoutPanelLeftIcon, PaletteIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
+import { AppearanceSettings } from "./AppearanceSettings";
 import { MenuLayoutSettings } from "./MenuLayoutSettings";
+import { ModelLocationSettings } from "./ModelLocationSettings";
+import { ServerSettings } from "./ServerSettings";
 
 /**
  * The Settings window of the sidebar layout: a floating dialog with the
  * sections on the left and the chosen one on the right (the way Open WebUI
  * does it). Opened from the sidebar's Settings button, or by the palette.
- * A new section is one more entry in SECTIONS.
+ * A new section is one more entry in SECTIONS; its id is the last part of its
+ * page path (/settings/<id>), which is how the palette finds it.
  */
 const SECTIONS = [
-  {
-    id: "menu-layout",
-    label: "Menu layout",
-    icon: LayoutPanelLeftIcon,
-    render: () => <MenuLayoutSettings />,
-  },
+  { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
+  { id: "menu-layout", label: "Menu layout", icon: LayoutPanelLeftIcon, render: () => <MenuLayoutSettings /> },
+  { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
+  { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
 ] as const;
 
-type SectionId = (typeof SECTIONS)[number]["id"];
+export type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** The section a /settings/<id> path stands for, if there is one. */
+export const sectionOfPath = (href: string): SectionId | undefined =>
+  SECTIONS.find((s) => href === `/settings/${s.id}`)?.id;
 
 const EVENT = "tts-webui-settings";
 
@@ -44,7 +50,7 @@ export const SettingsDialog = () => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex h-[min(36rem,85vh)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
+      <DialogContent className="flex h-[min(40rem,88vh)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
         <div className="shrink-0 border-b px-5 py-3.5">
           <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
         </div>

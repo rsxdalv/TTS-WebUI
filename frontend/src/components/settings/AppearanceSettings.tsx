@@ -1,0 +1,51 @@
+import React from "react";
+import { MoonIcon, SunIcon } from "lucide-react";
+import { useTheme, type Theme } from "@/lib/theme";
+import { cn } from "../../lib/utils";
+
+const OPTIONS: { id: Theme; label: string; hint: string; icon: typeof SunIcon }[] = [
+  { id: "light", label: "Light", hint: "Light backgrounds, dark text", icon: SunIcon },
+  { id: "dark", label: "Dark", hint: "Dark backgrounds, light text", icon: MoonIcon },
+];
+
+/** The light/dark theme; the choice is remembered in this browser and passed on to the Gradio frames. */
+export const AppearanceSettings = () => {
+  const { theme, setTheme } = useTheme();
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <div>
+        <h2 className="text-lg font-semibold">Appearance</h2>
+        <p className="text-sm text-muted-foreground">
+          The color theme. It applies at once and is remembered in this browser.
+        </p>
+      </div>
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="sr-only">Theme</legend>
+        {OPTIONS.map(({ id, label, hint, icon: Icon }) => (
+          <label
+            key={id}
+            className={cn(
+              "flex cursor-pointer items-start gap-3 rounded-md border bg-card p-3 hover:bg-gray-50 dark:hover:bg-gray-800/60",
+              theme === id && "border-gray-900 dark:border-gray-300",
+            )}
+          >
+            <input
+              type="radio"
+              name="theme"
+              className="mt-1"
+              checked={theme === id}
+              onChange={() => setTheme(id)}
+            />
+            <span>
+              <span className="flex items-center gap-1.5 font-medium">
+                <Icon className="h-4 w-4" />
+                {label}
+              </span>
+              <span className="block text-sm text-muted-foreground">{hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  );
+};

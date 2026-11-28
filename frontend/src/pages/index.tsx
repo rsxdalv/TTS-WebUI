@@ -53,7 +53,7 @@ const QUICK_LINKS = [
     Icon: BlocksIcon,
   },
   {
-    href: "/tools/server_settings",
+    href: "/settings/server",
     title: "Settings",
     text: "Server port, model folders and more.",
     Icon: SettingsIcon,

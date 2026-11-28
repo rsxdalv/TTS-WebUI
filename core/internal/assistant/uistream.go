@@ -86,6 +86,11 @@ func (s *UIStream) ToolResult(id string, res ToolResult) {
 	s.send(map[string]any{"type": "tool-output-available", "toolCallId": id, "output": res})
 }
 
+// Title sends the name the model gave the chat, as a data part the page applies.
+func (s *UIStream) Title(title string) {
+	s.send(map[string]any{"type": "data-title", "data": map[string]string{"title": title}})
+}
+
 func (s *UIStream) StepEnd() {
 	s.closeText()
 	s.send(map[string]any{"type": "finish-step"})

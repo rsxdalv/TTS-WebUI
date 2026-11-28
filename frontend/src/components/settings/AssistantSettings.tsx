@@ -102,6 +102,7 @@ export const AssistantSettings = () => {
   const [anthropicModel, setAnthropicModel] = React.useState("");
   const [maxSteps, setMaxSteps] = React.useState("8");
   const [toHistory, setToHistory] = React.useState(false);
+  const [aiTitles, setAiTitles] = React.useState(false);
   const [openaiKey, setOpenaiKey] = React.useState("");
   const [anthropicKey, setAnthropicKey] = React.useState("");
   const [removeOpenaiKey, setRemoveOpenaiKey] = React.useState(false);
@@ -121,6 +122,7 @@ export const AssistantSettings = () => {
     setAnthropicModel(s.anthropic_model);
     setMaxSteps(String(s.max_steps));
     setToHistory(s.save_to_history);
+    setAiTitles(s.ai_titles);
     setOpenaiKey("");
     setAnthropicKey("");
     setRemoveOpenaiKey(false);
@@ -169,6 +171,7 @@ export const AssistantSettings = () => {
     if (anthropicModel.trim() !== saved.anthropic_model) body.anthropic_model = anthropicModel.trim();
     if (Number.isInteger(steps) && steps !== saved.max_steps) body.max_steps = steps;
     if (toHistory !== saved.save_to_history) body.save_to_history = toHistory;
+    if (aiTitles !== saved.ai_titles) body.ai_titles = aiTitles;
     if (removeOpenaiKey) body.openai_api_key = null;
     else if (openaiKey.trim()) body.openai_api_key = openaiKey.trim();
     if (removeAnthropicKey) body.anthropic_api_key = null;
@@ -346,6 +349,22 @@ export const AssistantSettings = () => {
             <span className="text-xs text-muted-foreground">
               Off: a clip stays in the chat and gets a “Save to history” button. On: each one is also saved as
               outputs/&lt;date&gt;__assistant__&lt;text&gt; and shows up on the Outputs page.
+            </span>
+          </Label>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h3 className="text-sm font-semibold">Chat titles</h3>
+        <div className="flex items-start gap-3">
+          <Switch id="assistant-titles" checked={aiTitles} onCheckedChange={setAiTitles} className="mt-0.5" />
+          <Label htmlFor="assistant-titles" className="flex flex-col gap-0.5 font-normal">
+            <span className="font-medium">Let the model name new chats</span>
+            <span className="text-xs text-muted-foreground">
+              No extra request: on a chat’s first message the model is also offered a small “set title” tool and
+              names the chat in the same answer, so it costs a few tokens, not a call. Off, or if the model does not
+              use the tool: the title is the start of your first message. You can always rename a chat, and a name
+              you typed is never replaced.
             </span>
           </Label>
         </div>

@@ -1,5 +1,5 @@
 import React from "react";
-import { getChat, saveChatMessages } from "./chats";
+import { getChat, saveChatMessages, setModelTitle } from "./chats";
 
 /**
  * The Assistant's chat state and its client for the Go route
@@ -46,6 +46,8 @@ type Chunk = {
   input?: unknown;
   output?: ToolOutput;
   errorText?: string;
+  /** The payload of a data part; "data-title" carries { title }. */
+  data?: { title?: string };
 };
 
 const readError = async (response: Response): Promise<string> => {
@@ -59,16 +61,22 @@ const readError = async (response: Response): Promise<string> => {
   return text || `${response.status} ${response.statusText}`;
 };
 
-/** POSTs the conversation and calls onChunk for every chunk of the answer. */
+/**
+ * POSTs the conversation and calls onChunk for every chunk of the answer.
+ * needTitle says this is the first message of a chat: if the setting "model names
+ * new chats" is on, the server asks the model to name it in the same answer (no
+ * extra request), and the name comes back as a "data-title" chunk.
+ */
 export const streamChat = async (
   messages: ChatMessage[],
   signal: AbortSignal,
-  onChunk: (chunk: Chunk) => void
+  onChunk: (chunk: Chunk) => void,
+  needTitle = false
 ): Promise<void> => {
   const response = await fetch("/api/go-data/assistant/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, need_title: needTitle }),
     signal,
   });
   if (!response.ok || !response.body) throw new Error(await readError(response));
@@ -176,17 +184,27 @@ export const useAssistantChat = (chatId: string) => {
       const controller = new AbortController();
       abort.current = controller;
       try {
-        await streamChat(history, controller.signal, (chunk) => {
-          if (chunk.type === "error") {
-            setError(chunk.errorText || "The assistant failed.");
-            return;
-          }
-          const next = applyChunk(assistant, chunk);
-          if (next === assistant) return;
-          assistant = next;
-          setStatus("streaming");
-          setMessages([...history, assistant]);
-        });
+        await streamChat(
+          history,
+          controller.signal,
+          (chunk) => {
+            if (chunk.type === "error") {
+              setError(chunk.errorText || "The assistant failed.");
+              return;
+            }
+            if (chunk.type === "data-title") {
+              // The model named the chat in its answer (an option in the settings).
+              if (chunk.data?.title) setModelTitle(chatId, chunk.data.title);
+              return;
+            }
+            const next = applyChunk(assistant, chunk);
+            if (next === assistant) return;
+            assistant = next;
+            setStatus("streaming");
+            setMessages([...history, assistant]);
+          },
+          history.length === 1
+        );
       } catch (e) {
         if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e));
       } finally {

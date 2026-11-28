@@ -193,6 +193,115 @@ func (s *recSink) ToolCall(id, name string, _ json.RawMessage) {
 func (s *recSink) ToolResult(id string, r ToolResult) {
 	s.log = append(s.log, fmt.Sprintf("result:%d", len(r.Text)))
 }
+func (s *recSink) Title(t string) { s.log = append(s.log, "title:"+t) }
+
+func titleCall(id, title string) Block {
+	input, _ := json.Marshal(map[string]string{"title": title})
+	return Block{Type: "tool_use", ID: id, Name: TitleToolName, Input: input}
+}
+
+func hist(text string) []Message {
+	return []Message{{Role: "user", Blocks: []Block{{Type: "text", Text: text}}}}
+}
+
+// The title is written by the model inside its first answer: when the response is
+// the answer plus the title call, that is the whole run, one request.
+func TestTitleCostsNoExtraRequestWhenItComesWithTheAnswer(t *testing.T) {
+	fp := &fakeProvider{turns: []Turn{{StopReason: "tool_use", Blocks: []Block{
+		{Type: "text", Text: "Hello there."}, titleCall("t1", `"Morning Greeting."`),
+	}}}}
+	sink := &recSink{}
+	if err := Run(context.Background(), Config{Provider: fp, Tools: &fakeTools{}, NeedTitle: true}, hist("say hello"), sink); err != nil {
+		t.Fatal(err)
+	}
+	if len(fp.reqs) != 1 {
+		t.Fatalf("the title must not cost a request: %d requests", len(fp.reqs))
+	}
+	var names []string
+	for _, d := range fp.reqs[0].Tools {
+		names = append(names, d.Name)
+	}
+	if strings.Join(names, ",") != "list_models,"+TitleToolName {
+		t.Errorf("tools offered: %v", names)
+	}
+	got := strings.Join(sink.log, " ")
+	if !strings.Contains(got, "title:Morning Greeting") || strings.Contains(got, "call:") || !strings.HasSuffix(got, "end") {
+		t.Errorf("sink log: %s", got)
+	}
+}
+
+// Not offered unless asked for; and a title call next to another tool call needs no
+// round of its own, while a title call with no answer does get one.
+func TestTitleToolIsOnlyOfferedWhenAskedAndNeverShownAsAToolCall(t *testing.T) {
+	fp := &fakeProvider{turns: []Turn{{StopReason: "end", Blocks: []Block{{Type: "text", Text: "ok"}}}}}
+	if err := Run(context.Background(), Config{Provider: fp, Tools: &fakeTools{}}, hist("hi"), &recSink{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range fp.reqs[0].Tools {
+		if d.Name == TitleToolName {
+			t.Error("the title tool must not be offered unless NeedTitle is set")
+		}
+	}
+
+	// With another tool in the same response: the other tool runs, the title is
+	// reported, and the loop goes on as it would have anyway.
+	both := Turn{StopReason: "tool_use", Blocks: []Block{
+		{Type: "tool_use", ID: "a", Name: "list_models", Input: json.RawMessage(`{}`)}, titleCall("t", "Models list"),
+	}}
+	fp = &fakeProvider{turns: []Turn{both, {StopReason: "end", Blocks: []Block{{Type: "text", Text: "done"}}}}}
+	tools, sink := &fakeTools{}, &recSink{}
+	if err := Run(context.Background(), Config{Provider: fp, Tools: tools, NeedTitle: true}, hist("which models?"), sink); err != nil {
+		t.Fatal(err)
+	}
+	if len(fp.reqs) != 2 || len(tools.calls) != 1 || tools.calls[0] != "list_models" {
+		t.Fatalf("requests %d, tool calls %v", len(fp.reqs), tools.calls)
+	}
+	results := fp.reqs[1].Messages[len(fp.reqs[1].Messages)-1].Blocks
+	if len(results) != 2 || results[0].ID != "a" || results[1].ID != "t" {
+		t.Errorf("every call needs its result, in order: %+v", results)
+	}
+	if got := strings.Join(sink.log, " "); strings.Count(got, "call:") != 1 || !strings.Contains(got, "title:Models list") {
+		t.Errorf("only list_models is a visible call: %s", got)
+	}
+
+	// A title call and nothing else: the run goes on to get the answer.
+	fp = &fakeProvider{turns: []Turn{{StopReason: "tool_use", Blocks: []Block{titleCall("t", "Only a title")}},
+		{StopReason: "end", Blocks: []Block{{Type: "text", Text: "the answer"}}}}}
+	sink = &recSink{}
+	if err := Run(context.Background(), Config{Provider: fp, Tools: &fakeTools{}, NeedTitle: true}, hist("hi"), sink); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(sink.log, " "); len(fp.reqs) != 2 || !strings.Contains(got, "text:the answer") {
+		t.Errorf("a title without an answer must not end the run: %d requests, %s", len(fp.reqs), got)
+	}
+
+	// The first title wins; an empty or messy one is cleaned or ignored.
+	fp = &fakeProvider{turns: []Turn{{StopReason: "tool_use", Blocks: []Block{
+		{Type: "text", Text: "x"}, titleCall("1", "   "), titleCall("2", "Title: Kokoro test!"), titleCall("3", "Second")}}}}
+	sink = &recSink{}
+	_ = Run(context.Background(), Config{Provider: fp, Tools: &fakeTools{}, NeedTitle: true}, hist("hi"), sink)
+	if got := strings.Join(sink.log, " "); strings.Count(got, "title:") != 1 || !strings.Contains(got, "title:Kokoro test") {
+		t.Errorf("sink log: %s", got)
+	}
+}
+
+func TestCleanTitle(t *testing.T) {
+	for in, want := range map[string]string{
+		"Title: Kokoro voice test!":   "Kokoro voice test",
+		"  'A calm hello'  ":          "A calm hello",
+		"**Compare two models**":      "Compare two models",
+		"Hello\nsecond line":          "Hello",
+		"<think>hmm</think> Real one": "Real one",
+		"":                            "",
+	} {
+		if got := CleanTitle(in); got != want {
+			t.Errorf("CleanTitle(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := CleanTitle(strings.Repeat("word ", 30)); len([]rune(got)) > titleMaxChars || !strings.HasSuffix(got, "…") {
+		t.Errorf("a long title is cut to %d characters: %q", titleMaxChars, got)
+	}
+}
 
 func TestRunLastStepHasNoToolsAndTheNote(t *testing.T) {
 	use := Turn{StopReason: "tool_use", Blocks: []Block{{Type: "tool_use", ID: "1", Name: "list_models", Input: json.RawMessage(`{}`)}}}

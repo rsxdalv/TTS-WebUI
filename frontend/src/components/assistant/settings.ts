@@ -13,6 +13,8 @@ export type AssistantSettings = {
   max_steps: number;
   /** Every clip the assistant makes is also saved in the Outputs history. */
   save_to_history: boolean;
+  /** The model names a new chat in its first answer (no extra request). */
+  ai_titles: boolean;
   anthropic_key_set: boolean;
   anthropic_key_from_env: boolean;
   openai_key_set: boolean;
@@ -34,6 +36,7 @@ export type AssistantSettingsUpdate = Partial<
     | "openai_model"
     | "max_steps"
     | "save_to_history"
+    | "ai_titles"
   >
 > & { anthropic_api_key?: string | null; openai_api_key?: string | null };
 

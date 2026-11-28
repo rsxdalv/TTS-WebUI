@@ -10,6 +10,8 @@ import type { ChatMessage } from "./chat";
 export type Chat = {
   id: string;
   title: string;
+  /** Who wrote the title: not set means the page (the start of the first message). */
+  titleBy?: "model" | "user";
   created: number;
   updated: number;
   messages: ChatMessage[];
@@ -119,9 +121,19 @@ export const saveChatMessages = (id: string, messages: ChatMessage[]) => {
   }
 };
 
+/** The user's own title: from then on the model's title never replaces it. */
 export const renameChat = (id: string, title: string) => {
   const t = titleFrom(title);
-  set(get().map((c) => (c.id === id ? { ...c, title: t } : c)));
+  set(get().map((c) => (c.id === id ? { ...c, title: t, titleBy: "user" } : c)));
+};
+
+/**
+ * The title the model wrote in its first answer (the setting "model names new
+ * chats"). It replaces the one made from the first message, but not one the user typed.
+ */
+export const setModelTitle = (id: string, title: string) => {
+  const t = titleFrom(title);
+  set(get().map((c) => (c.id === id && c.titleBy !== "user" ? { ...c, title: t, titleBy: "model" } : c)));
 };
 
 export const deleteChat = (id: string) => set(get().filter((c) => c.id !== id));

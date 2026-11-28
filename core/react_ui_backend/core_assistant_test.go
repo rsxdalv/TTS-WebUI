@@ -353,3 +353,82 @@ func TestAssistantAnthropicCompatibleEndpoint(t *testing.T) {
 		t.Errorf("save: %d %s", r.StatusCode, saved)
 	}
 }
+
+// The model names a chat inside its first answer: one request to the LLM, the title
+// arrives as a data part, and the tool and the instruction exist only when the
+// setting is on and the page says it is the first message.
+func TestAssistantModelWritesTheTitleInItsFirstAnswer(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []string
+	llm := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		bodies = append(bodies, string(b))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, "data: "+`{"choices":[{"delta":{"content":"Hello there."}}]}`+"\n\n")
+		_, _ = io.WriteString(w, "data: "+`{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"t1","function":{"name":"set_chat_title","arguments":"{\"title\":\"Friendly greeting.\"}"}}]},"finish_reason":"tool_calls"}]}`+"\n\n")
+		_, _ = io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	defer llm.Close()
+	tts := fakeTTSServer(t, "")
+	chat := func(settingOn bool, body string) (stream string, sent []string) {
+		mu.Lock()
+		bodies = nil
+		mu.Unlock()
+		extra := ""
+		if settingOn {
+			extra = `,"ai_titles":true`
+		}
+		f := newFakeCore(t)
+		f.config = assistantConfigWith(llm, tts, extra)
+		front := assistantFront(t, f)
+		stream = readAll(t, request(t, "POST", front+"/api/go-data/assistant/chat", strings.NewReader(body), jsonHdr))
+		mu.Lock()
+		defer mu.Unlock()
+		return stream, append([]string(nil), bodies...)
+	}
+	msg := `"messages":[{"id":"u","role":"user","parts":[{"type":"text","text":"say hello"}]}]`
+
+	stream, sent := chat(true, `{`+msg+`,"need_title":true}`)
+	if len(sent) != 1 {
+		t.Fatalf("naming the chat must not cost a request: %d requests", len(sent))
+	}
+	if !strings.Contains(sent[0], "set_chat_title") || !strings.Contains(sent[0], "first message of a new chat") {
+		t.Errorf("the first request must offer the tool and carry the instruction: %s", sent[0])
+	}
+	if !strings.Contains(stream, `"type":"data-title"`) || !strings.Contains(stream, `"title":"Friendly greeting"`) {
+		t.Errorf("the stream must carry the cleaned title:\n%s", stream)
+	}
+	if strings.Contains(stream, "tool-input-available") {
+		t.Errorf("the title call is not a tool card:\n%s", stream)
+	}
+
+	for name, c := range map[string]struct {
+		on   bool
+		body string
+	}{
+		"setting off":        {false, `{` + msg + `,"need_title":true}`},
+		"not the first turn": {true, `{` + msg + `}`},
+	} {
+		stream, sent := chat(c.on, c.body)
+		if len(sent) != 1 || strings.Contains(sent[0], "set_chat_title") || strings.Contains(sent[0], "first message of a new chat") {
+			t.Errorf("%s: the tool must not be offered: %v", name, sent)
+		}
+		if strings.Contains(stream, "data-title") {
+			t.Errorf("%s: a title came back:\n%s", name, stream)
+		}
+	}
+}
+
+func TestAssistantTitleSettingGoesInAndShows(t *testing.T) {
+	f := newFakeCore(t)
+	front := assistantFront(t, f)
+	if got := readAll(t, request(t, "GET", front+"/api/go-data/assistant/settings", nil, nil)); !strings.Contains(got, `"ai_titles":false`) {
+		t.Errorf("off by default: %s", got)
+	}
+	r := request(t, "PUT", front+"/api/go-data/assistant/settings", strings.NewReader(`{"ai_titles":true}`), jsonHdr)
+	if saved := strings.Join(f.requests(), " "); r.StatusCode != 200 || !strings.Contains(saved, `"ai_titles":true`) {
+		t.Errorf("save: %d %s", r.StatusCode, saved)
+	}
+}

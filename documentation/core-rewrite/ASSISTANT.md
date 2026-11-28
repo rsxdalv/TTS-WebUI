@@ -51,6 +51,7 @@ Outputs history).
 | A7 | Keys are saved in `config.json`, section `assistant`, through the core (`/api/config/replace-section`), like the OpenAI TTS API's key. **Write only**: no response carries a key. | Same pattern and same trust as the existing key. |
 | A8 | The env names are `TTS_ASSISTANT_ANTHROPIC_KEY` and `TTS_ASSISTANT_OPENAI_KEY` and win over the saved keys. **`OPENAI_API_KEY` is never used.** | That variable protects the local TTS server; it must never be sent to a remote LLM. |
 | A9 | **Saving to the Outputs history is the user's choice.** A "Save to history" button on every clip, and a setting that saves every clip as it is made. Both write `outputs/<date>__assistant__<text>/<same>.{wav,json,png}` (the layout the History page reads, through `openai.SaveClipFields`); the entry's model type is `assistant_mcp_tts` and records the text, model and voice of the call. The audio is read from the clip store, never from the request. | Most clips are throwaways while trying prompts; the history should only get the ones that are kept. |
+| A10 | **The model names a chat inside its first answer, with a tool call: no extra request.** Option "Let the model name new chats" (off by default). On a chat's first message the model is offered a tool `set_chat_title` (one argument, `title`) and the system prompt gets one sentence asking it to call it once, in the same turn as its answer. The title comes back as a `data-title` part of the stream, is cleaned (one line, no quotes or ending punctuation, at most 60 characters) and replaces the one made from the first message, unless the user typed their own. | A separate "write a title" request would double the requests of every new chat. A response that is the answer plus the title call ends the run there; a title call next to another tool call rides in a round that happens anyway; only a title call with no answer costs one more round. A model that does not call the tool leaves the first-message title. A call to the tool when it was not offered is ignored (no "unknown tool" round). The tool exists only on the first turn, so later turns carry nothing extra. |
 
 Not taken over from apps/assistant, on purpose: Authelia sign-in and access levels (this app has no accounts), the
 privacy layer that masks personal data (built for the food business's fields), attachments, Postgres chat history and
@@ -93,7 +94,8 @@ fake TTS API, stream, clip served.
    them; the Outputs history keeps the saved ones for good.
 4. More tools (transcription, voices, outputs) need their own design in MCP.md first (it lists them as non-goals).
 5. Chats are per browser: a link to a chat opens "This chat is not here" in another browser. Titles come from the first
-   message; a model-written title is a follow-up. Leaving a chat while it answers stops the answer (what arrived is kept).
+   message, or from the model when the option is on (A10); the title tool has been run against a scripted model only, so
+   how reliably real models call it is not known. Leaving a chat while it answers stops the answer (what arrived is kept).
 6. The page's chat client is small and handwritten. Moving to the AI SDK's `useChat` and AI Elements is possible
    (A2) but see the Tailwind note.
 

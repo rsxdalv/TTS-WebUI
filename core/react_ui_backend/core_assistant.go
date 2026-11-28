@@ -75,6 +75,8 @@ type assistantConfig struct {
 	MaxSteps       int
 	// SaveToHistory saves every generated clip in the Outputs history.
 	SaveToHistory bool
+	// AITitles lets the model name a new chat, in its first answer (no extra request).
+	AITitles bool
 }
 
 func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
@@ -102,6 +104,7 @@ func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
 	c.OpenAIModel, _ = str("openai_model")
 	c.OpenAIKey, _ = str("openai_api_key")
 	_ = json.Unmarshal(section["save_to_history"], &c.SaveToHistory)
+	_ = json.Unmarshal(section["ai_titles"], &c.AITitles)
 	var f float64
 	if json.Unmarshal(section["max_steps"], &f) == nil && f >= 1 && f <= assistant.MaxStepsLimit {
 		c.MaxSteps = int(f)
@@ -117,6 +120,7 @@ type assistantView struct {
 	OpenAIModel         string `json:"openai_model"`
 	MaxSteps            int    `json:"max_steps"`
 	SaveToHistory       bool   `json:"save_to_history"`
+	AITitles            bool   `json:"ai_titles"`
 	AnthropicKeySet     bool   `json:"anthropic_key_set"`
 	AnthropicKeyFromEnv bool   `json:"anthropic_key_from_env"`
 	OpenAIKeySet        bool   `json:"openai_key_set"`
@@ -229,7 +233,7 @@ func (a *assistantAPI) view(ctx context.Context, c assistantConfig) assistantVie
 	_, _, aEnv, oEnv := a.keys(c)
 	v := assistantView{
 		Provider: c.Provider, AnthropicBaseURL: c.AnthropicBase, AnthropicModel: c.AnthropicModel, OpenAIBaseURL: c.OpenAIBase, OpenAIModel: c.OpenAIModel,
-		MaxSteps: c.MaxSteps, SaveToHistory: c.SaveToHistory,
+		MaxSteps: c.MaxSteps, SaveToHistory: c.SaveToHistory, AITitles: c.AITitles,
 		AnthropicKeySet: c.AnthropicKey != "", AnthropicKeyFromEnv: aEnv,
 		OpenAIKeySet: c.OpenAIKey != "", OpenAIKeyFromEnv: oEnv,
 	}
@@ -259,6 +263,7 @@ type assistantPut struct {
 	OpenAIModel      *string         `json:"openai_model"`
 	MaxSteps         *int            `json:"max_steps"`
 	SaveToHistory    *bool           `json:"save_to_history"`
+	AITitles         *bool           `json:"ai_titles"`
 	AnthropicAPIKey  json.RawMessage `json:"anthropic_api_key"` // null removes, a string sets
 	OpenAIAPIKey     json.RawMessage `json:"openai_api_key"`
 }
@@ -328,6 +333,9 @@ func (a *assistantAPI) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.MaxSteps != nil {
 		set("max_steps", *in.MaxSteps)
+	}
+	if in.AITitles != nil {
+		set("ai_titles", *in.AITitles)
 	}
 	if in.SaveToHistory != nil {
 		set("save_to_history", *in.SaveToHistory)
@@ -403,6 +411,9 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 	// The AI SDK client adds fields of its own (id, trigger); only messages matter.
 	var in struct {
 		Messages []assistant.UIMessage `json:"messages"`
+		// NeedTitle: this is the first message of a chat that has no model-written
+		// title yet. Whether the model is asked to write one is the setting's call.
+		NeedTitle bool `json:"need_title"`
 	}
 	if err := json.Unmarshal(body, &in); err != nil {
 		writeAPIError(w, http.StatusBadRequest, "body must be JSON with a messages list")
@@ -446,14 +457,22 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		tools.History = a.saveToHistory
 	}
 
+	// The model names the chat inside its first answer, by a tool call: no extra request.
+	needTitle := cfg.AITitles && in.NeedTitle
+	system := assistant.SystemPrompt(tools.Defs(), cfg.MaxSteps, assistant.DefaultMaxToolChars)
+	if needTitle {
+		system += "\n\n" + assistant.TitleInstruction
+	}
+
 	stream := assistant.NewUIStream(w)
 	runErr := assistant.Run(r.Context(), assistant.Config{
 		Provider:     prov,
 		Tools:        tools,
-		System:       assistant.SystemPrompt(tools.Defs(), cfg.MaxSteps, assistant.DefaultMaxToolChars),
+		System:       system,
 		MaxSteps:     cfg.MaxSteps,
 		MaxToolChars: assistant.DefaultMaxToolChars,
 		MaxTokens:    4096,
+		NeedTitle:    needTitle,
 	}, msgs, stream)
 	if runErr != nil && r.Context().Err() == nil {
 		stream.Error(runErr.Error())

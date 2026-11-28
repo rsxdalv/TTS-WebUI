@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -32,6 +33,9 @@ type Sink interface {
 	Text(delta string)
 	ToolCall(id, name string, input json.RawMessage)
 	ToolResult(id string, res ToolResult)
+	// Title is the name the model gave the chat (see title.go). It is not a tool
+	// call the user sees.
+	Title(title string)
 	StepEnd()
 }
 
@@ -43,6 +47,9 @@ type Config struct {
 	MaxSteps     int
 	MaxToolChars int
 	MaxTokens    int
+	// NeedTitle offers the model the set_chat_title tool (the first turn of a
+	// chat, when the user wants the model to name it). It costs no request: see title.go.
+	NeedTitle bool
 }
 
 // Run answers the last message of history: the model may call tools, up to
@@ -62,6 +69,10 @@ func Run(ctx context.Context, cfg Config, history []Message, sink Sink) error {
 	if cfg.Tools != nil {
 		defs = cfg.Tools.Defs()
 	}
+	if cfg.NeedTitle {
+		defs = append(slices.Clone(defs), titleToolDef)
+	}
+	titled := false
 
 	msgs := slices.Clone(history)
 	for step := 0; step < steps; step++ {
@@ -83,13 +94,32 @@ func Run(ctx context.Context, cfg Config, history []Message, sink Sink) error {
 		case "max_tokens":
 			sink.Text(maxTokenText)
 		}
-		var uses []Block
+		// The model's tool calls, apart from the title call, which is not one the user sees.
+		var uses, titleUses []Block
+		hasText := false
 		for _, b := range turn.Blocks {
-			if b.Type == "tool_use" {
+			switch {
+			case b.Type == "text" && strings.TrimSpace(b.Text) != "":
+				hasText = true
+			// A call to the title tool that was not offered (a model can make one up) is
+			// a no-op too: an "unknown tool" answer would cost a request.
+			case b.Type == "tool_use" && b.Name == TitleToolName:
+				titleUses = append(titleUses, b)
+			case b.Type == "tool_use":
 				uses = append(uses, b)
 			}
 		}
-		if len(uses) == 0 || last || cfg.Tools == nil {
+		for _, u := range titleUses {
+			if t := titleOf(u.Input); cfg.NeedTitle && t != "" && !titled {
+				titled = true
+				sink.Title(t)
+			}
+		}
+		// The run is over when the model asked for nothing more. A response that is
+		// the answer plus the title call is over too: the title needs no round of its
+		// own. A title call alone, with no answer, does get one.
+		runnable := len(uses) > 0 && cfg.Tools != nil
+		if last || (!runnable && (len(titleUses) == 0 || hasText)) {
 			sink.StepEnd()
 			return nil
 		}
@@ -97,15 +127,22 @@ func Run(ctx context.Context, cfg Config, history []Message, sink Sink) error {
 		for _, u := range uses {
 			sink.ToolCall(u.ID, u.Name, u.Input)
 		}
-		results := make([]Block, 0, len(uses))
-		for _, u := range uses {
+		results := make([]Block, 0, len(uses)+len(titleUses))
+		for _, b := range turn.Blocks {
+			if b.Type != "tool_use" {
+				continue
+			}
+			if b.Name == TitleToolName {
+				results = append(results, Block{Type: "tool_result", ID: b.ID, Text: "Title saved."})
+				continue
+			}
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			res := cfg.Tools.Call(ctx, u.Name, u.Input)
+			res := cfg.Tools.Call(ctx, b.Name, b.Input)
 			res.Text = capText(res.Text, capChars)
-			sink.ToolResult(u.ID, res)
-			results = append(results, Block{Type: "tool_result", ID: u.ID, Text: res.Text, IsError: res.IsError})
+			sink.ToolResult(b.ID, res)
+			results = append(results, Block{Type: "tool_result", ID: b.ID, Text: res.Text, IsError: res.IsError})
 		}
 		msgs = append(msgs, Message{Role: "user", Blocks: results})
 		sink.StepEnd()

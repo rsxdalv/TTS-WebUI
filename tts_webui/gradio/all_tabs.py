@@ -2,6 +2,7 @@ import gradio as gr
 
 from tts_webui.extensions_loader.interface_extensions import (
     handle_extension_class,
+    has_gradio_tab,
     resolve_extension_class,
 )
 
@@ -41,6 +42,11 @@ def all_tabs(config):
         if not extensions:
             # No tab to show (e.g. "tutorials" now that its only extension is
             # retired): skip the group instead of a page that says "select a tab".
+            continue
+        if not any(has_gradio_tab(e) for e in extensions):
+            # Every entry is shown by the React UI: no group, but the entries are
+            # still handled (a skipped extension on autostart is started here).
+            handle_extension_class(extension_class, extensions)
             continue
         with gr.Tab(name), gr.Tabs():
             with gr.Tab("Main"):

@@ -27,7 +27,6 @@ const gradioPrefixes = [
   "/audio-music-generation",
   "/audio-conversion",
   "/extensions/",
-  "/tools/api_config",
 ];
 
 /** Pages under a Gradio prefix that the Go core answers on its own. */

@@ -635,7 +635,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.history_tab",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.history_tab",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "react_page": "/tools/openai_tts_api"
             },
             {
                 "package_name": "extensions.builtin.extension_gallery_history",

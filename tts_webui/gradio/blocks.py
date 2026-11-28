@@ -7,6 +7,7 @@ from tts_webui.gradio.all_tabs import all_tabs
 from tts_webui.gradio.css import full_css
 from tts_webui.gradio.fix_gradio_tabs import fix_gradio_tabs
 from tts_webui.gradio.get_theme import get_theme
+from tts_webui.gradio.openai_api_endpoints import register_openai_api_endpoints
 
 # The React UI shows the Gradio page in a frame: ?embed=1 hides the page header
 # and tightens the layout (.tts-embed in tts_webui.css),
@@ -70,6 +71,9 @@ def main_block(config):
 
         with gr.Tabs():
             all_tabs(config)
+
+        # No tab: the endpoints the Go core calls for the OpenAI TTS API page.
+        register_openai_api_endpoints()
 
     print("\nGradio UI loaded")
 

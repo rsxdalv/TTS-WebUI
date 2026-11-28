@@ -12,6 +12,9 @@ package react_ui_backend
 //	GET  /api/go-data/openai-api/backend   what the running server lists: models, voices, proxies
 //	GET  /api/go-data/openai-api/voices?model=  the voices of one model
 //	POST /api/go-data/openai-api/speech    one speech request through the running server
+//	GET  /api/go-data/openai-api/presets   the voice presets file (data/api/presets/global.json)
+//	PUT  /api/go-data/openai-api/presets   saves it, then asks a running Gradio host to reload it
+//	GET  /api/go-data/openai-api/chatterbox-voices  the file names in voices/chatterbox
 //
 // The settings are the section extension_openai_tts_api of config.json that the
 // extension reads: host (default 0.0.0.0), port (7778), api_key, auto_start.
@@ -23,10 +26,11 @@ package react_ui_backend
 // generate (same rule as core_openai.go): a LAN device can read the status.
 //
 // Starting the server is the one thing that needs Python: it runs as a thread of
-// the Gradio host, started by the extension's Gradio endpoint activate_api (the
-// extension also starts it at Gradio start when auto_start is on). That endpoint
-// exists while the extension's Gradio tab is built; the host and port come from
-// the saved settings, never from the request.
+// the Gradio host, started by the Gradio endpoint activate_api (tts_webui/gradio/
+// openai_api_endpoints.py; the extension also starts it at Gradio start when
+// auto_start is on). The host and port come from the saved settings, never from
+// the request. The host keeps the presets in memory, so a save is followed by its
+// endpoint open_ai_api_reload_presets.
 
 import (
 	"bytes"
@@ -37,6 +41,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -52,6 +58,9 @@ func init() {
 			"GET /api/go-data/openai-api/backend",
 			"GET /api/go-data/openai-api/voices",
 			"POST /api/go-data/openai-api/speech",
+			"GET /api/go-data/openai-api/presets",
+			"PUT /api/go-data/openai-api/presets",
+			"GET /api/go-data/openai-api/chatterbox-voices",
 		},
 		Handler: func(d Deps) http.Handler { return newOpenAIAPI(d) },
 	})
@@ -136,6 +145,7 @@ type apiView struct {
 }
 
 type openAIAPI struct {
+	root    string
 	core    *Core
 	backend string // the Gradio address, for activate
 	auth    string
@@ -148,7 +158,7 @@ func newOpenAIAPI(d Deps) http.Handler {
 	if lookup == nil {
 		lookup = func(string) string { return "" }
 	}
-	return &openAIAPI{core: d.Core, backend: d.GradioBackend, auth: d.GradioAuth, lookup: lookup, client: &http.Client{Timeout: 10 * time.Minute}}
+	return &openAIAPI{root: d.Root, core: d.Core, backend: d.GradioBackend, auth: d.GradioAuth, lookup: lookup, client: &http.Client{Timeout: 10 * time.Minute}}
 }
 
 func loadNamedSection(ctx context.Context, core *Core, name string) (map[string]json.RawMessage, error) {
@@ -225,6 +235,12 @@ func (a *openAIAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		a.voices(w, r)
 	case "POST /api/go-data/openai-api/speech":
 		a.speech(w, r)
+	case "GET /api/go-data/openai-api/presets":
+		a.getPresets(w)
+	case "PUT /api/go-data/openai-api/presets":
+		a.putPresets(w, r)
+	case "GET /api/go-data/openai-api/chatterbox-voices":
+		a.chatterboxVoices(w)
 	default:
 		http.NotFound(w, r)
 	}
@@ -342,7 +358,7 @@ func (a *openAIAPI) activate(w http.ResponseWriter, r *http.Request) {
 		if !errors.As(err, &rej) {
 			msg += ": " + err.Error()
 		}
-		writeAPIError(w, http.StatusBadGateway, msg+" (it starts inside Gradio: is Gradio running, and does its OpenAI TTS API tab exist?)")
+		writeAPIError(w, http.StatusBadGateway, msg+" (it starts inside Gradio: is Gradio running, and is the OpenAI TTS API extension installed?)")
 		return
 	}
 	// uvicorn binds a moment after the call returns.
@@ -458,4 +474,91 @@ func (a *openAIAPI) speech(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	relay(w, resp)
+}
+
+func (a *openAIAPI) presetsPath() string {
+	return filepath.Join(a.root, "data", "api", "presets", "global.json")
+}
+
+// emptyPresets is what the page gets before any file exists.
+const emptyPresets = `{"_version":"1.0.0","global_preset":{}}`
+
+func (a *openAIAPI) getPresets(w http.ResponseWriter) {
+	b, err := os.ReadFile(a.presetsPath())
+	if errors.Is(err, os.ErrNotExist) {
+		b = []byte(emptyPresets)
+	} else if err != nil || !json.Valid(b) {
+		writeAPIError(w, http.StatusInternalServerError, "the presets file cannot be read")
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(b)
+}
+
+// putPresets keeps the file's shape: the extension reads _version "1.0.0" and an
+// object global_preset, and converts anything else as an old format.
+func (a *openAIAPI) putPresets(w http.ResponseWriter, r *http.Request) {
+	if !a.localOnly(w, r) || !requireJSON(w, r) {
+		return
+	}
+	body, ok := readBody(w, r)
+	if !ok {
+		return
+	}
+	var doc map[string]json.RawMessage
+	var version string
+	var presets map[string]json.RawMessage
+	if json.Unmarshal(body, &doc) != nil || doc == nil ||
+		json.Unmarshal(doc["_version"], &version) != nil || version != "1.0.0" ||
+		json.Unmarshal(doc["global_preset"], &presets) != nil || presets == nil {
+		writeAPIError(w, http.StatusBadRequest, `body must be {"_version": "1.0.0", "global_preset": {...}}`)
+		return
+	}
+	var pretty bytes.Buffer
+	if json.Indent(&pretty, body, "", "    ") != nil {
+		writeAPIError(w, http.StatusBadRequest, "body must be JSON")
+		return
+	}
+	pretty.WriteString("\n")
+	path := a.presetsPath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "the presets folder cannot be made")
+		return
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), "global-*.json.tmp")
+	if err != nil {
+		writeAPIError(w, http.StatusInternalServerError, "the presets cannot be saved")
+		return
+	}
+	_, werr := tmp.Write(pretty.Bytes())
+	cerr := tmp.Close()
+	if werr != nil || cerr != nil || os.Rename(tmp.Name(), path) != nil {
+		_ = os.Remove(tmp.Name())
+		writeAPIError(w, http.StatusInternalServerError, "the presets cannot be saved")
+		return
+	}
+	writeJSONStatus(w, http.StatusOK, map[string]bool{"saved": true, "reloaded": a.reloadPresets(r)})
+}
+
+// reloadPresets tells a running Gradio host to read the file again, because it
+// keeps the presets in memory. Without Gradio there is nothing running to tell.
+func (a *openAIAPI) reloadPresets(r *http.Request) bool {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 8*time.Second)
+	defer cancel()
+	call := &gradioCall{route: &gradioRoute{backend: a.backend, auth: a.auth, core: a.core}, ctx: ctx, selfHost: r.Host}
+	_, err := call.gradioPredict("/open_ai_api_reload_presets", []any{})
+	return err == nil
+}
+
+// chatterboxVoices lists the reference voices the Chatterbox presets can name.
+func (a *openAIAPI) chatterboxVoices(w http.ResponseWriter) {
+	entries, _ := os.ReadDir(filepath.Join(a.root, "voices", "chatterbox"))
+	names := []string{}
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(strings.ToLower(e.Name()), ".wav") {
+			names = append(names, e.Name())
+		}
+	}
+	writeJSONStatus(w, http.StatusOK, names)
 }

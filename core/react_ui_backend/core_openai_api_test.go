@@ -5,6 +5,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -49,15 +51,22 @@ func fakeTTSServer(t *testing.T, key string) int {
 
 func apiFront(t *testing.T, f *fakeCore) string {
 	t.Helper()
+	front, _ := apiFrontRoot(t, f)
+	return front
+}
+
+func apiFrontRoot(t *testing.T, f *fakeCore) (front, root string) {
+	t.Helper()
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
-	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-openai-api"), Core: core})
+	root = exportFixture(t)
+	h, err := NewHandler(Config{Root: root, Port: testPort, Routes: routes(t, "core-openai-api"), Core: core})
 	if err != nil {
 		t.Fatal(err)
 	}
-	front := httptest.NewServer(h)
-	t.Cleanup(front.Close)
-	return front.URL
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	return srv.URL, root
 }
 
 func TestOpenAIAPIDefaultsAndExposure(t *testing.T) {
@@ -164,5 +173,58 @@ func TestOpenAIAPINotRunningIs409(t *testing.T) {
 		if resp := request(t, p.method, front+p.path, strings.NewReader(p.body), jsonHdr); resp.StatusCode != 409 {
 			t.Errorf("%s %s: %d", p.method, p.path, resp.StatusCode)
 		}
+	}
+}
+
+func TestOpenAIAPIPresetsKeepTheFileShapeAndNeedThisMachine(t *testing.T) {
+	f := newFakeCore(t)
+	front, root := apiFrontRoot(t, f)
+	file := filepath.Join(root, "data", "api", "presets", "global.json")
+	if b := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/presets", nil, nil)); !strings.Contains(b, `"global_preset":{}`) {
+		t.Fatalf("no file yet: %s", b)
+	}
+	good := `{"_version":"1.0.0","global_preset":{"af_heart":{"model":"kokoro"}}}`
+	resp := request(t, "PUT", front+"/api/go-data/openai-api/presets", strings.NewReader(good), jsonHdr)
+	if body := readAll(t, resp); resp.StatusCode != 200 || !strings.Contains(body, `"saved":true`) || !strings.Contains(body, `"reloaded":false`) {
+		t.Fatalf("save: %d %s", resp.StatusCode, body)
+	}
+	saved, err := os.ReadFile(file)
+	if err != nil || !strings.Contains(string(saved), "\n    \"global_preset\"") {
+		t.Fatalf("file: %v %q", err, saved)
+	}
+	if b := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/presets", nil, nil)); !strings.Contains(b, "af_heart") {
+		t.Errorf("read back: %s", b)
+	}
+	for _, bad := range []string{`{}`, `[]`, `{"global_preset":{}}`, `{"_version":"0.0.0","global_preset":{}}`, `{"_version":"1.0.0","global_preset":[]}`, `not json`} {
+		if resp := request(t, "PUT", front+"/api/go-data/openai-api/presets", strings.NewReader(bad), jsonHdr); resp.StatusCode != 400 {
+			t.Errorf("%s: %d", bad, resp.StatusCode)
+		}
+	}
+	remote := map[string]string{"Content-Type": "application/json", "X-Forwarded-For": "192.168.1.9"}
+	if resp := request(t, "PUT", front+"/api/go-data/openai-api/presets", strings.NewReader(`{"_version":"1.0.0","global_preset":{}}`), remote); resp.StatusCode != 403 {
+		t.Errorf("from another device: %d", resp.StatusCode)
+	}
+	if again, _ := os.ReadFile(file); string(again) != string(saved) {
+		t.Errorf("a refused save changed the file: %q", again)
+	}
+}
+
+func TestOpenAIAPIChatterboxVoicesAreWavFiles(t *testing.T) {
+	f := newFakeCore(t)
+	front, root := apiFrontRoot(t, f)
+	if b := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/chatterbox-voices", nil, nil)); strings.TrimSpace(b) != "[]" {
+		t.Fatalf("no folder: %s", b)
+	}
+	dir := filepath.Join(root, "voices", "chatterbox")
+	if err := os.MkdirAll(filepath.Join(dir, "sub.wav"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"B.wav", "a.WAV", "notes.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/chatterbox-voices", nil, nil)); strings.TrimSpace(b) != `["B.wav","a.WAV"]` {
+		t.Errorf("voices: %s", b)
 	}
 }

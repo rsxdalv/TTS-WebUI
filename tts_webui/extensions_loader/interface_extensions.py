@@ -47,6 +47,14 @@ def _start_without_tab(package_name, title_name):
         print(f"Autostart: could not start {title_name}: {e}")
 
 
+def has_gradio_tab(ext):
+    """False for an entry the React UI shows instead (extensions.json "react_page",
+    or "skip_gradio_tab" on an extension that runs in its own venv)."""
+    if ext.get("react_page"):
+        return False
+    return not (ext.get("skip_gradio_tab") and ext["proxy"] == "native")
+
+
 def _handle_package(ext):
     """Builds the tab of one extension from Go's entry (see bridge.extcatalog.resolve)."""
     package_name, title_name = ext["package_name"], ext["name"]

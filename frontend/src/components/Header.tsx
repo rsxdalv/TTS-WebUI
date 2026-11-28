@@ -1,13 +1,11 @@
 import React from "react";
 import { useRouter } from "@/shims/router";
-import { ExternalLinkIcon, SettingsIcon } from "lucide-react";
-import { RouteCommands } from "./RouteCommands";
+import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
-import { RouteMenu } from "./menu/menus";
 import { ExternalLinksMenu } from "./menu/ExternalLinksMenu";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
-import { useMenuStyle } from "./menu/menuStyle";
+import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import {
   HostStatus,
@@ -105,6 +103,16 @@ export const routes: Route[] = [
       {
         href: "/text-to-speech/minimax-tts",
         text: "MiniMax Cloud TTS",
+      },
+    ],
+  },
+  {
+    href: "/speech-to-text",
+    text: "Speech-to-Text",
+    subroutes: [
+      {
+        href: "/gradio/speech-to-text/whisper",
+        text: "Whisper",
       },
     ],
   },
@@ -250,7 +258,6 @@ export const routes: Route[] = [
     text: "Settings",
     subroutes: [
       { href: "/settings/appearance", text: "Appearance" },
-      { href: "/settings/menu-layout", text: "Menu layout" },
       { href: "/settings/server", text: "Server settings" },
       { href: "/settings/model-location", text: "Model location" },
     ],
@@ -337,12 +344,22 @@ export const useMenuRoutes = () => {
 };
 
 /**
- * The top bar of the sidebar layout, only below md where the sidebar is hidden:
- * the title, the search button (the palette is floating), the links and the
- * theme. From md up the sidebar holds all of these and there is no bar.
+ * The top bar, only below md where the sidebar is not beside the page: the menu
+ * button (opens the sidebar as a drawer), the title, the search button (the
+ * palette is floating), Settings, the links and the theme. From md up the
+ * sidebar holds all of these and there is no bar.
  */
 const SlimBar = () => (
   <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900 md:hidden">
+    <button
+      type="button"
+      aria-label="Open menu"
+      title="Menu"
+      onClick={openSidebarDrawer}
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+    >
+      <MenuIcon className="h-4 w-4" />
+    </button>
     <Link href="/" className="whitespace-nowrap text-xl font-bold">
       TTS WebUI
     </Link>
@@ -364,43 +381,11 @@ const SlimBar = () => (
 );
 
 export const Header = ({}) => {
-  const { host, noHost, routes: menuRoutes } = useMenuRoutes();
+  const { host, noHost } = useMenuRoutes();
   const router = useRouter();
-  const sidebar = useMenuStyle() === "sidebar";
   return (
     <>
-      {sidebar ? (
-        <SlimBar />
-      ) : (
-      <div className="flex items-center w-full pb-1">
-        <h1 className="text-3xl font-bold text-start w-full whitespace-nowrap pr-4 text-gray-900 dark:text-gray-100">
-          TTS WebUI
-        </h1>
-        <div className="mr-2 relative w-96 flex-shrink-0 h-12 z-10">
-          <div className="w-full">
-            <RouteCommands />
-          </div>
-        </div>
-        <a
-          href="https://github.com/rsxdalv/tts-webui"
-          target="_blank"
-          className="text-gray-600 hover:underline"
-        >
-          GitHub
-        </a>
-        &nbsp; &nbsp;
-        <a
-          href="https://forms.gle/2L62owhBsGFzdFBC8"
-          target="_blank"
-          className="text-gray-600 hover:underline whitespace-pre"
-        >
-          Feedback / Bug reports
-        </a>
-        &nbsp; &nbsp;
-        <ThemeToggle />
-      </div>
-      )}
-      <RouteMenu routes={menuRoutes} />
+      <SlimBar />
       {noHost && host.kind === "known" && (
         <HostNotice
           status={host.status}

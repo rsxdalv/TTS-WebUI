@@ -16,6 +16,7 @@ const Home = lazy(() => import("./pages/index"));
 
 /** The model lists. */
 const TextToSpeech = lazy(() => import("./pages/text-to-speech"));
+const SpeechToText = lazy(() => import("./pages/speech-to-text"));
 const AudioMusicGeneration = lazy(() =>
   import("./pages/audio-music-generation")
 );
@@ -142,6 +143,7 @@ export const AppRoutes = () => (
       <Route path="/test-gradio-proxy" element={<TestGradioProxy />} />
 
       <Route path="/text-to-speech" element={<TextToSpeech />} />
+      <Route path="/speech-to-text" element={<SpeechToText />} />
       <Route path="/text-to-speech/bark" element={<Bark />} />
       <Route
         path="/text-to-speech/bark/generation"

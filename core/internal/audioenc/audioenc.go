@@ -1,10 +1,11 @@
 // Package audioenc turns PCM audio into files a client can use: wav, raw pcm,
-// flac and (in a later change) Opus in Ogg. It is pure Go (CGO_ENABLED=0) and
-// every encoder it uses is under a license that does not touch the core's own:
-// see core/THIRD_PARTY_NOTICES.md and decision D23.
+// flac and Opus in Ogg. It is pure Go (CGO_ENABLED=0) and every encoder it uses
+// is under a license that does not touch the core's own: see
+// core/THIRD_PARTY_NOTICES.md and decision D23.
 //
-// mp3 and aac are deliberately not here: the only Go encoders for them are
-// LGPL, so those formats stay with ffmpeg run as a separate process.
+// mp3 and aac are deliberately not linked in: the only Go encoders for them are
+// LGPL. They are made by ffmpeg run as a separate process (ffmpeg.go), which is
+// reached through the HTTP handler; Encode itself refuses them.
 package audioenc
 
 import (
@@ -23,20 +24,22 @@ const (
 	PCM  Format = "pcm"  // raw 16-bit little-endian samples at 24 kHz (OpenAI's pcm), no header
 	FLAC Format = "flac" // lossless
 	Opus Format = "opus" // Ogg Opus file
+	MP3  Format = "mp3"  // made by ffmpeg (libmp3lame), see ffmpeg.go
+	AAC  Format = "aac"  // AAC-LC in ADTS, made by ffmpeg, see ffmpeg.go
 )
 
-// ErrNotBuiltIn is returned for formats that exist in the OpenAI speech API but
-// have no encoder here (mp3, aac).
+// External reports whether the format is made by ffmpeg, not by Encode.
+func (f Format) External() bool { return f == MP3 || f == AAC }
+
+// ErrNotBuiltIn is returned by Encode for mp3 and aac, which only ffmpeg makes.
 var ErrNotBuiltIn = errors.New("audioenc: no built-in encoder for this format")
 
 // ParseFormat reads a format name such as the response_format of the OpenAI
 // speech API.
 func ParseFormat(s string) (Format, error) {
 	switch f := Format(strings.ToLower(strings.TrimSpace(s))); f {
-	case WAV, PCM, FLAC, Opus:
+	case WAV, PCM, FLAC, Opus, MP3, AAC:
 		return f, nil
-	case "mp3", "aac":
-		return "", fmt.Errorf("%w: %s (use ffmpeg)", ErrNotBuiltIn, f)
 	default:
 		return "", fmt.Errorf("audioenc: unknown format %q", s)
 	}
@@ -53,6 +56,10 @@ func (f Format) ContentType() string {
 		return "audio/flac"
 	case Opus:
 		return "audio/ogg"
+	case MP3:
+		return "audio/mpeg"
+	case AAC:
+		return "audio/aac"
 	}
 	return "application/octet-stream"
 }
@@ -91,6 +98,9 @@ func (a Audio) validate() error {
 
 // Encode encodes a in format f.
 func Encode(f Format, a Audio) ([]byte, error) {
+	if f.External() {
+		return nil, fmt.Errorf("%w: %s (it is made by ffmpeg, through the handler)", ErrNotBuiltIn, f)
+	}
 	if err := a.validate(); err != nil {
 		return nil, err
 	}

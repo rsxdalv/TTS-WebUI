@@ -204,14 +204,15 @@ func TestResampleKeepsTheTone(t *testing.T) {
 }
 
 func TestParseFormat(t *testing.T) {
-	for _, s := range []string{"wav", "PCM", " flac ", "opus"} {
+	for _, s := range []string{"wav", "PCM", " flac ", "opus", "mp3", "AAC"} {
 		if _, err := ParseFormat(s); err != nil {
 			t.Errorf("%q: %v", s, err)
 		}
 	}
-	for _, s := range []string{"mp3", "aac"} {
-		if _, err := ParseFormat(s); !errors.Is(err, ErrNotBuiltIn) {
-			t.Errorf("%q: %v, want ErrNotBuiltIn", s, err)
+	// mp3 and aac are ffmpeg's: Encode itself refuses them.
+	for _, f := range []Format{MP3, AAC} {
+		if _, err := Encode(f, Audio{Rate: 24000, Channels: 1, Samples: make([]int16, 10)}); !errors.Is(err, ErrNotBuiltIn) {
+			t.Errorf("%s: %v, want ErrNotBuiltIn", f, err)
 		}
 	}
 	if _, err := ParseFormat("ogg"); err == nil || errors.Is(err, ErrNotBuiltIn) {

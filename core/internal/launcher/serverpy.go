@@ -262,8 +262,12 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
 	mux.Handle(extcatalog.Prefix, ext.Handler())
-	// flac and Opus for the speech API (a WAV in, the encoded file out; see audioenc).
-	mux.Handle(audioenc.Prefix, audioenc.Handler(token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
+	// flac and Opus for the speech API, mp3 and aac through ffmpeg (a WAV in, the encoded file out; see audioenc).
+	mux.Handle(audioenc.Prefix, audioenc.Handler(audioenc.Options{
+		Token:  token,
+		FFmpeg: func() string { return audioenc.FindFFmpeg(root.Dir()) },
+		Logf:   func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
+	}))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
 	oai, oaiEnv, err := mountOpenAIAPI(mux, p, cfg, token, ext, mgr)
 	if err != nil {

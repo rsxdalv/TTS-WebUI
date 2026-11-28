@@ -2,7 +2,7 @@ import React from "react";
 
 /**
  * Which menu layout the header uses. A comparison aid while the menu is being
- * redesigned (see MenuStyleOverlay): the choice is remembered in this browser
+ * redesigned (Settings > Menu layout): the choice is remembered in this browser
  * only. Once one layout wins, delete the others and this store.
  */
 export const MENU_STYLES = [

@@ -5,7 +5,6 @@ import { FavoritesProvider } from "./FavoritesProvider";
 import { LocalVotesProvider, VotesProvider } from "@/components/VotesProvider";
 import { Header, useMenuRoutes } from "./Header";
 import { Sidebar } from "./menu/menus";
-import { MenuStyleOverlay } from "./menu/MenuStyleOverlay";
 import { useMenuStyle } from "./menu/menuStyle";
 export const inter = Inter({ subsets: ["latin"] });
 
@@ -46,7 +45,6 @@ export const Template = ({
           ) : (
             main
           )}
-          <MenuStyleOverlay />
         </VotesProvider>
       </LocalVotesProvider>
     </FavoritesProvider>

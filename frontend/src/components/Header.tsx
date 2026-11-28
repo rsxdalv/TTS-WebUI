@@ -224,6 +224,11 @@ export const routes: Route[] = [
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
     ],
   },
+  {
+    href: "/settings",
+    text: "Settings",
+    subroutes: [{ href: "/settings/menu-layout", text: "Menu layout" }],
+  },
 ];
 
 /**

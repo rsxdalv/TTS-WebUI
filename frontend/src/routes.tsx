@@ -48,6 +48,9 @@ const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 const ToolsModelLocation = lazy(() => import("./pages/tools/model_location"));
 const ToolsServerSettings = lazy(() => import("./pages/tools/server_settings"));
 
+/** The settings pages. */
+const SettingsMenuLayout = lazy(() => import("./pages/settings/menu-layout"));
+
 /** The outputs pages. */
 const Outputs = lazy(() => import("./pages/outputs"));
 const OutputsFfmpegMetadata = lazy(() =>
@@ -203,6 +206,9 @@ export const AppRoutes = () => (
       <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
       <Route path="/tools/model_location" element={<ToolsModelLocation />} />
       <Route path="/tools/server_settings" element={<ToolsServerSettings />} />
+
+      <Route path="/settings" element={<RedirectKeepingSearch to="/settings/menu-layout" />} />
+      <Route path="/settings/menu-layout" element={<SettingsMenuLayout />} />
 
       <Route
         path="/extensions/huggingface_cache_manager"

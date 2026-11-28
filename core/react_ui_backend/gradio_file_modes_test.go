@@ -9,7 +9,7 @@ import (
 )
 
 func TestParseFileMode(t *testing.T) {
-	for in, want := range map[string]string{"": "proxy", " Proxy ": "proxy", "router": "router", "DISK": "disk"} {
+	for in, want := range map[string]string{"": "disk", " Proxy ": "proxy", "router": "router", "DISK": "disk"} {
 		got, err := parseFileMode(in)
 		if err != nil || got != want {
 			t.Errorf("parseFileMode(%q) = %q, %v; want %q", in, got, err, want)

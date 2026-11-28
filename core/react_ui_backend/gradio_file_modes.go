@@ -3,7 +3,7 @@ package react_ui_backend
 // How the browser gets the files a Gradio call returns. TTS_GO_FILE_MODE picks
 // one (process environment or the react-ui env files, like GRADIO_BACKEND):
 //
-//	proxy   (default) result URLs become /api/gradio-file-proxy/<path>; Go
+//	proxy   result URLs become /api/gradio-file-proxy/<path>; Go
 //	        fetches the file from Gradio and sends it on.
 //	router  result URLs become <backend path>/<path>, such as
 //	        /gradio-legacy/gradio_api/file=... or /<pkg>/gradio_api/file=...: the
@@ -11,13 +11,13 @@ package react_ui_backend
 //	        or the engine. Nothing in this package touches the bytes. Used only
 //	        when the backend sits under a path prefix on this app's own port
 //	        (loopback host); otherwise the URL stays a proxy URL.
-//	disk    result URLs stay proxy URLs, but the proxy route reads the file from
-//	        disk when the path Gradio named is under a known folder (Gradio's
+//	disk    (default) result URLs stay proxy URLs, but the proxy route reads the
+//	        file from disk when the path Gradio named is under a known folder (Gradio's
 //	        temp folder and the install's outputs), and falls back to fetching
 //	        it from Gradio when it is not. Needs Gradio on this machine.
 //
-// Both alternatives are for testing next to the proxy. Every file response
-// from the proxy route carries X-File-Source: disk or proxy.
+// The other two stay for when disk misbehaves: TTS_GO_FILE_MODE=proxy is the
+// old behaviour. Every file response from the proxy route carries X-File-Source: disk or proxy.
 
 import (
 	"fmt"
@@ -40,12 +40,12 @@ const (
 	FileModeDisk   = "disk"
 )
 
-// parseFileMode returns the mode for the setting's value; unset or empty is proxy.
+// parseFileMode returns the mode for the setting's value; unset or empty is disk.
 func parseFileMode(v string) (string, error) {
 	switch m := strings.ToLower(strings.TrimSpace(v)); m {
-	case "", FileModeProxy:
-		return FileModeProxy, nil
-	case FileModeRouter, FileModeDisk:
+	case "", FileModeDisk:
+		return FileModeDisk, nil
+	case FileModeProxy, FileModeRouter:
 		return m, nil
 	default:
 		return "", fmt.Errorf("%s must be proxy, router or disk, got %q", EnvFileMode, v)

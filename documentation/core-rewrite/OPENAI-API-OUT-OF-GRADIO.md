@@ -1,5 +1,7 @@
 # Plan: the OpenAI TTS API server out of the Gradio host
 
+How it works now: [OPENAI-API.md](OPENAI-API.md). This file is the plan and its log.
+
 Written 2026-11-28 after the Gradio tab of the extension was removed (the React page
 `/tools/openai_tts_api` and the Go routes `core-openai-api` replace it). This is a plan, not a
 decision: the choices that are Rob's are in "Decisions needed".

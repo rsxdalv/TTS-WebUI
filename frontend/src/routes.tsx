@@ -109,13 +109,11 @@ const Placeholder = lazy(() => import("./pages/placeholder"));
 const TestGradioProxy = lazy(() => import("./pages/test-gradio-proxy"));
 
 /**
- * The outputs page takes the collection name as a parameter. The data comes
- * from the API in the browser (see src/data/useGoData.ts), so the props are
- * empty.
+ * The History pages: /outputs/outputs, /outputs/favorites and
+ * /outputs/collections/<name>, as a list or (?view=gallery) a gallery. The
+ * list is asked for a page at a time, so it stays fast with a long history.
  */
-const OutputsByName = lazy(() => import("./pages/outputs/[name]"));
-/** The same list, paged: stays fast with a long history. */
-const OutputsPaged = lazy(() => import("./pages/outputs/paged"));
+const OutputsHistory = lazy(() => import("./pages/outputs/paged"));
 
 /** The loading state of a page, while a page loads. */
 const Loading = () => (
@@ -229,10 +227,9 @@ export const AppRoutes = () => (
           /extensions/huggingface_cache_manager wins. */}
       <Route path="/extensions/:name" element={<Extension />} />
 
-      {/* The outputs page takes the collection name as a parameter. */}
-      <Route path="/outputs/:name" element={<OutputsByName />} />
-      {/* /outputs/paged/outputs, /outputs/paged/favorites, /outputs/paged/collections/<name> */}
-      <Route path="/outputs/paged/:name/:sub?" element={<OutputsPaged />} />
+      {/* The History pages take the collection from the address: outputs,
+          favorites, or collections/<name>. The fixed /outputs/... pages above win. */}
+      <Route path="/outputs/:name/:sub?" element={<OutputsHistory />} />
     </Routes>
   </Suspense>
 );

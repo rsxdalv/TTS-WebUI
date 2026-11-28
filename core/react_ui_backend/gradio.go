@@ -1013,14 +1013,6 @@ func aceStepInfer(c *gradioCall, params any) (any, error) {
 	return obj("audio", parts[0], "metadata", parts[1]), nil
 }
 
-func deleteGeneration(c *gradioCall, params any) (any, error) {
-	folderRoot, err := field(params, "folder_root")
-	if err != nil {
-		return nil, err
-	}
-	return c.gradioPredict("/delete_generation", []any{folderRoot})
-}
-
 func getConfigBark(c *gradioCall, _ any) (any, error) {
 	result, err := c.gradioPredict("/get_config_bark", []any{})
 	if err != nil {
@@ -1107,7 +1099,6 @@ var gradioEndpoints = map[string]endpointFn{
 	"bark":                           bark,
 	"reload_old_generation_dropdown": resolvedPassThrough("/reload_old_generation_dropdown", getChoices),
 	"bark_favorite":                  barkFavorite,
-	"delete_generation":              deleteGeneration,
 
 	"tortoise":                      tortoise,
 	"tortoise_refresh_models":       resolvedPassThrough("/tortoise_refresh_models", getChoices),
@@ -1122,8 +1113,6 @@ var gradioEndpoints = map[string]endpointFn{
 	"rvc_model_open":   passThrough("/rvc_model_open"),
 	"rvc_index_open":   passThrough("/rvc_index_open"),
 	"rvc_model_unload": passThrough("/rvc_model_unload"),
-	"save_to_voices":   passThrough("/save_to_voices"),
-	"open_folder":      passThrough("/open_folder"),
 
 	"save_env_variables_bark": resolvedPassThrough("/save_env_variables_bark", dataOf),
 	"save_config_bark":        resolvedPassThrough("/save_config_bark", firstOf),

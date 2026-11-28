@@ -1,6 +1,16 @@
 # history: integration
 
-Package `core/internal/serverpy/history`. Two tabs use it, both thin Gradio
+> **Status (2026-11-28):** the two Gradio tabs described below
+> (`extension_gallery_history`, `extension_history_tab`) and their Python
+> helpers (`tts_webui/history_tab`) are removed. The History pages are React
+> pages in `frontend/src/pages/outputs/paged.tsx`, which call this package
+> through `core/react_ui_backend/data_outputs_*.go` (list and gallery, collections,
+> create, save to a collection, delete, favorite, open folder, save to voices).
+> The `rows`, `items` and `select` operations and `bridge.history` are not used
+> by anything but the bridge tests now. The text below is how the tabs used to
+> work, kept for the operations that remain.
+
+Package `core/internal/serverpy/history`. Two tabs used it, both thin Gradio
 over this package:
 
 - the Gallery History tab (`extensions/builtin/extension_gallery_history`);

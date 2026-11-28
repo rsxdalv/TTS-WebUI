@@ -14,6 +14,12 @@ import { Input } from "../../components/ui/input";
 import { Template } from "../../components/Template";
 import { cn } from "../../lib/utils";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import {
+  deleteGeneration,
+  openGenerationFolder,
+  saveGenerationTo,
+  saveGenerationToVoices,
+} from "../../functions/historyActions";
 import { GenerationRaw } from "../../types/Generation";
 
 type Page = { items: GenerationRaw[]; total: number; next: string | null };
@@ -58,25 +64,25 @@ const PagedCard = ({
       return false;
     }
   };
+  // The actions are functions/historyActions; this adds the line under the card.
   const save = (to: string) =>
-    run("Saving…", () => goSendJson("POST", "/api/go-data/outputs-save", { directory: folder, to }), `Saved to ${to}`);
+    folder ? run("Saving…", () => saveGenerationTo(folder, to), `Saved to ${to}`) : Promise.resolve(false);
   // The card asks first (confirmDelete below); by now the answer is yes.
   const remove = async () => {
     if (!folder) return;
-    const ok = await run("Deleting…", () => goSendJson("POST", "/api/go-data/outputs-delete", { directory: folder }), "Deleted");
+    const ok = await run("Deleting…", () => deleteGeneration(folder), "Deleted");
     if (ok) onDeleted(generation.filename);
   };
   // Opens the folder in the file manager of the computer the app runs on (only
   // answered to a page opened on that computer).
-  const openFolder = () =>
-    run("Opening…", () => goSendJson("POST", "/api/go-data/outputs-open", { directory: folder }), "Opened the folder");
+  const openFolder = () => {
+    if (folder) run("Opening…", () => openGenerationFolder(folder), "Opened the folder");
+  };
   // A Bark generation's .npz goes into voices/.
-  const saveToVoices = () =>
-    run(
-      "Saving…",
-      () => goSendJson("POST", "/api/go-data/outputs-save-voice", { npz: generation.api_filename?.replace(".ogg", ".npz") }),
-      "Saved to voices"
-    );
+  const saveToVoices = () => {
+    const npz = generation.api_filename?.replace(".ogg", ".npz");
+    if (npz) run("Saving…", () => saveGenerationToVoices(npz), "Saved to voices");
+  };
 
   return (
     <div className="flex flex-col items-start">
@@ -121,8 +127,8 @@ const PagedCard = ({
  * the next page when the end of the list scrolls into view. The cards are the
  * same ones. Both pages stay in the menu until this one is the one to keep.
  *
- * The collection is in the address: /outputs/paged/outputs, .../favorites or
- * .../collections/<name>. The selector lists the same collections as the
+ * The collection is in the address: /outputs/outputs, /outputs/favorites or
+ * /outputs/collections/<name>. The selector lists the same collections as the
  * Gradio History tab (/api/go-data/outputs-collections).
  *
  * ?view=gallery is the Gallery History tab of Gradio: a grid of the images
@@ -163,7 +169,7 @@ export default function PagedHistory() {
       const r = await goSendJson<{ collections: string[] }>("POST", "/api/go-data/outputs-collections", { name });
       setCollections(r.collections);
       setNewName("");
-      navigate(`/outputs/paged/collections/${encodeURIComponent(name)}${viewSuffix}`);
+      navigate(`/outputs/collections/${encodeURIComponent(name)}${viewSuffix}`);
     } catch (e) {
       setCreateError(errorText(e));
     } finally {
@@ -264,7 +270,7 @@ export default function PagedHistory() {
           <div className="w-72">
             <Select
               value={collection}
-              onValueChange={(c) => navigate(`/outputs/paged/${c}${viewSuffix}`)}
+              onValueChange={(c) => navigate(`/outputs/${c}${viewSuffix}`)}
             >
               <SelectTrigger aria-label="Collection">
                 <SelectValue />

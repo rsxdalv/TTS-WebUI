@@ -1,7 +1,9 @@
-// Package history is the Go side of the Gallery History tab. Python's Gradio
-// handlers (extensions/builtin/extension_gallery_history) call it through
-// tts_webui/core_bridge (bridge.history) when TTS_CORE_URL is set; Go does all the
-// filesystem work so the path checks live in one place.
+// Package history is the Go side of the History pages: the React UI's History
+// list and its actions (core/react_ui_backend, data_outputs_*.go) call it through
+// the control API; Go does all the filesystem work so the path checks live in
+// one place. The Gradio History and Gallery History tabs that used to call it
+// through tts_webui/core_bridge (bridge.history) are gone; the operations they
+// used (rows, items, select) and the Python bridge stay until nothing needs them.
 package history
 
 import (
@@ -52,7 +54,7 @@ func New(o Options) *Store {
 }
 
 // Collections lists "outputs", "favorites", then collections/<name> sorted,
-// like get_collections() in tts_webui/history_tab/collections_directories_atom.py.
+// like the get_collections() of the old Gradio History tab.
 func (s *Store) Collections() ([]string, error) {
 	out := []string{"outputs", "favorites"}
 	ents, err := os.ReadDir(filepath.Join(s.opts.Root, "collections"))

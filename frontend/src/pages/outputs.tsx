@@ -6,33 +6,21 @@ const OUTPUT_PAGES = [
   {
     title: "History",
     description: "Everything you generated. The next part loads as you scroll.",
-    href: "/outputs/paged/outputs",
-    tags: ["Paged"],
+    href: "/outputs/outputs",
+    tags: ["List"],
   },
   {
     title: "Favorites",
     description: "The generations you marked as favorites.",
-    href: "/outputs/paged/favorites",
-    tags: ["Paged"],
+    href: "/outputs/favorites",
+    tags: ["List"],
   },
   {
     title: "Gallery",
     description:
       "A grid of the images from your generations, with the generation of the picked image beside it.",
-    href: "/outputs/paged/outputs?view=gallery",
+    href: "/outputs/outputs?view=gallery",
     tags: ["Images"],
-  },
-  {
-    title: "History, all at once",
-    description: "The whole history on one page. Slow when there are many files.",
-    href: "/outputs/outputs",
-    tags: ["Slow with many files"],
-  },
-  {
-    title: "Favorites, all at once",
-    description: "All favorites on one page. Slow when there are many files.",
-    href: "/outputs/favorites",
-    tags: ["Slow with many files"],
   },
   {
     title: "FFMPEG Metadata",

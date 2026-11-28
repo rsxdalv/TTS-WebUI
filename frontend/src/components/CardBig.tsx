@@ -24,7 +24,11 @@ import { parseMetadataDate } from "./parseMetadataDate";
 import { Metadata, Row } from "./Metadata";
 import { sendToBarkAsVoice } from "../tabs/BarkGenerationParams";
 import { NPZ, NPZOptional } from "../types/NPZ";
-import { favorite } from "../functions/favorite";
+import {
+  deleteGeneration,
+  openGenerationFolder,
+  saveGenerationTo,
+} from "../functions/historyActions";
 import { saveToVoices } from "../functions/saveToVoices";
 import { PlayCircleIcon, SendHorizontalIcon, SendIcon } from "lucide-react";
 import { Button } from "./ui/button";
@@ -271,33 +275,14 @@ export const HistoryCard = ({
   // const maxLength = 100000;
   const absoluteFilename = "/" + filename;
 
-  const deleteFavorite = async (
-    _url: string,
-    data?: {
-      folder_root?: string;
-    }
-  ) => {
-    const folder_root = data?.folder_root;
-    if (!folder_root) return;
-    const response = await fetch("/api/gradio/delete_generation", {
-      method: "POST",
-      body: JSON.stringify({
-        folder_root,
-      }),
-    });
-    return await response.json();
+  // The defaults go through the Go server (functions/historyActions); a page
+  // that wants to show the outcome passes its own handlers.
+  const act = (what: string, work: (folder: string) => Promise<unknown>) => () => {
+    if (folder_root) work(folder_root).catch((e) => console.error(`${what} failed:`, e));
   };
-
-  const addFavorite = onAddFavorite ?? (() => favorite("", { folder_root }));
-  const removeFavorite = onDelete ?? (() => deleteFavorite("", { folder_root }));
-  const openFolder =
-    onOpenFolder ??
-    (() => {
-      fetch("/api/gradio/open_folder", {
-        method: "POST",
-        body: JSON.stringify({ folder_path: folder_root }),
-      });
-    });
+  const addFavorite = onAddFavorite ?? act("Add to favorites", (f) => saveGenerationTo(f, "favorites"));
+  const removeFavorite = onDelete ?? act("Delete", deleteGeneration);
+  const openFolder = onOpenFolder ?? act("Open folder", openGenerationFolder);
   const useAsVoice = () => {
     const history_npz = api_filename?.replace(".ogg", ".npz");
     sendToBarkAsVoice(history_npz);

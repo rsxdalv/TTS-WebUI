@@ -174,19 +174,15 @@ export const routes: Route[] = [
     subroutes: [
       {
         href: "/outputs/outputs",
-        text: "History (Slow!)",
+        text: "History",
       },
       {
         href: "/outputs/favorites",
-        text: "Favorites (Slow!)",
+        text: "Favorites",
       },
       {
-        href: "/outputs/paged/outputs",
-        text: "History (paged)",
-      },
-      {
-        href: "/outputs/paged/favorites",
-        text: "Favorites (paged)",
+        href: "/outputs/outputs?view=gallery",
+        text: "Gallery",
       },
       // {
       //   href: "/outputs/generations",

@@ -1,8 +1,7 @@
+import { saveGenerationToVoices } from "./historyActions";
+
+/** Copies a Bark generation's .npz (given as the .ogg path) into voices/, through the Go server. */
 export const saveToVoices = (api_filename?: string) => {
-  fetch("/api/gradio/save_to_voices", {
-    method: "POST",
-    body: JSON.stringify({
-      npz_filename: api_filename?.replace(".ogg", ".npz"),
-    }),
-  });
+  const npz = api_filename?.replace(".ogg", ".npz");
+  if (npz) saveGenerationToVoices(npz).catch((e) => console.error("Save to voices failed:", e));
 };

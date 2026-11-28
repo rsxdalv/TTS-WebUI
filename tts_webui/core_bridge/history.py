@@ -2,7 +2,8 @@ from .base import GET, POST, SubBridge
 
 
 class HistoryBridge(SubBridge):
-    """Gallery History: ``/api/history/*`` in core/internal/serverpy/history.
+    """History: ``/api/history/*`` in core/internal/serverpy/history.
+    (The Gradio History tabs that used it are gone; the React pages use Go directly.)
 
     What Go answers, per operation:
     - collections: ["outputs", "favorites", "collections/<name>", ...]

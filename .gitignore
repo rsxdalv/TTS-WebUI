@@ -15,6 +15,9 @@ build/
 # Ignore Conda environment
 installer_files/
 
+# The old env after "Migrate with backup" (the launcher moves it here; Restore moves it back)
+/legacy-backup/
+
 # Ignore settings
 config.json
 .env

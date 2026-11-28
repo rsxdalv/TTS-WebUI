@@ -21,6 +21,7 @@ var allowed = []string{
 	"installer_scripts/",
 	"internal/launcher/steps.go",
 	"internal/launcher/handlers.go",
+	"internal/launcher/migrate.go", // moves the old env aside and back; goes with the legacy steps
 	"internal/paths/paths.go",
 	"cmd/tts-webui/cmd_launch.go",
 	"react_ui_backend/go_ffmpeg_metadata.go",

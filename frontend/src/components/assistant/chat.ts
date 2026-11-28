@@ -1,4 +1,5 @@
 import React from "react";
+import { getChat, saveChatMessages } from "./chats";
 
 /**
  * The Assistant's chat state and its client for the Go route
@@ -138,35 +139,19 @@ export const applyChunk = (message: ChatMessage, chunk: Chunk): ChatMessage => {
   return { ...message, parts };
 };
 
-const STORAGE_KEY = "tts-webui-assistant-chat-v1";
-const MAX_STORED = 200;
-
-const load = (): ChatMessage[] => {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-};
-
-const save = (messages: ChatMessage[]) => {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-MAX_STORED)));
-  } catch {
-    // storage full or blocked: the chat still works, it is just not remembered
-  }
-};
-
 let counter = 0;
 const newId = () => `m${Date.now().toString(36)}${(counter++).toString(36)}`;
 
 export type ChatStatus = "ready" | "submitted" | "streaming";
 
-/** The conversation, remembered in this browser. One chat; "new chat" starts over. */
-export const useAssistantChat = () => {
-  const [messages, setMessages] = React.useState<ChatMessage[]>(load);
+/**
+ * One chat: its messages (from the chat store, see chats.ts), sending, stopping.
+ * The messages are stored when a turn settles and when a clip is saved. Leaving
+ * the chat while it answers stops the answer (what arrived is kept), so the
+ * component showing it is mounted once per chat (key = chat id).
+ */
+export const useAssistantChat = (chatId: string) => {
+  const [messages, setMessages] = React.useState<ChatMessage[]>(() => getChat(chatId)?.messages ?? []);
   const [status, setStatus] = React.useState<ChatStatus>("ready");
   const [error, setError] = React.useState("");
   const abort = React.useRef<AbortController | null>(null);
@@ -174,69 +159,76 @@ export const useAssistantChat = () => {
   latest.current = messages;
 
   const stop = React.useCallback(() => abort.current?.abort(), []);
+  React.useEffect(() => () => abort.current?.abort(), []);
 
-  const send = React.useCallback(async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || abort.current) return;
-    setError("");
-    const user: ChatMessage = { id: newId(), role: "user", parts: [{ type: "text", text: trimmed }] };
-    const history = [...latest.current, user];
-    let assistant: ChatMessage = { id: newId(), role: "assistant", parts: [] };
-    setMessages([...history, assistant]);
-    setStatus("submitted");
-    const controller = new AbortController();
-    abort.current = controller;
-    try {
-      await streamChat(history, controller.signal, (chunk) => {
-        if (chunk.type === "error") {
-          setError(chunk.errorText || "The assistant failed.");
-          return;
-        }
-        const next = applyChunk(assistant, chunk);
-        if (next === assistant) return;
-        assistant = next;
-        setStatus("streaming");
-        setMessages([...history, assistant]);
-      });
-    } catch (e) {
-      if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      abort.current = null;
-      setStatus("ready");
-      // A tool call that never finished (stopped, failed) would be a dangling call
-      // in the next request; the server drops it, and an empty reply is not kept.
-      const final = assistant.parts.length ? [...history, assistant] : history;
-      setMessages(final);
-      save(final);
-    }
-  }, []);
+  const send = React.useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || abort.current) return;
+      setError("");
+      const user: ChatMessage = { id: newId(), role: "user", parts: [{ type: "text", text: trimmed }] };
+      const history = [...latest.current, user];
+      let assistant: ChatMessage = { id: newId(), role: "assistant", parts: [] };
+      setMessages([...history, assistant]);
+      setStatus("submitted");
+      // The chat exists (and is in the sidebar) from its first message on.
+      saveChatMessages(chatId, history);
+      const controller = new AbortController();
+      abort.current = controller;
+      try {
+        await streamChat(history, controller.signal, (chunk) => {
+          if (chunk.type === "error") {
+            setError(chunk.errorText || "The assistant failed.");
+            return;
+          }
+          const next = applyChunk(assistant, chunk);
+          if (next === assistant) return;
+          assistant = next;
+          setStatus("streaming");
+          setMessages([...history, assistant]);
+        });
+      } catch (e) {
+        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        abort.current = null;
+        // A tool call that never finished (stopped, failed) would be a dangling call
+        // in the next request; the server drops it, and an empty reply is not kept.
+        const final = assistant.parts.length ? [...history, assistant] : history;
+        latest.current = final;
+        saveChatMessages(chatId, final);
+        setStatus("ready");
+        setMessages(final);
+      }
+    },
+    [chatId],
+  );
 
   /** A clip was saved to the Outputs history: remember where, so its button says so after a reload. */
-  const markClipSaved = React.useCallback((clipId: string, folder: string) => {
-    const mark = (list: ChatMessage[]) =>
-      list.map((m) => ({
-        ...m,
-        parts: m.parts.map((p) =>
-          p.type === "dynamic-tool" && p.output?.audio?.some((a) => a.id === clipId)
-            ? {
-                ...p,
-                output: { ...p.output, text: p.output.text, audio: p.output.audio.map((a) => (a.id === clipId ? { ...a, history: folder } : a)) },
-              }
-            : p,
-        ),
-      }));
-    const next = mark(latest.current);
-    latest.current = next;
-    setMessages(next);
-    save(next);
-  }, []);
+  const markClipSaved = React.useCallback(
+    (clipId: string, folder: string) => {
+      const mark = (list: ChatMessage[]) =>
+        list.map((m) => ({
+          ...m,
+          parts: m.parts.map((p) =>
+            p.type === "dynamic-tool" && p.output?.audio?.some((a) => a.id === clipId)
+              ? {
+                  ...p,
+                  output: {
+                    ...p.output,
+                    text: p.output.text,
+                    audio: p.output.audio.map((a) => (a.id === clipId ? { ...a, history: folder } : a)),
+                  },
+                }
+              : p,
+          ),
+        }));
+      const next = mark(latest.current);
+      latest.current = next;
+      setMessages(next);
+      saveChatMessages(chatId, next);
+    },
+    [chatId],
+  );
 
-  const clear = React.useCallback(() => {
-    abort.current?.abort();
-    setMessages([]);
-    setError("");
-    save([]);
-  }, []);
-
-  return { messages, status, error, send, stop, clear, markClipSaved };
+  return { messages, status, error, send, stop, markClipSaved };
 };

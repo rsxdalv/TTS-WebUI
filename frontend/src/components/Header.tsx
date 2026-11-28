@@ -12,6 +12,7 @@ import {
   useHostStatus,
 } from "../functions/hostStatus";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
+import { useChats } from "./assistant/chats";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 
 export type Route = {
@@ -341,6 +342,19 @@ const withGradioTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
       );
 
 /**
+ * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
+ * The entry itself (/assistant) is a new chat.
+ */
+const withAssistantChats = (routes: Route[], chats: { id: string; title: string }[]): Route[] =>
+  chats.length === 0
+    ? routes
+    : routes.map((r) =>
+        r.href !== "/assistant"
+          ? r
+          : { ...r, subroutes: chats.map((c) => ({ href: `/assistant/${c.id}`, text: c.title })) }
+      );
+
+/**
  * The routes the menu and the command palette offer: all of them, except the
  * pages that call the Gradio host while it is known not to be installed.
  */
@@ -348,8 +362,9 @@ export const useMenuRoutes = () => {
   const host = useHostStatus();
   const noHost = host.kind === "known" && !host.status.installed;
   const tabs = useGradioTabs(!noHost);
+  const chats = useChats();
   const base = noHost ? withoutGradioPages(routes) : routes;
-  return { host, noHost, routes: withGradioTabs(base, tabs) };
+  return { host, noHost, routes: withAssistantChats(withGradioTabs(base, tabs), chats) };
 };
 
 /**

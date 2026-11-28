@@ -6,6 +6,8 @@ import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Switch } from "../ui/switch";
 import { errorText } from "../../functions/goData";
 import {
+  PRESETS,
+  presetOf,
   saveAssistantSettings,
   testAssistantSettings,
   useAssistantSettings,
@@ -14,6 +16,8 @@ import {
 } from "../assistant/settings";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
 
+type ApiType = Settings["provider"];
+
 /** A key field: write only. It says whether a key is saved, never shows it. */
 const KeyField = ({
   id,
@@ -21,7 +25,7 @@ const KeyField = ({
   isSet,
   fromEnv,
   envName,
-  optional,
+  need,
   value,
   removed,
   onChange,
@@ -32,7 +36,8 @@ const KeyField = ({
   isSet: boolean;
   fromEnv: boolean;
   envName: string;
-  optional?: boolean;
+  /** What this endpoint wants: a key is "required" or can be left empty ("optional"). */
+  need: "required" | "optional";
   value: string;
   /** The saved key will be removed when Save is pressed. */
   removed: boolean;
@@ -41,14 +46,14 @@ const KeyField = ({
 }) => (
   <Field
     id={id}
-    label={label + (optional ? " (optional for a local server)" : "")}
+    label={`${label} (${need === "required" ? "required" : "optional for a local server"})`}
     hint={
       fromEnv
         ? `${envName} is set in the environment of TTS WebUI and is used instead of the saved key.`
         : removed
           ? "The saved key will be removed when you save."
           : isSet
-            ? "A key is saved in config.json on this computer. It is never shown again and is sent only to this provider."
+            ? "A key is saved in config.json on this computer. It is never shown again and is sent only to this endpoint."
             : `Saved in config.json on this computer, or set ${envName} in the environment.`
     }
   >
@@ -74,23 +79,33 @@ const KeyField = ({
   </Field>
 );
 
+const selectClass =
+  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
 /**
- * The Assistant's model, endpoint and keys: the "assistant" section of
- * config.json, saved through the core. Keys go in and never come out. Only what
- * you changed is sent. Applies at once: the next message uses it, no restart.
+ * The Assistant's endpoint: which API it speaks, where it is, which model, which
+ * key. This is the "assistant" section of config.json, saved through the core.
+ * Keys go in and never come out. Only what you changed is sent. Applies at once:
+ * the next message uses it, no restart.
+ *
+ * Two API types, OpenAI-compatible first (it is what most servers speak, local
+ * ones included) and Anthropic-compatible. Each keeps its own address, model and
+ * key, so switching the type does not lose the other's. The presets (OpenAI,
+ * OpenRouter, LM Studio, Ollama, Anthropic) only fill in the address.
  */
 export const AssistantSettings = () => {
   const { settings: saved, setSettings, error: loadError } = useAssistantSettings();
-  const [provider, setProvider] = React.useState<Settings["provider"]>("anthropic");
-  const [anthropicModel, setAnthropicModel] = React.useState("");
+  const [type, setType] = React.useState<ApiType>("openai");
   const [openaiBase, setOpenaiBase] = React.useState("");
   const [openaiModel, setOpenaiModel] = React.useState("");
+  const [anthropicBase, setAnthropicBase] = React.useState("");
+  const [anthropicModel, setAnthropicModel] = React.useState("");
   const [maxSteps, setMaxSteps] = React.useState("8");
   const [toHistory, setToHistory] = React.useState(false);
-  const [anthropicKey, setAnthropicKey] = React.useState("");
   const [openaiKey, setOpenaiKey] = React.useState("");
-  const [removeAnthropicKey, setRemoveAnthropicKey] = React.useState(false);
+  const [anthropicKey, setAnthropicKey] = React.useState("");
   const [removeOpenaiKey, setRemoveOpenaiKey] = React.useState(false);
+  const [removeAnthropicKey, setRemoveAnthropicKey] = React.useState(false);
   const [models, setModels] = React.useState<string[]>([]);
   const [busy, setBusy] = React.useState(false);
   const [testing, setTesting] = React.useState(false);
@@ -99,19 +114,20 @@ export const AssistantSettings = () => {
 
   /** Put the form back to what is stored (also after a save). */
   const load = React.useCallback((s: Settings) => {
-    setProvider(s.provider);
-    setAnthropicModel(s.anthropic_model);
+    setType(s.provider);
     setOpenaiBase(s.openai_base_url);
     setOpenaiModel(s.openai_model);
+    setAnthropicBase(s.anthropic_base_url);
+    setAnthropicModel(s.anthropic_model);
     setMaxSteps(String(s.max_steps));
     setToHistory(s.save_to_history);
-    setAnthropicKey("");
     setOpenaiKey("");
-    setRemoveAnthropicKey(false);
+    setAnthropicKey("");
     setRemoveOpenaiKey(false);
+    setRemoveAnthropicKey(false);
   }, []);
 
-  // Fill the form once, when the first answer arrives; later answers (after our own save) are loaded by save().
+  // Fill the form once, when the first answer arrives; a save loads its own answer.
   const filled = React.useRef(false);
   React.useEffect(() => {
     if (saved && !filled.current) {
@@ -120,29 +136,43 @@ export const AssistantSettings = () => {
     }
   }, [saved, load]);
 
+  const isAnthropic = type === "anthropic";
+  const base = isAnthropic ? anthropicBase : openaiBase;
+  const setBase = isAnthropic ? setAnthropicBase : setOpenaiBase;
+  const preset = presetOf(type, base);
+  const keyNeed: "required" | "optional" = isAnthropic
+    ? /^https?:\/\/api\.anthropic\.com(\/|$)/i.test(base.trim())
+      ? "required"
+      : "optional"
+    : preset && !preset.local
+      ? "required"
+      : "optional";
+
   const problems: string[] = [];
   const steps = Number(maxSteps);
   if (!Number.isInteger(steps) || steps < 1 || steps > 20) problems.push("Tool-call rounds must be a whole number from 1 to 20.");
-  if (provider === "openai" && !/^https?:\/\/[^/\s@]+/i.test(openaiBase.trim())) {
-    problems.push("The endpoint must be an http or https address.");
+  for (const [name, url] of [["OpenAI-compatible", openaiBase], ["Anthropic-compatible", anthropicBase]] as const) {
+    if (!/^https?:\/\/[^/\s@]+/i.test(url.trim())) problems.push(`The ${name} address must be an http or https address.`);
   }
-  if ([anthropicModel, openaiModel, openaiBase, anthropicKey, openaiKey].some((v) => /[\r\n\0]/.test(v))) {
+  if ([openaiBase, openaiModel, anthropicBase, anthropicModel, openaiKey, anthropicKey].some((v) => /[\r\n\0]/.test(v))) {
     problems.push("Values must be single lines.");
   }
 
   // Only what differs from what is stored.
   const body: AssistantSettingsUpdate = {};
   if (saved) {
-    if (provider !== saved.provider) body.provider = provider;
-    if (anthropicModel.trim() !== saved.anthropic_model) body.anthropic_model = anthropicModel.trim();
-    if (openaiBase.trim().replace(/\/+$/, "") !== saved.openai_base_url) body.openai_base_url = openaiBase.trim();
+    const trimUrl = (u: string) => u.trim().replace(/\/+$/, "");
+    if (type !== saved.provider) body.provider = type;
+    if (trimUrl(openaiBase) !== saved.openai_base_url) body.openai_base_url = openaiBase.trim();
     if (openaiModel.trim() !== saved.openai_model) body.openai_model = openaiModel.trim();
+    if (trimUrl(anthropicBase) !== saved.anthropic_base_url) body.anthropic_base_url = anthropicBase.trim();
+    if (anthropicModel.trim() !== saved.anthropic_model) body.anthropic_model = anthropicModel.trim();
     if (Number.isInteger(steps) && steps !== saved.max_steps) body.max_steps = steps;
     if (toHistory !== saved.save_to_history) body.save_to_history = toHistory;
-    if (removeAnthropicKey) body.anthropic_api_key = null;
-    else if (anthropicKey.trim()) body.anthropic_api_key = anthropicKey.trim();
     if (removeOpenaiKey) body.openai_api_key = null;
     else if (openaiKey.trim()) body.openai_api_key = openaiKey.trim();
+    if (removeAnthropicKey) body.anthropic_api_key = null;
+    else if (anthropicKey.trim()) body.anthropic_api_key = anthropicKey.trim();
   }
   const dirty = Object.keys(body).length > 0;
   useReportDirty(dirty);
@@ -187,6 +217,10 @@ export const AssistantSettings = () => {
     );
   }
 
+  const presets = PRESETS.filter((p) => p.type === type);
+  const model = isAnthropic ? anthropicModel : openaiModel;
+  const setModel = isAnthropic ? setAnthropicModel : setOpenaiModel;
+
   return (
     <div className="flex w-full max-w-2xl flex-col gap-5">
       <div>
@@ -198,100 +232,102 @@ export const AssistantSettings = () => {
       </div>
 
       <section className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold">Model</h3>
-        <RadioGroup value={provider} onValueChange={(v) => setProvider(v as Settings["provider"])} className="gap-2">
+        <h3 className="text-sm font-semibold">API type</h3>
+        <RadioGroup value={type} onValueChange={(v) => setType(v as ApiType)} className="gap-2">
           <div className="flex items-start gap-2">
-            <RadioGroupItem value="anthropic" id="assistant-anthropic" className="mt-1" />
-            <Label htmlFor="assistant-anthropic" className="flex flex-col gap-0.5 font-normal">
-              <span className="font-medium">Anthropic (Claude)</span>
-              <span className="text-xs text-muted-foreground">Uses api.anthropic.com with your API key.</span>
+            <RadioGroupItem value="openai" id="assistant-type-openai" className="mt-1" />
+            <Label htmlFor="assistant-type-openai" className="flex flex-col gap-0.5 font-normal">
+              <span className="font-medium">OpenAI-compatible</span>
+              <span className="text-xs text-muted-foreground">
+                What most servers speak: OpenAI, OpenRouter, and local ones (LM Studio, Ollama, llama.cpp, vLLM).
+              </span>
             </Label>
           </div>
           <div className="flex items-start gap-2">
-            <RadioGroupItem value="openai" id="assistant-openai" className="mt-1" />
-            <Label htmlFor="assistant-openai" className="flex flex-col gap-0.5 font-normal">
-              <span className="font-medium">OpenAI-compatible endpoint</span>
+            <RadioGroupItem value="anthropic" id="assistant-type-anthropic" className="mt-1" />
+            <Label htmlFor="assistant-type-anthropic" className="flex flex-col gap-0.5 font-normal">
+              <span className="font-medium">Anthropic-compatible</span>
               <span className="text-xs text-muted-foreground">
-                OpenAI, OpenRouter, or a local server: LM Studio, Ollama, llama.cpp, vLLM.
+                The Anthropic Messages API: Claude, or another server that speaks it.
               </span>
             </Label>
           </div>
         </RadioGroup>
+      </section>
 
-        {provider === "anthropic" ? (
-          <>
-            <KeyField
-              id="assistant-anthropic-key"
-              label="Anthropic API key"
-              isSet={saved.anthropic_key_set}
-              fromEnv={saved.anthropic_key_from_env}
-              envName="TTS_ASSISTANT_ANTHROPIC_KEY"
-              value={anthropicKey}
-              removed={removeAnthropicKey}
-              onChange={setAnthropicKey}
-              onRemove={setRemoveAnthropicKey}
-            />
-            <Field id="assistant-anthropic-model" label="Model" configKey="anthropic_model">
-              <Input
-                id="assistant-anthropic-model"
-                list="assistant-models"
-                value={anthropicModel}
-                spellCheck={false}
-                onChange={(e) => setAnthropicModel(e.target.value)}
-              />
-            </Field>
-          </>
-        ) : (
-          <>
-            <Field
-              id="assistant-openai-base"
-              label="Endpoint URL"
-              configKey="openai_base_url"
-              hint="The API key below is sent to this address, so use one you trust. Prompts, including text you ask it to speak, go there too."
-            >
-              <Input
-                id="assistant-openai-base"
-                value={openaiBase}
-                spellCheck={false}
-                placeholder="http://127.0.0.1:1234/v1"
-                onChange={(e) => setOpenaiBase(e.target.value)}
-              />
-            </Field>
-            <Field id="assistant-openai-model" label="Model" configKey="openai_model">
-              <Input
-                id="assistant-openai-model"
-                list="assistant-models"
-                value={openaiModel}
-                spellCheck={false}
-                placeholder="the model id the endpoint lists"
-                onChange={(e) => setOpenaiModel(e.target.value)}
-              />
-            </Field>
-            <KeyField
-              id="assistant-openai-key"
-              label="API key"
-              optional
-              isSet={saved.openai_key_set}
-              fromEnv={saved.openai_key_from_env}
-              envName="TTS_ASSISTANT_OPENAI_KEY"
-              value={openaiKey}
-              removed={removeOpenaiKey}
-              onChange={setOpenaiKey}
-              onRemove={setRemoveOpenaiKey}
-            />
-          </>
-        )}
+      <section className="flex flex-col gap-4">
+        <h3 className="text-sm font-semibold">Endpoint</h3>
+        <Field id="assistant-preset" label="Preset" hint="A preset only fills in the address below; you can change it after.">
+          <select
+            id="assistant-preset"
+            className={selectClass}
+            value={preset?.id ?? "custom"}
+            onChange={(e) => {
+              const p = presets.find((x) => x.id === e.target.value);
+              if (p) setBase(p.url);
+            }}
+          >
+            <option value="custom">Custom address</option>
+            {presets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field
+          id="assistant-base"
+          label="Address"
+          configKey={isAnthropic ? "anthropic_base_url" : "openai_base_url"}
+          hint={
+            isAnthropic
+              ? "Without /v1: the app adds /v1/messages. The key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
+              : "The API key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
+          }
+        >
+          <Input
+            id="assistant-base"
+            value={base}
+            spellCheck={false}
+            placeholder={isAnthropic ? "https://api.anthropic.com" : "http://127.0.0.1:1234/v1"}
+            onChange={(e) => setBase(e.target.value)}
+          />
+        </Field>
+        <KeyField
+          id="assistant-key"
+          label="API key"
+          isSet={isAnthropic ? saved.anthropic_key_set : saved.openai_key_set}
+          fromEnv={isAnthropic ? saved.anthropic_key_from_env : saved.openai_key_from_env}
+          envName={isAnthropic ? "TTS_ASSISTANT_ANTHROPIC_KEY" : "TTS_ASSISTANT_OPENAI_KEY"}
+          need={keyNeed}
+          value={isAnthropic ? anthropicKey : openaiKey}
+          removed={isAnthropic ? removeAnthropicKey : removeOpenaiKey}
+          onChange={isAnthropic ? setAnthropicKey : setOpenaiKey}
+          onRemove={isAnthropic ? setRemoveAnthropicKey : setRemoveOpenaiKey}
+        />
+        <Field id="assistant-model" label="Model" configKey={isAnthropic ? "anthropic_model" : "openai_model"}>
+          <Input
+            id="assistant-model"
+            list="assistant-models"
+            value={model}
+            spellCheck={false}
+            placeholder={isAnthropic ? "claude-haiku-5-5" : "the model id the endpoint lists"}
+            onChange={(e) => setModel(e.target.value)}
+          />
+        </Field>
         <datalist id="assistant-models">
           {models.map((m) => (
             <option key={m} value={m} />
           ))}
         </datalist>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" onClick={test} disabled={testing || dirty || !saved.ready}>
+          <Button type="button" variant="outline" onClick={test} disabled={testing || dirty}>
             {testing ? "Testing…" : "Test connection"}
           </Button>
           <span className="text-xs text-muted-foreground">
-            {dirty ? "Save first: the test uses the saved settings." : "Checks the saved settings and lists the models."}
+            {dirty
+              ? "Save first: the test uses the saved settings."
+              : "Checks the saved endpoint and lists its models (fills the Model suggestions)."}
           </span>
         </div>
         {notice && !dirty && (

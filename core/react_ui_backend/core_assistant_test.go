@@ -214,7 +214,7 @@ func TestAssistantChatNeedsASetup(t *testing.T) {
 	resp := request(t, "POST", front+"/api/go-data/assistant/chat",
 		strings.NewReader(`{"messages":[{"role":"user","parts":[{"type":"text","text":"hi"}]}]}`), jsonHdr)
 	body := readAll(t, resp)
-	if resp.StatusCode != 400 || !strings.Contains(body, "Anthropic API key") || !strings.Contains(body, "section Assistant") {
+	if resp.StatusCode != 400 || !strings.Contains(body, "no model is set for the OpenAI-compatible endpoint") || !strings.Contains(body, "section Assistant") {
 		t.Errorf("%d %s", resp.StatusCode, body)
 	}
 }
@@ -298,5 +298,58 @@ func TestAssistantChatRunsTheToolLoop(t *testing.T) {
 	data, _ := io.ReadAll(clip.Body)
 	if clip.StatusCode != 200 || clip.Header.Get("Content-Type") != "audio/wav" || len(data) < 12 || string(data[:4]) != "RIFF" {
 		t.Errorf("clip: %d %s %d bytes", clip.StatusCode, clip.Header.Get("Content-Type"), len(data))
+	}
+}
+
+// OpenAI-compatible is the default API type, and the connection test works before
+// a model is chosen (it is how the model list is found).
+func TestAssistantDefaultsToOpenAICompatibleAndTestsBeforeAModelIsSet(t *testing.T) {
+	models := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/models" {
+			w.WriteHeader(404)
+			return
+		}
+		_, _ = io.WriteString(w, `{"data":[{"id":"zeta"},{"id":"alpha"}]}`)
+	}))
+	defer models.Close()
+	f := newFakeCore(t)
+	front := assistantFront(t, f)
+	got := readAll(t, request(t, "GET", front+"/api/go-data/assistant/settings", nil, nil))
+	for _, want := range []string{`"provider":"openai"`, `"anthropic_base_url":"https://api.anthropic.com"`, `"ready":false`, "no model is set"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("default settings lack %s: %s", want, got)
+		}
+	}
+	f.config = `{"assistant":{"openai_base_url":"` + models.URL + `/v1"}}`
+	r := request(t, "POST", front+"/api/go-data/assistant/test", strings.NewReader(`{}`), jsonHdr)
+	body := readAll(t, r)
+	if r.StatusCode != 200 || !strings.Contains(body, `"models":["alpha","zeta"]`) {
+		t.Errorf("test without a model: %d %s", r.StatusCode, body)
+	}
+}
+
+// An Anthropic-compatible endpoint has its own address; only the real Anthropic
+// API insists on a key.
+func TestAssistantAnthropicCompatibleEndpoint(t *testing.T) {
+	f := newFakeCore(t)
+	front := assistantFront(t, f)
+	view := func(config string) string {
+		f.config = config
+		return readAll(t, request(t, "GET", front+"/api/go-data/assistant/settings", nil, nil))
+	}
+	if got := view(`{"assistant":{"provider":"anthropic"}}`); !strings.Contains(got, `"ready":false`) || !strings.Contains(got, "no Anthropic API key is set") {
+		t.Errorf("the real Anthropic API needs a key: %s", got)
+	}
+	if got := view(`{"assistant":{"provider":"anthropic","anthropic_base_url":"https://gateway.example.com/anthropic"}}`); !strings.Contains(got, `"ready":true`) {
+		t.Errorf("another Anthropic-compatible server may go without a key: %s", got)
+	}
+	for _, body := range []string{`{"anthropic_base_url":"ftp://x"}`, `{"anthropic_base_url":"http://u:p@host"}`} {
+		if r := request(t, "PUT", front+"/api/go-data/assistant/settings", strings.NewReader(body), jsonHdr); r.StatusCode != 400 {
+			t.Errorf("%s: %d", body, r.StatusCode)
+		}
+	}
+	r := request(t, "PUT", front+"/api/go-data/assistant/settings", strings.NewReader(`{"provider":"anthropic","anthropic_base_url":"https://gateway.example.com/anthropic/"}`), jsonHdr)
+	if saved := strings.Join(f.requests(), "\n"); r.StatusCode != 200 || !strings.Contains(saved, `"anthropic_base_url":"https://gateway.example.com/anthropic"`) {
+		t.Errorf("save: %d %s", r.StatusCode, saved)
 	}
 }

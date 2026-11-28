@@ -61,7 +61,12 @@ const (
 
 // assistantConfig is the saved section with defaults filled in.
 type assistantConfig struct {
-	Provider       string // "anthropic" or "openai" (any OpenAI-compatible endpoint)
+	// Provider is the API type: "openai" (any OpenAI-compatible endpoint, the default)
+	// or "anthropic" (the Anthropic Messages API, or a server that speaks it).
+	// The presets (OpenAI, Anthropic, OpenRouter, LM Studio, Ollama) are only
+	// addresses the settings page fills in; nothing here knows them.
+	Provider       string
+	AnthropicBase  string
 	AnthropicModel string
 	AnthropicKey   string
 	OpenAIBase     string
@@ -73,7 +78,7 @@ type assistantConfig struct {
 }
 
 func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
-	c := assistantConfig{Provider: "anthropic", AnthropicModel: defaultAnthropicModel, OpenAIBase: defaultOpenAIBase, MaxSteps: assistant.DefaultMaxSteps}
+	c := assistantConfig{Provider: "openai", AnthropicBase: assistant.AnthropicBase, AnthropicModel: defaultAnthropicModel, OpenAIBase: defaultOpenAIBase, MaxSteps: assistant.DefaultMaxSteps}
 	str := func(k string) (string, bool) {
 		var s string
 		if json.Unmarshal(section[k], &s) == nil {
@@ -83,6 +88,9 @@ func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
 	}
 	if s, ok := str("provider"); ok && (s == "anthropic" || s == "openai") {
 		c.Provider = s
+	}
+	if s, ok := str("anthropic_base_url"); ok && s != "" {
+		c.AnthropicBase = s
 	}
 	if s, ok := str("anthropic_model"); ok && s != "" {
 		c.AnthropicModel = s
@@ -103,6 +111,7 @@ func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
 
 type assistantView struct {
 	Provider            string `json:"provider"`
+	AnthropicBaseURL    string `json:"anthropic_base_url"`
 	AnthropicModel      string `json:"anthropic_model"`
 	OpenAIBaseURL       string `json:"openai_base_url"`
 	OpenAIModel         string `json:"openai_model"`
@@ -177,23 +186,33 @@ func (a *assistantAPI) keys(c assistantConfig) (anthropicKey, openaiKey string, 
 }
 
 // provider builds the LLM client of the saved settings, or says what is missing.
-func (a *assistantAPI) provider(c assistantConfig) (assistant.Provider, string) {
+// needModel is false for the connection test, which lists the models and so
+// must work before one is chosen.
+func (a *assistantAPI) provider(c assistantConfig, needModel bool) (assistant.Provider, string) {
 	ak, ok, _, _ := a.keys(c)
 	switch c.Provider {
-	case "openai":
+	case "anthropic":
+		base, err := assistant.ValidateBaseURL(c.AnthropicBase)
+		if err != nil {
+			return nil, "the Anthropic-compatible endpoint URL is not valid: " + err.Error()
+		}
+		official := assistant.IsAnthropicHost(base)
+		if official && ak == "" {
+			return nil, "no Anthropic API key is set"
+		}
+		if needModel && c.AnthropicModel == "" {
+			return nil, "no model is set for the Anthropic-compatible endpoint"
+		}
+		return &assistant.Anthropic{BaseURL: base, APIKey: ak, Model: c.AnthropicModel, KeyOptional: !official}, ""
+	default:
 		base, err := assistant.ValidateBaseURL(c.OpenAIBase)
 		if err != nil {
 			return nil, "the endpoint URL is not valid: " + err.Error()
 		}
-		if c.OpenAIModel == "" {
+		if needModel && c.OpenAIModel == "" {
 			return nil, "no model is set for the OpenAI-compatible endpoint"
 		}
 		return &assistant.OpenAI{BaseURL: base, APIKey: ok, Model: c.OpenAIModel}, ""
-	default:
-		if ak == "" {
-			return nil, "no Anthropic API key is set"
-		}
-		return &assistant.Anthropic{APIKey: ak, Model: c.AnthropicModel}, ""
 	}
 }
 
@@ -209,12 +228,12 @@ func (a *assistantAPI) section(w http.ResponseWriter, r *http.Request) (map[stri
 func (a *assistantAPI) view(ctx context.Context, c assistantConfig) assistantView {
 	_, _, aEnv, oEnv := a.keys(c)
 	v := assistantView{
-		Provider: c.Provider, AnthropicModel: c.AnthropicModel, OpenAIBaseURL: c.OpenAIBase, OpenAIModel: c.OpenAIModel,
+		Provider: c.Provider, AnthropicBaseURL: c.AnthropicBase, AnthropicModel: c.AnthropicModel, OpenAIBaseURL: c.OpenAIBase, OpenAIModel: c.OpenAIModel,
 		MaxSteps: c.MaxSteps, SaveToHistory: c.SaveToHistory,
 		AnthropicKeySet: c.AnthropicKey != "", AnthropicKeyFromEnv: aEnv,
 		OpenAIKeySet: c.OpenAIKey != "", OpenAIKeyFromEnv: oEnv,
 	}
-	_, problem := a.provider(c)
+	_, problem := a.provider(c, true)
 	v.Ready, v.Problem = problem == "", problem
 	if section, err := loadNamedSection(ctx, a.d.Core, apiSection); err == nil {
 		tts := apiConfigOf(section)
@@ -233,14 +252,15 @@ func (a *assistantAPI) get(w http.ResponseWriter, r *http.Request) {
 }
 
 type assistantPut struct {
-	Provider        *string         `json:"provider"`
-	AnthropicModel  *string         `json:"anthropic_model"`
-	OpenAIBaseURL   *string         `json:"openai_base_url"`
-	OpenAIModel     *string         `json:"openai_model"`
-	MaxSteps        *int            `json:"max_steps"`
-	SaveToHistory   *bool           `json:"save_to_history"`
-	AnthropicAPIKey json.RawMessage `json:"anthropic_api_key"` // null removes, a string sets
-	OpenAIAPIKey    json.RawMessage `json:"openai_api_key"`
+	Provider         *string         `json:"provider"`
+	AnthropicBaseURL *string         `json:"anthropic_base_url"`
+	AnthropicModel   *string         `json:"anthropic_model"`
+	OpenAIBaseURL    *string         `json:"openai_base_url"`
+	OpenAIModel      *string         `json:"openai_model"`
+	MaxSteps         *int            `json:"max_steps"`
+	SaveToHistory    *bool           `json:"save_to_history"`
+	AnthropicAPIKey  json.RawMessage `json:"anthropic_api_key"` // null removes, a string sets
+	OpenAIAPIKey     json.RawMessage `json:"openai_api_key"`
 }
 
 func shortLine(s string, max int) bool { return len(s) <= max && !badText(s) }
@@ -270,8 +290,11 @@ func (a *assistantAPI) put(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if in.OpenAIBaseURL != nil {
-		if _, err := assistant.ValidateBaseURL(*in.OpenAIBaseURL); err != nil || badText(*in.OpenAIBaseURL) {
+	for _, u := range []*string{in.OpenAIBaseURL, in.AnthropicBaseURL} {
+		if u == nil {
+			continue
+		}
+		if _, err := assistant.ValidateBaseURL(*u); err != nil || badText(*u) {
 			writeAPIError(w, http.StatusBadRequest, "the endpoint must be an http or https URL without credentials")
 			return
 		}
@@ -296,6 +319,9 @@ func (a *assistantAPI) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.OpenAIBaseURL != nil {
 		set("openai_base_url", strings.TrimRight(strings.TrimSpace(*in.OpenAIBaseURL), "/"))
+	}
+	if in.AnthropicBaseURL != nil {
+		set("anthropic_base_url", strings.TrimRight(strings.TrimSpace(*in.AnthropicBaseURL), "/"))
 	}
 	if in.OpenAIModel != nil {
 		set("openai_model", strings.TrimSpace(*in.OpenAIModel))
@@ -346,7 +372,7 @@ func (a *assistantAPI) test(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	prov, problem := a.provider(assistantConfigOf(section))
+	prov, problem := a.provider(assistantConfigOf(section), false)
 	if prov == nil {
 		writeAPIError(w, http.StatusBadRequest, problem)
 		return
@@ -392,7 +418,7 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg := assistantConfigOf(section)
-	prov, problem := a.provider(cfg)
+	prov, problem := a.provider(cfg, true)
 	if prov == nil {
 		writeAPIError(w, http.StatusBadRequest, problem+". Set it up in Settings, section Assistant.")
 		return

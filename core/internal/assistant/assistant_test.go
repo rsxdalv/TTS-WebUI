@@ -368,3 +368,39 @@ func TestMCPToolboxKeepsAudioFromTheModel(t *testing.T) {
 		t.Errorf("Keep is 2, the store holds %d clips", len(entries))
 	}
 }
+
+func TestAnthropicCompatibleServer(t *testing.T) {
+	var path, key string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path, key = r.URL.Path, r.Header.Get("x-api-key")
+		_, _ = io.WriteString(w, sse(
+			`{"type":"content_block_start","index":0,"content_block":{"type":"text"}}`,
+			`{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"hi"}}`,
+			`{"type":"message_delta","delta":{"stop_reason":"end_turn"}}`,
+		))
+	}))
+	defer srv.Close()
+	req := Request{Messages: []Message{{Role: "user", Blocks: []Block{{Type: "text", Text: "x"}}}}}
+
+	// The address may be written with or without /v1, and a gateway may need no key.
+	for _, base := range []string{srv.URL, srv.URL + "/", srv.URL + "/v1", srv.URL + "/anthropic/v1"} {
+		p := &Anthropic{BaseURL: base, Model: "m", KeyOptional: true}
+		turn, err := p.Stream(context.Background(), req, nil)
+		if err != nil || len(turn.Blocks) != 1 || turn.Blocks[0].Text != "hi" {
+			t.Fatalf("%s: %v %+v", base, err, turn)
+		}
+		want := "/v1/messages"
+		if strings.HasSuffix(base, "/anthropic/v1") {
+			want = "/anthropic/v1/messages"
+		}
+		if path != want || key != "" {
+			t.Errorf("%s: path %q key %q", base, path, key)
+		}
+	}
+	if _, err := (&Anthropic{BaseURL: srv.URL, Model: "m"}).Stream(context.Background(), req, nil); err == nil {
+		t.Error("without KeyOptional a missing key must be an error")
+	}
+	if !IsAnthropicHost("https://api.anthropic.com") || IsAnthropicHost("https://api.minimax.io/anthropic") || IsAnthropicHost("http://127.0.0.1:8080") {
+		t.Error("IsAnthropicHost")
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -19,12 +20,23 @@ const AnthropicBase = "https://api.anthropic.com"
 const anthropicVersion = "2023-06-01"
 
 // Anthropic is the Messages API with streaming. No thinking, no provider
-// features beyond tool use: it is the plain loop.
+// features beyond tool use: it is the plain loop. BaseURL is the address without
+// the /v1 (https://api.anthropic.com); other servers that speak this API, such as
+// a gateway, take their own.
 type Anthropic struct {
 	BaseURL string
 	APIKey  string
 	Model   string
-	Client  *http.Client
+	// KeyOptional lets a request go without a key (a local gateway). The real
+	// Anthropic API always needs one.
+	KeyOptional bool
+	Client      *http.Client
+}
+
+// IsAnthropicHost says whether base is the real Anthropic API.
+func IsAnthropicHost(base string) bool {
+	u, err := url.Parse(strings.TrimSpace(base))
+	return err == nil && strings.EqualFold(u.Hostname(), "api.anthropic.com")
 }
 
 func (a *Anthropic) client() *http.Client {
@@ -36,13 +48,14 @@ func (a *Anthropic) client() *http.Client {
 
 func (a *Anthropic) base() string {
 	if a.BaseURL != "" {
-		return strings.TrimRight(a.BaseURL, "/")
+		// "…/v1" is a common way to write the address; the paths below add it.
+		return strings.TrimSuffix(strings.TrimRight(a.BaseURL, "/"), "/v1")
 	}
 	return AnthropicBase
 }
 
 func (a *Anthropic) newRequest(ctx context.Context, method, path string, body []byte) (*http.Request, error) {
-	if a.APIKey == "" {
+	if a.APIKey == "" && !a.KeyOptional {
 		return nil, errEmptyKey
 	}
 	var rd *bytes.Reader
@@ -59,7 +72,9 @@ func (a *Anthropic) newRequest(ctx context.Context, method, path string, body []
 	if err != nil {
 		return nil, errors.New("could not build the request")
 	}
-	req.Header.Set("x-api-key", a.APIKey)
+	if a.APIKey != "" {
+		req.Header.Set("x-api-key", a.APIKey)
+	}
 	req.Header.Set("anthropic-version", anthropicVersion)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")

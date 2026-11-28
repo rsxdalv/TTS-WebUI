@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpIcon, SettingsIcon, SquareIcon, Trash2Icon } from "lucide-react";
+import { ArrowUpIcon, PencilIcon, PlusIcon, SettingsIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAssistantChat, type ChatMessage } from "./chat";
 import { Markdown } from "./Markdown";
@@ -117,19 +117,76 @@ const PromptBox = ({
   );
 };
 
+/** The chat's title in the toolbar. The pencil edits it in place: Enter saves, Escape leaves it. */
+const ChatTitle = ({ title, onRename }: { title: string | undefined; onRename: (title: string) => void }) => {
+  const [editing, setEditing] = React.useState(false);
+  const [text, setText] = React.useState("");
+  if (editing && title) {
+    const done = (save: boolean) => {
+      setEditing(false);
+      if (save && text.trim() && text.trim() !== title) onRename(text);
+    };
+    return (
+      <input
+        autoFocus
+        aria-label="Chat title"
+        value={text}
+        maxLength={80}
+        className="min-w-0 flex-1 rounded-md border bg-background px-2 py-1 text-lg font-semibold sm:max-w-md"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => done(true)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") done(true);
+          if (e.key === "Escape") done(false);
+        }}
+      />
+    );
+  }
+  return (
+    <div className="flex min-w-0 items-center gap-1">
+      <h1 className="truncate text-lg font-semibold">{title ?? "New chat"}</h1>
+      {title && (
+        <button
+          type="button"
+          aria-label="Rename this chat"
+          title="Rename this chat"
+          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          onClick={() => {
+            setText(title);
+            setEditing(true);
+          }}
+        >
+          <PencilIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+};
+
 /**
  * The chat. It fills the box it is given (the page sizes that box): a slim
  * toolbar, the conversation taking all the space left, and the prompt at the
  * bottom. The model and keys are in the Settings window, section Assistant.
  */
 export const AssistantChat = ({
+  chatId,
+  title,
+  onNew,
+  onRename,
+  onDelete,
   settings,
   settingsError,
 }: {
+  chatId: string;
+  /** The chat's title; undefined while it is a new chat that has no message yet. */
+  title: string | undefined;
+  onNew: () => void;
+  onRename: (title: string) => void;
+  onDelete: () => void;
   settings: AssistantSettings | null;
   settingsError: string;
 }) => {
-  const { messages, status, error, send, stop, clear, markClipSaved } = useAssistantChat();
+  const { messages, status, error, send, stop, markClipSaved } = useAssistantChat(chatId);
   const scroller = React.useRef<HTMLDivElement>(null);
   const stick = React.useRef(true);
   const busy = status !== "ready";
@@ -147,13 +204,24 @@ export const AssistantChat = ({
   return (
     <div className="flex h-full min-h-0 w-full flex-col gap-3">
       <div className="flex shrink-0 items-center gap-2">
-        <h1 className="text-lg font-semibold">Assistant</h1>
+        <ChatTitle title={title} onRename={onRename} />
         {modelName && (
-          <span className="truncate rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{modelName}</span>
+          <span className="hidden truncate rounded-full border px-2 py-0.5 text-xs text-muted-foreground sm:inline">{modelName}</span>
         )}
         <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={clear} disabled={messages.length === 0}>
-            <Trash2Icon className="mr-1 h-3.5 w-3.5" /> New chat
+          <Button variant="ghost" size="sm" onClick={onNew} title="Start a new chat">
+            <PlusIcon className="mr-1 h-3.5 w-3.5" /> New chat
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!title}
+            title="Delete this chat"
+            onClick={() => {
+              if (window.confirm("Delete this chat? It cannot be brought back.")) onDelete();
+            }}
+          >
+            <Trash2Icon className="mr-1 h-3.5 w-3.5" /> Delete
           </Button>
           <Button variant="ghost" size="sm" onClick={() => openSettings("assistant")}>
             <SettingsIcon className="mr-1 h-3.5 w-3.5" /> Settings

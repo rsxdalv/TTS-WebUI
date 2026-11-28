@@ -11,9 +11,15 @@ not run is marked *(not run)*.
 - The user types; the model may call the MCP tools (`list_models`, `generate_speech`, see [MCP.md](MCP.md)), up to a
   step limit; the answer streams back. Generated clips play in the chat (player, download link and a "Save to
   history" button). The chat fills the page.
-- Providers: **Anthropic** (Messages API) and **any OpenAI-compatible endpoint** (Chat Completions: OpenAI,
-  OpenRouter, LM Studio, Ollama, llama.cpp, vLLM). Plain `net/http`, no new dependency (D-rule: pure Go, third-party
-  deps need a decision).
+- Two API types, **OpenAI-compatible first (the default)** and **Anthropic-compatible**. OpenAI-compatible is Chat
+  Completions: OpenAI, OpenRouter, LM Studio, Ollama, llama.cpp, vLLM. Anthropic-compatible is the Messages API at
+  `<address>/v1/messages`: Claude, or another server that speaks it. Each type has its own address, model and key, so
+  switching does not lose the other's. The **presets** (OpenAI, OpenRouter, LM Studio, Ollama, Anthropic) only fill the
+  address field of the settings page; the server knows no presets. Plain `net/http`, no new dependency (D-rule: pure
+  Go, third-party deps need a decision).
+- **Chats** are the entries under "Assistant" in the sidebar (and in the search palette), newest first; `/assistant` is
+  a new chat, `/assistant/<id>` a saved one. A chat gets its title from its first message and can be renamed or
+  deleted in the page's toolbar.
 - Settings are in the **Settings window, section Assistant** (the page's Settings button opens it): provider, model,
   endpoint, keys (write only), step limit, "Save every clip to the Outputs history", and a "Test connection" button that
   lists the endpoint's models. A change applies to the next message, no restart.
@@ -24,7 +30,7 @@ not run is marked *(not run)*.
 |---|---|
 | Loop, providers, MCP toolbox, stream encoder | `core/internal/assistant` |
 | HTTP routes and settings | `core/react_ui_backend/core_assistant.go` (claim `core-assistant`) |
-| Page, chat, tool cards, clip player | `frontend/src/pages/assistant`, `frontend/src/components/assistant` |
+| Page, chat, chat store, tool cards, clip player | `frontend/src/pages/assistant`, `frontend/src/components/assistant` (`chats.ts` is the store; the sidebar entries are made in `Header.tsx`, `withAssistantChats`) |
 | Settings section | `frontend/src/components/settings/AssistantSettings.tsx` (entry in `SettingsDialog.tsx`) |
 | Optional bearer key of the TTS API in the MCP backend | `core/internal/mcp/backend.go` (`WithKey`) |
 
@@ -41,7 +47,7 @@ Outputs history).
 | A3 | **Audio never goes to the model.** The toolbox saves each clip under `data/assistant/audio/` and the model reads a one-line note with the clip id; the browser gets the clip's URL. | A WAV is up to 20 MiB of base64: it would fill the context and cost money. |
 | A4 | **Tool allowlist** (`assistant.AllowedTools`): a tool the MCP server gains later is off for the assistant until listed. | Same rule as `lib/tool-policy.ts` in apps/assistant. |
 | A5 | Loop rules from apps/assistant: a step cap (default 8, at most 20), the **last step has no tools** and carries a "write the answer now" note, tool output is capped at 12,000 characters, a refusal shows a plain message. | Without the last-step rule a long investigation ends with no answer. |
-| A6 | History is **kept in the browser** (localStorage, one chat, "New chat" clears it); the server keeps nothing. Unfinished tool calls are dropped when the history is sent back. | No database in this app for it; a dangling tool call makes the APIs refuse the request. |
+| A6 | Chats are **kept in the browser** (localStorage, up to 60 chats of 200 messages, `chats.ts`; the single chat of the first version is imported as the first entry); the server keeps nothing. Unfinished tool calls are dropped when the history is sent back. | No database in this app for it; a dangling tool call makes the APIs refuse the request. |
 | A7 | Keys are saved in `config.json`, section `assistant`, through the core (`/api/config/replace-section`), like the OpenAI TTS API's key. **Write only**: no response carries a key. | Same pattern and same trust as the existing key. |
 | A8 | The env names are `TTS_ASSISTANT_ANTHROPIC_KEY` and `TTS_ASSISTANT_OPENAI_KEY` and win over the saved keys. **`OPENAI_API_KEY` is never used.** | That variable protects the local TTS server; it must never be sent to a remote LLM. |
 | A9 | **Saving to the Outputs history is the user's choice.** A "Save to history" button on every clip, and a setting that saves every clip as it is made. Both write `outputs/<date>__assistant__<text>/<same>.{wav,json,png}` (the layout the History page reads, through `openai.SaveClipFields`); the entry's model type is `assistant_mcp_tts` and records the text, model and voice of the call. The audio is read from the clip store, never from the request. | Most clips are throwaways while trying prompts; the history should only get the ones that are kept. |
@@ -86,7 +92,8 @@ fake TTS API, stream, clip served.
 3. The chat's own copies of the clips are kept in `data/assistant/audio/` (newest 100), so a reload can still play
    them; the Outputs history keeps the saved ones for good.
 4. More tools (transcription, voices, outputs) need their own design in MCP.md first (it lists them as non-goals).
-5. One chat only. A list of chats is a follow-up.
+5. Chats are per browser: a link to a chat opens "This chat is not here" in another browser. Titles come from the first
+   message; a model-written title is a follow-up. Leaving a chat while it answers stops the answer (what arrived is kept).
 6. The page's chat client is small and handwritten. Moving to the AI SDK's `useChat` and AI Elements is possible
    (A2) but see the Tailwind note.
 

@@ -3,7 +3,10 @@ import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 
 /** What GET /api/go-data/assistant/settings answers. No key is ever in it. */
 export type AssistantSettings = {
-  provider: "anthropic" | "openai";
+  /** The API type: "openai" (OpenAI-compatible, the default) or "anthropic" (Anthropic-compatible). */
+  provider: "openai" | "anthropic";
+  /** The address without /v1 (https://api.anthropic.com). */
+  anthropic_base_url: string;
   anthropic_model: string;
   openai_base_url: string;
   openai_model: string;
@@ -24,7 +27,13 @@ export type AssistantSettings = {
 export type AssistantSettingsUpdate = Partial<
   Pick<
     AssistantSettings,
-    "provider" | "anthropic_model" | "openai_base_url" | "openai_model" | "max_steps" | "save_to_history"
+    | "provider"
+    | "anthropic_base_url"
+    | "anthropic_model"
+    | "openai_base_url"
+    | "openai_model"
+    | "max_steps"
+    | "save_to_history"
   >
 > & { anthropic_api_key?: string | null; openai_api_key?: string | null };
 
@@ -62,3 +71,25 @@ export const useAssistantSettings = () => {
   }, [reload]);
   return { settings, setSettings, error, reload };
 };
+
+/**
+ * Addresses worth offering, so nobody has to remember them. They only fill the
+ * endpoint field (the server knows no presets): choosing one is the same as typing
+ * its address. Which API type an address speaks is part of the preset.
+ */
+export type Preset = { id: string; label: string; type: Settings["provider"]; url: string; local?: boolean };
+type Settings = AssistantSettings;
+
+export const PRESETS: Preset[] = [
+  { id: "openai", label: "OpenAI", type: "openai", url: "https://api.openai.com/v1" },
+  { id: "openrouter", label: "OpenRouter", type: "openai", url: "https://openrouter.ai/api/v1" },
+  { id: "lmstudio", label: "LM Studio (this computer)", type: "openai", url: "http://127.0.0.1:1234/v1", local: true },
+  { id: "ollama", label: "Ollama (this computer)", type: "openai", url: "http://127.0.0.1:11434/v1", local: true },
+  { id: "anthropic", label: "Anthropic", type: "anthropic", url: "https://api.anthropic.com" },
+];
+
+const sameUrl = (a: string, b: string) => a.trim().replace(/\/+$/, "").toLowerCase() === b.trim().replace(/\/+$/, "").toLowerCase();
+
+/** The preset an address of this API type is, if it is one. */
+export const presetOf = (type: Settings["provider"], url: string): Preset | undefined =>
+  PRESETS.find((p) => p.type === type && sameUrl(p.url, url));

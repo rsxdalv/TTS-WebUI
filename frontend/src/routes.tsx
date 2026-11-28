@@ -137,7 +137,7 @@ export const AppRoutes = () => (
       <Route path="/" element={<Home />} />
       <Route path="/pipeline" element={<Pipeline />} />
       <Route path="/chains" element={<Chains />} />
-      <Route path="/assistant" element={<Assistant />} />
+      <Route path="/assistant/:chat?" element={<Assistant />} />
       <Route path="/placeholder" element={<Placeholder />} />
       <Route path="/test-gradio-proxy" element={<TestGradioProxy />} />
 

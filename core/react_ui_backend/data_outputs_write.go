@@ -11,6 +11,15 @@ package react_ui_backend
 //	  -> {"ok": true}
 //	POST /api/go-data/outputs-delete  {"directory": "<generation folder>"}
 //	  -> {"ok": true}
+//	POST /api/go-data/outputs-open  {"directory": "<generation or collection folder>"}
+//	  -> {"ok": true}
+//	POST /api/go-data/outputs-save-voice  {"npz": "<the generation's .npz file>"}
+//	  -> {"ok": true}
+//
+// Open folder opens the folder in the file manager of the machine this runs
+// on, so it is only answered to a page opened on that machine (a localhost
+// address), like installing an extension; the service accepts folders only.
+// Save to voices copies a Bark generation's .npz into voices/.
 //
 // A favorite is a save to "favorites". Delete removes one generation folder
 // for good (the service refuses anything that is not a generation folder
@@ -39,6 +48,8 @@ func init() {
 			"POST /api/go-data/outputs-collections",
 			"POST /api/go-data/outputs-save",
 			"POST /api/go-data/outputs-delete",
+			"POST /api/go-data/outputs-open",
+			"POST /api/go-data/outputs-save-voice",
 		},
 		Handler: func(d Deps) http.Handler { return newOutputsWrite(d.Core) },
 	})
@@ -120,8 +131,43 @@ func newOutputsWrite(core *Core) http.Handler {
 			}
 			resp.Body.Close()
 			writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
+		case "/api/go-data/outputs-open":
+			if !loopbackHost(r.Host) {
+				writeAPIError(w, http.StatusForbidden, "opening a folder is only available on this computer, not over the network")
+				return
+			}
+			dir, ok := strictBody(raw, "directory")
+			if !ok || dir == "" {
+				writeAPIError(w, http.StatusBadRequest, `body must be {"directory": "<folder>"}`)
+				return
+			}
+			forwardOK(w, r, core, "/api/history/open-folder", map[string]string{"directory": dir})
+		case "/api/go-data/outputs-save-voice":
+			npz, ok := strictBody(raw, "npz")
+			if !ok || npz == "" {
+				writeAPIError(w, http.StatusBadRequest, `body must be {"npz": "<the generation's .npz file>"}`)
+				return
+			}
+			forwardOK(w, r, core, "/api/history/save-to-voices", map[string]string{"npz": npz})
 		default:
 			http.NotFound(w, r)
 		}
 	})
+}
+
+// forwardOK posts body to the control API and answers {"ok": true}, or passes
+// the service's error on as it is.
+func forwardOK(w http.ResponseWriter, r *http.Request, core *Core, path string, body any) {
+	b, _ := json.Marshal(body)
+	resp, err := core.do(r.Context(), http.MethodPost, path, bytesReader(b), "application/json")
+	if err != nil {
+		coreError(w, err)
+		return
+	}
+	if resp.StatusCode != http.StatusOK {
+		relay(w, resp)
+		return
+	}
+	resp.Body.Close()
+	writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
 }

@@ -28,6 +28,7 @@ import { favorite } from "../functions/favorite";
 import { saveToVoices } from "../functions/saveToVoices";
 import { PlayCircleIcon, SendHorizontalIcon, SendIcon } from "lucide-react";
 import { Button } from "./ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { getWebuiURL, getWebuiURLWithHost } from "../data/getWebuiURL";
 import { encodecDecode } from "../functions/encodecDecode";
 import { toLocalCacheFile } from "../types/LocalCacheFile";
@@ -185,6 +186,54 @@ export const CardGeneration = ({
   );
 };
 
+/**
+ * The delete button of a card that asks first: a popover on the button, with the
+ * question and Cancel / Delete. Used where the delete cannot be undone.
+ */
+const ConfirmDeleteButton = ({
+  icon,
+  alt,
+  message,
+  onConfirm,
+}: {
+  icon: { src: string; width: number; height: number };
+  alt: string;
+  message: string;
+  onConfirm: () => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="w-9 h-9 text-xl text-gray-900 dark:text-gray-100 select-none hover:opacity-70"
+          title={alt}
+        >
+          <MUIIcon icon={icon} alt={alt} className="w-8 h-8 rounded" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 text-sm">
+        <p>{message}</p>
+        <div className="mt-3 flex justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => {
+              setOpen(false);
+              onConfirm();
+            }}
+          >
+            Delete
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 export const HistoryCard = ({
   metadata: {
     prompt,
@@ -201,12 +250,19 @@ export const HistoryCard = ({
   isFavorite,
   onDelete,
   onAddFavorite,
+  onOpenFolder,
+  onSaveToVoices,
+  confirmDelete,
 }: {
   metadata: GenerationRaw;
   isFavorite?: boolean;
-  /** Replace what the delete and favorite buttons do (the default asks Gradio). */
+  /** Replace what the buttons do (the default asks Gradio). */
   onDelete?: () => void;
   onAddFavorite?: () => void;
+  onOpenFolder?: () => void;
+  onSaveToVoices?: () => void;
+  /** The question to ask in a popover before onDelete runs; none: delete at once. */
+  confirmDelete?: string;
 }) => {
   const promptText = prompt || text || "(No title)";
   // Detect if prompt is Japanese
@@ -234,16 +290,30 @@ export const HistoryCard = ({
 
   const addFavorite = onAddFavorite ?? (() => favorite("", { folder_root }));
   const removeFavorite = onDelete ?? (() => deleteFavorite("", { folder_root }));
-  const openFolder = () => {
-    fetch("/api/gradio/open_folder", {
-      method: "POST",
-      body: JSON.stringify({ folder_path: folder_root }),
+  const openFolder =
+    onOpenFolder ??
+    (() => {
+      fetch("/api/gradio/open_folder", {
+        method: "POST",
+        body: JSON.stringify({ folder_path: folder_root }),
+      });
     });
-  };
   const useAsVoice = () => {
     const history_npz = api_filename?.replace(".ogg", ".npz");
     sendToBarkAsVoice(history_npz);
   };
+
+  const deleteButton = (alt: string) =>
+    confirmDelete ? (
+      <ConfirmDeleteButton
+        icon={DeleteForeverIcon}
+        alt={alt}
+        message={confirmDelete}
+        onConfirm={removeFavorite}
+      />
+    ) : (
+      <ActionButton icon={DeleteForeverIcon} alt={alt} onClick={removeFavorite} />
+    );
 
   const ActionRow = ({
     isFavorite,
@@ -272,18 +342,10 @@ export const HistoryCard = ({
           //   alt="Remove from favorites"
           //   onClick={removeFavorite}
           //   />
-          <ActionButton
-            icon={DeleteForeverIcon}
-            alt="Delete from favorites"
-            onClick={removeFavorite}
-          />
+          deleteButton("Delete from favorites")
         ) : (
           <>
-            <ActionButton
-              icon={DeleteForeverIcon}
-              alt="Delete"
-              onClick={removeFavorite}
-            />
+            {deleteButton("Delete")}
             <ActionButton
               icon={StarIconOutlined}
               alt="Add to favorites"
@@ -363,7 +425,7 @@ export const HistoryCard = ({
           isFavorite={isFavorite}
           removeFavorite={removeFavorite}
           addFavorite={addFavorite}
-          saveToVoices={saveToVoices}
+          saveToVoices={onSaveToVoices ?? saveToVoices}
           openFolder={openFolder}
           useAsVoice={useAsVoice}
           filename={absoluteFilename}

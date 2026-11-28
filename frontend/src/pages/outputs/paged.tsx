@@ -20,10 +20,11 @@ type Page = { items: GenerationRaw[]; total: number; next: string | null };
 const PAGE_SIZE = 50;
 
 /**
- * A card with what the Gradio History tab has under it, through Go: delete,
- * favorite (a save into "favorites"), and save a copy into another collection.
- * A copy never replaces anything, so saving the same generation twice says so.
- * One line under the card says what happened.
+ * A card with what the Gradio History tab has, through Go: delete (asked first,
+ * in a popover on the button), favorite (a save into "favorites"), save to
+ * voices, open folder, and save a copy into another collection. A copy never
+ * replaces anything, so saving the same generation twice says so. One line
+ * under the card says what happened.
  */
 const PagedCard = ({
   generation,
@@ -56,21 +57,34 @@ const PagedCard = ({
   };
   const save = (to: string) =>
     run("Saving…", () => goSendJson("POST", "/api/go-data/outputs-save", { directory: folder, to }), `Saved to ${to}`);
+  // The card asks first (confirmDelete below); by now the answer is yes.
   const remove = async () => {
     if (!folder) return;
-    // Not recoverable: the folder is removed from the disk.
-    if (!window.confirm("Delete this generation from the disk? This cannot be undone.")) return;
     const ok = await run("Deleting…", () => goSendJson("POST", "/api/go-data/outputs-delete", { directory: folder }), "Deleted");
     if (ok) onDeleted(generation.filename);
   };
+  // Opens the folder in the file manager of the computer the app runs on (only
+  // answered to a page opened on that computer).
+  const openFolder = () =>
+    run("Opening…", () => goSendJson("POST", "/api/go-data/outputs-open", { directory: folder }), "Opened the folder");
+  // A Bark generation's .npz goes into voices/.
+  const saveToVoices = () =>
+    run(
+      "Saving…",
+      () => goSendJson("POST", "/api/go-data/outputs-save-voice", { npz: generation.api_filename?.replace(".ogg", ".npz") }),
+      "Saved to voices"
+    );
 
   return (
     <div className="flex flex-col items-start">
       <HistoryCard
         metadata={generation}
         isFavorite={collection === "favorites"}
+        confirmDelete="Delete this generation from the disk? This cannot be undone."
         onDelete={remove}
         onAddFavorite={() => save("favorites")}
+        onOpenFolder={openFolder}
+        onSaveToVoices={saveToVoices}
       />
       {folder && (
         <div className="flex w-full max-w-md items-center gap-2 px-1 pb-1 text-sm">

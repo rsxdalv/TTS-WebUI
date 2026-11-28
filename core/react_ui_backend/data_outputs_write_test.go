@@ -32,6 +32,11 @@ func fakeHistoryCore(t *testing.T, seen *[]string) *Core {
 			_, _ = io.WriteString(w, `{"error":"not found: outputs/gone"}`)
 		case r.URL.Path == "/api/history/delete":
 			_, _ = io.WriteString(w, `{"ok":true}`)
+		case r.URL.Path == "/api/history/open-folder" && strings.Contains(string(b), "a.wav"):
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = io.WriteString(w, `{"error":"invalid: not a folder"}`)
+		case r.URL.Path == "/api/history/open-folder", r.URL.Path == "/api/history/save-to-voices":
+			_, _ = io.WriteString(w, `{"ok":true}`)
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -76,6 +81,16 @@ func TestOutputsWrite(t *testing.T) {
 	if code, _ := call(del, js, `{"directory":"outputs/gone"}`); code != 404 {
 		t.Errorf("delete of something that is not there: %d", code)
 	}
+	const open, voice = "/api/go-data/outputs-open", "/api/go-data/outputs-save-voice"
+	if code, body := call(open, js, `{"directory":"outputs\\a"}`); code != 200 || strings.TrimSpace(body) != `{"ok":true}` {
+		t.Errorf("open: %d %s", code, body)
+	}
+	if code, body := call(open, js, `{"directory":"outputs/a/a.wav"}`); code != 400 || !strings.Contains(body, "not a folder") {
+		t.Errorf("open a file: %d %s (the service's answer is passed on)", code, body)
+	}
+	if code, body := call(voice, js, `{"npz":"outputs/a/a.npz"}`); code != 200 || strings.TrimSpace(body) != `{"ok":true}` {
+		t.Errorf("save to voices: %d %s", code, body)
+	}
 	// Refused before the service is asked.
 	n := len(seen)
 	for name, c := range map[string]struct {
@@ -93,6 +108,11 @@ func TestOutputsWrite(t *testing.T) {
 		"delete no dir":  {del, js, `{}`, 400},
 		"delete extra":   {del, js, `{"directory":"outputs/a","recursive":true}`, 400},
 		"delete form":    {del, "text/plain", `directory=outputs/a`, 415},
+		"open no dir":    {open, js, `{}`, 400},
+		"open extra":     {open, js, `{"directory":"outputs/a","program":"calc"}`, 400},
+		"voice no npz":   {voice, js, `{}`, 400},
+		"voice extra":    {voice, js, `{"npz":"outputs/a/a.npz","to":"x"}`, 400},
+		"voice form":     {voice, "text/plain", `npz=a`, 415},
 		"other path":     {"/api/go-data/outputs-other", js, `{}`, 404},
 	} {
 		if code, _ := call(c.path, c.ct, c.body); code != c.want {
@@ -110,5 +130,24 @@ func TestOutputsWrite(t *testing.T) {
 	h = newOutputsWrite(&Core{})
 	if code, _ := call(col, js, `{"name":"x"}`); code != 503 {
 		t.Errorf("no core API: %d", code)
+	}
+}
+
+// Open folder opens a window on the machine the app runs on, so a page opened
+// over the network does not get it.
+func TestOutputsOpenOnlyOnThisComputer(t *testing.T) {
+	var seen []string
+	h := newOutputsWrite(fakeHistoryCore(t, &seen))
+	for host, want := range map[string]int{"127.0.0.1:7770": 200, "localhost:7770": 200, "[::1]:7770": 200, "192.168.1.5:7770": 403, "myhost.lan:7770": 403} {
+		r := httptest.NewRequest("POST", "http://"+host+"/api/go-data/outputs-open", strings.NewReader(`{"directory":"outputs/a"}`))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d", host, w.Code, want)
+		}
+	}
+	if len(seen) != 3 {
+		t.Errorf("%d requests reached the service, want 3: %v", len(seen), seen)
 	}
 }

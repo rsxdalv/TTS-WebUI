@@ -329,7 +329,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	switch op {
 	case "collections", "items", "select", "rows":
 		want = http.MethodGet
-	case "create-collection", "delete", "copy", "save-to-voices":
+	case "create-collection", "delete", "copy", "save-to-voices", "open-folder":
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 		return
@@ -414,6 +414,19 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, savedUI(p))
+	case "open-folder":
+		var in struct {
+			Directory string `json:"directory"`
+		}
+		if err := decode(w, r, &in); err != nil {
+			s.fail(w, err)
+			return
+		}
+		if err := s.OpenFolder(in.Directory); err != nil {
+			s.fail(w, err)
+			return
+		}
+		writeJSON(w, 200, map[string]bool{"ok": true})
 	case "save-to-voices":
 		var in struct {
 			Npz string `json:"npz"`

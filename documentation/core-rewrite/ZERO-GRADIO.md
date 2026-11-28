@@ -82,11 +82,22 @@ never go into the page (see below). The roughly 40 external uv extensions were n
 - Backend addresses set in the page are kept in this browser, must be http(s) or a path, and end up in `fetch` and an
   iframe `src`.
 
+## Verified for real (2026-11-28, integration install, Windows, GTX 1070)
+
+The launcher built from `HEAD` started both variants of Kokoro through `POST /api/go-data/engines/<pkg>/open[?variant=shim]`:
+both `ready` in 11 s, as children of the launcher (`proxy_harness` and `shim_harness`, each with its venv python).
+Through the router on the public port: `/tts_webui_extension.kokoro/config` (Gradio 5.49.1, 36 components) and
+`/zero-gradio/shim/tts_webui_extension.kokoro/config` (shim, 29 components); a `kokoro` call on each produced audio and the
+generated file was fetched back through the same prefix (200, `audio/wav`); the shim streamed `progress` and `info`.
+Stopping the shim left the Gradio engine `ready` and the other way round, and each restarted on its own. The four stage
+pages on the dev frontend, pointed at those two addresses, each rendered and (except Classic) generated audio.
+
 ## Not verified
 
-- A real engine through the router: this checkout has no Kokoro venv, so the shim variant was exercised by Go tests with
-  a fake Python and, against the real Kokoro venv, by a hand-started harness on private ports. The two variants started
-  by the launcher in the integration install have not been run.
-- Other extensions, the Windows-only process-tree stop of the second process, `MaxRunning` with real GPU memory.
+- Other extensions, the Windows process-tree stop of the second process after a crash, `MaxRunning` with real GPU memory,
+  an uninstall with both variants running (covered by a Go test with a fake Python, not run for real).
+- The stage pages served by the installed app itself: the integration install's built frontend predates them, so they were
+  opened from the dev frontend with `?gradio=` and `?shim=` set to the app's addresses (the shim's CORS list was set for
+  that origin with `TTS_SHIM_CORS_ORIGINS`; same-origin pages need nothing).
 - Dropping Gradio from an engine's venv: `fastapi` and `uvicorn` come in through Gradio today and the shim harness needs
   them; how engine venvs get their dependencies was not looked at.

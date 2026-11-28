@@ -9,6 +9,7 @@ and one line below. Without ``TTS_CORE_URL`` (the Go core) every call raises
 CoreBridgeError.
 """
 
+from .audio import AudioBridge
 from .base import SubBridge
 from .config import ConfigBridge
 from .extcatalog import ExtCatalogBridge
@@ -20,6 +21,7 @@ from .transport import CoreBridgeError, enabled
 __all__ = ["bridge", "Bridge", "SubBridge", "CoreBridgeError", "enabled"]
 
 _SUBBRIDGES = {
+    "audio": AudioBridge,
     "config": ConfigBridge,
     "extcatalog": ExtCatalogBridge,
     "extensions": ExtensionsBridge,

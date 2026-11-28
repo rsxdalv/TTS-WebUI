@@ -20,7 +20,7 @@ type Format string
 
 const (
 	WAV  Format = "wav"  // 16-bit PCM in a RIFF/WAVE file
-	PCM  Format = "pcm"  // raw 16-bit little-endian samples, no header
+	PCM  Format = "pcm"  // raw 16-bit little-endian samples at 24 kHz (OpenAI's pcm), no header
 	FLAC Format = "flac" // lossless
 	Opus Format = "opus" // Ogg Opus file
 )
@@ -98,7 +98,12 @@ func Encode(f Format, a Audio) ([]byte, error) {
 	case WAV:
 		return encodeWAV(a)
 	case PCM:
-		return rawPCM(a.Samples), nil
+		// OpenAI's pcm is raw samples at 24 kHz, whatever the engine's rate.
+		s := a.Samples
+		if a.Rate != 24000 {
+			s = resample(s, a.Channels, a.Rate, 24000)
+		}
+		return rawPCM(s), nil
 	case FLAC:
 		return encodeFLAC(a)
 	case Opus:

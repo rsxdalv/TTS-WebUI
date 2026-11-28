@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/audioenc"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/cloud/minimax"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
@@ -239,6 +240,8 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
 	mux.Handle(extcatalog.Prefix, ext.Handler())
+	// flac and Opus for the speech API (a WAV in, the encoded file out; see audioenc).
+	mux.Handle(audioenc.Prefix, audioenc.Handler(token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
 	// The keyword arguments of Gradio's launch(): Python only passes them on.
 	mux.Handle(launchopts.Path, launchopts.New(launchopts.Options{
 		Config: cfg, Token: token, GradioHost: gradioHost, GradioPort: gradioPort, Root: root.Dir(), Blocked: []string{root.InstallerFiles()}, Flags: flags,

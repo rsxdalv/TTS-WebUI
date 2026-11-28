@@ -76,8 +76,16 @@ Each phase keeps the API working; the page and the Gradio-side `activate_api` st
 
 ## Behaviour to fix on the way (they exist today)
 
-- `response_format`: the server always returns WAV and labels it with the requested type (an `mp3` request gets WAV bytes
-  with `audio/mpeg`). Go either converts (ffmpeg, found like `ffprobe` is) or answers 400 for formats it cannot make.
+- `response_format`: **done in Go (2026-11-28).** The listener asks the engine for WAV and converts the WAV that
+  comes back with `core/internal/audioenc`: flac, Opus (Ogg) and pcm in Go, mp3 and aac by running the uv platform's
+  ffmpeg as a separate process (D23). Streaming requests stay WAV, and without an ffmpeg an mp3 or aac request is
+  answered as WAV with `audio/wav` (the Python server, now also honest about it, did the same). The Python server
+  still converts for itself only when it runs without this listener.
+- `/v1/models` and `/v1/models/{id}` (the OpenAI list Open WebUI checks) are answered by Go, so they work with Gradio down.
+- Behaviour fixes made in the Python server on 2026-11-28 that phases 3 to 5 must keep when those adapters move: the
+  model id `kokoro` maps to `hexgrad/Kokoro-82M`; `f5-tts` maps the request onto `infer_decorated` (voice is the
+  reference clip, `params.ref_text`); a preset's own `params.voice` goes to the engine, not the preset's name; chatterbox
+  presets take `audio_prompt_path` and `language_id`; `stream` defaults to false.
 - A streaming model whose engine fails answers 200 with an empty body; Go should answer 502 with the engine's error.
 - Default exposure: host `0.0.0.0` and no key means anyone on the network can use the GPU (SECURITY-NOTES rule 4).
 - CORS allows `*` with credentials; the `?api_key=` query parameter ends up in logs.

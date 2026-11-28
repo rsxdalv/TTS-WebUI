@@ -76,11 +76,40 @@ const percent = (g: GPUInfo) => (g.vram > 0 ? Math.min(100, (g.used_vram_total /
 const level = (pct: number) =>
   pct >= 90 ? "bg-red-500" : pct >= 75 ? "bg-amber-500" : "bg-emerald-500";
 
-const Bar = ({ pct, className }: { pct: number; className?: string }) => (
+const Bar = ({ pct, className, color }: { pct: number; className?: string; color?: string }) => (
   <div className={cn("h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700", className)}>
-    <div className={cn("h-full rounded-full transition-[width]", level(pct))} style={{ width: `${pct}%` }} />
+    <div
+      className={cn("h-full rounded-full transition-[width]", color ?? level(pct))}
+      style={{ width: `${pct}%` }}
+    />
   </div>
 );
+
+/** One kind of VRAM use: its size in MB and its share of the card, over a bar of that share. */
+const MemoryRow = ({
+  label,
+  mb,
+  total,
+  color,
+}: {
+  label: string;
+  mb: number;
+  total: number;
+  color: string;
+}) => {
+  const share = total > 0 ? Math.min(100, (mb / total) * 100) : 0;
+  return (
+    <div>
+      <div className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+        <span className="text-gray-500">{label}</span>
+        <span className="font-medium tabular-nums">
+          {mb.toFixed(0)} MB · {share < 10 && share > 0 ? share.toFixed(1) : share.toFixed(0)}%
+        </span>
+      </div>
+      <Bar pct={share} color={color} />
+    </div>
+  );
+};
 
 const Stat = ({
   icon: Icon,
@@ -121,14 +150,16 @@ export const GPUDetails = ({ className }: { className?: string }) => {
               {g.name}
               {gpus.length > 1 && <span className="ml-2 text-xs text-gray-500">GPU {g.idx}</span>}
             </div>
-            <div>
-              <div className="mb-1 flex items-baseline justify-between text-sm">
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between text-sm">
                 <span className="text-gray-500">VRAM</span>
                 <span className="font-medium tabular-nums">
                   {gb(g.used_vram_total)} / {gb(g.vram)} GB
                 </span>
               </div>
-              <Bar pct={pct} />
+              <MemoryRow label="TTS WebUI used VRAM" mb={g.used_vram} total={g.vram} color="bg-sky-500" />
+              <MemoryRow label="TTS WebUI cached VRAM" mb={g.cached_vram} total={g.vram} color="bg-violet-500" />
+              <MemoryRow label="Used VRAM (system)" mb={g.used_vram_total} total={g.vram} color={level(pct)} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Stat icon={GaugeIcon} label="Utilization" value={`${g.utilization}%`} />

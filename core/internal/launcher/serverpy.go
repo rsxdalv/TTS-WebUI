@@ -158,7 +158,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	noHost := detect.Host(p) != nil && !st.Ready
 	var home http.Handler
 	if noHost {
-		home = noHostPage(st.Detail)
+		home = noHostPage(st.Detail, so.gradioPrefix != "")
 	}
 	routeAt := so.gradioPrefix
 	if routeAt == "" {

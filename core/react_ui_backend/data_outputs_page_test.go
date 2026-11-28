@@ -43,6 +43,12 @@ func outputsPageFixture(t *testing.T) (root string, srv *httptest.Server) {
 	put("2024-06-01_10-00-00__nodate", `{"text":"nodate"}`)
 	put("no_stamp_here", `{"date":"x","text":"nostamp"}`)
 	put("2024-07-01_10-00-00__e", `{"date":"x","text":"jul"}`)
+	// Two of them have an image next to the audio.
+	for _, d := range []string{"2024-07-01_10-00-00__e", "2024-02-01_10-00-00__c"} {
+		if err := os.WriteFile(filepath.Join(root, "c", d, d+".png"), []byte("PNG"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := os.WriteFile(filepath.Join(root, "c", "file.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -193,5 +199,51 @@ func TestOutputsPageCollections(t *testing.T) {
 		if resp, body := get(t, srv, path, nil); resp.StatusCode != want {
 			t.Errorf("%s: %d %q, want %d", path, resp.StatusCode, body, want)
 		}
+	}
+}
+
+// Every item that has a PNG next to its audio says where it is; images=1 lists
+// only those, and the page is still filled (and the cursor still advances)
+// when folders without one are skipped.
+func TestOutputsPageImages(t *testing.T) {
+	_, srv := outputsPageFixture(t)
+	type answer struct {
+		Items []struct {
+			Text  string `json:"text"`
+			Image string `json:"image"`
+		} `json:"items"`
+		Next *string `json:"next"`
+	}
+	get1 := func(q string) answer {
+		_, body := get(t, srv, "/api/go-data/outputs-page/c"+q, nil)
+		var a answer
+		if err := json.Unmarshal([]byte(body), &a); err != nil {
+			t.Fatalf("%s: %v\n%s", q, err, body)
+		}
+		return a
+	}
+	all := get1("")
+	withImage := map[string]string{}
+	for _, it := range all.Items {
+		if it.Image != "" {
+			withImage[it.Text] = it.Image
+		}
+	}
+	if len(all.Items) != 5 || len(withImage) != 2 ||
+		withImage["jul"] != "api/webui-generations/c/2024-07-01_10-00-00__e/2024-07-01_10-00-00__e.png" {
+		t.Fatalf("items %+v, with image %v", all.Items, withImage)
+	}
+	only := get1("?images=1")
+	if got := []string{only.Items[0].Text, only.Items[1].Text}; len(only.Items) != 2 || !slices.Equal(got, []string{"jul", "feb"}) || only.Next != nil {
+		t.Fatalf("images=1: %+v next %v", only.Items, only.Next)
+	}
+	// One image per page: the second page starts after the first one's folder.
+	first := get1("?images=1&limit=1")
+	if len(first.Items) != 1 || first.Items[0].Text != "jul" || first.Next == nil {
+		t.Fatalf("first page: %+v next %v", first.Items, first.Next)
+	}
+	second := get1("?images=1&limit=1&before=" + *first.Next)
+	if len(second.Items) != 1 || second.Items[0].Text != "feb" {
+		t.Fatalf("second page: %+v", second.Items)
 	}
 }

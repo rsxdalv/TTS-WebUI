@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { HistoryCard } from "../../components/CardBig";
 import { Button } from "../../components/ui/button";
@@ -12,6 +12,7 @@ import {
 } from "../../components/ui/select";
 import { Input } from "../../components/ui/input";
 import { Template } from "../../components/Template";
+import { cn } from "../../lib/utils";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { GenerationRaw } from "../../types/Generation";
 
@@ -38,6 +39,8 @@ const PagedCard = ({
   onDeleted: (filename: string) => void;
 }) => {
   const folder = generation.folder_root;
+  // "image" is for the gallery; the card would show it as a row of details.
+  const { image: _image, ...cardMetadata } = generation;
   const [message, setMessage] = React.useState("");
   const [failed, setFailed] = React.useState(false);
   const targets = collections.filter((c) => c !== collection);
@@ -78,7 +81,7 @@ const PagedCard = ({
   return (
     <div className="flex flex-col items-start">
       <HistoryCard
-        metadata={generation}
+        metadata={cardMetadata as GenerationRaw}
         isFavorite={collection === "favorites"}
         confirmDelete="Delete this generation from the disk? This cannot be undone."
         onDelete={remove}
@@ -121,12 +124,20 @@ const PagedCard = ({
  * The collection is in the address: /outputs/paged/outputs, .../favorites or
  * .../collections/<name>. The selector lists the same collections as the
  * Gradio History tab (/api/go-data/outputs-collections).
+ *
+ * ?view=gallery is the Gallery History tab of Gradio: a grid of the images
+ * (only the generations that have one), and the generation of the picked image
+ * beside it, with the same actions as in the list.
  */
 export default function PagedHistory() {
   const { name = "outputs", sub } = useParams();
   const collection = sub ? `${name}/${sub}` : name;
   const isFavorites = collection === "favorites";
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const gallery = params.get("view") === "gallery";
+  const viewSuffix = gallery ? "?view=gallery" : "";
+  const [selected, setSelected] = React.useState<string | null>(null);
 
   const [collections, setCollections] = React.useState<string[]>([]);
   React.useEffect(() => {
@@ -152,7 +163,7 @@ export default function PagedHistory() {
       const r = await goSendJson<{ collections: string[] }>("POST", "/api/go-data/outputs-collections", { name });
       setCollections(r.collections);
       setNewName("");
-      navigate(`/outputs/paged/collections/${encodeURIComponent(name)}`);
+      navigate(`/outputs/paged/collections/${encodeURIComponent(name)}${viewSuffix}`);
     } catch (e) {
       setCreateError(errorText(e));
     } finally {
@@ -184,7 +195,7 @@ export default function PagedHistory() {
         // while there is more: keep asking until something shows or it ends.
         let cursor = before;
         for (;;) {
-          const q = `limit=${PAGE_SIZE}${cursor ? `&before=${encodeURIComponent(cursor)}` : ""}`;
+          const q = `limit=${PAGE_SIZE}${cursor ? `&before=${encodeURIComponent(cursor)}` : ""}${gallery ? "&images=1" : ""}`;
           const path = collection.split("/").map(encodeURIComponent).join("/");
           const page = await goGetJson<Page>(`/api/go-data/outputs-page/${path}?${q}`, signal);
           if (signal.aborted) return;
@@ -208,7 +219,7 @@ export default function PagedHistory() {
         }
       }
     },
-    [collection]
+    [collection, gallery]
   );
 
   // A new collection (or Try again) starts from the top.
@@ -217,6 +228,7 @@ export default function PagedHistory() {
     ctlRef.current = ctl;
     asking.current = null;
     setItems([]);
+    setSelected(null);
     setTotal(null);
     setNext(null);
     ask(null, ctl.signal);
@@ -239,6 +251,12 @@ export default function PagedHistory() {
     return () => observer.disconnect();
   }, [next, loading, error, ask]);
 
+  const onDeleted = (filename: string) => {
+    setItems((old) => old.filter((g) => g.filename !== filename));
+    setTotal((n) => (n === null ? n : Math.max(0, n - 1)));
+  };
+  const selectedItem = items.find((g) => g.filename === selected);
+
   return (
     <Template title={isFavorites ? "Favorites" : "History"}>
       <div className="flex flex-col gap-4">
@@ -246,7 +264,7 @@ export default function PagedHistory() {
           <div className="w-72">
             <Select
               value={collection}
-              onValueChange={(c) => navigate(`/outputs/paged/${c}`)}
+              onValueChange={(c) => navigate(`/outputs/paged/${c}${viewSuffix}`)}
             >
               <SelectTrigger aria-label="Collection">
                 <SelectValue />
@@ -278,29 +296,93 @@ export default function PagedHistory() {
               Create collection
             </Button>
           </form>
+          <div className="flex gap-1" role="group" aria-label="View">
+            <Button
+              variant={gallery ? "outline" : "secondary"}
+              size="sm"
+              aria-pressed={!gallery}
+              onClick={() => setParams({}, { replace: true })}
+            >
+              List
+            </Button>
+            <Button
+              variant={gallery ? "secondary" : "outline"}
+              size="sm"
+              aria-pressed={gallery}
+              onClick={() => setParams({ view: "gallery" }, { replace: true })}
+            >
+              Gallery
+            </Button>
+          </div>
           <div className="text-sm text-gray-500">
             {total === null
               ? loading
                 ? "Loading…"
                 : ""
+              : gallery
+              ? `${items.length} images shown, ${total} folders in ${collection}`
               : `${items.length} shown of ${total} folders in ${collection}`}
           </div>
         </div>
         {createError && <div className="text-red-600">{createError}</div>}
-        <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((generation) => (
-            <PagedCard
-              key={generation.filename}
-              generation={generation}
-              collection={collection}
-              collections={choices}
-              onDeleted={(filename) => {
-                setItems((old) => old.filter((g) => g.filename !== filename));
-                setTotal((n) => (n === null ? n : Math.max(0, n - 1)));
-              }}
-            />
-          ))}
-        </div>
+        {gallery ? (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
+              {items.map((g) => {
+                const title = g.prompt || g.text || "(No title)";
+                return (
+                  g.image && (
+                    <button
+                      key={g.filename}
+                      type="button"
+                      title={title}
+                      onClick={() => setSelected(g.filename)}
+                      className={cn(
+                        "rounded border bg-white p-1 text-left hover:opacity-80 dark:bg-gray-800",
+                        selected === g.filename && "ring-2 ring-blue-500"
+                      )}
+                    >
+                      {/* Only the images on screen are fetched. */}
+                      <img
+                        src={"/" + g.image}
+                        alt={title}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[4/3] w-full object-contain"
+                      />
+                      <div className="truncate text-xs text-gray-500">{title}</div>
+                    </button>
+                  )
+                );
+              })}
+            </div>
+            <div className="self-start lg:sticky lg:top-4">
+              {selectedItem ? (
+                <PagedCard
+                  key={selectedItem.filename}
+                  generation={selectedItem}
+                  collection={collection}
+                  collections={choices}
+                  onDeleted={onDeleted}
+                />
+              ) : (
+                <div className="p-4 text-gray-500">Pick an image to see its generation.</div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+            {items.map((generation) => (
+              <PagedCard
+                key={generation.filename}
+                generation={generation}
+                collection={collection}
+                collections={choices}
+                onDeleted={onDeleted}
+              />
+            ))}
+          </div>
+        )}
         <div ref={sentinel} className="h-px" />
         {error && (
           <div className="flex flex-col gap-2">
@@ -317,6 +399,11 @@ export default function PagedHistory() {
           </div>
         )}
         {!error && !loading && total === 0 && <div className="text-gray-500">Nothing here yet.</div>}
+        {!error && !loading && !next && total !== 0 && items.length === 0 && (
+          <div className="text-gray-500">
+            {gallery ? "No generation here has an image." : "No generation here has details to show."}
+          </div>
+        )}
       </div>
     </Template>
   );

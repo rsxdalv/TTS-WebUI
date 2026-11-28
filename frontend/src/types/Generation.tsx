@@ -25,6 +25,8 @@ export interface GenerationRaw {
   name?: String;
   folder_root?: string;
   api_filename?: string;
+  /** The PNG next to the audio, when there is one (the paged History list). */
+  image?: string;
 }
 
 export interface TortoiseMeta {

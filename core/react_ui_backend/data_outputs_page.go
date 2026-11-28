@@ -22,6 +22,11 @@ package react_ui_backend
 // leaves it out, so a page can hold fewer items than `limit` and still have a
 // `next`.
 //
+// An item has "image" (the same kind of path as "filename") when the folder has
+// <name>.png next to its audio. With images=1 only such folders are listed, for
+// the Gallery view (the "Gallery History" tab of Gradio): the PNG is looked for
+// before the JSON is opened, so skipping the folders without one is cheap.
+//
 // The name rules are data_outputs.go's: one path segment, no leading ".".
 
 import (
@@ -106,7 +111,7 @@ func newDataOutputsPage(deps Deps) http.Handler {
 			http.Error(w, "before must be a folder name", http.StatusBadRequest)
 			return
 		}
-		items, total, next := outputsPage(deps.Root, name, before, limit)
+		items, total, next := outputsPage(deps.Root, name, before, limit, r.URL.Query().Get("images") == "1")
 		nextJSON := "null"
 		if next != "" {
 			b, _ := json.Marshal(next)
@@ -133,8 +138,9 @@ func (a folderKey) newerThan(b folderKey) bool {
 }
 
 // outputsPage lists up to limit items of collection that come after the folder
-// `before` (from the start when it is empty), newest first.
-func outputsPage(root, collection, before string, limit int) (items []any, total int, next string) {
+// `before` (from the start when it is empty), newest first. With imagesOnly the
+// folders that have no PNG are left out.
+func outputsPage(root, collection, before string, limit int, imagesOnly bool) (items []any, total int, next string) {
 	items = []any{}
 	base := filepath.Join(root, collection)
 	ents, err := os.ReadDir(base)
@@ -163,6 +169,13 @@ func outputsPage(root, collection, before string, limit int) (items []any, total
 			return items, total, keys[i-1].name
 		}
 		dirname := keys[i].name
+		hasImage := false
+		if fi, err := os.Stat(filepath.Join(base, dirname, dirname+".png")); err == nil && fi.Mode().IsRegular() {
+			hasImage = true
+		}
+		if imagesOnly && !hasImage {
+			continue
+		}
 		raw, err := os.ReadFile(filepath.Join(base, dirname, dirname+".json"))
 		if err != nil {
 			continue
@@ -178,6 +191,9 @@ func outputsPage(root, collection, before string, limit int) (items []any, total
 		item := generateResult(obj, collection, dirname, filepath.Join(base, dirname))
 		if date, _ := item.get("date"); !truthy(date) {
 			continue
+		}
+		if hasImage {
+			item.set("image", filepath.ToSlash(filepath.Join("api", "webui-generations", collection, dirname, dirname+".png")))
 		}
 		items = append(items, item)
 	}

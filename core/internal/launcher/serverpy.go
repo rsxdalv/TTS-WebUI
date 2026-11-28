@@ -106,6 +106,23 @@ type serverPyOpts struct {
 	// gradioPrefix puts Gradio under a prefix of the public port (such as
 	// "/gradio-legacy") so "/" is free for the React UI. "" keeps Gradio at "/".
 	gradioPrefix string
+	// bindAll makes the router listen on every interface when the configured host
+	// is loopback or empty (LAN mode). A host the user set to a specific address
+	// stays as it is.
+	bindAll bool
+}
+
+// withBindAll is the option for serverPyOpts.bindAll.
+func withBindAll() serverPyOpt {
+	return func(o *serverPyOpts) { o.bindAll = true }
+}
+
+func loopbackOrEmpty(host string) bool {
+	switch host {
+	case "", "127.0.0.1", "localhost", "::1", "[::1]":
+		return true
+	}
+	return false
 }
 
 // withGradioPrefix is the option for serverPyOpts.gradioPrefix.
@@ -119,6 +136,9 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	var so serverPyOpts
 	for _, f := range opts {
 		f(&so)
+	}
+	if so.bindAll && loopbackOrEmpty(host) {
+		host = "0.0.0.0"
 	}
 	gradioPort, err := freePort()
 	if err != nil {

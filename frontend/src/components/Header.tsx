@@ -269,6 +269,7 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/settings/appearance", text: "Appearance" },
       { href: "/settings/server", text: "Server settings" },
+      { href: "/settings/gradio-proxy", text: "Gradio proxy" },
       { href: "/settings/model-location", text: "Model location" },
     ],
   },

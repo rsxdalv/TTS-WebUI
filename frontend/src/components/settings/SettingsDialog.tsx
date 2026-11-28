@@ -1,10 +1,11 @@
 import React from "react";
-import { BotIcon, FolderCogIcon, InfoIcon, PaletteIcon, ServerIcon } from "lucide-react";
+import { BotIcon, FolderCogIcon, InfoIcon, NetworkIcon, PaletteIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
 import { AboutSettings } from "./AboutSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { AssistantSettings } from "./AssistantSettings";
+import { GradioProxySettings } from "./GradioProxySettings";
 import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
 import { SettingsSectionContext } from "./SettingsForm";
@@ -19,6 +20,7 @@ import { SettingsSectionContext } from "./SettingsForm";
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
+  { id: "gradio-proxy", label: "Gradio proxy", icon: NetworkIcon, render: () => <GradioProxySettings /> },
   { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },

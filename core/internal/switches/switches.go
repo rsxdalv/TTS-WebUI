@@ -94,11 +94,8 @@ func Parse(lookup func(string) (string, bool)) (Set, error) {
 	}
 	if v, ok := lookup(EnvProxyAllowedHosts); ok && strings.TrimSpace(v) != "" {
 		for _, raw := range strings.Split(v, ",") {
-			host := strings.ToLower(strings.TrimSpace(raw))
-			if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil && !strings.Contains(host, "%") {
-				host = ip.String() // [fe80::1] and fe80:0::1 both become fe80::1
-			}
-			if !validHostName(host) {
+			host, ok := ParseHost(raw)
+			if !ok {
 				return Set{}, fmt.Errorf("%s: invalid host %q (a host name or IP address, without a port)", EnvProxyAllowedHosts, raw)
 			}
 			s.ProxyAllowedHosts = append(s.ProxyAllowedHosts, host)
@@ -108,6 +105,19 @@ func Parse(lookup func(string) (string, bool)) (Set, error) {
 		}
 	}
 	return s, nil
+}
+
+// ParseHost normalises one allowed host (a host name or an IP address, no port)
+// and says whether it is valid.
+func ParseHost(raw string) (string, bool) {
+	host := strings.ToLower(strings.TrimSpace(raw))
+	if ip := net.ParseIP(strings.Trim(host, "[]")); ip != nil && !strings.Contains(host, "%") {
+		host = ip.String() // [fe80::1] and fe80:0::1 both become fe80::1
+	}
+	if !validHostName(host) {
+		return "", false
+	}
+	return host, true
 }
 
 func parseList(lookup func(string) (string, bool), env string) (map[string]bool, bool, error) {

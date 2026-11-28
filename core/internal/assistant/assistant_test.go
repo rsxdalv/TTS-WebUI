@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/mcp"
 )
@@ -512,4 +513,86 @@ func TestAnthropicCompatibleServer(t *testing.T) {
 	if !IsAnthropicHost("https://api.anthropic.com") || IsAnthropicHost("https://api.minimax.io/anthropic") || IsAnthropicHost("http://127.0.0.1:8080") {
 		t.Error("IsAnthropicHost")
 	}
+}
+
+// spoken is the text the sink received, joined (it logs each streamed piece apart).
+func spoken(s *recSink) string {
+	var sb strings.Builder
+	for _, e := range s.log {
+		if t, ok := strings.CutPrefix(e, "text:"); ok {
+			sb.WriteString(t)
+		} else if t, ok := strings.CutPrefix(e, "title:"); ok {
+			sb.WriteString("[title:" + t + "]")
+		}
+	}
+	return sb.String()
+}
+
+func TestDemoMirrorsAndRunsTheToolsOnRequest(t *testing.T) {
+	tools := &fakeTools{}
+	toolsWithSpeech := []ToolDef{{Name: "list_models"}, {Name: "generate_speech"}}
+	run := func(text string, needTitle bool, defs []ToolDef) (*recSink, *fakeProvider) {
+		sink := &recSink{}
+		dp := &recordingDemo{}
+		err := Run(context.Background(), Config{Provider: dp, Tools: &defTools{defs: defs, inner: tools}, NeedTitle: needTitle}, hist(text), sink)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return sink, &fakeProvider{reqs: dp.reqs}
+	}
+
+	// A plain message is mirrored, in one request, and names the chat when asked to.
+	sink, fp := run("good morning everyone", true, toolsWithSpeech)
+	got := spoken(sink)
+	if len(fp.reqs) != 1 || !strings.Contains(got, "> good morning everyone") || !strings.Contains(got, "enoyreve gninrom doog") {
+		t.Errorf("mirror: %d requests, %s", len(fp.reqs), got)
+	}
+	if !strings.Contains(got, "[title:Mirror: good morning everyone]") {
+		t.Errorf("the demo names the chat after the first words: %s", got)
+	}
+
+	// /speak calls the real tool with those words; the answer after the result says what it said.
+	sink, fp = run("/speak hello there", false, toolsWithSpeech)
+	got = strings.Join(sink.log, " ") + " | " + spoken(sink)
+	if len(fp.reqs) != 2 || len(tools.calls) == 0 || tools.calls[len(tools.calls)-1] != "generate_speech" || !strings.Contains(got, "call:generate_speech") {
+		t.Errorf("/speak: %d requests, calls %v, %s", len(fp.reqs), tools.calls, got)
+	}
+	if !strings.Contains(got, "This is what the tool said") {
+		t.Errorf("the answer after a tool result: %s", got)
+	}
+
+	// Without the tool offered, /speak is just a message.
+	sink, fp = run("/speak hello there", false, []ToolDef{{Name: "list_models"}})
+	if len(fp.reqs) != 1 || !strings.Contains(spoken(sink), "You said") {
+		t.Errorf("no speech tool: %d requests", len(fp.reqs))
+	}
+
+	// A stopped request stops the streaming.
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (&Demo{Delay: time.Millisecond}).Stream(ctx, Request{Messages: hist("one two three")}, func(string) {}); err == nil {
+		t.Error("a cancelled context must stop the demo")
+	}
+}
+
+// recordingDemo is a Demo that keeps the requests it saw.
+type recordingDemo struct {
+	Demo
+	reqs []Request
+}
+
+func (r *recordingDemo) Stream(ctx context.Context, req Request, on func(string)) (Turn, error) {
+	r.reqs = append(r.reqs, req)
+	return r.Demo.Stream(ctx, req, on)
+}
+
+// defTools is a toolbox with its own list of definitions that calls through to inner.
+type defTools struct {
+	defs  []ToolDef
+	inner *fakeTools
+}
+
+func (d *defTools) Defs() []ToolDef { return d.defs }
+func (d *defTools) Call(ctx context.Context, name string, in json.RawMessage) ToolResult {
+	return d.inner.Call(ctx, name, in)
 }

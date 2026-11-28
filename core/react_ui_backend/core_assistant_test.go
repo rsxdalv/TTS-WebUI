@@ -432,3 +432,44 @@ func TestAssistantTitleSettingGoesInAndShows(t *testing.T) {
 		t.Errorf("save: %d %s", r.StatusCode, saved)
 	}
 }
+
+// The demo API type is a mirror that needs no model, key or network: the chat runs
+// end to end with it, names the chat when asked, and calls the speech tool on /speak.
+func TestAssistantDemoMirrorNeedsNothingAndRunsTheChat(t *testing.T) {
+	f := newFakeCore(t)
+	f.config = `{"extension_openai_tts_api":{"host":"127.0.0.1","port":` + strconv.Itoa(fakeTTSServer(t, "")) + `},"assistant":{"provider":"demo","ai_titles":true}}`
+	front := assistantFront(t, f)
+	if got := readAll(t, request(t, "GET", front+"/api/go-data/assistant/settings", nil, nil)); !strings.Contains(got, `"provider":"demo"`) || !strings.Contains(got, `"ready":true`) {
+		t.Errorf("demo is ready without a key or a model: %s", got)
+	}
+	chat := func(text string) string {
+		body := `{"need_title":true,"messages":[{"id":"u","role":"user","parts":[{"type":"text","text":"` + text + `"}]}]}`
+		return readAll(t, request(t, "POST", front+"/api/go-data/assistant/chat", strings.NewReader(body), jsonHdr))
+	}
+	mirror := chat("hello mirror")
+	if !strings.Contains(streamedText(mirror), "You said") || !strings.Contains(mirror, `"title":"Mirror: hello mirror"`) || strings.Contains(mirror, "tool-input-available") {
+		t.Errorf("mirror:\n%s", mirror)
+	}
+	speak := chat("/speak hello there")
+	if !strings.Contains(speak, `"toolName":"generate_speech"`) || !strings.Contains(speak, "/api/go-data/assistant/audio/") || !strings.Contains(streamedText(speak), "This is what the tool said") {
+		t.Errorf("/speak:\n%s", speak)
+	}
+	if r := request(t, "PUT", front+"/api/go-data/assistant/settings", strings.NewReader(`{"provider":"mirror"}`), jsonHdr); r.StatusCode != 400 {
+		t.Errorf("an unknown API type must be refused: %d", r.StatusCode)
+	}
+}
+
+// streamedText is the answer text of an AI SDK stream: its text-delta pieces joined.
+func streamedText(stream string) string {
+	var sb strings.Builder
+	for _, line := range strings.Split(stream, "\n") {
+		var ev struct {
+			Type  string `json:"type"`
+			Delta string `json:"delta"`
+		}
+		if json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &ev) == nil && ev.Type == "text-delta" {
+			sb.WriteString(ev.Delta)
+		}
+	}
+	return sb.String()
+}

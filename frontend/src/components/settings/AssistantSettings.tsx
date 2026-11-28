@@ -255,90 +255,117 @@ export const AssistantSettings = () => {
               </span>
             </Label>
           </div>
+          <div className="flex items-start gap-2">
+            <RadioGroupItem value="demo" id="assistant-type-demo" className="mt-1" />
+            <Label htmlFor="assistant-type-demo" className="flex flex-col gap-0.5 font-normal">
+              <span className="font-medium">Demo (mirror)</span>
+              <span className="text-xs text-muted-foreground">
+                No model, no key, no network: it repeats your message back. To try the chats, the streaming and the
+                titles before a model is set up.
+              </span>
+            </Label>
+          </div>
         </RadioGroup>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <h3 className="text-sm font-semibold">Endpoint</h3>
-        <Field id="assistant-preset" label="Preset" hint="A preset only fills in the address below; you can change it after.">
-          <select
-            id="assistant-preset"
-            className={selectClass}
-            value={preset?.id ?? "custom"}
-            onChange={(e) => {
-              const p = presets.find((x) => x.id === e.target.value);
-              if (p) setBase(p.url);
-            }}
-          >
-            <option value="custom">Custom address</option>
-            {presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field
-          id="assistant-base"
-          label="Address"
-          configKey={isAnthropic ? "anthropic_base_url" : "openai_base_url"}
-          hint={
-            isAnthropic
-              ? "Without /v1: the app adds /v1/messages. The key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
-              : "The API key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
-          }
-        >
-          <Input
+      {type === "demo" ? (
+        <section className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+          <h3 className="font-semibold">What the mirror does</h3>
+          <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
+            <li>A message is repeated back, quoted, with its mirror image under it, streamed word by word.</li>
+            <li>
+              <code>/speak good morning</code> calls the speech tool with those words (it needs the speech backend below, or
+              the card shows its error) and plays the clip in the chat.
+            </li>
+            <li>
+              <code>/models</code> lists the speech models.
+            </li>
+            <li>With “Let the model name new chats” on, it names each chat after the first words of its first message.</li>
+          </ul>
+        </section>
+      ) : (
+        <section className="flex flex-col gap-4">
+          <h3 className="text-sm font-semibold">Endpoint</h3>
+          <Field id="assistant-preset" label="Preset" hint="A preset only fills in the address below; you can change it after.">
+            <select
+              id="assistant-preset"
+              className={selectClass}
+              value={preset?.id ?? "custom"}
+              onChange={(e) => {
+                const p = presets.find((x) => x.id === e.target.value);
+                if (p) setBase(p.url);
+              }}
+            >
+              <option value="custom">Custom address</option>
+              {presets.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field
             id="assistant-base"
-            value={base}
-            spellCheck={false}
-            placeholder={isAnthropic ? "https://api.anthropic.com" : "http://127.0.0.1:1234/v1"}
-            onChange={(e) => setBase(e.target.value)}
+            label="Address"
+            configKey={isAnthropic ? "anthropic_base_url" : "openai_base_url"}
+            hint={
+              isAnthropic
+                ? "Without /v1: the app adds /v1/messages. The key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
+                : "The API key is sent to this address, so use one you trust; prompts, including text you ask it to speak, go there too."
+            }
+          >
+            <Input
+              id="assistant-base"
+              value={base}
+              spellCheck={false}
+              placeholder={isAnthropic ? "https://api.anthropic.com" : "http://127.0.0.1:1234/v1"}
+              onChange={(e) => setBase(e.target.value)}
+            />
+          </Field>
+          <KeyField
+            id="assistant-key"
+            label="API key"
+            isSet={isAnthropic ? saved.anthropic_key_set : saved.openai_key_set}
+            fromEnv={isAnthropic ? saved.anthropic_key_from_env : saved.openai_key_from_env}
+            envName={isAnthropic ? "TTS_ASSISTANT_ANTHROPIC_KEY" : "TTS_ASSISTANT_OPENAI_KEY"}
+            need={keyNeed}
+            value={isAnthropic ? anthropicKey : openaiKey}
+            removed={isAnthropic ? removeAnthropicKey : removeOpenaiKey}
+            onChange={isAnthropic ? setAnthropicKey : setOpenaiKey}
+            onRemove={isAnthropic ? setRemoveAnthropicKey : setRemoveOpenaiKey}
           />
-        </Field>
-        <KeyField
-          id="assistant-key"
-          label="API key"
-          isSet={isAnthropic ? saved.anthropic_key_set : saved.openai_key_set}
-          fromEnv={isAnthropic ? saved.anthropic_key_from_env : saved.openai_key_from_env}
-          envName={isAnthropic ? "TTS_ASSISTANT_ANTHROPIC_KEY" : "TTS_ASSISTANT_OPENAI_KEY"}
-          need={keyNeed}
-          value={isAnthropic ? anthropicKey : openaiKey}
-          removed={isAnthropic ? removeAnthropicKey : removeOpenaiKey}
-          onChange={isAnthropic ? setAnthropicKey : setOpenaiKey}
-          onRemove={isAnthropic ? setRemoveAnthropicKey : setRemoveOpenaiKey}
-        />
-        <Field id="assistant-model" label="Model" configKey={isAnthropic ? "anthropic_model" : "openai_model"}>
-          <Input
-            id="assistant-model"
-            list="assistant-models"
-            value={model}
-            spellCheck={false}
-            placeholder={isAnthropic ? "claude-haiku-5-5" : "the model id the endpoint lists"}
-            onChange={(e) => setModel(e.target.value)}
-          />
-        </Field>
-        <datalist id="assistant-models">
-          {models.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" variant="outline" onClick={test} disabled={testing || dirty}>
-            {testing ? "Testing…" : "Test connection"}
-          </Button>
-          <span className="text-xs text-muted-foreground">
-            {dirty
-              ? "Save first: the test uses the saved settings."
-              : "Checks the saved endpoint and lists its models (fills the Model suggestions)."}
-          </span>
-        </div>
-        {notice && !dirty && (
-          <p role="status" className="text-sm text-green-700 dark:text-green-500">
-            {notice}
-          </p>
-        )}
-      </section>
+          <Field id="assistant-model" label="Model" configKey={isAnthropic ? "anthropic_model" : "openai_model"}>
+            <Input
+              id="assistant-model"
+              list="assistant-models"
+              value={model}
+              spellCheck={false}
+              placeholder={isAnthropic ? "claude-haiku-5-5" : "the model id the endpoint lists"}
+              onChange={(e) => setModel(e.target.value)}
+            />
+          </Field>
+          <datalist id="assistant-models">
+            {models.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" onClick={test} disabled={testing || dirty}>
+              {testing ? "Testing…" : "Test connection"}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              {dirty
+                ? "Save first: the test uses the saved settings."
+                : "Checks the saved endpoint and lists its models (fills the Model suggestions)."}
+            </span>
+          </div>
+          {notice && !dirty && (
+            <p role="status" className="text-sm text-green-700 dark:text-green-500">
+              {notice}
+            </p>
+          )}
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <h3 className="text-sm font-semibold">Generated speech</h3>

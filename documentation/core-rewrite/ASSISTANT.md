@@ -17,6 +17,11 @@ not run is marked *(not run)*.
   switching does not lose the other's. The **presets** (OpenAI, OpenRouter, LM Studio, Ollama, Anthropic) only fill the
   address field of the settings page; the server knows no presets. Plain `net/http`, no new dependency (D-rule: pure
   Go, third-party deps need a decision).
+- A third type, **Demo (mirror)**, is no model: it needs no key, address or network and answers by repeating the
+  message back (quoted, with its mirror image), streamed word by word. `/speak some words` calls the real
+  `generate_speech` tool, `/models` calls `list_models`, and with "model names new chats" on it names each chat after the
+  first words of its message. It is there to try the page (list of chats, streaming, tool cards, clips, titles) before a
+  model is set up, and for tests (`assistant.Demo`).
 - **Chats** are the entries under "Assistant" in the sidebar (and in the search palette), newest first; `/assistant` is
   a new chat, `/assistant/<id>` a saved one. A chat gets its title from its first message and can be renamed or
   deleted in the page's toolbar.

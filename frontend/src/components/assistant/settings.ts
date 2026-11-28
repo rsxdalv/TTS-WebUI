@@ -3,8 +3,11 @@ import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 
 /** What GET /api/go-data/assistant/settings answers. No key is ever in it. */
 export type AssistantSettings = {
-  /** The API type: "openai" (OpenAI-compatible, the default) or "anthropic" (Anthropic-compatible). */
-  provider: "openai" | "anthropic";
+  /**
+   * The API type: "openai" (OpenAI-compatible, the default), "anthropic"
+   * (Anthropic-compatible) or "demo" (a mirror that needs no model).
+   */
+  provider: "openai" | "anthropic" | "demo";
   /** The address without /v1 (https://api.anthropic.com). */
   anthropic_base_url: string;
   anthropic_model: string;

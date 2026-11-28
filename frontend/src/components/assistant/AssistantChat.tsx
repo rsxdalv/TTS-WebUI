@@ -193,7 +193,13 @@ export const AssistantChat = ({
   const last = messages[messages.length - 1];
   const waiting = status === "submitted" || (status === "streaming" && last?.role === "assistant" && last.parts.length === 0);
   const ready = !!settings?.ready;
-  const modelName = settings ? (settings.provider === "anthropic" ? settings.anthropic_model : settings.openai_model) : "";
+  const modelName = !settings
+    ? ""
+    : settings.provider === "demo"
+      ? "demo mirror"
+      : settings.provider === "anthropic"
+        ? settings.anthropic_model
+        : settings.openai_model;
 
   // Follow the answer while the reader is at the bottom; leave them alone once they scroll up.
   React.useEffect(() => {

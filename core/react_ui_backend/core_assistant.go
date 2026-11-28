@@ -88,7 +88,7 @@ func assistantConfigOf(section map[string]json.RawMessage) assistantConfig {
 		}
 		return "", false
 	}
-	if s, ok := str("provider"); ok && (s == "anthropic" || s == "openai") {
+	if s, ok := str("provider"); ok && (s == "anthropic" || s == "openai" || s == "demo") {
 		c.Provider = s
 	}
 	if s, ok := str("anthropic_base_url"); ok && s != "" {
@@ -195,6 +195,9 @@ func (a *assistantAPI) keys(c assistantConfig) (anthropicKey, openaiKey string, 
 func (a *assistantAPI) provider(c assistantConfig, needModel bool) (assistant.Provider, string) {
 	ak, ok, _, _ := a.keys(c)
 	switch c.Provider {
+	case "demo":
+		// No model, no key, no network: the mirror (see provider_demo.go).
+		return &assistant.Demo{Delay: assistant.DemoDelay}, ""
 	case "anthropic":
 		base, err := assistant.ValidateBaseURL(c.AnthropicBase)
 		if err != nil {
@@ -285,8 +288,8 @@ func (a *assistantAPI) put(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusBadRequest, "body must be one JSON object with known fields")
 		return
 	}
-	if in.Provider != nil && *in.Provider != "anthropic" && *in.Provider != "openai" {
-		writeAPIError(w, http.StatusBadRequest, "provider must be anthropic or openai")
+	if in.Provider != nil && *in.Provider != "anthropic" && *in.Provider != "openai" && *in.Provider != "demo" {
+		writeAPIError(w, http.StatusBadRequest, "provider must be openai, anthropic or demo")
 		return
 	}
 	for _, s := range []*string{in.AnthropicModel, in.OpenAIModel} {

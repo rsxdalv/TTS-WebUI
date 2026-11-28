@@ -39,6 +39,20 @@ interface GPUAsk {
   proposed: string;
   reason: string;
   choices: { label: string; row: string; approx_mb: number }[];
+  model_cache?: ModelCacheInfo;
+}
+
+// Where model downloads go (#489): what each kind would use, and what .env says already.
+interface ModelCacheInfo {
+  default_dir: string;
+  self_contained_dir: string;
+  already_set: boolean;
+}
+
+type CacheKind = "default" | "self-contained" | "custom";
+interface CacheChoice {
+  kind: CacheKind;
+  path: string;
 }
 
 // blocker is the first requirement that installing this entry cannot satisfy:
@@ -97,6 +111,7 @@ async function runOp(
   signal?: AbortSignal,
   audioRow?: string,
   onStep?: (m: StepMessage) => void,
+  cache?: CacheChoice,
 ): Promise<boolean | GPUAsk> {
   const r = await client(`/api/ext/op/${op}`, {
     method: "POST",
@@ -105,6 +120,8 @@ async function runOp(
       package_name: packageName,
       ...(gpu ? { gpu } : {}),
       ...(audioRow ? { audiocpp_row: audioRow } : {}),
+      ...(gpu && cache ? { model_cache: cache.kind } : {}),
+      ...(gpu && cache?.kind === "custom" ? { model_cache_path: cache.path.trim() } : {}),
     }),
     signal,
   });
@@ -167,7 +184,9 @@ export function ExtensionsView() {
     load();
   }, [load]);
 
-  const [ask, setAsk] = useState<{ ext: Ext; ask: GPUAsk; pick: string } | null>(null);
+  const [ask, setAsk] = useState<{ ext: Ext; ask: GPUAsk; pick: string; cache: CacheChoice } | null>(
+    null,
+  );
   const abort = useRef<AbortController | null>(null);
   // The audio.cpp build (cpu or vulkan) is chosen for an install that installs the
   // audiocpp platform: the platform itself, or a model while it is missing.
@@ -176,13 +195,13 @@ export function ExtensionsView() {
     e.package_name === "audiocpp" ||
     e.requirements_state.some((r) => r.name === "audiocpp" && r.state === "missing");
 
-  const run = async (ext: Ext, op: Op, gpu?: string) => {
+  const run = async (ext: Ext, op: Op, gpu?: string, cache?: CacheChoice) => {
     setBusy(ext.package_name);
     setAsk(null);
     setSteps([]);
     const row = op === "install" && installsAudio(ext) ? audioRow : undefined;
     setLog([
-      `> ${op} ${ext.package_name}${gpu ? ` (GPU: ${gpu})` : ""}${row ? ` (audio.cpp build: ${row})` : ""}`,
+      `> ${op} ${ext.package_name}${gpu ? ` (GPU: ${gpu})` : ""}${gpu && cache ? ` (model cache: ${cache.kind})` : ""}${row ? ` (audio.cpp build: ${row})` : ""}`,
     ]);
     abort.current = new AbortController();
     try {
@@ -194,11 +213,12 @@ export function ExtensionsView() {
         abort.current.signal,
         row,
         (m) => setSteps((prev) => applyStepMessage(prev, m)),
+        cache,
       );
       if (typeof res === "object") {
         // The uv platform is installed first and needs the GPU choice.
         setLog((prev) => [...prev, "The uv platform must be installed first: choose the GPU."]);
-        setAsk({ ext, ask: res, pick: res.proposed });
+        setAsk({ ext, ask: res, pick: res.proposed, cache: { kind: "default", path: "" } });
         return;
       }
       if (op === "install" || op === "uninstall") setChanged(true);
@@ -431,8 +451,52 @@ export function ExtensionsView() {
               </option>
             ))}
           </select>
+          {ask.ask.model_cache && (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="font-medium">Where should model downloads go?</legend>
+              <p className="text-gray-700 dark:text-gray-300">
+                Models are large. Hugging Face and Torch Hub keep them in your home folder, which is on C:
+                for most Windows installs. You can change this later under Tools, Model Location.
+              </p>
+              {(
+                [
+                  [
+                    "default",
+                    ask.ask.model_cache.already_set
+                      ? "Keep what is already set in .env"
+                      : `Default (${ask.ask.model_cache.default_dir})`,
+                  ],
+                  ["self-contained", `Inside this install (${ask.ask.model_cache.self_contained_dir})`],
+                  ["custom", "Another folder"],
+                ] as [CacheKind, string][]
+              ).map(([kind, label]) => (
+                <label key={kind} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="model-cache"
+                    checked={ask.cache.kind === kind}
+                    onChange={() => setAsk({ ...ask, cache: { ...ask.cache, kind } })}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+              {ask.cache.kind === "custom" && (
+                <input
+                  className="px-2 py-1 rounded border border-gray-300 dark:border-gray-700 bg-transparent"
+                  placeholder="Absolute folder, e.g. D:\models"
+                  aria-label="Model cache folder"
+                  value={ask.cache.path}
+                  onChange={(e) => setAsk({ ...ask, cache: { ...ask.cache, path: e.target.value } })}
+                />
+              )}
+            </fieldset>
+          )}
           <div className="flex gap-2">
-            <button className={btnPrimary} onClick={() => run(ask.ext, "install", ask.pick)}>
+            <button
+              className={btnPrimary}
+              disabled={ask.cache.kind === "custom" && !ask.cache.path.trim()}
+              onClick={() => run(ask.ext, "install", ask.pick, ask.cache)}
+            >
               {installsHost(ask.ext)
                 ? ask.ext.kind === "host"
                   ? "Install uv and the Gradio host"

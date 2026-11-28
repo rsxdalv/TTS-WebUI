@@ -158,6 +158,7 @@ func newAppSupervisor(root paths.Root, opts ...Option) appSupervisor {
 	if err != nil {
 		return badSup{err}
 	}
+	registerGradioVRAM(sup)
 	return superviseSup{sup}
 }
 
@@ -184,6 +185,9 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		if err != nil {
 			return supervise.Plan{}, err
 		}
+		// Settings > Gradio proxy: the stored network option, unless the
+		// environment pins the mode.
+		sw = applyProxyConfig(sw, root.Dir(), os.LookupEnv)
 		if err := sw.CheckRoutes(react_ui_backend.ClaimNames()); err != nil {
 			return supervise.Plan{}, err
 		}
@@ -228,6 +232,9 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		var sopts []serverPyOpt
 		if o.frontInRouter() {
 			sopts = append(sopts, withGradioPrefix(gradioLegacyPrefix))
+			if proxyLANOn(root.Dir()) {
+				sopts = append(sopts, withBindAll())
+			}
 		}
 		py, err := startServerPy(root, p, o.flags(), sopts...)
 		if err != nil {

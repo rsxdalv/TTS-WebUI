@@ -39,6 +39,9 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
   const [attempt, setAttempt] = React.useState(0);
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
   const [info, setInfo] = React.useState<ExtState | null>(null);
+  // Errors wait until the install state is known: opening an engine that is not
+  // installed fails first, and that must not flash as a red error.
+  const [infoKnown, setInfoKnown] = React.useState(false);
   const [stoppedByUser, setStoppedByUser] = React.useState(false);
   const [full, setFull] = React.useState(false);
 
@@ -50,6 +53,8 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
       setInfo(all[pkg] ?? null);
     } catch {
       // the panel keeps what it knew
+    } finally {
+      setInfoKnown(true);
     }
   }, [pkg]);
   React.useEffect(() => {
@@ -133,21 +138,22 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
 
   // Not installed is a state of the panel (Install button, "Not installed"), not an error.
   const notInstalled = info ? !info.installed : false;
+  const hideProblems = notInstalled || !infoKnown;
   const failed = answer?.state === "failed" || (answer?.state === "exited" && !stoppedByUser);
 
   return (
     <Template title={fixedName ?? answer?.name ?? "Extension"}>
       <div className="flex w-full flex-col gap-2">
-        {error && !notInstalled && <div className="p-4 text-red-600">{error}</div>}
-        {!notInstalled && answer?.state === "starting" && (
+        {error && !hideProblems && <div className="p-4 text-red-600">{error}</div>}
+        {!hideProblems && answer?.state === "starting" && (
           <div className="px-1 text-sm text-muted-foreground">
             Starting the extension. The first start can take a minute.
           </div>
         )}
-        {!notInstalled && failed && (
+        {!hideProblems && failed && (
           <div className="p-4">The extension {answer?.state}. {answer?.error ?? ""}</div>
         )}
-        {!notInstalled && (error || failed) && (
+        {!hideProblems && (error || failed) && (
           <div className="px-4 pb-2">
             <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
           </div>

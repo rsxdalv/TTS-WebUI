@@ -26,6 +26,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 )
@@ -41,6 +42,10 @@ func init() {
 func newGradioFileProxy(deps Deps) http.Handler {
 	// Redirects are followed, as fetch() does. No timeout: files can be large.
 	client := &http.Client{Transport: &http.Transport{DisableCompression: false}}
+	lookup := deps.Lookup
+	if lookup == nil {
+		lookup = os.Getenv
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.PathValue("path")
 		if path == "" {
@@ -61,6 +66,15 @@ func newGradioFileProxy(deps Deps) http.Handler {
 				return
 			}
 			backend, path = b, tail
+		}
+		// Disk mode: read the file from this machine when it is in a known
+		// folder; anything else goes the usual way below. The folders are
+		// looked up each time: Gradio makes its temp folder when it first
+		// needs it, which can be after this handler was built.
+		if deps.Files.Mode() == FileModeDisk && isLoopbackBackend(backend) &&
+			(r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			serveFromDisk(w, r, path, diskRoots(deps.Root, lookup)) {
+			return
 		}
 		target, err := url.Parse(backend + path)
 		if err != nil {
@@ -95,6 +109,7 @@ func newGradioFileProxy(deps Deps) http.Handler {
 		// let a document that does get through run scripts.
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", "sandbox")
+		h.Set("X-File-Source", "proxy")
 		if v := resp.Header.Get("Content-Length"); v != "" && !resp.Uncompressed {
 			h.Set("Content-Length", v)
 		} else {

@@ -141,9 +141,6 @@ export const ExtensionManager = ({
             >
               Uninstall
             </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
               disabled={disabled || !running}

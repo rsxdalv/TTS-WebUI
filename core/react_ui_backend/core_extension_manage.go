@@ -45,7 +45,15 @@ func newExtensionManage(core *Core) http.Handler {
 				writeAPIError(w, http.StatusBadRequest, "invalid package name")
 				return
 			}
-			resp, err := core.do(r.Context(), http.MethodPost, "/api/extensions/"+pkg+"/stop", strings.NewReader("{}"), "application/json")
+			stop := "/api/extensions/" + pkg + "/stop"
+			if variant := r.URL.Query().Get("variant"); variant != "" {
+				if extprocs.ValidateVariant(variant) != nil {
+					writeAPIError(w, http.StatusBadRequest, "invalid variant")
+					return
+				}
+				stop += "?variant=" + variant
+			}
+			resp, err := core.do(r.Context(), http.MethodPost, stop, strings.NewReader("{}"), "application/json")
 			if err != nil {
 				coreError(w, err)
 				return

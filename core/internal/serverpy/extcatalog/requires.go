@@ -123,8 +123,9 @@ type plan struct {
 	Platforms []string
 	Steps     []string
 	Total     int
-	GPU       gpu.Label // the choice for the uv platform, when it is in Platforms
-	AudioRow  string    // the build of the audiocpp platform, when it is in Platforms
+	GPU       gpu.Label   // the choice for the uv platform, when it is in Platforms
+	AudioRow  string      // the build of the audiocpp platform, when it is in Platforms
+	Cache     cacheChoice // where model downloads go, when the uv platform is in Platforms and the page asked
 }
 
 // planInstall resolves what installing pkg takes. A requirement that is not

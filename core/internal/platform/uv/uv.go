@@ -64,6 +64,7 @@ type Options struct {
 type Platform struct {
 	root          paths.Root
 	gpu           gpu.Label
+	modelCache    string // the model cache choice platform.json records (WithModelCache)
 	env           []string
 	archive       *Archive
 	prefix        []string
@@ -92,6 +93,9 @@ func New(o Options) *Platform {
 // WithGPU returns a copy that installs with this GPU choice.
 func (p *Platform) WithGPU(l gpu.Label) *Platform { q := *p; q.gpu = l; return &q }
 
+// WithModelCache returns a copy that records this kind of model cache choice in platform.json.
+func (p *Platform) WithModelCache(kind string) *Platform { q := *p; q.modelCache = kind; return &q }
+
 // WithEnv returns a copy whose commands also carry env.
 func (p *Platform) WithEnv(env []string) platform.Platform {
 	q := *p
@@ -108,6 +112,12 @@ func (p *Platform) Dir() string { return filepath.Join(p.root.Dir(), "platforms"
 // CacheDir is the wheel cache. It is in the install folder, next to .venvs, so
 // both are on one volume (D28).
 func (p *Platform) CacheDir() string { return filepath.Join(p.root.Dir(), "cache") }
+
+// TempDir is where the commands' scratch files go (TEMP, TMP, TMPDIR): the install's
+// temp/ folder, which the legacy installer used too and which is not in git. Without it
+// a wheel download or an sdist build writes gigabytes to the system temp folder, which
+// is on C: for most Windows users (#490).
+func (p *Platform) TempDir() string { return filepath.Join(p.root.Dir(), "temp") }
 
 // PythonDir is where uv puts the Pythons it downloads.
 func (p *Platform) PythonDir() string { return filepath.Join(p.Dir(), "python") }
@@ -130,6 +140,9 @@ type State struct {
 	Python      string `json:"python"`
 	GPU         string `json:"gpu"`
 	InstalledAt string `json:"installed_at"`
+	// ModelCache is the kind of model cache location chosen at install ("self-contained",
+	// "default" or "custom"); the values themselves live in .env. Empty when no one asked.
+	ModelCache string `json:"model_cache,omitempty"`
 }
 
 // Info reads platform.json; ok is false when the platform is not installed.
@@ -222,7 +235,7 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 		return err
 	}
 	st := State{Name: Name, UVVersion: Version, Python: PythonVersion, GPU: string(p.gpu),
-		InstalledAt: time.Now().UTC().Format(time.RFC3339)}
+		InstalledAt: time.Now().UTC().Format(time.RFC3339), ModelCache: p.modelCache}
 	b, _ := json.MarshalIndent(st, "", "  ")
 	if err := os.WriteFile(p.stateFile(), b, 0o644); err != nil {
 		return err
@@ -235,6 +248,9 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error {
 	if g := p.GPU(); g != "" {
 		p = p.WithGPU(g)
+	}
+	if st, ok := p.Info(); ok && p.modelCache == "" {
+		p = p.WithModelCache(st.ModelCache)
 	}
 	return p.Install(ctx, emit)
 }
@@ -359,6 +375,11 @@ func (p *Platform) environ() []string { return p.EnvWith(nil) }
 // Gradio host entry has). The last value of a variable wins, and the tools' folders stay in
 // front of the one PATH that results.
 func (p *Platform) EnvWith(extra []string) []string {
+	tmp := p.TempDir()
+	// Best effort: a folder that cannot be made leaves the commands on their own temp.
+	if err := os.MkdirAll(tmp, 0o755); err != nil {
+		tmp = ""
+	}
 	env := append(os.Environ(),
 		"UV_NO_CONFIG=1",
 		"UV_CACHE_DIR="+p.CacheDir(),
@@ -367,6 +388,9 @@ func (p *Platform) EnvWith(extra []string) []string {
 	)
 	if p.goos != "darwin" { // APFS clones by default; elsewhere say hardlink out loud
 		env = append(env, "UV_LINK_MODE=hardlink")
+	}
+	if tmp != "" {
+		env = append(env, "TEMP="+tmp, "TMP="+tmp, "TMPDIR="+tmp)
 	}
 	pathDirs, toolVars := p.toolEnv()
 	env = append(env, toolVars...)

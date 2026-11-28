@@ -4,14 +4,18 @@ import gradio as gr
 
 from tts_webui.core_bridge import bridge
 from tts_webui.extensions_loader.LoadingIndicator import LoadingIndicator
-from tts_webui.extensions_loader.setup_proxy_extension import setup_proxy_extension
+from tts_webui.extensions_loader.setup_proxy_extension import (
+    get_openai_api_host,
+    setup_proxy_extension,
+)
 from tts_webui.utils.generic_error_tab_advanced import generic_error_tab_advanced
 
 
 def _is_builtin_tab(ext):
     """A built-in tab is part of the host. A built-in entry that is "native"
-    (extension_model_downloader) has its code in the checkout but runs in its
-    own venv, which is installed and updated like any other native entry."""
+    has its code in the checkout but runs in its own venv, which is installed and
+    updated like any other native entry (the Model Downloader was the only one;
+    it is a React page now, so no entry is like this today)."""
     return "builtin" in ext["package_name"] and ext["proxy"] != "native"
 
 
@@ -35,10 +39,37 @@ def _stream(operation, package_name):
     return run
 
 
+def _start_without_tab(package_name, title_name):
+    """Starts an autostart extension whose Gradio tab is skipped (it has no tab to do it)."""
+    try:
+        started = bridge.extensions.start(package_name, get_openai_api_host())
+        print(f"Autostart: {title_name} runs on port {started['port']}/{package_name}")
+    except Exception as e:
+        print(f"Autostart: could not start {title_name}: {e}")
+
+
+def has_gradio_tab(ext):
+    """False for an entry the React UI shows instead (extensions.json "react_page",
+    or "skip_gradio_tab" on an extension that runs in its own venv)."""
+    if ext.get("react_page"):
+        return False
+    return not (ext.get("skip_gradio_tab") and ext["proxy"] == "native")
+
+
 def _handle_package(ext):
     """Builds the tab of one extension from Go's entry (see bridge.extcatalog.resolve)."""
     package_name, title_name = ext["package_name"], ext["name"]
     requirements, proxy = ext["requirements"], ext["proxy"]
+    if ext.get("react_page"):
+        # The React UI has a page for it (extensions.json "react_page"); it stays
+        # in the lists (install, enable, disable) but gets no tab here.
+        return
+    if ext.get("skip_gradio_tab") and proxy == "native":
+        # The React UI opens it (its engine page), so Gradio builds no tab. The
+        # tab used to be what started an autostart extension, so that stays here.
+        if ext["enabled"] and ext["installed"] and ext["autostart"]:
+            _start_without_tab(package_name, title_name)
+        return
     if not ext["enabled"]:
         with LoadingIndicator(title_name, skipped=True):
             with gr.Tab(f"[Disabled] {title_name}"):

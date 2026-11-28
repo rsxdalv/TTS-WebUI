@@ -1,7 +1,7 @@
 /**
  * `useRouter().push` and friends on top of react-router.
  *
- * Only `useRouter().push` is used (src/components/RouteCommands.tsx).
+ * Only `useRouter().push` is used (src/components/menu/CommandPalette.tsx).
  */
 import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";

@@ -87,7 +87,9 @@ func (s *Store) serveHost(w http.ResponseWriter, r *http.Request, op string, o *
 		if g.Entries[gradiohost.Name].Installed {
 			err = invalidf("the %s is already installed", gradiohost.Title)
 		} else if pl, err = s.planInstall(r.Context(), g, gradiohost.Name); err == nil {
-			err = s.chooseGPU(&pl, o.Str("gpu"))
+			if err = s.chooseGPU(&pl, o.Str("gpu")); err == nil {
+				err = s.chooseModelCache(&pl, o)
+			}
 		}
 	} else if err == nil {
 		if !g.Entries[gradiohost.Name].Installed && !s.opts.Host.Installed().Partial {

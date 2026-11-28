@@ -155,20 +155,18 @@ func parseModelLocations(body io.Reader) (ModelLocations, error) {
 // process environment is not read: this is what the file says, which is what
 // the tab saves.
 func (a *API) getModelLocations(w http.ResponseWriter) {
-	env, err := LoadEnv(a.opts.Root, []string{})
+	m, err := LoadModelLocations(a.opts.Root)
 	if err != nil {
 		a.opts.Logf("env: model-locations: %v", err)
 		writeErr(w, http.StatusInternalServerError, "could not read .env")
 		return
 	}
-	get := func(name string) string {
-		v, _ := lookupEnv(env, name, false)
-		return v
-	}
 	writeJSON(w, http.StatusOK, map[string]string{
-		"huggingface_hub_cache": get("HUGGINGFACE_HUB_CACHE"),
-		"hf_home":               get("HF_HOME"),
-		"torch_home":            get("TORCH_HOME"),
-		"xdg_cache_home":        get("XDG_CACHE_HOME"),
+		"huggingface_hub_cache": m.HuggingFaceHubCache,
+		"hf_home":               m.HFHome,
+		"torch_home":            m.TorchHome,
+		"xdg_cache_home":        m.XDGCacheHome,
+		// Not a setting (a save refuses it): what the user chose when the uv platform was installed.
+		"install_choice": InstallChoice(a.opts.Root),
 	})
 }

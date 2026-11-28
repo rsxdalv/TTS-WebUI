@@ -57,10 +57,11 @@ Then:
 Go writes `.env`, through one function (`writeEnvFile`, one mutex): `EnsureEnv`
 creates it when missing (exclusive create, as before) and `SaveModelLocations`
 replaces it (temp file and rename). The only Python caller that rewrote it was
-the Model Location Settings tab (`write_env(generate_env(4 values))`); it now
-calls `bridge.env.save_model_locations(huggingface_hub_cache, hf_home,
-torch_home, xdg_cache_home)` -> `POST /api/env/save-model-locations`, and Go
-writes the same bytes (default text, CRLF on Windows, an empty value written as
+the Model Location Settings tab (`write_env(generate_env(4 values))`); it called
+`bridge.env.save_model_locations(huggingface_hub_cache, hf_home,
+torch_home, xdg_cache_home)` -> `POST /api/env/save-model-locations`. That tab
+and the Python `bridge.env` are removed; the React Model Location page calls the
+same route. Go writes the same bytes (default text, CRLF on Windows, an empty value written as
 `# NAME=`; `TestSaveModelLocationsWritesWhatWriteEnvWrote` compares it with
 `EnsureEnv`'s generator, and the completion pass compared it with the real
 `write_env(generate_env(...))`). `os.environ` of the running process is still set

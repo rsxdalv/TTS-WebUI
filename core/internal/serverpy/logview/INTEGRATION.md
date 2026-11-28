@@ -1,11 +1,13 @@
 # logview: integration
 
-Package `core/internal/serverpy/logview`. The Log Viewer is now a builtin
+Package `core/internal/serverpy/logview`. The Gradio tab described below was
+removed; the Log Viewer is the React page `/tools/log_viewer`. It was a builtin
 extension, `extensions/builtin/extension_log_viewer/main.py` (a port of the
 external `tts_webui_extension.log_viewer`, read from its repository, not run).
-Python builds the Gradio layout; Go does every file operation on
-`installer_scripts/logs` through `bridge.logs` (`tts_webui/core_bridge/logs.py`).
-Without `TTS_CORE_URL` calls raise `CoreBridgeError` (no Python fallback).
+Python built the Gradio layout; Go did every file operation on
+`installer_scripts/logs` through `bridge.logs`. The tab and the Python
+`bridge.logs` are removed; the React page reaches the same Go service through
+`core/react_ui_backend` (`core_routes.go`).
 
 ## API (loopback, header `X-TTS-Core-Token`, otherwise 403)
 

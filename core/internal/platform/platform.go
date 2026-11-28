@@ -118,7 +118,8 @@ func Builtin(pkg string) bool { return strings.Contains(pkg, "builtin") }
 // host, never installed or removed on its own. A built-in entry with
 // "proxy": "native" is not: its code is in the checkout (nothing to pip
 // install) but it runs in its own venv, which is installed and removed like
-// any other own-venv entry (extension_model_downloader).
+// any other own-venv entry (the Model Downloader was the one built-in entry that
+// did this; it is a Go route and a React page now, so none is left today).
 func BuiltinTab(pkg, proxy string) bool { return Builtin(pkg) && proxy != "native" }
 
 // OwnVenvCommand resolves "python" of an own-venv entry to the venv's python,

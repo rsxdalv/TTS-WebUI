@@ -45,8 +45,10 @@ def local(path):
     return path.replace("/", os.sep)
 
 
-def _open(method, path, query, body, timeout):
-    """Open a request to the core; returns the response (a context manager)."""
+def _open(method, path, query, body, timeout, raw=None, content_type=None):
+    """Open a request to the core; returns the response (a context manager).
+
+    ``body`` is sent as JSON; ``raw`` (bytes) is sent as is with ``content_type``."""
     if not enabled():
         raise CoreBridgeError(
             "the Go core is not running (TTS_CORE_URL is not set); start the app "
@@ -57,7 +59,10 @@ def _open(method, path, query, body, timeout):
         url += "?" + urllib.parse.urlencode(query)
     headers = {TOKEN_HEADER: os.environ.get("TTS_CORE_TOKEN", "")}
     data = None
-    if body is not None:
+    if raw is not None:
+        data = raw
+        headers["Content-Type"] = content_type or "application/octet-stream"
+    elif body is not None:
         data = json.dumps(body).encode()
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
@@ -80,6 +85,14 @@ def _open(method, path, query, body, timeout):
 def call(method, path, query=None, body=None, timeout=DEFAULT_TIMEOUT):
     with _open(method, path, query, body, timeout) as resp:
         return json.loads(resp.read().decode())
+
+
+def call_bytes(
+    method, path, raw, query=None, content_type=None, timeout=DEFAULT_TIMEOUT
+):
+    """Send ``raw`` bytes and return ``(bytes, content_type)`` of the answer."""
+    with _open(method, path, query, None, timeout, raw, content_type) as resp:
+        return resp.read(), resp.headers.get("Content-Type", "")
 
 
 def stream(path, body=None, timeout=STREAM_TIMEOUT):

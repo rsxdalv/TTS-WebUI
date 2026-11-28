@@ -1,0 +1,2 @@
+# Patches for other repositories keep their line endings: Kokoro uses CRLF, and a normalised patch no longer applies.
+*.patch -text

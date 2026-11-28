@@ -1,93 +1,5 @@
 {
     "tabsInGroups": {
-        "extensions": [
-            {
-                "package_name": "extensions.builtin.extension_extension_catalog",
-                "name": "Extension Catalog",
-                "requirements": "builtin",
-                "description": "Browse and import extensions from the online catalog",
-                "extension_type": "interface",
-                "extension_class": "extensions",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts-webui-extension-catalog",
-                "extension_website": "",
-                "extension_platform_version": "0.0.1"
-            }
-        ],
-        "settings": [
-            {
-                "package_name": "extensions.builtin.extension_gradio_settings",
-                "name": "Gradio Settings",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.gradio_settings@main",
-                "description": "Gradio Settings allows to configure Gradio interface options from the web UI",
-                "extension_type": "interface",
-                "extension_class": "settings",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.gradio_settings",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.gradio_settings",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_gpu_info",
-                "name": "GPU Info",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.gpu_info@main",
-                "description": "Display GPU information such as VRAM, CUDA version, and more.",
-                "extension_type": "interface",
-                "extension_class": "settings",
-                "author": "openai",
-                "extension_author": "openai",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.gpu_info",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.gpu_info",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_pip_list",
-                "name": "Installed Packages",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.pip_list@main",
-                "description": "Pip List shows the list of installed packages in the web UI",
-                "extension_type": "interface",
-                "extension_class": "settings",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.pip_list",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.pip_list",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_model_location",
-                "name": "Model Location Settings",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.model_location@main",
-                "description": "Model Location Settings allows changing the location of the model cache directories used by Hugging Face and Torch Hub.",
-                "extension_type": "interface",
-                "extension_class": "settings",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.model_location",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.model_location",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_log_viewer",
-                "name": "Log Viewer",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.log_viewer@main",
-                "description": "View, search, and manage log files from the TTS Generation WebUI. Browse installation logs, filter by keywords, and clean up old logs.",
-                "extension_type": "interface",
-                "extension_class": "settings",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts-generation-webui",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.log_viewer",
-                "extension_platform_version": "0.1.0"
-            }
-        ],
         "text-to-speech": [
             {
                 "package_name": "tts_webui_extension.vall_e_x",
@@ -158,6 +70,7 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mms",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "mms",
                 "validation": "full"
             },
             {
@@ -434,7 +347,8 @@
                 "website": "https://github.com/KittenML/KittenTTS",
                 "extension_website": "https://github.com/k2-fsa/sherpa-onnx",
                 "extension_platform_version": "0.0.1",
-                "requires": ["onnx"]
+                "requires": ["onnx"],
+                "react_page": "/onnx"
             },
             {
                 "package_name": "tts_webui_extension.index_tts",
@@ -709,36 +623,7 @@
                 "validation": "unvalidated"
             }
         ],
-        "outputs": [
-            {
-                "package_name": "extensions.builtin.extension_history_tab",
-                "name": "History",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.history_tab@main",
-                "description": "Outputs Tab for TTS WebUI",
-                "extension_type": "interface",
-                "extension_class": "outputs",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.history_tab",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.history_tab",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_gallery_history",
-                "name": "Gallery History",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.gallery_history@main",
-                "description": "Gallery History allows selecting previously generated audio files by looking at their waveforms",
-                "extension_type": "interface",
-                "extension_class": "outputs",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.gallery_history",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.gallery_history",
-                "extension_platform_version": "0.0.1"
-            }
-        ],
+        "outputs": [],
         "tools": [
             {
                 "package_name": "tts_webui_extension.openai_tts_api",
@@ -752,7 +637,8 @@
                 "license": "MIT",
                 "website": "https://huggingface.co/hexgrad/Kokoro-82M",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.openai_tts_api",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "react_page": "/tools/openai_tts_api"
             },
             {
                 "package_name": "tts_webui_extension.xtts_ft_demo",
@@ -767,7 +653,8 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "skip_gradio_tab": true
             },
             {
                 "package_name": "extensions.builtin.extension_huggingface_cache_manager",
@@ -781,94 +668,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "extensions.builtin.extension_model_downloader",
-                "name": "Model Downloader",
-                "requirements": "huggingface_hub",
-                "description": "Model Downloader allows downloading models from the Huggingface model hub.",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.model_downloader",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.model_downloader",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native",
-                "torch": "cpu",
-                "validation": "unvalidated"
-            },
-            {
-                "package_name": "tts_webui_extension.rvc_training",
-                "name": "RVC Training (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
-                "description": "RVC Training",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.ebook2audiobook",
-                "name": "Ebook2Audiobook (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
-                "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.epub2tts",
-                "name": "EPub2TTS (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
-                "description": "EPub2TTS allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.audiobook_generator",
-                "name": "Audiobook Generator (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
-                "description": "Audiobook Generator allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.cuda_toolkit",
-                "name": "CUDA Toolkit",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit@main",
-                "description": "CUDA Toolkit",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "NVIDIA",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://developer.nvidia.com/cuda-toolkit",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
-                "extension_platform_version": "0.0.1"
+                "react_page": "/extensions/huggingface_cache_manager"
             }
         ],
         "conversational-ai": [
@@ -939,6 +740,83 @@
             }
         ]
     },
+    "planned": [
+        {
+            "package_name": "tts_webui_extension.rvc_training",
+            "name": "RVC Training (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
+            "description": "RVC Training",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.ebook2audiobook",
+            "name": "Ebook2Audiobook (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
+            "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.epub2tts",
+            "name": "EPub2TTS (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
+            "description": "EPub2TTS allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.audiobook_generator",
+            "name": "Audiobook Generator (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
+            "description": "Audiobook Generator allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.cuda_toolkit",
+            "name": "CUDA Toolkit",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit@main",
+            "description": "CUDA Toolkit",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "NVIDIA",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://developer.nvidia.com/cuda-toolkit",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
+            "extension_platform_version": "0.0.1",
+            "note": "Not a tab: installing the toolkit is a launcher job. The old tab ran micromamba/conda install into the main env, which a uv install does not have. Wants nvcc status plus an install step in the launcher."
+        }
+    ],
     "decorators": [
         {
             "package_name": "extensions.builtin.extension_decorator_save_ffmpeg",

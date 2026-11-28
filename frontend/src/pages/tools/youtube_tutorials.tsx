@@ -1,6 +1,7 @@
 import React from "react";
 import { Template } from "../../components/Template";
 import { Button } from "../../components/ui/button";
+import { useFramedPage } from "../../lib/useFramedPage";
 
 const VIDEOS = [
   { title: "Chat with Chatterbox in SillyTavern!", id: "_0rftbXPJLI" },
@@ -12,6 +13,7 @@ const VIDEOS = [
 
 /** The tutorial videos of the youtube_tutorials extension. */
 const YouTubeTutorialsPage = () => {
+  useFramedPage();
   const [index, setIndex] = React.useState(0);
   const video = VIDEOS[index];
   return (
@@ -32,6 +34,7 @@ const YouTubeTutorialsPage = () => {
           key={video.id}
           width="100%"
           height="500"
+          className="rounded border-0"
           src={`https://www.youtube-nocookie.com/embed/${video.id}`}
           title={video.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

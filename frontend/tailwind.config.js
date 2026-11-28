@@ -1,3 +1,6 @@
+// TODO: move this frontend to Tailwind v4. Upstream shadcn and the AI Elements are v4-only, so
+// every component we take from them has to be ported to v3 by hand. See
+// documentation/core-rewrite/ASSISTANT.md ("Tailwind v4: we should move to it").
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],

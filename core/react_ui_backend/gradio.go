@@ -41,6 +41,7 @@ func init() {
 				backend:   d.GradioBackend,
 				core:      d.Core,
 				auth:      d.GradioAuth,
+				files:     d.Files,
 				publicDir: filepath.Join(d.Root, "frontend", "public"),
 			}
 		},
@@ -52,6 +53,7 @@ type gradioRoute struct {
 	engine    string // set on a per-call copy: the package whose process answers
 	core      *Core  // for engines that own an api name (gradio_engines.go)
 	auth      string
+	files     *fileModeSetting // how result file URLs are written (gradio_file_modes.go)
 	publicDir string
 }
 
@@ -375,15 +377,20 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 	if err != nil {
 		var thrown errSubmitThrow
 		if errors.As(err, &thrown) {
+			// The original's client throws inside a Promise executor: no answer.
+			slog.Warn("gradio predict: the client threw, so this call never answers", "endpoint", endpoint, "backend", c.route.backend, "err", thrown)
 			return nil, errHang
 		}
 		return nil, err
 	}
 	_ = statusComplete
 	if outcome != nil {
+		if errors.Is(outcome, errHang) {
+			slog.Warn("gradio predict: the stream ended without a result, so this call never answers", "endpoint", endpoint, "backend", c.route.backend)
+		}
 		return nil, outcome
 	}
-	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine)
+	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine, c.route.files.Mode())
 }
 
 // gradioSubmitAll is gradioSubmit followed by Array__fromAsync: every data
@@ -418,7 +425,7 @@ func (c *gradioCall) gradioSubmitAll(endpoint string, data any) ([]any, error) {
 }
 
 // proxyGradioFilesInResult rewrites Gradio file URLs to /api/gradio-file-proxy/.
-func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
+func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, error) {
 	view, err := objectView(result)
 	if err != nil {
 		return nil, err
@@ -430,7 +437,7 @@ func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
 	}
 	mapped := make([]any, len(data))
 	for i, d := range data {
-		if mapped[i], err = proxyGradioFile(d, backend, engine); err != nil {
+		if mapped[i], err = proxyGradioFile(d, backend, engine, mode); err != nil {
 			return nil, err
 		}
 	}
@@ -440,7 +447,7 @@ func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
 
 // proxyGradioFile is backend-utils/proxyGradioFile.tsx. typeof null is
 // "object", so a null entry throws when .url is read.
-func proxyGradioFile(d any, backend, engine string) (any, error) {
+func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 	switch d.(type) {
 	case nil:
 		return nil, typeError("Cannot read properties of null (reading 'url')")
@@ -458,11 +465,9 @@ func proxyGradioFile(d any, backend, engine string) (any, error) {
 	}
 	copied, _ := objectView(d)
 	copied = copied.clone()
-	prefix := "/api/gradio-file-proxy/"
-	if engine != "" {
-		prefix += engineFilePrefix + engine + "/"
-	}
-	copied.set("url", strings.Replace(s, backend, prefix, 1))
+	// Proxy mode (and the others when they cannot apply): /api/gradio-file-proxy/...
+	// See gradio_file_modes.go.
+	copied.set("url", strings.Replace(s, backend, fileURLPrefix(mode, backend, engine), 1))
 	return copied, nil
 }
 
@@ -903,7 +908,7 @@ func tortoise(c *gradioCall, params any) (any, error) {
 		if t, _ := prop(e, "type"); t != "data" {
 			continue
 		}
-		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine)
+		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine, c.route.files.Mode())
 		if err != nil {
 			return nil, err
 		}
@@ -1013,14 +1018,6 @@ func aceStepInfer(c *gradioCall, params any) (any, error) {
 	return obj("audio", parts[0], "metadata", parts[1]), nil
 }
 
-func deleteGeneration(c *gradioCall, params any) (any, error) {
-	folderRoot, err := field(params, "folder_root")
-	if err != nil {
-		return nil, err
-	}
-	return c.gradioPredict("/delete_generation", []any{folderRoot})
-}
-
 func getConfigBark(c *gradioCall, _ any) (any, error) {
 	result, err := c.gradioPredict("/get_config_bark", []any{})
 	if err != nil {
@@ -1107,7 +1104,6 @@ var gradioEndpoints = map[string]endpointFn{
 	"bark":                           bark,
 	"reload_old_generation_dropdown": resolvedPassThrough("/reload_old_generation_dropdown", getChoices),
 	"bark_favorite":                  barkFavorite,
-	"delete_generation":              deleteGeneration,
 
 	"tortoise":                      tortoise,
 	"tortoise_refresh_models":       resolvedPassThrough("/tortoise_refresh_models", getChoices),
@@ -1122,16 +1118,12 @@ var gradioEndpoints = map[string]endpointFn{
 	"rvc_model_open":   passThrough("/rvc_model_open"),
 	"rvc_index_open":   passThrough("/rvc_index_open"),
 	"rvc_model_unload": passThrough("/rvc_model_unload"),
-	"save_to_voices":   passThrough("/save_to_voices"),
-	"open_folder":      passThrough("/open_folder"),
 
 	"save_env_variables_bark": resolvedPassThrough("/save_env_variables_bark", dataOf),
 	"save_config_bark":        resolvedPassThrough("/save_config_bark", firstOf),
 	"get_config_bark":         getConfigBark,
 
 	"mms": simpleEndpoint("/mms"),
-
-	"get_gpu_info": resolvedPassThrough("/get_gpu_info", firstOf),
 
 	"vall_e_x_generate":                  simpleEndpoint("/vall_e_x_generate"),
 	"vall_e_x_split_text_into_sentences": resolvedPassThrough("/vall_e_x_split_text_into_sentences", objectOf("split_text", optDataAt(0))),

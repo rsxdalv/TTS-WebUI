@@ -86,6 +86,11 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	}
 
 	deps := newDeps(cfg.Root)
+	files, err := newFileModeSetting(cfg.Root, deps.Lookup)
+	if err != nil {
+		return nil, err
+	}
+	deps.Files = files
 	if cfg.GradioBackend != "" && !backendSet(cfg.Root) {
 		deps.GradioBackend = cfg.GradioBackend
 	}

@@ -25,12 +25,15 @@ import (
 func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) {
 	o, err := body(w, r)
 	if err == nil {
-		err = only(o, "package_name", "gpu", "audiocpp_row")
+		err = only(o, "package_name", "gpu", "audiocpp_row", "model_cache", "model_cache_path")
 		if err == nil && op != "install" && o.Str("gpu") != "" {
 			err = invalidf("gpu is only for an install")
 		}
 		if err == nil && op != "install" && o.Str("audiocpp_row") != "" {
 			err = invalidf("audiocpp_row is only for an install")
+		}
+		if err == nil && op != "install" && o.Str("model_cache") != "" {
+			err = invalidf("model_cache is only for an install")
 		}
 	}
 	if err != nil {
@@ -71,6 +74,9 @@ func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) 
 			}
 			if err == nil {
 				err = s.chooseGPU(&pl, o.Str("gpu"))
+			}
+			if err == nil {
+				err = s.chooseModelCache(&pl, o)
 			}
 			if err == nil {
 				err = s.chooseAudioRow(&pl, o.Str("audiocpp_row"))
@@ -135,7 +141,7 @@ func (s *Store) runSteps(ctx context.Context, pl plan, entry *Obj, emit func(str
 		if name != "uv" {
 			platform.Step(ctx, platform.StepEvent{ID: name, State: platform.StepRunning})
 		}
-		ok := s.installPlatform(ctx, name, pl.GPU, emit)
+		ok := s.installPlatform(ctx, name, pl.GPU, pl.Cache, emit)
 		if name != "uv" {
 			ok = s.finish(ctx, name, ok)
 		}

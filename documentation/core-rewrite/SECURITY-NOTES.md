@@ -64,6 +64,19 @@ the public port; its LAN mode and allowed host names still apply (`TTS_GO_PROXY_
 6. The unauthenticated `/api/health` may carry a per-start id; it must never
    carry or be derived from the token.
 
+## Folder browsing (Settings folder picker)
+
+`GET /api/go-data/folders?path=` (`react_ui_backend/go_folders.go`) lists the
+sub-folders of a folder so a path can be picked instead of typed. It is
+read-only and returns folder names only (no files, sizes or contents), and it
+answers only a client whose address is loopback: with LAN mode on, another
+device gets 403 and types the path instead (rule 4). Behind a port mapping
+(Docker) the client is not loopback either, so the picker is off there. It still
+sits on the shared origin, so a script in an extension page or Gradio can call
+it and learn folder names; that is the same exposure those scripts already
+have through the model-location and server-settings routes. When roles exist it
+needs the same admin check as they do (rule 1).
+
 ## Open questions
 
 - One port and one UI: identity (roles) becomes the boundary instead of the port.

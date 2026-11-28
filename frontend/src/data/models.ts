@@ -1,0 +1,218 @@
+/**
+ * The models the Home page and the three list pages (Text-to-Speech, Audio/Music
+ * Generation, Audio Conversion) show, as data: one card each.
+ *
+ * `pkg` is the extension package that runs the model, when there is one; with
+ * it the card shows whether it is installed (see useInstalledEngines).
+ */
+export type Model = {
+  title: string;
+  description: string;
+  href: string;
+  projectLink?: string;
+  pkg?: string;
+  tags?: string[];
+};
+
+export type ModelGroupId =
+  | "text-to-speech"
+  | "speech-to-text"
+  | "audio-music-generation"
+  | "audio-conversion"
+  | "conversational-ai";
+
+export type ModelGroupData = { id: ModelGroupId; title: string; models: Model[] };
+
+const ext = (name: string) => `tts_webui_extension.${name}`;
+
+export const MODEL_GROUPS: ModelGroupData[] = [
+  {
+    id: "text-to-speech",
+    title: "Text-to-Speech",
+    models: [
+      {
+        title: "Kokoro",
+        description:
+          "Kokoro is a fast and lightweight TTS model with 82 million parameters. Small but comparable in quality to larger models.",
+        href: "/text-to-speech/kokoro",
+        projectLink: "https://github.com/hexgrad/kokoro",
+        pkg: ext("kokoro"),
+        tags: ["Fast", "82M parameters"],
+      },
+      {
+        title: "Chatterbox",
+        description:
+          "Expressive text-to-speech model with reference audio support for voice cloning.",
+        href: "/text-to-speech/chatterbox",
+        projectLink: "https://github.com/resemble-ai/chatterbox",
+        pkg: ext("chatterbox"),
+        tags: ["Voice cloning", "Expressive"],
+      },
+      {
+        title: "Bark",
+        description: "Bark is a text-to-speech model that can generate speech from text.",
+        href: "/text-to-speech/bark/generation",
+        projectLink: "https://github.com/suno-ai/bark",
+        pkg: ext("bark"),
+        tags: ["Speech", "Voices"],
+      },
+      {
+        title: "Tortoise",
+        description: "Tortoise is a text-to-speech model that can generate speech from text.",
+        href: "/text-to-speech/tortoise",
+        projectLink: "https://github.com/neonbjb/tortoise-tts",
+        tags: ["Speech"],
+      },
+      {
+        title: "Maha TTS",
+        description:
+          "Maha TTS is a text-to-speech model that can generate speech from text, supports many Indian languages.",
+        href: "/text-to-speech/maha-tts",
+        projectLink: "https://github.com/dubverse-ai/MahaTTS",
+        pkg: ext("maha_tts"),
+        tags: ["Indian languages"],
+      },
+      {
+        title: "MMS",
+        description: "Fairseq based text-to-speech model that supports 1000+ languages",
+        href: "/text-to-speech/mms",
+        projectLink: "https://github.com/facebookresearch/fairseq/blob/main/examples/mms/README.md",
+        pkg: ext("mms"),
+        tags: ["1000+ languages"],
+      },
+      {
+        title: "VALL-E X",
+        description:
+          "Multilingual TTS: Speak in three languages - English, Chinese, and Japanese - with natural and expressive speech synthesis.",
+        href: "/text-to-speech/vallex",
+        projectLink: "https://github.com/Plachtaa/VALL-E-X",
+        pkg: ext("vall_e_x"),
+        tags: ["English", "Chinese", "Japanese"],
+      },
+    ],
+  },
+  {
+    id: "speech-to-text",
+    title: "Speech-to-Text",
+    models: [
+      {
+        title: "Whisper",
+        description: "Whisper allows transcribing audio files.",
+        href: "/gradio/speech-to-text/whisper",
+        projectLink: "https://github.com/rsxdalv/tts_webui_extension.whisper",
+        pkg: "extensions.builtin.extension_whisper",
+        tags: ["Transcription"],
+      },
+    ],
+  },
+  {
+    id: "audio-music-generation",
+    title: "Audio & music generation",
+    models: [
+      {
+        title: "Musicgen",
+        description: "MusicGen is a state-of-the-art controllable text-to-music model.",
+        href: "/audio-music-generation/musicgen",
+        projectLink: "https://github.com/facebookresearch/audiocraft",
+        pkg: ext("audiocraft"),
+        tags: ["Text-to-music"],
+      },
+      {
+        title: "MAGNeT",
+        description:
+          "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
+        href: "/audio-music-generation/magnet",
+        projectLink: "https://github.com/facebookresearch/audiocraft",
+        pkg: ext("audiocraft"),
+        tags: ["Text-to-music", "Text-to-sound"],
+      },
+      {
+        title: "Stable Audio",
+        description:
+          "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
+        href: "/audio-music-generation/stable-audio",
+        projectLink: "https://github.com/facebookresearch/audiocraft",
+        pkg: ext("stable_audio"),
+        tags: ["Text-to-music", "Text-to-sound"],
+      },
+      {
+        title: "ACE-Step",
+        description: "ACE-Step: A Step Towards Music Generation Foundation Model.",
+        href: "/audio-music-generation/ace-step",
+        projectLink: "https://github.com/ACE-Step/ACE-Step",
+        pkg: ext("ace_step"),
+        tags: ["Music"],
+      },
+    ],
+  },
+  {
+    id: "audio-conversion",
+    title: "Audio conversion",
+    models: [
+      {
+        title: "RVC",
+        description: "An easy-to-use voice conversion framework based on VITS.",
+        href: "/audio-conversion/rvc",
+        projectLink: "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+        pkg: ext("rvc"),
+        tags: ["Voice conversion"],
+      },
+      {
+        title: "Demucs",
+        description: "Demucs is a post-processing model for Music Source Separation.",
+        href: "/audio-conversion/demucs",
+        projectLink: "https://github.com/facebookresearch/demucs",
+        pkg: ext("demucs"),
+        tags: ["Source separation"],
+      },
+      {
+        title: "Vocos Wav",
+        description:
+          "Vocos Wav is a post-processing model that can refine the output of a text-to-speech model.",
+        href: "/audio-conversion/vocos_wav",
+        projectLink: "https://github.com/gemelo-ai/vocos",
+        pkg: ext("vocos"),
+        tags: ["Post-processing"],
+      },
+      {
+        title: "Vocos NPZ",
+        description: "Vocos NPZ is a post-processing model that can refine the output of a Bark.",
+        href: "/text-to-speech/bark/vocos_npz",
+        projectLink: "https://github.com/gemelo-ai/vocos",
+        pkg: ext("vocos"),
+        tags: ["Post-processing", "Bark"],
+      },
+    ],
+  },
+  {
+    id: "conversational-ai",
+    title: "Conversational AI",
+    models: [
+      {
+        title: "Kimi Audio",
+        description:
+          "Kimi Audio is a powerful text-to-speech and speech-to-text model by Moonshot AI.",
+        href: "/gradio/conversational-ai/kimi-audio",
+        projectLink: "https://github.com/moonshotai/Kimi-Audio",
+        pkg: ext("kimi_audio"),
+        tags: ["Speech-to-text", "Text-to-speech"],
+      },
+      {
+        title: "MiMo-Audio",
+        description: "MiMo-Audio is an audio language model from Xiaomi.",
+        href: "/gradio/conversational-ai/mimo-audio",
+        projectLink: "https://github.com/XiaomiMiMo/MiMo-Audio",
+        pkg: ext("mimo_audio"),
+        tags: ["Audio language model"],
+      },
+    ],
+  },
+];
+
+/** A model matches when every word of the query is in its title, description or tags. */
+export const matchesModel = (m: Model, query: string): boolean => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = `${m.title} ${m.description} ${(m.tags ?? []).join(" ")}`.toLowerCase();
+  return words.every((w) => text.includes(w));
+};

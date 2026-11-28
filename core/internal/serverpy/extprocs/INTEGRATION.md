@@ -56,6 +56,12 @@ longer spawns anything (step 27; before, `tts_webui/core_ext_bridge` patched
   built a `gr.Error` without raising it and showed the iframe anyway).
 - ReadyTimeout (default 120s): state becomes `failed` but the process keeps
   running and probing; if it comes up later it turns `ready` and is routed.
+- Variants: a package can also run as `"variant": "shim"` (start body) or
+  `?variant=shim` (stop, logs): a second process, without Gradio, at
+  `/zero-gradio/shim/<pkg>`, beside the Gradio engine. `Stop(pkg)` means the Gradio
+  engine, `StopVariant` the other, `StopIfRunning(pkg)` every variant (an uninstall
+  needs them all gone). `Status.Variant` tells them apart in `List`. See
+  documentation/core-rewrite/ZERO-GRADIO.md.
 
 ## Verified for real vs only in tests
 

@@ -282,6 +282,9 @@ func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core
 		if err := side.Router.AddHandler("/", h); err != nil {
 			return nil, fmt.Errorf("mounting the React UI on the router: %w", err)
 		}
+		if plan.Switches.ProxyLAN {
+			slog.Warn(react_ui_backend.LANWarning(c.PublicPort))
+		}
 		return func() { side.Router.RemoveRoute("/") }, nil
 	}
 	front, err := react_ui_backend.Start(cfg)

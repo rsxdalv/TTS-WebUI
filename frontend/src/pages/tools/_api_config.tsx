@@ -225,7 +225,7 @@ export default function VoiceConfigGenerator() {
   const loadConfig = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/gradio/open_ai_api_load_presets");
+      const response = await fetch("/api/go-data/openai-api/presets");
       if (response.ok) {
         const data = await response.json();
         setConfig(data);
@@ -254,9 +254,10 @@ export default function VoiceConfigGenerator() {
   const saveConfig = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch("/api/gradio/open_ai_api_save_presets", {
-        method: "POST",
-        body: JSON.stringify([JSON.stringify(config)]),
+      const response = await fetch("/api/go-data/openai-api/presets", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
       });
       if (response.ok) {
         toast({
@@ -281,7 +282,7 @@ export default function VoiceConfigGenerator() {
     try {
       // Load Chatterbox voices only
       const chatterboxResponse = await fetch(
-        "/api/gradio/get_chatterbox_voices"
+        "/api/go-data/openai-api/chatterbox-voices"
       );
       if (chatterboxResponse.ok) {
         const voices = await chatterboxResponse.json();
@@ -304,37 +305,49 @@ export default function VoiceConfigGenerator() {
     try {
       await saveConfig();
 
-      const response = await fetch(
-        "/api/gradio/open_ai_api_test_voice_preset",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            params: {
-              model: "global_preset",
-              voice: currentPreset,
-              input: testText,
-            },
-          }),
+      // Through the running OpenAI TTS API (the page of that name starts it).
+      const response = await fetch("/api/go-data/openai-api/speech", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "global_preset",
+          voice: currentPreset,
+          input: testText,
+        }),
+      });
+      if (!response.ok) {
+        let message = "Failed to generate voice";
+        try {
+          const body = await response.json();
+          message = body.error ?? body.detail ?? message;
+        } catch {
+          // not JSON
         }
-      );
-      if (response.ok) {
-        const audioUrl = await response.json();
-        const audio = new Audio(audioUrl);
-        audio.play();
-        toast({
-          title: "Voice test",
-          description: "Playing generated audio.",
-        });
-      } else {
-        throw new Error("Failed to generate voice");
+        throw new Error(
+          response.status === 409
+            ? "The OpenAI TTS API is not running. Start it on the OpenAI TTS API page."
+            : String(message)
+        );
       }
+      const blob = await response.blob();
+      if (blob.size === 0) {
+        throw new Error(
+          "The API answered with no audio: the engine of this preset may not be installed."
+        );
+      }
+      const audio = new Audio(URL.createObjectURL(blob));
+      audio.play();
+      toast({
+        title: "Voice test",
+        description: "Playing generated audio.",
+      });
     } catch (error) {
       toast({
         title: "Test failed",
-        description: "Failed to generate voice test.",
+        description:
+          error instanceof Error ? error.message : "Failed to generate voice test.",
         variant: "destructive",
       });
     } finally {

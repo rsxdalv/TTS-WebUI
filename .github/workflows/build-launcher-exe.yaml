@@ -65,5 +65,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tts-webui-windows-amd64
-          path: core/dist/tts-webui.exe
+          # The notices travel with the exe (core/THIRD_PARTY_NOTICES.md, D23).
+          path: |
+            core/dist/tts-webui.exe
+            core/THIRD_PARTY_NOTICES.md
+            core/third_party/licenses/
           if-no-files-found: error

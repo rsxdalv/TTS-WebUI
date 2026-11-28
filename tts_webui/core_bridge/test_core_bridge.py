@@ -48,16 +48,7 @@ ANSWERS = {
     ("POST", "copy"): M("Button", value="Saved"),
     ("POST", "save-to-voices"): M("Button", value="Saved"),
     # extcatalog
-    ("GET", "list"): [{"package_name": "a.one", "name": "A One"}],
-    ("GET", "table"): M("Markdown", value="| Title | Description |"),
-    ("GET", "picker"): M("Dropdown", label="Pick", choices=["a.one", "b.two"]),
-    ("POST", "parse"): {
-        "entries": [{"package_name": "n.one"}],
-        "preview": M("Markdown", value="| Name |"),
-        "info": "Parsed entries: 1",
-    },
     ("POST", "latest-version"): "1.2.3",
-    ("POST", "save-model-locations"): "saved",
     ("GET", "options"): {
         "options": {
             "server_name": "127.0.0.1",
@@ -66,27 +57,6 @@ ANSWERS = {
         },
         "lines": ["Starting Gradio server: http://127.0.0.1:27700"],
     },
-    ("POST", "add"): {
-        "status": "Saved | Added: n.one | Skipped (exists): none",
-        "json": "{}",
-    },
-    ("GET", "pip-list"): [
-        {"name": "Alpha", "version": "1.0"},
-        {"name": "numpy", "version": "2.0"},
-    ],
-    # logs
-    ("GET", "logs-files"): ["pip-install-a.log", "notes.log"],
-    ("GET", "logs-pip-logs"): [{"name": "a", "file": "pip-install-a.log"}],
-    ("GET", "logs-stats"): "**Total Log Files:** 2",
-    ("GET", "logs-summary"): "# Summary",
-    ("GET", "logs-info"): "**File:** pip-install-a.log",
-    ("GET", "logs-analyze"): "# Analysis",
-    ("GET", "logs-read"): "line\n",
-    ("POST", "logs-delete"): {
-        "status": "Successfully deleted notes.log",
-        "files": ["pip-install-a.log"],
-    },
-    ("POST", "logs-delete-all"): {"status": "Deleted 1 log file(s)", "files": []},
     # config
     ("POST", "extension-enable"): {
         "changed": True,
@@ -152,11 +122,6 @@ STREAMS = {
         {"line": "Installed x"},
         {"done": True, "ok": True},
     ],
-    "install-entry": [
-        {"line": "Collecting x"},
-        {"line": "Installed x"},
-        {"done": True, "ok": True},
-    ],
     "uninstall": [{"line": "Removed x"}, {"done": True, "ok": True}],
     "check-dependencies": [{"line": "Would install y"}, {"done": True, "ok": True}],
 }
@@ -183,10 +148,6 @@ class Stub:
                 n = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(n)) if n else None
                 op = u.path.rsplit("/", 1)[-1]
-                if u.path.startswith("/api/logs/"):
-                    op = "logs-" + op  # "delete" etc. are also history ops
-                if u.path == "/api/pip/list":
-                    op = "pip-list"  # "list" is also an extcatalog op
                 token = self.headers.get("X-TTS-Core-Token")
                 query = {k: v[0] for k, v in parse_qs(u.query).items()}
                 stub.requests.append((self.command, op, query, body, token))
@@ -345,101 +306,6 @@ class RemoteTest(unittest.TestCase):
             bridge.history.collections()
         self.assertIn("cannot reach the TTS core", str(cm.exception))
 
-    def test_handlers_go_through_the_bridge(self):
-        from tts_webui.history_tab.collections_directories_atom import get_collections
-        from tts_webui.history_tab.delete_generation_cb import delete_generation_cb
-        from tts_webui.history_tab.save_to_favorites import (
-            save_to_collection,
-            save_to_favorites,
-        )
-
-        self.stub.requests.clear()  # importing the atom listed once
-        self.assertEqual(get_collections()[:2], ["outputs", "favorites"])
-        self.assertIsInstance(save_to_favorites("outputs/x"), gr.Button)
-        self.assertIsInstance(
-            save_to_collection("outputs/x", "collections/a"), gr.Button
-        )
-        seen = []
-        delete_generation_cb(lambda *a: seen.append(a) or "ok")("outputs/x", "outputs")
-        self.assertEqual(seen, [("outputs",)])
-        self.assertEqual(
-            [r[1] for r in self.stub.requests],
-            ["collections", "copy", "copy", "delete"],
-        )
-
-
-class HistoryTabTest(unittest.TestCase):
-    """The History tab (Outputs > History and its Favorites and Collections
-    siblings) is thin Gradio over the Go history API."""
-
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_rows_come_from_go(self):
-        rows = bridge.history.rows("outputs")
-        self.assertEqual(rows, ANSWERS[("GET", "rows")])
-        self.assertEqual(self.stub.requests[-1][1], "rows")
-        self.assertEqual(self.stub.requests[-1][2], {"directory": "outputs"})
-
-    def test_rows_fit_the_dataframe(self):
-        # The tab hands the rows to gr.Dataframe as they are.
-        rows = bridge.history.rows("outputs")
-        df = gr.Dataframe(
-            value=rows,
-            type="array",
-            col_count=4,
-            datatype=["date", "str", "str", "str"],
-        )
-        self.assertEqual(df.postprocess(rows).data, rows)
-
-    def test_delete_generation_goes_through_go(self):
-        from tts_webui.history_tab.delete_generation import delete_generation
-
-        self.stub.requests.clear()
-        self.assertEqual(delete_generation("outputs/x"), {"ok": True})
-        self.assertEqual(self.stub.requests[-1][1], "delete")
-        self.assertEqual(self.stub.requests[-1][3], {"directory": "outputs/x"})
-
-    def test_tab_builds_and_keeps_the_api_names(self):
-        import importlib
-
-        m = importlib.import_module("extensions.builtin.extension_history_tab.main")
-        with gr.Blocks() as demo:
-            m.extension__tts_generation_webui()
-        names = {f.api_name for f in demo.fns.values() if f.api_name}
-        for want in (
-            "outputs_refresh_history",
-            "favorites_refresh_history",
-            "collections_refresh_history",
-            "save_to_voices",
-            "delete_generation",
-            "open_folder",
-        ):
-            self.assertIn(want, names)
-
-    def test_tab_has_no_filesystem_logic_left(self):
-        import importlib
-
-        m = importlib.import_module("extensions.builtin.extension_history_tab.main")
-        with open(m.__file__, encoding="utf-8") as f:
-            src = f.read()
-        for gone in (
-            "shutil",
-            "os.makedirs",
-            "open(",
-            "json.load",
-            "get_wav_files",
-            "generate_pretty_name",
-            "generate_relative_date",
-        ):
-            self.assertNotIn(gone, src)
-
 
 class ExtCatalogTest(unittest.TestCase):
     def setUp(self):
@@ -450,33 +316,6 @@ class ExtCatalogTest(unittest.TestCase):
         )
         env.start()
         self.addCleanup(env.stop)
-
-    def test_read_ops(self):
-        e = bridge.extcatalog
-        self.assertEqual(
-            e.list("interface"), [{"package_name": "a.one", "name": "A One"}]
-        )
-        self.assertEqual(self.stub.requests[0][2], {"kind": "interface"})
-        with gr.Blocks():
-            md = e.table("decorator")
-            dd = e.picker("interface", "Pick")
-        self.assertIsInstance(md, gr.Markdown)
-        self.assertIsInstance(dd, gr.Dropdown)
-        self.assertEqual([c[0] for c in dd.choices], ["a.one", "b.two"])
-        self.assertEqual(
-            self.stub.requests[2][2], {"kind": "interface", "label": "Pick"}
-        )
-
-    def test_parse_and_add(self):
-        res = bridge.extcatalog.parse("{}")
-        self.assertEqual(res["info"], "Parsed entries: 1")
-        self.assertIsInstance(res["preview"], gr.Markdown)
-        self.assertEqual(self.stub.requests[0][3], {"text": "{}"})
-        res = bridge.extcatalog.add([{"package_name": "n.one"}])
-        self.assertTrue(res["status"].startswith("Saved"))
-        self.assertEqual(
-            self.stub.requests[1][3], {"entries": [{"package_name": "n.one"}]}
-        )
 
     def test_install_streams_the_console_html(self):
         import inspect
@@ -493,17 +332,6 @@ class ExtCatalogTest(unittest.TestCase):
             list(bridge.extcatalog.uninstall(package_name="a.one")), ["Removed x"]
         )
         self.assertEqual(self.stub.requests[0][3], {"package_name": "a.one"})
-
-    def test_install_entry_takes_the_entry(self):
-        entry = {"package_name": "n.one", "requirements": "git+https://x/y@main"}
-        out = list(bridge.extcatalog.install_entry(entry))
-        self.assertEqual(out, ["Collecting x", "Collecting x<br />Installed x"])
-        self.assertEqual(self.stub.requests[0][1], "install-entry")
-        self.assertEqual(self.stub.requests[0][3], {"entry": entry})
-        with self.assertRaises(TypeError):
-            list(bridge.extcatalog.install_entry())
-        with self.assertRaises(TypeError):
-            list(bridge.extcatalog.install_entry({"package_name": "a"}, "b"))
 
     def test_install_lines_are_escaped_before_they_become_html(self):
         # An extension's own JSON names what pip prints, and the console is a
@@ -524,133 +352,12 @@ class ExtCatalogTest(unittest.TestCase):
         # Only the join is markup.
         self.assertEqual(out[-1].count("<br />"), 1)
 
-    def test_installer_tabs_escape_what_goes_into_gr_html(self):
-        import importlib
-
-        payload = "<script>alert(1)</script>"
-        answers = {
-            ("POST", "parse"): {
-                "entries": [],
-                "preview": {"__gradio__": "Markdown", "props": {"value": ""}},
-                "info": "Issues: " + payload,
-            },
-            ("POST", "add"): {"status": "Saved | Added: " + payload, "json": "{}"},
-        }
-        for mod in ("extensions.builtin.extension_extension_catalog.main",):
-            m = importlib.import_module(mod)
-            with mock.patch.dict(ANSWERS, answers):
-                info = m._on_parse("{}")[2]
-                status = m._add_to_external([])[0]
-            for shown in (info, status):
-                self.assertNotIn("<script>", shown, mod)
-                self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", shown, mod)
-
     def test_errors_before_the_stream_raise(self):
         with self.assertRaises(CoreBridgeError) as cm:
             list(bridge.extcatalog.install("missing"))
         self.assertIn("no installable extension", str(cm.exception))
         with self.assertRaises(TypeError):
             list(bridge.extcatalog.install())
-
-
-class ExtensionCatalogTabTest(unittest.TestCase):
-    """The Extension Catalog tab (extensions/builtin/extension_extension_catalog)
-    is thin Gradio over the Go extcatalog API: it parses, previews, adds and
-    installs through the bridge, and holds no JSON or file logic of its own."""
-
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-        import importlib
-
-        self.m = importlib.import_module(
-            "extensions.builtin.extension_extension_catalog.main"
-        )
-
-    def test_parse_goes_through_go(self):
-        entries, preview, info = self.m._on_parse('{"package_name": "n.one"}')
-        self.assertEqual(entries, [{"package_name": "n.one"}])
-        self.assertEqual(info, "Parsed entries: 1")
-        self.assertIsInstance(preview, gr.Markdown)
-        self.assertEqual(self.stub.requests[-1][1], "parse")
-        self.assertEqual(
-            self.stub.requests[-1][3], {"text": '{"package_name": "n.one"}'}
-        )
-
-    def test_add_goes_through_go(self):
-        status, shown = self.m._add_to_external([{"package_name": "n.one"}])
-        self.assertTrue(status.startswith("Saved"))
-        self.assertEqual(shown, "{}")
-        self.assertEqual(self.stub.requests[-1][1], "add")
-        self.assertEqual(
-            self.stub.requests[-1][3], {"entries": [{"package_name": "n.one"}]}
-        )
-
-    def test_install_goes_through_go_with_the_entry(self):
-        entry = {"package_name": "n.one", "requirements": "git+https://x/y@main"}
-        out = list(self.m._install_selected([entry]))
-        self.assertEqual(out, ["Collecting x", "Collecting x<br />Installed x"])
-        self.assertEqual(self.stub.requests[-1][1], "install-entry")
-        self.assertEqual(self.stub.requests[-1][3], {"entry": entry})
-
-    def test_install_of_nothing_says_so(self):
-        self.assertEqual(
-            list(self.m._install_selected([])), ["<i>Nothing selected to install.</i>"]
-        )
-        self.assertEqual(len(self.stub.requests), 0)
-
-    def test_tab_builds(self):
-        with gr.Blocks() as demo:
-            info = self.m.extension__tts_generation_webui()
-        self.assertEqual(
-            info["package_name"], "extensions.builtin.extension_extension_catalog"
-        )
-        kinds = [type(b).__name__ for b in demo.blocks.values()]
-        self.assertIn("HTML", kinds)  # the iframe and the console
-        self.assertIn("Markdown", kinds)  # the preview
-        self.assertIn("Code", kinds)  # the current extensions.external.json
-
-    def test_tab_has_no_json_or_file_logic_left(self):
-        with open(self.m.__file__, encoding="utf-8") as f:
-            src = f.read()
-        for gone in (
-            "json.load",
-            "json.dump",
-            "json.loads",
-            "json.JSONDecodeError",
-            "REQUIRED_KEYS",
-            "_validate_entry",
-            "_parse_json_input",
-            "_render_preview",
-            "_load_external_extensions",
-            "_save_external_extensions",
-            "pip_install_wrapper",
-            "venv_setup_wrapper",
-            "open(",
-            "EXTERNAL_EXTENSIONS_FILE",
-        ):
-            self.assertNotIn(gone, src)
-
-    def test_core_off_raises(self):
-        with mock.patch.dict(os.environ, clear=False):
-            os.environ.pop("TTS_CORE_URL")
-            with self.assertRaises(CoreBridgeError) as cm:
-                self.m._on_parse("{}")
-            self.assertIn("TTS_CORE_URL", str(cm.exception))
-            with self.assertRaises(CoreBridgeError):
-                self.m._add_to_external([])
-            with self.assertRaises(CoreBridgeError):
-                list(self.m._install_selected([{"package_name": "n.one"}]))
-
-    def test_go_error_is_raised(self):
-        with mock.patch.dict(os.environ, {"TTS_CORE_TOKEN": "bad"}):
-            with self.assertRaises(CoreBridgeError):
-                self.m._on_parse("{}")
 
 
 class OpsTest(unittest.TestCase):
@@ -707,13 +414,10 @@ class CoreOffTest(unittest.TestCase):
                 lambda: bridge.history.delete(directory="outputs/x"),
                 lambda: bridge.history.copy("outputs/x", "favorites"),
                 lambda: bridge.history.save_to_voices(npz="outputs/x/x.npz"),
-                lambda: bridge.extcatalog.parse("{}"),
-                lambda: bridge.extcatalog.add([]),
                 lambda: list(bridge.extcatalog.install("a.one")),
-                lambda: list(
-                    bridge.extcatalog.install_entry({"package_name": "a.one"})
-                ),
-                lambda: bridge.extcatalog.list("interface"),
+                lambda: list(bridge.extcatalog.uninstall("a.one")),
+                lambda: bridge.extcatalog.resolve("interface", "tools"),
+                lambda: bridge.extcatalog.latest_version("a.one"),
             ):
                 with self.assertRaises(CoreBridgeError) as cm:
                     call()
@@ -887,7 +591,7 @@ class ExtensionLoadingTest(unittest.TestCase):
             mock.patch.object(
                 at,
                 "resolve_extension_class",
-                side_effect=lambda cls: [] if cls == "tutorials" else [cls],
+                side_effect=lambda cls: [] if cls == "tutorials" else [{"name": cls}],
             ),
             mock.patch.object(
                 at,
@@ -1297,67 +1001,6 @@ class InstallCallersTest(unittest.TestCase):
                 bridge.extcatalog.latest_version("a.one")
 
 
-class EnvTest(unittest.TestCase):
-    """.env is written by Go; the Model Location tab only sends the four values."""
-
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_save_model_locations_sends_named_fields(self):
-        self.assertEqual(
-            bridge.env.save_model_locations("/hf", "", "/t", "/x"), "saved"
-        )
-        self.assertEqual(
-            self.stub.requests[0][1:4],
-            (
-                "save-model-locations",
-                {},
-                {
-                    "huggingface_hub_cache": "/hf",
-                    "hf_home": "",
-                    "torch_home": "/t",
-                    "xdg_cache_home": "/x",
-                },
-            ),
-        )
-        with self.assertRaises(TypeError):
-            bridge.env.save_model_locations("/hf")
-
-    def test_tab_saves_through_go(self):
-        import importlib
-
-        m = importlib.import_module("extensions.builtin.extension_model_location.main")
-        with gr.Blocks() as demo:
-            m.model_location_settings()
-        save = next(
-            f.fn
-            for f in demo.fns.values()
-            if f.fn.__name__ == "save_environment_variables2"
-        )
-        with mock.patch.dict(os.environ):
-            self.assertEqual(save("/hf", "", "/t", "/x"), "saved")
-            self.assertEqual(
-                os.environ["HUGGINGFACE_HUB_CACHE"], "/hf"
-            )  # the running process keeps its own copy
-        self.assertEqual(self.stub.requests[0][3]["torch_home"], "/t")
-        with open(m.__file__, encoding="utf-8") as f:
-            src = f.read()
-        for gone in ("write_env", "generate_env", "dotenv_manager"):
-            self.assertNotIn(gone, src)
-
-    def test_core_off_raises(self):
-        env = {k: v for k, v in os.environ.items() if k != "TTS_CORE_URL"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            with self.assertRaises(CoreBridgeError):
-                bridge.env.save_model_locations("a", "b", "c", "d")
-
-
 class LaunchTest(unittest.TestCase):
     def setUp(self):
         self.stub = Stub()
@@ -1383,119 +1026,6 @@ class LaunchTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(CoreBridgeError):
                 bridge.launch.options()
-
-
-class PipTest(unittest.TestCase):
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_installed_packages_tab(self):
-        import importlib.util
-        import sys
-
-        spec = importlib.util.spec_from_file_location(
-            "pip_list_main",
-            os.path.join("extensions", "builtin", "extension_pip_list", "main.py"),
-        )
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules["pip_list_main"] = mod
-        spec.loader.exec_module(mod)
-        got = mod.get_pip_list()
-        self.assertEqual(got[0], {"name": "Alpha", "version": "1.0"})
-        self.assertEqual(mod.refresh_pip_list(), "Alpha==1.0\n\nnumpy==2.0")
-        self.assertEqual(self.stub.requests[0][2], {})
-
-    def test_core_off_and_pip_failure(self):
-        with mock.patch.dict(os.environ, {"TTS_CORE_TOKEN": "bad"}):
-            with self.assertRaises(CoreBridgeError):
-                bridge.pip.list()
-        with mock.patch.dict(os.environ, clear=False):
-            os.environ.pop("TTS_CORE_URL")
-            with self.assertRaises(CoreBridgeError) as cm:
-                bridge.pip.list()
-            self.assertIn("TTS_CORE_URL", str(cm.exception))
-
-
-class LogViewerTest(unittest.TestCase):
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def _load(self):
-        import importlib.util
-        import sys
-
-        spec = importlib.util.spec_from_file_location(
-            "log_viewer_main",
-            os.path.join("extensions", "builtin", "extension_log_viewer", "main.py"),
-        )
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules["log_viewer_main"] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
-    def test_ops_send_named_fields(self):
-        b = bridge.logs
-        self.assertEqual(b.files(), ["pip-install-a.log", "notes.log"])
-        self.assertEqual(b.pip_logs("install")[0]["file"], "pip-install-a.log")
-        b.read("a.log", "err", 500)
-        b.delete("a.log")
-        b.delete_all()
-        got = [(r[0], r[1], r[2], r[3]) for r in self.stub.requests]
-        self.assertEqual(got[1], ("GET", "logs-pip-logs", {"kind": "install"}, None))
-        self.assertEqual(
-            got[2],
-            (
-                "GET",
-                "logs-read",
-                {"file": "a.log", "search": "err", "max_lines": "500"},
-                None,
-            ),
-        )
-        self.assertEqual(got[3], ("POST", "logs-delete", {}, {"file": "a.log"}))
-        self.assertEqual(got[4], ("POST", "logs-delete-all", {}, {}))
-
-    def test_tab_builds_and_handlers(self):
-        mod = self._load()
-        with gr.Blocks():
-            info = mod.extension__tts_generation_webui()
-        self.assertEqual(
-            info["package_name"], "extensions.builtin.extension_log_viewer"
-        )
-        self.assertEqual(mod._choices("install"), [("a", "pip-install-a.log")])
-        self.assertEqual(mod._read("", "x", 10), "No file selected")
-        self.assertEqual(mod._read("a.log", None, None), "line\n")
-        self.assertEqual(self.stub.requests[-1][2]["max_lines"], "1000")
-        self.assertEqual(
-            mod._info_and_analysis(None),
-            ("No file selected", "Select a log file to see analysis"),
-        )
-        self.assertEqual(
-            mod._info_and_content("a.log", "", 100)[0], "**File:** pip-install-a.log"
-        )
-
-    def test_core_off_and_go_error(self):
-        with mock.patch.dict(os.environ, {"TTS_CORE_TOKEN": "bad"}):
-            with self.assertRaises(CoreBridgeError):
-                bridge.logs.files()
-        with mock.patch.dict(os.environ, clear=False):
-            os.environ.pop("TTS_CORE_URL")
-            with self.assertRaises(CoreBridgeError) as cm:
-                bridge.logs.stats()
-            self.assertIn("TTS_CORE_URL", str(cm.exception))
-            with self.assertRaises(CoreBridgeError):
-                self._load()._read("a.log", "", 10)
 
 
 if __name__ == "__main__":

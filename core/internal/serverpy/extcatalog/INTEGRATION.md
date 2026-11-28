@@ -3,7 +3,8 @@
 Package `core/internal/serverpy/extcatalog`. Go side of the extension lists and
 installs: the Custom Extensions Installer
 (`extensions/builtin/extension_custom_extensions_installer`), the Extension
-Catalog (`extensions/builtin/extension_extension_catalog`) and the React UI's
+Catalog (the React page `/tools/extension-catalog`; its Gradio tab,
+`extension_extension_catalog`, is removed) and the React UI's
 Extension Lists page (`/tools/extensions`, through `core/react_ui_backend`).
 The Gradio Extensions List and Decorator Extensions List tabs, and the extui
 page behind them, are gone. Python calls this package through
@@ -123,10 +124,11 @@ trusted data of the catalog, not input from the browser).
 
 ### The Extension Catalog tab
 
-`extensions/builtin/extension_extension_catalog/main.py` is thin Gradio over
-this API. It keeps the iframe, the `gr.Timer` and the `messaging_js` relay,
-the hidden button and the wiring; the parse, the preview, the add and the
-install are Go's.
+The Gradio tab (`extensions/builtin/extension_extension_catalog`) is removed.
+The React page `/tools/extension-catalog` frames the online catalog and takes
+its `install-extension` message (origin and frame checked) into the same
+parse/add/install steps as the Custom Extensions Installer; they all go
+through this API.
 
 The parsed entries live in a `gr.State` between the parse and the add/install
 steps. The state travels through the browser, so it is client-controlled

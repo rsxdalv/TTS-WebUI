@@ -2,15 +2,22 @@ import React from "react";
 import { goGetJson } from "./goData";
 
 /**
- * The tabs of the Gradio UI, read from Gradio's own /config, so the menu lists
- * exactly what is installed: a group per top-level tab ("💬 Text-to-Speech")
- * with the tabs inside it ("Kokoro", "Bark (uv)", ...). Deeper tabs stay inside
- * the frame.
+ * The tabs of the Gradio UI, read from the same list Gradio builds them from
+ * (the extension catalog the Go core serves), so the menu does not need a
+ * running Gradio and lists exactly what the UI would: a group per top-level
+ * tab ("💬 Text-to-Speech") with the extensions of that class inside it
+ * ("Kokoro", "Bark (uv)", ...). Deeper tabs stay inside the frame.
+ *
+ * An extension that runs as its own process ("proxy": "native", installed or
+ * not) carries its package name, so the page opens it directly; the others
+ * are tabs of the Gradio app itself and open in a frame.
  */
 export type GradioTab = {
   label: string;
   slug: string;
   children: GradioTab[];
+  /** Set for an extension that runs in its own venv: its package name. */
+  pkg?: string;
 };
 
 /** "💬 Text-to-Speech" -> "text-to-speech"; the same words Gradio's head script matches on. */
@@ -21,10 +28,30 @@ export const tabSlug = (label: string): string =>
     .trim()
     .replace(/ /g, "-");
 
-type Node = { id: number; children?: Node[] };
-type Config = {
-  components: { id: number; type: string; props: { label?: string } }[];
-  layout: Node;
+/**
+ * The top-level tabs, in the order of tts_webui/gradio/all_tabs.py: the
+ * extension_class of the catalog and the title Gradio shows. A class that is
+ * not here has no Gradio tab: audiocpp, and "extensions" and "settings", whose
+ * pages are React pages now (Tools menu). Keep in step with all_tabs().
+ */
+const GROUPS: { cls: string; label: string }[] = [
+  { cls: "text-to-speech", label: "💬 Text-to-Speech" },
+  { cls: "speech-to-text", label: "🎤 Speech-to-Text" },
+  { cls: "audio-music-generation", label: "🎼 Audio & Music" },
+  { cls: "audio-conversion", label: "🎙️ Transform" },
+  { cls: "conversational-ai", label: "🤖 Conversational AI" },
+  { cls: "outputs", label: "📁 Outputs" },
+  { cls: "tools", label: "🔧 Tools" },
+  { cls: "tutorials", label: "📚 Tutorials" },
+];
+
+type CatalogEntry = {
+  package_name: string;
+  name: string;
+  proxy?: string;
+  extension_class?: string;
+  /** A React page replaces the entry's Gradio tab (extensions.json "react_page"). */
+  react_page?: string;
 };
 
 const unique = (tabs: GradioTab[]): GradioTab[] => {
@@ -36,58 +63,27 @@ const unique = (tabs: GradioTab[]): GradioTab[] => {
   });
 };
 
-/** The two levels of tabs in a Gradio /config (components "goodtabs" and "goodtab"). */
-export const parseTabs = (config: Config): GradioTab[] => {
-  const type = new Map(config.components.map((c) => [c.id, c]));
-  const kind = (n: Node) => type.get(n.id)?.type;
-  const firstTabs = (n: Node): Node | undefined => {
-    if (kind(n) === "goodtabs") return n;
-    for (const c of n.children ?? []) {
-      const found = firstTabs(c);
-      if (found) return found;
-    }
-    return undefined;
-  };
-  const tabsOf = (row: Node | undefined, depth: number): GradioTab[] =>
-    unique(
-      (row?.children ?? [])
-        .filter((n) => kind(n) === "goodtab")
-        .map((n) => {
-          const label = type.get(n.id)?.props.label ?? "";
-          return {
-            label,
-            slug: tabSlug(label),
-            children: depth < 2 ? tabsOf(firstTabs({ id: -1, children: n.children }), depth + 1) : [],
-          };
-        })
-        .filter((t) => t.slug)
+/** The two levels of tabs for a catalog list; a group with no extension is left out, like Gradio does. */
+export const tabsFromCatalog = (catalog: CatalogEntry[]): GradioTab[] =>
+  GROUPS.flatMap(({ cls, label }) => {
+    const children = unique(
+      catalog
+        .filter((e) => e.extension_class === cls && !e.react_page && tabSlug(e.name || ""))
+        .map((e) => ({
+          label: e.name,
+          slug: tabSlug(e.name),
+          children: [],
+          ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
+        }))
     );
-  return tabsOf(firstTabs(config.layout), 1);
-};
+    return children.length ? [{ label, slug: tabSlug(label), children }] : [];
+  });
 
-/** Where the Gradio page is: the public port of this host, under the prefix the server reports. */
-const gradioBase = async (): Promise<string> => {
-  const s = await goGetJson<{ server_port: number | null; gradio_prefix?: string }>(
-    "/api/go-data/server-settings"
-  );
-  const port = s.server_port ?? 7770;
-  const here = window.location.port || (window.location.protocol === "https:" ? "443" : "80");
-  const origin =
-    String(port) === here
-      ? window.location.origin
-      : `${window.location.protocol}//${window.location.hostname}:${port}`;
-  return origin + (s.gradio_prefix ?? "");
-};
-
-/** One request per page load; a failure (Gradio not up yet) is asked again by the next page. */
+/** One request per page load; a failure is asked again by the next page. */
 let pending: Promise<GradioTab[]> | null = null;
 const askOnce = (): Promise<GradioTab[]> => {
   if (!pending) {
-    pending = (async () => {
-      const r = await fetch(`${await gradioBase()}/config`, { cache: "no-store" });
-      if (!r.ok) throw new Error(`Gradio answered ${r.status}`);
-      return parseTabs((await r.json()) as Config);
-    })();
+    pending = goGetJson<CatalogEntry[]>("/api/go-data/extensions/interface").then(tabsFromCatalog);
     pending.catch(() => {
       pending = null;
     });
@@ -95,7 +91,7 @@ const askOnce = (): Promise<GradioTab[]> => {
   return pending;
 };
 
-/** The tab tree, or null while unknown (not asked, loading, or Gradio is not running). */
+/** The tab tree, or null while unknown (not asked, loading, or the Go server did not answer). */
 export const useGradioTabs = (enabled = true): GradioTab[] | null => {
   const [tabs, setTabs] = React.useState<GradioTab[] | null>(null);
   React.useEffect(() => {

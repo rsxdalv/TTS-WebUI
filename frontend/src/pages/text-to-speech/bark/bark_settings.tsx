@@ -6,7 +6,6 @@ import {
   initialBarkSettingsParams,
   barkSettingsId,
 } from "../../../tabs/BarkSettingsParams";
-import { GPUInfoWidget } from "../../../components/GPUInfoWidget";
 import { Button } from "../../../components/ui/button";
 import { SwitchWithLabel } from "../../../components/SwitchWithLabel";
 import { HandleChangeEvent } from "../../../types/HandleChange";
@@ -169,10 +168,6 @@ const BarkSettingsPage = () => {
           <div className="cell text-xs h-20 overflow-y-scroll">{data}</div>
         </div>
       </div>
-      <GPUInfoWidget
-        className="flex-row w-full justify-center"
-        refreshInterval={30000}
-      />
     </Template>
   );
 };

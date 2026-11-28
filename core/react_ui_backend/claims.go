@@ -26,6 +26,11 @@ type Deps struct {
 	GradioAuth string
 	// Core reaches the launcher control API; may be nil or not set yet.
 	Core *Core
+	// Files is how Gradio's result files reach the browser: disk (the default),
+	// proxy or router. See gradio_file_modes.go.
+	Files *fileModeSetting
+	// Lookup reads a setting: the process environment, then the env files.
+	Lookup func(string) string
 }
 
 // Claim is an API route answered by Go.
@@ -87,6 +92,7 @@ func newDeps(root string) Deps {
 		Root:          root,
 		GradioBackend: gradioBackend(lookup),
 		GradioAuth:    lookup("GRADIO_AUTH"),
+		Lookup:        lookup,
 	}
 }
 

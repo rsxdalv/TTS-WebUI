@@ -60,6 +60,8 @@ The launcher starts the React UI by itself, so `frontend/`'s dev server has an A
 
 The React UI is served by the router on the public port (`server_port` of `config.json`, 7770): `/` is the UI and its API, the Gradio pages are under `/gradio-legacy/` (Gradio gets `GRADIO_ROOT_PATH`, the router strips the prefix), extensions stay at `/<package>`. The old layout, the React UI on its own port 3000 (`REACT_UI_PORT`) and Gradio at `/`, is still there with `TTS_FRONT_IN_ROUTER=0`.
 
+How the browser gets the files a Gradio call returns (audio, images) is chosen in Settings > Gradio proxy (`config.json`, `proxy.file_mode`; it applies at once). `TTS_GO_FILE_MODE` (process environment or `frontend/.env.local`, read when the launcher starts) overrides it and locks the setting. The choices: `disk` (default; the proxy route, but Go reads the file from Gradio's temp folder or `outputs/` when the path is there, and falls back to fetching it), `proxy` (Go always fetches the file from Gradio and sends it on, `/api/gradio-file-proxy/...`; the old behaviour) or `router` (the result URL points at the router, `/gradio-legacy/gradio_api/file=...` or `/<package>/...`, no Go in between). The proxy route's responses carry `X-File-Source: disk|proxy`. See `react_ui_backend/gradio_file_modes.go`.
+
 With `air` (it runs the launcher with `-dev`) the React UI on http://127.0.0.1:7770/ shows what `npm run dev` in `frontend/` serves (Vite on 3002, `TTS_FRONTEND_DEV_URL` to move it), with hot reload, while its API, uploads and the Gradio pages at `/gradio-legacy/` stay the server's. No `frontend/out` is needed. Opening Vite's own http://127.0.0.1:3002/ works too, its `/api` goes to 7770.
 
 `dev.ps1` exists because an old Go earlier on PATH, or a stale `GOROOT=C:\Go` in a session that started before the Go upgrade, fails with "package cmp is not in std" and rewrites `go.mod`/`go.sum`; the script puts a matching Go first, resets `GOROOT` and sets `GOFLAGS=-mod=readonly`. On Linux/macOS run `cd core && air` with a current Go.
@@ -77,6 +79,7 @@ The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, pr
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
 - `internal/mcp/` - the MCP server: two tools over the OpenAI-compatible API ([spec](../documentation/core-rewrite/MCP.md))
+- `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
 - `internal/launcher/` - the setup steps and the app supervisor
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
 - `installer_scripts/` - Go ports of `installer_scripts/*`

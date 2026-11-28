@@ -194,3 +194,16 @@ func TestProxyListenRejected(t *testing.T) {
 		})
 	}
 }
+
+func TestParseHost(t *testing.T) {
+	for in, want := range map[string]string{"My-PC.local": "my-pc.local", " 192.168.1.5 ": "192.168.1.5", "[fe80:0::1]": "fe80::1"} {
+		if got, ok := ParseHost(in); !ok || got != want {
+			t.Errorf("ParseHost(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+	for _, bad := range []string{"", "a b", "host:80", "*", "http://x", "fe80::1%eth0", "a\nb"} {
+		if got, ok := ParseHost(bad); ok {
+			t.Errorf("ParseHost(%q) = %q, want it refused", bad, got)
+		}
+	}
+}

@@ -109,6 +109,16 @@ jobs:
           # Not the Node dependencies of the build, nor the published copy of archive.json.
           zip -r tts-webui-installer.zip . -x "frontend/node_modules/*" "tts-webui-installer.json"
 
+      - name: Check the license notices are in the archive
+        # The launchers in this archive embed third-party code (core/THIRD_PARTY_NOTICES.md,
+        # D23) whose licenses ask for their notices to be shipped with the binary.
+        run: |
+          set -eu
+          for f in core/THIRD_PARTY_NOTICES.md core/third_party/licenses/libopus.COPYING core/third_party/licenses/mewkiz-flac.UNLICENSE core/third_party/licenses/icza-bitio.Apache-2.0 core/third_party/licenses/thesyncim-gopus.BSD-3-Clause; do
+            unzip -l tts-webui-installer.zip "$f" | grep -q "$f" || { echo "::error::$f is not in tts-webui-installer.zip"; exit 1; }
+          done
+          echo "License notices are in the archive"
+
       - name: Delete existing asset if it exists
         uses: actions/github-script@v6
         continue-on-error: true

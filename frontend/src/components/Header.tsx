@@ -1,10 +1,10 @@
 import React from "react";
-import Link from "@/shims/link";
 import { useRouter } from "@/shims/router";
-import { ExternalLinkIcon } from "lucide-react";
-import { RouteCommands } from "./RouteCommands";
-import { ThemeToggle } from "./ThemeToggle";
-import { cn } from "../lib/utils";
+import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
+import { openSettings } from "./settings/SettingsDialog";
+import { SearchTrigger } from "./menu/CommandPalette";
+import { openSidebarDrawer } from "./menu/sidebarState";
+import Link from "@/shims/link";
 import {
   HostStatus,
   isGradioPath,
@@ -12,6 +12,8 @@ import {
   useHostStatus,
 } from "../functions/hostStatus";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
+import { useChats } from "./assistant/chats";
+import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 
 export type Route = {
   href: string;
@@ -32,6 +34,10 @@ export const routes: Route[] = [
   {
     href: "/chains",
     text: "Chains",
+  },
+  {
+    href: "/assistant",
+    text: "Assistant",
   },
   {
     href: "/text-to-speech",
@@ -104,6 +110,16 @@ export const routes: Route[] = [
     ],
   },
   {
+    href: "/speech-to-text",
+    text: "Speech-to-Text",
+    subroutes: [
+      {
+        href: "/gradio/speech-to-text/whisper",
+        text: "Whisper",
+      },
+    ],
+  },
+  {
     href: "/audio-music-generation",
     text: "Audio/Music Generation",
     subroutes: [
@@ -144,16 +160,34 @@ export const routes: Route[] = [
     ],
   },
   {
+    href: "/conversational-ai",
+    text: "Conversational AI",
+    subroutes: [
+      {
+        href: "/gradio/conversational-ai/kimi-audio",
+        text: "Kimi Audio",
+      },
+      {
+        href: "/gradio/conversational-ai/mimo-audio",
+        text: "MiMo-Audio",
+      },
+    ],
+  },
+  {
     href: "/outputs",
     text: "Outputs",
     subroutes: [
       {
         href: "/outputs/outputs",
-        text: "History (Slow!)",
+        text: "History",
       },
       {
         href: "/outputs/favorites",
-        text: "Favorites (Slow!)",
+        text: "Favorites",
+      },
+      {
+        href: "/outputs/outputs?view=gallery",
+        text: "Gallery",
       },
       // {
       //   href: "/outputs/generations",
@@ -191,16 +225,29 @@ export const routes: Route[] = [
     // The tabs of the Gradio UI are added by useMenuRoutes (withGradioTabs).
   },
   {
+    href: "/zero-gradio",
+    text: "Zero-Gradio",
+    // Kokoro, and under it one entry per stage: 0 · Classic, A · Mirror, B · Lite, C · Custom
+    subroutes: Object.values(ENGINES).map((e) => ({
+      href: `/zero-gradio/${e.id}`,
+      text: e.title,
+      subroutes: STAGES.map((s) => ({
+        href: stageHref(e.id, s.id),
+        text: `${s.letter} · ${s.name}`,
+      })),
+    })),
+  },
+  {
     href: "/tools",
     text: "Tools",
     subroutes: [
       {
-        href: "/tools/gpu_info",
-        text: "GPU Info",
-      },
-      {
         href: "/extensions/huggingface_cache_manager",
         text: "Huggingface Cache Manager",
+      },
+      {
+        href: "/tools/openai_tts_api",
+        text: "OpenAI TTS API",
       },
       {
         href: "/tools/api_config",
@@ -208,106 +255,25 @@ export const routes: Route[] = [
       },
       { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/engines", text: "Engines" },
+      { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
-      { href: "/tools/model_location", text: "Model Location" },
-      { href: "/tools/server_settings", text: "Server Settings" },
+      { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
     ],
   },
+  {
+    href: "/settings",
+    text: "Settings",
+    subroutes: [
+      { href: "/settings/appearance", text: "Appearance" },
+      { href: "/settings/server", text: "Server settings" },
+      { href: "/settings/gradio-proxy", text: "Gradio proxy" },
+      { href: "/settings/model-location", text: "Model location" },
+    ],
+  },
 ];
-
-const RouteList = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-center w-full p-2 bg-white dark:bg-gray-900 rounded shadow-sm">
-    {children}
-  </div>
-);
-
-const RouteLinks = ({ routes }: { routes: Route[] }) => {
-  const router = useRouter();
-  const route = router.asPath.replace("/", "");
-  const currentTopRoute =
-    routes.find((r) => r.href.slice(1) === route) ||
-    routes.find(
-      (r) => r.href.slice(1) === route.slice(0, route.lastIndexOf("/"))
-    ) ||
-    routes.find((r) => r.href.slice(1) === route.slice(0, route.indexOf("/"))) ||
-    // A page listed in a section's submenu whose URL does not start with the
-    // section's (/extensions/huggingface_cache_manager under Tools).
-    routes.find((r) => r.subroutes?.some((s) => s.href === `/${route}`));
-  const currentInnerRoute =
-    currentTopRoute?.subroutes?.find((r) => r.href.slice(1) === route) ||
-    currentTopRoute?.subroutes?.find(
-      (r) => r.href.slice(1) === route.slice(0, route.lastIndexOf("/"))
-    );
-
-  const LinkHelper = ({
-    href,
-    text,
-    target,
-    highlighted = false,
-  }: {
-    href: string;
-    text: React.ReactNode;
-    target?: string;
-    highlighted?: boolean;
-  }) => (
-    <Link
-      href={href}
-      className={cn(highlighted ? "font-bold" : "hover:text-gray-400")}
-      target={target}
-    >
-      {text}
-    </Link>
-  );
-
-  const subroutes = currentTopRoute?.subroutes;
-  const innerSubroutes = currentInnerRoute?.subroutes;
-
-  // route === href.slice(1)
-
-  return (
-    <>
-      <RouteList>
-        {routes.map(({ href, text, target }, i) => (
-          <LinkHelper
-            key={i}
-            href={href}
-            text={text}
-            target={target}
-            highlighted={currentTopRoute?.href === href}
-          />
-        ))}
-      </RouteList>
-      {subroutes && (
-        <RouteList>
-          {subroutes.map(({ href, text, target }, i) => (
-            <LinkHelper
-              key={i}
-              href={href}
-              text={text}
-              target={target}
-              highlighted={currentInnerRoute?.href === href}
-            />
-          ))}
-        </RouteList>
-      )}
-      {innerSubroutes && (
-        <RouteList>
-          {innerSubroutes.map(({ href, text }, i) => (
-            <LinkHelper
-              key={i}
-              href={href}
-              text={text}
-              highlighted={href === router.asPath}
-            />
-          ))}
-        </RouteList>
-      )}
-    </>
-  );
-};
 
 /**
  * What the menu shows while the Gradio host is not installed: the pages that
@@ -377,6 +343,19 @@ const withGradioTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
       );
 
 /**
+ * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
+ * The entry itself (/assistant) is a new chat.
+ */
+const withAssistantChats = (routes: Route[], chats: { id: string; title: string }[]): Route[] =>
+  chats.length === 0
+    ? routes
+    : routes.map((r) =>
+        r.href !== "/assistant"
+          ? r
+          : { ...r, subroutes: chats.map((c) => ({ href: `/assistant/${c.id}`, text: c.title })) }
+      );
+
+/**
  * The routes the menu and the command palette offer: all of them, except the
  * pages that call the Gradio host while it is known not to be installed.
  */
@@ -384,43 +363,52 @@ export const useMenuRoutes = () => {
   const host = useHostStatus();
   const noHost = host.kind === "known" && !host.status.installed;
   const tabs = useGradioTabs(!noHost);
+  const chats = useChats();
   const base = noHost ? withoutGradioPages(routes) : routes;
-  return { host, noHost, routes: withGradioTabs(base, tabs) };
+  return { host, noHost, routes: withAssistantChats(withGradioTabs(base, tabs), chats) };
 };
 
+/**
+ * The top bar, only below md where the sidebar is not beside the page: the menu
+ * button (opens the sidebar as a drawer), the title, the search button (the
+ * palette is floating), Settings, the links and the theme. From md up the
+ * sidebar holds all of these and there is no bar.
+ */
+const SlimBar = () => (
+  <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900 md:hidden">
+    <button
+      type="button"
+      aria-label="Open menu"
+      title="Menu"
+      onClick={openSidebarDrawer}
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+    >
+      <MenuIcon className="h-4 w-4" />
+    </button>
+    <Link href="/" className="whitespace-nowrap text-xl font-bold">
+      TTS WebUI
+    </Link>
+    <SearchTrigger className="max-w-xs" />
+    <div className="ml-auto flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Settings"
+        title="Settings"
+        onClick={() => openSettings()}
+        className="inline-flex h-8 w-8 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+      >
+        <SettingsIcon className="h-4 w-4" />
+      </button>
+    </div>
+  </div>
+);
+
 export const Header = ({}) => {
-  const { host, noHost, routes: menuRoutes } = useMenuRoutes();
+  const { host, noHost } = useMenuRoutes();
   const router = useRouter();
   return (
     <>
-      <div className="flex items-center w-full pb-1">
-        <h1 className="text-3xl font-bold text-start w-full text-gray-900 dark:text-gray-100">
-          TTS WebUI
-        </h1>
-        <div className="mr-2 relative w-96 flex-shrink-0 h-12 z-10">
-          <div className="w-full">
-            <RouteCommands />
-          </div>
-        </div>
-        <a
-          href="https://github.com/rsxdalv/tts-webui"
-          target="_blank"
-          className="text-gray-600 hover:underline"
-        >
-          GitHub
-        </a>
-        &nbsp; &nbsp;
-        <a
-          href="https://forms.gle/2L62owhBsGFzdFBC8"
-          target="_blank"
-          className="text-gray-600 hover:underline whitespace-pre"
-        >
-          Feedback / Bug reports
-        </a>
-        &nbsp; &nbsp;
-        <ThemeToggle />
-      </div>
-      <RouteLinks routes={menuRoutes} />
+      <SlimBar />
       {noHost && host.kind === "known" && (
         <HostNotice
           status={host.status}

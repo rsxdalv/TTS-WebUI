@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"net"
+	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"sort"
@@ -57,6 +59,42 @@ func ValidatePackage(pkg string) error {
 
 var harnessArgs = []string{"-m", "tts_webui.extensions_loader.proxy_harness"}
 
+// An engine has variants. The default ("") is the Gradio engine: the package's own page, served by Gradio at
+// /<pkg>. VariantShim is the same package run without Gradio (tts_webui/zero_gradio): a second process of it,
+// at /zero-gradio/shim/<pkg>, that serves the tab's description and its call API for the frontend to draw.
+// Both can run at once.
+const VariantShim = "shim"
+
+// ErrInvalidVariant means the variant is not one of the above.
+var ErrInvalidVariant = errors.New("invalid variant")
+
+var shimHarnessArgs = []string{"-m", "tts_webui.zero_gradio.shim_harness"}
+
+// ValidateVariant checks a variant name ("" is the Gradio engine).
+func ValidateVariant(v string) error {
+	if v != "" && v != VariantShim {
+		return fmt.Errorf("%w: %q", ErrInvalidVariant, v)
+	}
+	return nil
+}
+
+// RoutePrefix is where the router serves a variant of pkg.
+func RoutePrefix(pkg, variant string) string {
+	if variant == VariantShim {
+		return "/zero-gradio/shim/" + pkg
+	}
+	return "/" + pkg
+}
+
+// entryKey is how a process is found: the package name for the Gradio engine, the name and the variant for
+// another. "~" is not allowed in a package name (ValidatePackage), so the keys cannot collide.
+func entryKey(pkg, variant string) string {
+	if variant == "" {
+		return pkg
+	}
+	return pkg + "~" + variant
+}
+
 // Options configure a Manager.
 type Options struct {
 	Root paths.Root
@@ -95,6 +133,8 @@ type Options struct {
 type StartRequest struct {
 	Port            int    `json:"port,omitempty"`
 	OpenAIProxyHost string `json:"openai_proxy_host,omitempty"`
+	// Variant is "" (the Gradio engine) or VariantShim.
+	Variant string `json:"variant,omitempty"`
 }
 
 // StartResult is returned by Start.
@@ -107,6 +147,7 @@ type StartResult struct {
 // Status describes one extension.
 type Status struct {
 	Package  string `json:"package"`
+	Variant  string `json:"variant,omitempty"`
 	Port     int    `json:"port"`
 	Pid      int    `json:"pid"`
 	State    State  `json:"state"`
@@ -116,6 +157,9 @@ type Status struct {
 
 type entry struct {
 	pkg      string
+	variant  string
+	key      string // entryKey(pkg, variant)
+	route    string // RoutePrefix(pkg, variant)
 	port     int
 	pid      int
 	proc     *procs.Proc
@@ -185,18 +229,22 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 	if err := ctx.Err(); err != nil {
 		return StartResult{}, err
 	}
+	if err := ValidateVariant(req.Variant); err != nil {
+		return StartResult{}, err
+	}
 	if strings.Contains(req.OpenAIProxyHost, "\x00") {
 		return StartResult{}, errors.New("invalid openai_proxy_host")
 	}
+	key := entryKey(pkg, req.Variant)
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if old := m.ents[pkg]; old != nil && !old.dead {
+	if old := m.ents[key]; old != nil && !old.dead {
 		old.lastUsed = time.Now()
 		return StartResult{Port: old.port, Pid: old.pid, AlreadyRunning: true}, nil
 	}
-	if err := m.makeRoomLocked(pkg); err != nil {
+	if err := m.makeRoomLocked(key); err != nil {
 		return StartResult{}, err
 	}
 
@@ -218,18 +266,22 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 		return StartResult{}, fmt.Errorf("environment of %s: %w", pkg, err)
 	}
 	cctx, cancel := context.WithCancel(context.Background())
-	e := &entry{pkg: pkg, port: port, state: StateStarting, lastUsed: time.Now(), cancel: cancel, proc: &procs.Proc{}, exited: make(chan struct{})}
-	args := append(append([]string{}, pc.Args...), harnessArgs...)
+	e := &entry{pkg: pkg, variant: req.Variant, key: key, route: RoutePrefix(pkg, req.Variant), port: port, state: StateStarting, lastUsed: time.Now(), cancel: cancel, proc: &procs.Proc{}, exited: make(chan struct{})}
+	harness := harnessArgs
+	if req.Variant == VariantShim {
+		harness = shimHarnessArgs
+	}
+	args := append(append([]string{}, pc.Args...), harness...)
 	if err := e.proc.Start(cctx, pc.Program, args, m.opts.Root.Dir(), env); err != nil {
 		cancel()
 		e.state, e.errMsg, e.dead = StateFailed, "spawn: "+err.Error(), true
 		close(e.exited)
-		m.ents[pkg] = e
-		return StartResult{}, fmt.Errorf("spawning %s: %w", pkg, err)
+		m.ents[key] = e
+		return StartResult{}, fmt.Errorf("spawning %s: %w", key, err)
 	}
 	e.pid = e.proc.Pid()
-	m.ents[pkg] = e
-	m.logf("extprocs: started %s pid=%d port=%d", pkg, e.pid, port)
+	m.ents[key] = e
+	m.logf("extprocs: started %s pid=%d port=%d", key, e.pid, port)
 	go m.watch(e)
 	go m.probe(e)
 	return StartResult{Port: port, Pid: e.pid}, nil
@@ -267,6 +319,27 @@ func setEnv(env []string, k, v string) []string {
 	return append(dropEnv(env, k), k+"="+v)
 }
 
+func getEnv(env []string, k string) string {
+	want := envKey(k + "=")
+	for _, kv := range env {
+		if envKey(kv) == want {
+			_, v, _ := strings.Cut(kv, "=")
+			return v
+		}
+	}
+	return ""
+}
+
+// shimPath puts the folder with the stand-in gradio packages first on a PYTHONPATH, so the extension's own
+// `import gradio` finds them before the real package in the venv.
+func (m *Manager) shimPath(old string) string {
+	dir := filepath.Join(m.opts.Root.Dir(), "tts_webui", "zero_gradio", "shim")
+	if old == "" {
+		return dir
+	}
+	return dir + string(os.PathListSeparator) + old
+}
+
 func (m *Manager) buildEnv(pkg string, port int, req StartRequest, base []string) ([]string, error) {
 	env := append([]string{}, base...)
 	if m.opts.ExtraEnv != nil {
@@ -293,7 +366,14 @@ func (m *Manager) buildEnv(pkg string, port int, req StartRequest, base []string
 	env = dropEnv(env, "TTS_CORE_TOKEN")
 	env = dropEnv(env, "TTS_CORE_URL")
 	env = setEnv(env, "GRADIO_SERVER_PORT", fmt.Sprint(port))
-	env = setEnv(env, "GRADIO_ROOT_PATH", "/"+pkg)
+	if req.Variant == VariantShim {
+		// No Gradio in this process: nothing to give a root path to, and the shim goes first on the path.
+		env = dropEnv(env, "GRADIO_ROOT_PATH")
+		env = setEnv(env, "PYTHONPATH", m.shimPath(getEnv(env, "PYTHONPATH")))
+		env = setEnv(env, "TTS_WEBUI_UI_VARIANT", VariantShim)
+	} else {
+		env = setEnv(env, "GRADIO_ROOT_PATH", "/"+pkg)
+	}
 	env = setEnv(env, "TTS_WEBUI_EXTENSION_PACKAGE", pkg)
 	if req.OpenAIProxyHost != "" {
 		env = setEnv(env, "OPENAI_PROXY_HOST", req.OpenAIProxyHost)
@@ -302,9 +382,9 @@ func (m *Manager) buildEnv(pkg string, port int, req StartRequest, base []string
 }
 
 // removeRoute must be called with m.mu held.
-func (m *Manager) removeRoute(pkg string) {
+func (m *Manager) removeRoute(prefix string) {
 	if m.opts.Routes != nil {
-		m.opts.Routes.RemoveRoute("/" + pkg)
+		m.opts.Routes.RemoveRoute(prefix)
 	}
 }
 
@@ -314,8 +394,8 @@ func (m *Manager) watch(e *entry) {
 	m.mu.Lock()
 	e.dead = true
 	e.exitCode = &code
-	if m.ents[e.pkg] == e {
-		m.removeRoute(e.pkg)
+	if m.ents[e.key] == e {
+		m.removeRoute(e.route)
 	}
 	switch {
 	case e.stopping || e.state == StateReady:
@@ -329,7 +409,7 @@ func (m *Manager) watch(e *entry) {
 	m.mu.Unlock()
 	e.cancel()
 	close(e.exited)
-	m.logf("extprocs: %s exited code=%d state=%s", e.pkg, code, e.state)
+	m.logf("extprocs: %s exited code=%d state=%s", e.key, code, e.state)
 	if e.state == StateFailed {
 		// The reason is in the engine's own output; without this it is only on the
 		// token-only control API.
@@ -337,7 +417,7 @@ func (m *Manager) watch(e *entry) {
 		if len(lines) > 30 {
 			lines = lines[len(lines)-30:]
 		}
-		m.logf("extprocs: %s output before it exited:\n%s", e.pkg, strings.Join(lines, "\n"))
+		m.logf("extprocs: %s output before it exited:\n%s", e.key, strings.Join(lines, "\n"))
 	}
 }
 
@@ -374,32 +454,43 @@ func (m *Manager) probe(e *entry) {
 func (m *Manager) markReady(e *entry) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if e.dead || e.stopping || m.ents[e.pkg] != e {
+	if e.dead || e.stopping || m.ents[e.key] != e {
 		return
 	}
 	e.state, e.errMsg = StateReady, ""
 	if m.opts.Routes != nil {
-		if err := m.opts.Routes.AddRoute("/"+e.pkg, fmt.Sprintf("http://127.0.0.1:%d", e.port)); err != nil {
+		if err := m.opts.Routes.AddRoute(e.route, fmt.Sprintf("http://127.0.0.1:%d", e.port)); err != nil {
 			e.state, e.errMsg = StateFailed, "route registration: "+err.Error()
-			m.logf("extprocs: %s: %v", e.pkg, err)
+			m.logf("extprocs: %s: %v", e.key, err)
 		}
 	}
 }
 
-// Stop removes the route and stops the process tree. Stopping an extension
-// that already exited is a no-op; an unknown package returns ErrNotFound.
-func (m *Manager) Stop(pkg string) error {
+// Stop removes the route and stops the process tree of the Gradio engine of
+// pkg. Stopping an extension that already exited is a no-op; an unknown package
+// returns ErrNotFound.
+func (m *Manager) Stop(pkg string) error { return m.StopVariant(pkg, "") }
+
+// StopVariant stops one variant of pkg (see VariantShim); the other keeps running.
+func (m *Manager) StopVariant(pkg, variant string) error {
 	if err := ValidatePackage(pkg); err != nil {
 		return err
 	}
+	if err := ValidateVariant(variant); err != nil {
+		return err
+	}
+	return m.stopKey(entryKey(pkg, variant))
+}
+
+func (m *Manager) stopKey(key string) error {
 	m.mu.Lock()
-	e := m.ents[pkg]
+	e := m.ents[key]
 	if e == nil {
 		m.mu.Unlock()
 		return ErrNotFound
 	}
 	e.stopping = true
-	m.removeRoute(pkg)
+	m.removeRoute(e.route)
 	m.mu.Unlock()
 
 	_ = e.proc.Stop()
@@ -407,52 +498,60 @@ func (m *Manager) Stop(pkg string) error {
 	case <-e.exited:
 		return nil
 	case <-time.After(10 * time.Second):
-		return fmt.Errorf("extension %s did not exit", pkg)
+		return fmt.Errorf("extension %s did not exit", key)
 	}
 }
 
 // StopAll stops every extension. The Manager stays usable afterwards.
 func (m *Manager) StopAll() {
 	m.mu.Lock()
-	pkgs := make([]string, 0, len(m.ents))
-	for p, e := range m.ents {
+	keys := make([]string, 0, len(m.ents))
+	for k, e := range m.ents {
 		if !e.dead {
-			pkgs = append(pkgs, p)
+			keys = append(keys, k)
 		}
 	}
 	m.mu.Unlock()
 	var wg sync.WaitGroup
-	for _, p := range pkgs {
+	for _, k := range keys {
 		wg.Add(1)
-		go func(p string) { defer wg.Done(); _ = m.Stop(p) }(p)
+		go func(k string) { defer wg.Done(); _ = m.stopKey(k) }(k)
 	}
 	wg.Wait()
 }
 
-// List returns all known extensions sorted by package name.
+// List returns all known extension processes sorted by package name, the Gradio engine before its variants.
 func (m *Manager) List() []Status {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]Status, 0, len(m.ents))
 	for _, e := range m.ents {
-		out = append(out, Status{Package: e.pkg, Port: e.port, Pid: e.pid, State: e.state, Error: e.errMsg, ExitCode: e.exitCode})
+		out = append(out, Status{Package: e.pkg, Variant: e.variant, Port: e.port, Pid: e.pid, State: e.state, Error: e.errMsg, ExitCode: e.exitCode})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Package < out[j].Package })
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Package != out[j].Package {
+			return out[i].Package < out[j].Package
+		}
+		return out[i].Variant < out[j].Variant
+	})
 	return out
 }
 
-func (m *Manager) get(pkg string) (*entry, error) {
+func (m *Manager) get(key string) (*entry, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if e := m.ents[pkg]; e != nil {
+	if e := m.ents[key]; e != nil {
 		return e, nil
 	}
 	return nil, ErrNotFound
 }
 
 // Lines returns the buffered output lines of the extension.
-func (m *Manager) Lines(pkg string) ([]string, error) {
-	e, err := m.get(pkg)
+func (m *Manager) Lines(pkg string) ([]string, error) { return m.LinesVariant(pkg, "") }
+
+// LinesVariant is Lines for a variant of pkg.
+func (m *Manager) LinesVariant(pkg, variant string) ([]string, error) {
+	e, err := m.get(entryKey(pkg, variant))
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +560,7 @@ func (m *Manager) Lines(pkg string) ([]string, error) {
 
 // Subscribe streams future output lines of the extension.
 func (m *Manager) Subscribe(pkg string) (<-chan string, func(), error) {
-	e, err := m.get(pkg)
+	e, err := m.get(entryKey(pkg, ""))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -469,14 +568,17 @@ func (m *Manager) Subscribe(pkg string) (<-chan string, func(), error) {
 	return ch, cancel, nil
 }
 
-// StopIfRunning stops the process of pkg when it is starting or ready, and
-// reports whether it did. An engine that never started or already exited is
-// left alone.
+// StopIfRunning stops the processes of pkg (the Gradio engine and its variants)
+// that are starting or ready, and reports whether it stopped one. An engine
+// that never started or already exited is left alone.
 func (m *Manager) StopIfRunning(pkg string) bool {
+	stopped := false
 	for _, st := range m.List() {
 		if st.Package == pkg && (st.State == StateStarting || st.State == StateReady) {
-			return m.Stop(pkg) == nil
+			if m.StopVariant(pkg, st.Variant) == nil {
+				stopped = true
+			}
 		}
 	}
-	return false
+	return stopped
 }

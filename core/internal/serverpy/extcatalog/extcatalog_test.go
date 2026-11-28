@@ -465,7 +465,8 @@ func TestOneInstallAtATime(t *testing.T) {
 }
 
 // A built-in entry with "proxy": "native" has its code in the checkout and its
-// dependencies in its own venv: it is installable (extension_model_downloader).
+// dependencies in its own venv: it is installable (the Model Downloader was the one
+// real case; no catalog entry is like this today).
 // A plain built-in tab still is not.
 func TestNativeBuiltinEntryIsInstallable(t *testing.T) {
 	s, root := newStore(t)

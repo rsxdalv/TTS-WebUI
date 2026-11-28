@@ -3,6 +3,7 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   addEdge,
@@ -11,10 +12,26 @@ import {
   useReactFlow,
   type Connection,
   type Edge as FlowEdge,
+  type FitViewOptions,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import {
+  CircleHelpIcon,
+  DownloadIcon,
+  MaximizeIcon,
+  MinimizeIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  PlayIcon,
+  SquareIcon,
+  Trash2Icon,
+  UploadIcon,
+  WandSparklesIcon,
+  XIcon,
+} from "lucide-react";
 import React from "react";
 import { Button } from "../../components/ui/button";
+import { cn } from "../../lib/utils";
 import { useTheme } from "../../lib/theme";
 import { ResultCache } from "../cache";
 import { runGraph } from "../execute";
@@ -33,6 +50,8 @@ import { defaultParams, getNodeDef, listNodeDefs } from "../registry";
 import { templates } from "../templates";
 import type { NodeState, Params, Value } from "../types";
 import { canConnect, hasCycle } from "../validate";
+import { CategoryIcon } from "./categoryIcons";
+import { TemplatesMenu } from "./TemplatesMenu";
 import { ChainContext, type ChainContextValue } from "./ChainContext";
 import { ModuleNodeView, TYPE_COLOR } from "./ModuleNode";
 
@@ -59,30 +78,74 @@ const readSaved = () => {
 
 const CATEGORIES = ["Source", "Generate", "Convert", "Process", "Output"] as const;
 
-const Palette = ({ onAdd }: { onAdd: (type: string) => void }) => {
+const floating =
+  "rounded-lg border bg-background/95 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/80";
+
+const Palette = ({
+  onAdd,
+  open,
+  onToggle,
+  maxHeight,
+}: {
+  onAdd: (type: string) => void;
+  open: boolean;
+  onToggle: () => void;
+  /** The list scrolls inside this; a percentage would have no height to refer to inside a panel. */
+  maxHeight: string;
+}) => {
   const [q, setQ] = React.useState("");
   const defs = listNodeDefs().filter((d) =>
     `${d.label} ${d.category}`.toLowerCase().includes(q.toLowerCase())
   );
+  if (!open) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        className={cn(floating, "gap-1.5")}
+        aria-expanded={false}
+        onClick={onToggle}
+      >
+        <PanelLeftOpenIcon className="h-4 w-4" />
+        Nodes
+      </Button>
+    );
+  }
   return (
     <aside
       aria-label="Add a node"
-      className="flex w-52 shrink-0 flex-col gap-2 overflow-y-auto rounded border bg-background p-2"
+      className={cn(floating, "flex w-52 flex-col gap-2 overflow-y-auto p-2")}
+      style={{ maxHeight }}
     >
-      <input
-        type="search"
-        aria-label="Search nodes"
-        placeholder="Search nodes"
-        className="w-full rounded border border-input bg-background px-2 py-1 text-sm"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
+      <div className="flex items-center gap-1">
+        <input
+          type="search"
+          aria-label="Search nodes"
+          placeholder="Search nodes"
+          className="min-w-0 flex-1 rounded border border-input bg-background px-2 py-1 text-sm"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button
+          type="button"
+          aria-label="Fold the node list"
+          title="Fold the node list"
+          aria-expanded
+          onClick={onToggle}
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent"
+        >
+          <PanelLeftCloseIcon className="h-4 w-4" />
+        </button>
+      </div>
       {CATEGORIES.map((cat) => {
         const items = defs.filter((d) => d.category === cat);
         if (!items.length) return null;
         return (
           <div key={cat} className="flex flex-col gap-1">
-            <h3 className="text-xs font-semibold uppercase text-muted-foreground">{cat}</h3>
+            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase text-muted-foreground">
+              <CategoryIcon category={cat} className="h-3.5 w-3.5" />
+              {cat}
+            </h3>
             {items.map((d) => (
               <button
                 key={d.type}
@@ -98,6 +161,33 @@ const Palette = ({ onAdd }: { onAdd: (type: string) => void }) => {
       })}
     </aside>
   );
+};
+
+const HINT =
+  "Cables run left to right. Drag from a dot to another node's dot of the same colour. Audio from the browser nodes (Gain, Trim, Fade, Join, Mix) is uploaded before a server node uses it.";
+
+/** A small flag kept in this browser (palette folded, hint dismissed). Storage can be off. */
+const useStoredFlag = (key: string, initial: boolean) => {
+  const [value, setValue] = React.useState(() => {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? initial : v === "1";
+    } catch {
+      return initial;
+    }
+  });
+  const set = React.useCallback(
+    (next: boolean) => {
+      setValue(next);
+      try {
+        localStorage.setItem(key, next ? "1" : "0");
+      } catch {
+        /* storage is off */
+      }
+    },
+    [key]
+  );
+  return [value, set] as const;
 };
 
 const Editor = () => {
@@ -117,6 +207,42 @@ const Editor = () => {
   const fileInput = React.useRef<HTMLInputElement>(null);
   const rf = useReactFlow();
   const { theme } = useTheme();
+  const [full, setFull] = React.useState(false);
+  const [paletteOpen, setPaletteOpen] = useStoredFlag("tts-chains-palette-open", false);
+  const [hintOpen, setHintOpen] = useStoredFlag("tts-chains-hint-open", true);
+
+  // Fit the chain into the part of the canvas the floating panels leave free.
+  const fitOptions = React.useMemo<FitViewOptions>(
+    () => ({
+      padding: {
+        top: "72px",
+        right: "24px",
+        bottom: "56px",
+        left: paletteOpen ? "232px" : "24px",
+      },
+      maxZoom: 1,
+    }),
+    [paletteOpen]
+  );
+  const fit = React.useCallback(
+    (duration = 0) => rf.fitView({ ...fitOptions, duration }),
+    [rf, fitOptions]
+  );
+
+  // Fullscreen: Esc leaves it, the page behind does not scroll, and the canvas refits.
+  React.useEffect(() => {
+    const t = setTimeout(() => fit(150), 80);
+    if (!full) return () => clearTimeout(t);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [full]);
 
   // Save as you go. Storage can be blocked, so a failure is not an error.
   React.useEffect(() => {
@@ -243,7 +369,7 @@ const Editor = () => {
       },
     ]);
     // the node is measured on its first paint; then bring it into view
-    setTimeout(() => rf.fitView({ padding: "12%", duration: 200 }), 120);
+    setTimeout(() => fit(200), 120);
   };
 
   const loadGraph = (g: ReturnType<typeof hydrate>) => {
@@ -254,7 +380,7 @@ const Editor = () => {
     setOutputs({});
     setProblems([]);
     cache.current.clear();
-    setTimeout(() => rf.fitView({ padding: "12%" }), 50);
+    setTimeout(() => fit(), 50);
   };
 
   const run = async () => {
@@ -308,7 +434,7 @@ const Editor = () => {
     );
     const pos = autoLayout(fromFlow(nodes, edges), getNodeDef, heights);
     setNodes((ns) => ns.map((n) => (pos[n.id] ? { ...n, position: pos[n.id] } : n)));
-    setTimeout(() => rf.fitView({ padding: "12%" }), 50);
+    setTimeout(() => fit(), 50);
   };
 
   const ctx: ChainContextValue = {
@@ -322,112 +448,181 @@ const Editor = () => {
     running,
   };
 
+  const iconButton =
+    "flex h-9 w-9 items-center justify-center rounded-md border bg-background/95 shadow-lg backdrop-blur hover:bg-accent";
+
   return (
     <ChainContext.Provider value={ctx}>
-      <div className="flex w-full flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Chain actions">
-          <Button onClick={run} disabled={running || nodes.length === 0}>
-            {running ? "Running…" : "Run chain"}
-          </Button>
-          <Button variant="outline" onClick={() => abort.current?.abort()} disabled={!running}>
-            Stop
-          </Button>
-          <select
-            aria-label="Start from a template"
-            className="h-10 rounded-md border border-input bg-background px-2 text-sm"
-            value=""
-            onChange={(e) => {
-              const t = templates[Number(e.target.value)];
-              if (t && confirmReplace()) loadGraph(hydrate(t.graph));
-            }}
-          >
-            <option value="" disabled>
-              Templates…
-            </option>
-            {templates.map((t, i) => (
-              <option key={t.name} value={i} title={t.description}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-          <Button variant="outline" onClick={layout} disabled={running}>
-            Tidy up
-          </Button>
-          <Button variant="outline" onClick={exportFile}>
-            Export
-          </Button>
-          <Button variant="outline" onClick={() => fileInput.current?.click()} disabled={running}>
-            Import
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              importFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <Button
-            variant="outline"
-            disabled={running || nodes.length === 0}
-            onClick={() => {
-              if (window.confirm("Remove everything from the chain?")) loadGraph({ version: 1, nodes: [], edges: [] });
-            }}
-          >
-            Clear
-          </Button>
-        </div>
-
-        {problems.length > 0 && (
-          <div role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">
-            <ul className="list-disc pl-5">
-              {problems.map((p, i) => (
-                <li key={i}>{p}</li>
-              ))}
-            </ul>
-          </div>
+      <div
+        className={cn(
+          "relative w-full overflow-hidden bg-muted",
+          full
+            ? "fixed inset-0 z-[100]"
+            : "min-h-[520px] flex-1 border-y"
         )}
+      >
+        <div className="absolute inset-0">
+        <ReactFlow
+          nodes={nodes}
+          edges={styledEdges}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          isValidConnection={isValidConnection}
+          fitView
+          fitViewOptions={fitOptions}
+          minZoom={0.2}
+          maxZoom={1.5}
+          snapToGrid
+          snapGrid={[20, 20]}
+          deleteKeyCode={["Backspace", "Delete"]}
+          proOptions={{ hideAttribution: false }}
+          // xyflow colours itself with light-dark() and, without a .light/.dark class, follows the OS, not the toggle.
+          className={theme}
+          style={FLOW_COLORS}
+        >
+          <Background variant={BackgroundVariant.Dots} gap={20} />
+          <Controls showInteractive={false} fitViewOptions={fitOptions} style={{ margin: 12 }} />
+          <MiniMap pannable zoomable ariaLabel="Chain overview" style={{ margin: 12 }} />
 
-        <div className="flex h-[72vh] min-h-[420px] w-full gap-2">
-          <Palette onAdd={addNode} />
-          <div className="relative min-w-0 flex-1 rounded border">
-            <ReactFlow
-              nodes={nodes}
-              edges={styledEdges}
-              nodeTypes={nodeTypes}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onConnect={onConnect}
-              isValidConnection={isValidConnection}
-              fitView
-              fitViewOptions={{ padding: "12%" }}
-              minZoom={0.2}
-              maxZoom={1.5}
-              snapToGrid
-              snapGrid={[20, 20]}
-              deleteKeyCode={["Backspace", "Delete"]}
-              proOptions={{ hideAttribution: false }}
-              // xyflow colours itself with light-dark() and, without a .light/.dark class, follows the OS, not the toggle.
-              className={theme}
-              style={FLOW_COLORS}
+          <Panel
+            position="top-left"
+            style={{ margin: 12, maxWidth: "calc(100% - 7rem)", zIndex: 10 }}
+            className={cn(floating, "flex flex-wrap items-center gap-1.5 p-1.5")}
+          >
+            <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Chain actions">
+              <Button size="sm" className="gap-1.5" onClick={run} disabled={running || nodes.length === 0}>
+                <PlayIcon className="h-4 w-4" />
+                {running ? "Running…" : "Run chain"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => abort.current?.abort()}
+                disabled={!running}
+              >
+                <SquareIcon className="h-4 w-4" />
+                Stop
+              </Button>
+              <TemplatesMenu
+                templates={templates}
+                disabled={running}
+                onPick={(tpl) => {
+                  if (confirmReplace()) loadGraph(hydrate(tpl.graph));
+                }}
+              />
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={layout} disabled={running}>
+                <WandSparklesIcon className="h-4 w-4" />
+                Tidy up
+              </Button>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={exportFile}>
+                <DownloadIcon className="h-4 w-4" />
+                Export
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => fileInput.current?.click()}
+                disabled={running}
+              >
+                <UploadIcon className="h-4 w-4" />
+                Import
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => {
+                  importFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                disabled={running || nodes.length === 0}
+                onClick={() => {
+                  if (window.confirm("Remove everything from the chain?")) loadGraph({ version: 1, nodes: [], edges: [] });
+                }}
+              >
+                <Trash2Icon className="h-4 w-4" />
+                Clear
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel position="top-right" style={{ margin: 12 }} className="flex gap-2">
+            <button
+              type="button"
+              className={iconButton}
+              aria-label="Show the hint"
+              aria-pressed={hintOpen}
+              title="How cables work"
+              onClick={() => setHintOpen(!hintOpen)}
             >
-              <Background variant={BackgroundVariant.Dots} gap={20} />
-              <Controls showInteractive={false} />
-              <MiniMap pannable zoomable ariaLabel="Chain overview" />
-            </ReactFlow>
-            {nodes.length === 0 && (
-              <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
-                Add a node from the list, or pick a template.
+              <CircleHelpIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              className={iconButton}
+              aria-label={full ? "Exit fullscreen" : "Fullscreen"}
+              title={full ? "Exit fullscreen (Esc)" : "Fullscreen"}
+              onClick={() => setFull(!full)}
+            >
+              {full ? <MinimizeIcon className="h-4 w-4" /> : <MaximizeIcon className="h-4 w-4" />}
+            </button>
+          </Panel>
+
+          <Panel position="top-left" style={{ margin: 12, marginTop: 64 }}>
+            <Palette
+              onAdd={addNode}
+              open={paletteOpen}
+              onToggle={() => setPaletteOpen(!paletteOpen)}
+              maxHeight={full ? "calc(100vh - 11rem)" : "calc(max(80vh, 520px) - 11rem)"}
+            />
+          </Panel>
+
+          <Panel
+            position="bottom-center"
+            style={{ margin: 12, width: "min(36rem, calc(100% - 26rem))", minWidth: "16rem" }}
+            className="flex flex-col gap-2"
+          >
+            {problems.length > 0 && (
+              <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-2 text-sm text-red-800 shadow-lg">
+                <ul className="list-disc pl-5">
+                  {problems.map((p, i) => (
+                    <li key={i}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {hintOpen && (
+              <p className={cn(floating, "flex items-start gap-2 p-2.5 pr-2 text-xs text-muted-foreground")}>
+                <span className="flex-1">{HINT}</span>
+                <button
+                  type="button"
+                  aria-label="Hide the hint"
+                  title="Hide the hint"
+                  onClick={() => setHintOpen(false)}
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-accent"
+                >
+                  <XIcon className="h-3.5 w-3.5" />
+                </button>
               </p>
             )}
-          </div>
+          </Panel>
+        </ReactFlow>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Cables run left to right. Drag from a dot to another node's dot of the same colour. Audio
-          from the browser nodes (Gain, Trim, Fade, Join, Mix) is uploaded before a server node uses it.
-        </p>
+        {nodes.length === 0 && (
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
+            Add a node from the list, or pick a template.
+          </p>
+        )}
       </div>
     </ChainContext.Provider>
   );

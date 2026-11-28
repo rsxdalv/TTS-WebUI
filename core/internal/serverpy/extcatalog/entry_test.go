@@ -13,8 +13,8 @@ import (
 	"testing"
 )
 
-// The Extension Catalog tab (extensions/builtin/extension_extension_catalog)
-// hands Go the entries it parsed from pasted JSON. These tests pin what Go
+// The Extension Catalog (the React page /tools/extension-catalog; formerly a
+// Gradio tab) hands Go the entries it parsed from pasted JSON. These tests pin what Go
 // answers for the same inputs the old Python tab showed, and what it refuses.
 
 // goodEntry is a complete extension entry, as the catalog has them.

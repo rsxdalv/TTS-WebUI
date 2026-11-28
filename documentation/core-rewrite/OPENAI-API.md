@@ -1,0 +1,103 @@
+# The OpenAI-compatible speech API: how it works now
+
+State of 2026-11-28 on `epic/ui-fusion`. The plan that got here, and what is still to do, is in
+[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md); the engine patches are in
+[engine-patches/](engine-patches/README.md).
+
+## The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| Go listener | `core/internal/openaiapi`, mounted by `core/internal/launcher/openai_api.go` | The public face: key, CORS, routing, the registry, format conversion. Runs in the launcher process on the configured host and port (default 7778). |
+| Control API | `/api/openai-api/{status,start,stop,restart}` (loopback, token) | Starts and stops the listener. The React routes `/api/go-data/openai-api/*` call it. |
+| The page | `/tools/openai_tts_api`, routes in `core/react_ui_backend/core_openai_api.go` | Settings, start, stop, try it, what the API offers. Presets are on `/tools/api_config`. |
+| Engines | an own-venv process per extension (`proxy: native`) | Run the model. Started by the core, registered with the listener. |
+| Python server (legacy) | inside Gradio, on an internal loopback port (`TTS_OPENAI_API_LEGACY_PORT`) | Answers every model no engine claims, with the old in-process adapters. Needs Gradio. |
+
+## Routes of the listener
+
+`GET /` (public, the page's probe) · `GET /docs`, `/openapi.json` (public, the Python server's) ·
+`POST /v1/audio/speech` · `GET /v1/audio/models` · `GET /v1/models`, `/v1/models/{id}` ·
+`GET /v1/audio/voices/{model}` · `POST|GET|DELETE /tts_webui/proxy/register[/{model}]`.
+Every other path goes to the Python server (502 with an explanation when Gradio is not running).
+
+## A request, with Kokoro as the example
+
+`POST /v1/audio/speech` with `{"model": "kokoro", "input": "Hello"}`:
+
+1. **Key and CORS.** `Authorization: Bearer <key>` is required when a key is set (`OPENAI_API_KEY` in the
+   environment wins over the saved one; the key is read on every request). A key in the URL is refused.
+2. **Look up the model name**, in this order:
+   - **Registered:** an engine has registered `kokoro`. The request is forwarded, streamed, to the engine's
+     URL. The client's `Authorization` is dropped and the engine's own key (if it registered one) is
+     added. The engine is the Kokoro process: `python -m tts_webui.extensions_loader.proxy_harness` loads
+     `tts_webui_extension.kokoro`, whose `extension__tts_generation_webui()` calls `register()`, which
+     starts the harness server on `127.0.0.1:<GRADIO_SERVER_PORT + 2000>`; its `tts_fn` calls
+     `kokoro.main.tts` and returns WAV.
+   - **Not registered, named in the catalog:** the entry of `tts_webui_extension.kokoro` has
+     `"openai_model": "kokoro"` (see below). The core starts the engine with `OPENAI_PROXY_HOST` set to the
+     listener, waits until the process is ready, then waits up to 90 seconds for the model to register,
+     and forwards as above.
+   - **Anything else:** the Python server behind the listener, which imports the engine into the Gradio
+     process (it cannot, for an engine that lives in its own venv).
+3. **Reply.** The engine answers WAV. If `response_format` is not `wav` and the client did not ask for a
+   stream, the core converts: flac, opus and pcm in Go, mp3 and aac through ffmpeg when there is one
+   (otherwise the WAV is returned).
+
+| Answer | Means |
+|---|---|
+| 401 | no or wrong key |
+| 503 | the engine is not installed, did not start, or did not register in time (the message says which) |
+| 502 | the engine did not answer (its registration is dropped, the next request starts it again), or the Python server is not running |
+
+## Three things that decide which engine serves a model
+
+They are easy to confuse:
+
+- **The registry** is what is running now: models whose engine has registered (in memory). An engine
+  registers by `POST /tts_webui/proxy/register {model, url, api_key?}`; a program on this machine may do so
+  without the API key, anyone else needs it. An entry is dropped when its engine stops answering.
+- **`openai_model` in the catalog** (`extensions.json`) is a fixed mapping from a model name to an engine
+  package (only for `"proxy": "native"` entries). The core needs it because an engine registers only after it
+  runs: for a stopped engine the registry is empty, so without the catalog the core cannot know that
+  `kokoro` belongs to `tts_webui_extension.kokoro`. The same field makes installed engines appear in the
+  model list while they are stopped. The start-on-request itself is Go code: `ensure()` in
+  `openaiapi/routes.go` and `engineAPI.Ensure` in `launcher/openai_api.go` (installed? start through
+  `extprocs`, wait for ready, wait for the registration).
+- **The autostart setting** ("Start with the app", `config.json`) starts an engine when the app starts. It
+  has nothing to do with API requests; the two combine: an autostarted engine is already registered when
+  the first request comes.
+
+## Adding an engine
+
+1. In the engine's repository, MMS's pattern: an `openai_api_adapter.py` with a `tts_fn` and a voices
+   function, a `register()` that calls `setup_oai_server(..., model="<name>", host="127.0.0.1")` only when
+   `OPENAI_PROXY_HOST` is set, `register()` called from `extension__tts_generation_webui()`, and a
+   dependency on `tts_webui_extension.openai_tts_api`.
+2. Make sure installs get it: the catalog installs engines from `@main`.
+3. Only then add `"openai_model": "<name>"` to the entry in `extensions.json`. Before that an engine that
+   cannot register would be started on request and the request would wait 90 seconds and fail.
+
+Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`1ad5f35`) but its catalog
+entry has no `openai_model` yet, so a stopped Kokoro falls through to the Python server. The other engines
+have no adapter.
+
+## Settings and exposure
+
+Config section `extension_openai_tts_api` of `config.json`: `host` (default `0.0.0.0`), `port` (7778),
+`api_key`, `auto_start`; the environment can set `OPENAI_API_KEY` and `AUTO_ACTIVATE_OPENAI_API=1`.
+
+- Without a key the listener binds to 127.0.0.1 whatever `host` says, and the status says so.
+- A new key applies at once; a new host or port needs a restart (the page has a button).
+- Engine servers bind 127.0.0.1 (harness fix `a0901ab`, and Kokoro passes `host` itself). MMS does not pass
+  `host`, so until the harness fix is released on PyPI it still binds every interface without a key.
+
+## Known limits
+
+- An engine started from its own page before the API was running is not registered (the request says to
+  stop and start it); a voices request starts the engine too; registrations are in memory.
+- Voices of a model that is registered under a name with a slash (such as `hexgrad/Kokoro-82M`) cannot be
+  asked for: the engine's route takes one path segment.
+- The core starting a real engine on request, and a fresh uv install of MMS or Kokoro with the new
+  dependency, have not been run against the integration install (unit tests with fakes, and real engines
+  started by hand, only).

@@ -46,3 +46,34 @@ func TestEngineRoutesForwardOnlyOpenAndState(t *testing.T) {
 		t.Fatalf("forwarded: %v", got)
 	}
 }
+
+func TestEngineRoutesForwardTheVariantAndNothingElse(t *testing.T) {
+	f := newFakeCore(t)
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-engines"), Core: core})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	const pkg = "tts_webui_extension.piper_tts"
+	base := srv.URL + "/api/go-data/engines/" + pkg
+
+	if r := request(t, "POST", base+"/open?variant=shim", strings.NewReader("{}"), jsonHdr); r.StatusCode != 200 {
+		t.Fatalf("open shim: %d", r.StatusCode)
+	}
+	if r := request(t, "GET", base+"?variant=shim", nil, nil); r.StatusCode != 200 {
+		t.Fatalf("state of the shim: %d", r.StatusCode)
+	}
+	// anything but "shim" is refused here, before it reaches the core (it would end up in a URL there)
+	for _, v := range []string{"nope", "shim%26x=1", "%2e%2e"} {
+		if r := request(t, "POST", base+"/open?variant="+v, strings.NewReader("{}"), jsonHdr); r.StatusCode != 400 {
+			t.Errorf("variant %q: %d, want 400", v, r.StatusCode)
+		}
+	}
+	got := f.requests()
+	if len(got) != 2 || !strings.HasPrefix(got[0], "POST /api/engines/"+pkg+"/open?variant=shim ") || !strings.HasPrefix(got[1], "GET /api/engines/"+pkg+"?variant=shim ") {
+		t.Fatalf("forwarded: %v", got)
+	}
+}

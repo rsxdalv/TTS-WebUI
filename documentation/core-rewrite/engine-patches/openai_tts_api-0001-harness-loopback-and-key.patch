@@ -1,0 +1,172 @@
+From a0901ab496a82d90ef7d19254dfd5c23f04c1117 Mon Sep 17 00:00:00 2001
+From: Roberts Slisans <rsxdalv@gmail.com>
+Date: Sat, 28 Nov 2026 22:44:40 +0200
+Subject: [PATCH] fix: the harness server listens on 127.0.0.1 by default and
+ registers with the key it enforces
+
+setup_oai_server bound to 0.0.0.0 with no key unless the caller said otherwise, so every
+engine that registered with tts-webui (MMS does) served unauthenticated speech on all
+interfaces, around the main server's key. It now binds to 127.0.0.1 (a caller can still
+pass host), registers by address instead of "localhost" (which can resolve to ::1), and
+registers with the same key the app enforces (the api_key argument or OAI_TTS_API_KEY), so
+a main server that forwards with that key is not refused.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ tests/test_harness_defaults.py                | 70 +++++++++++++++++++
+ .../openai_tts_api/harness/__init__.py        | 18 +++--
+ .../openai_tts_api/harness/app.py             |  2 +-
+ 3 files changed, 84 insertions(+), 6 deletions(-)
+ create mode 100644 tests/test_harness_defaults.py
+
+diff --git a/tests/test_harness_defaults.py b/tests/test_harness_defaults.py
+new file mode 100644
+index 0000000..e96d6a3
+--- /dev/null
++++ b/tests/test_harness_defaults.py
+@@ -0,0 +1,70 @@
++"""The harness server must not be reachable from the network by default, and the key it
++enforces must be the key it registers with. Runs without starting a server.
++
++    python -m unittest tests.test_harness_defaults
++"""
++
++import os
++import sys
++import unittest
++from unittest import mock
++
++_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++if _ROOT not in sys.path:
++    sys.path.insert(0, _ROOT)
++
++from tts_webui_extension.openai_tts_api import harness  # noqa: E402
++
++
++def _setup(**kw):
++    """Calls setup_oai_server with the server, the thread and the HTTP calls replaced."""
++    with mock.patch("uvicorn.Config") as config, mock.patch("uvicorn.Server"), mock.patch.object(
++        harness.threading, "Thread"
++    ), mock.patch.object(harness, "create_app") as create_app, mock.patch.object(harness, "register") as reg:
++        harness.setup_oai_server(tts_fn=lambda *a: b"", get_voices_fn=lambda m: [], **kw)
++        # What the server does when it has started (inside the patches: it calls register).
++        on_startup = create_app.call_args.kwargs.get("on_startup")
++        if on_startup:
++            on_startup()
++    return config, create_app, reg
++
++
++class HarnessDefaults(unittest.TestCase):
++    def setUp(self):
++        self._env = mock.patch.dict(os.environ, {"GRADIO_SERVER_PORT": "41000"})
++        self._env.start()
++        os.environ.pop("OAI_TTS_API_KEY", None)
++
++    def tearDown(self):
++        self._env.stop()
++
++    def test_listens_on_this_machine_only_by_default(self):
++        config, _, _ = _setup()
++        self.assertEqual(config.call_args.kwargs["host"], "127.0.0.1")
++        self.assertEqual(config.call_args.kwargs["port"], 43000)
++
++    def test_an_explicit_host_is_still_honoured(self):
++        config, _, _ = _setup(host="0.0.0.0")
++        self.assertEqual(config.call_args.kwargs["host"], "0.0.0.0")
++
++    def test_registers_by_address_with_the_key_it_enforces(self):
++        os.environ["OAI_TTS_API_KEY"] = "env-key"
++        _, create_app, reg = _setup(model="m", register_with="http://127.0.0.1:7778")
++        self.assertEqual(create_app.call_args.kwargs["api_key"], "env-key")
++        kw = reg.call_args.kwargs
++        self.assertEqual((kw["model"], kw["url"], kw["api_key"]), ("m", "http://127.0.0.1:43000", "env-key"))
++
++    def test_the_argument_wins_over_the_environment(self):
++        os.environ["OAI_TTS_API_KEY"] = "env-key"
++        _, create_app, reg = _setup(api_key="arg-key", model="m", register_with="http://127.0.0.1:7778")
++        self.assertEqual(create_app.call_args.kwargs["api_key"], "arg-key")
++        self.assertEqual(reg.call_args.kwargs["api_key"], "arg-key")
++
++    def test_no_key_anywhere_registers_none(self):
++        _, create_app, reg = _setup(model="m", register_with="http://127.0.0.1:7778")
++        self.assertIsNone(create_app.call_args.kwargs["api_key"])
++        self.assertIsNone(reg.call_args.kwargs["api_key"])
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tts_webui_extension/openai_tts_api/harness/__init__.py b/tts_webui_extension/openai_tts_api/harness/__init__.py
+index 0e3164f..0a581b9 100644
+--- a/tts_webui_extension/openai_tts_api/harness/__init__.py
++++ b/tts_webui_extension/openai_tts_api/harness/__init__.py
+@@ -59,7 +59,7 @@ def setup_oai_server(
+     model: Optional[str] = None,
+     register_with: Optional[str] = None,
+     main_api_key: Optional[str] = None,
+-    host: str = "0.0.0.0",
++    host: str = "127.0.0.1",
+     port: Optional[int] = None,
+ ) -> threading.Thread:
+     """Start a non-blocking OpenAI-compatible TTS server in a daemon thread.
+@@ -80,7 +80,9 @@ def setup_oai_server(
+     main_api_key:
+         Optional bearer token for the main server's registration endpoint.
+     host:
+-        Host to bind to (default ``"0.0.0.0"``).
++        Host to bind to (default ``"127.0.0.1"``: the server is reached through
++        the main server, which is where the API key is checked; ``"0.0.0.0"``
++        would open it, without that key, to every device on the network).
+     port:
+         Port to listen on.  Defaults to ``GRADIO_SERVER_PORT + 2000``
+         (i.e. 29770 when ``GRADIO_SERVER_PORT`` is not set).
+@@ -95,17 +97,23 @@ def setup_oai_server(
+     port = port if port is not None else (gradio_port + _PORT_OFFSET)
+     register_with = register_with or os.environ.get("OPENAI_PROXY_HOST", _DEFAULT_UPSTREAM)
+ 
++    # The key this server enforces (app.py reads the same variable) is also the key
++    # the main server must send, so it is registered with it.
++    effective_key = api_key or os.environ.get("OAI_TTS_API_KEY") or None
+     on_startup: Optional[Callable] = None
+     on_shutdown: Optional[Callable] = None
+ 
+     if model and register_with:
+-        _server_url = f"http://localhost:{port}"
++        # Registered by address, not "localhost": that may resolve to ::1, where a
++        # server bound to 127.0.0.1 does not listen.
++        _reg_host = "127.0.0.1" if host in ("", "0.0.0.0", "::", "localhost", "127.0.0.1") else host
++        _server_url = f"http://{_reg_host}:{port}"
+ 
+         def on_startup():
+             register(
+                 model=model,
+                 url=_server_url,
+-                api_key=api_key,
++                api_key=effective_key,
+                 host=register_with,
+                 main_api_key=main_api_key,
+             )
+@@ -120,7 +128,7 @@ def setup_oai_server(
+     app = create_app(
+         tts_fn,
+         get_voices_fn,
+-        api_key=api_key,
++        api_key=effective_key,
+         on_startup=on_startup,
+         on_shutdown=on_shutdown,
+     )
+diff --git a/tts_webui_extension/openai_tts_api/harness/app.py b/tts_webui_extension/openai_tts_api/harness/app.py
+index d09c7b8..d791979 100644
+--- a/tts_webui_extension/openai_tts_api/harness/app.py
++++ b/tts_webui_extension/openai_tts_api/harness/app.py
+@@ -142,7 +142,7 @@ def create_app(
+ 
+ def serve(
+     app: FastAPI,
+-    host: str = "0.0.0.0",
++    host: str = "127.0.0.1",
+     port: int = 8000,
+ ) -> None:
+     """Run *app* with uvicorn.  Blocks until the server exits."""
+-- 
+2.39.1.windows.1
+

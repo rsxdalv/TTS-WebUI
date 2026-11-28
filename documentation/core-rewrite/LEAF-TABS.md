@@ -54,12 +54,14 @@ launcher's real supervisor wiring (`launcher/gocore_test.go`) or the supervisor 
 |---|---|---|---|---|
 | pip_list | `/tools/pip_list` | `GET /api/go-data/pip-list` (`core-pip`) | piplist (runs pip) | **No, by nature.** Answers 409 `no Python environment`; the page says so |
 | log_viewer | `/tools/log_viewer` | `GET/POST /api/go-data/logs/{op}` (`core-logs`) | logview | Yes (empty list when there are no logs) |
+| model_downloader | `/tools/model-downloader` | `POST /api/go-data/model-download` (`go-model-download`, NDJSON with progress; see CONTRACTS.md section 6) | Go, the Hugging Face Hub API | Yes (needs the internet). The native extension (own venv, `extension_model_downloader`) is retired: entry and module deleted |
 | model_location | `/tools/model_location` | `GET/PUT /api/go-data/model-locations` (`core-model-locations`) | appenv (new `GET /api/env/model-locations`) | Yes |
 | gradio_settings | `/tools/server_settings` | `GET/PUT /api/go-data/server-settings` (`core-settings`) | appconfig `replace-section` | Yes |
 | extension lists, with install and uninstall (the Gradio list tabs are retired) | `/tools/extensions` | `GET /api/go-data/extensions/{kind}`, `.../{kind}/state` (`core-extensions`), `POST .../install`, `.../uninstall`, `.../parse` and `.../add` (`core-extensions-install`; the Custom Extensions Installer page is `/tools/custom-extensions`, its Gradio tab is retired) | extcatalog `list`, `resolve`, `install`, `uninstall` | Yes (tested with a missing env) |
 | youtube_tutorials | `/tools/youtube_tutorials` | none (static) | none | Yes (needs the internet for the videos) |
 | gpu_info | existing `/tools/gpu_info` and the Bark settings widget, now on Go | `GET /api/go-data/gpu-info` (`go-gpu-info`) | nvidia-smi | Yes; `[]` and a "No NVIDIA GPU found" message without nvidia-smi |
 | ffmpeg_metadata | existing `/outputs/ffmpeg-metadata-page`, now on Go | `POST /api/go-data/ffmpeg-metadata` (`go-ffmpeg-metadata`) | ffprobe | Yes if ffprobe exists, else 503 `ffprobe was not found ...` |
+| openai_tts_api (settings, start, try it, what it offers; presets and voices for API Config; the Gradio tab is gone) | `/tools/openai_tts_api` | `GET/PUT /api/go-data/openai-api`, `POST .../activate`, `.../stop`, `.../restart`, `GET .../backend`, `GET .../voices`, `POST .../speech`, `GET/PUT .../presets`, `GET .../chatterbox-voices` (`core-openai-api`) | config.json section `extension_openai_tts_api`; the extension's server on its port (7778) | The API listener is the Go core's (`internal/openaiapi`: start, stop, restart, key, CORS) and needs no Gradio. The models that still run in the Gradio host are answered by the extension's Python server behind it, on an internal port (so they need Gradio); the preset reload is a `gr.api` endpoint (`tts_webui/gradio/openai_api_endpoints.py`). That server's adapters import the engines into the host process |
 | minimax_cloud_tts | existing `/text-to-speech/minimax-tts`, unchanged (Gradio) | none | Python extension | No (not core; see decisions) |
 | simple_remixer | `/tools/simple_remixer` | none | Web Audio in the browser | Yes |
 
@@ -127,7 +129,7 @@ All pages are in the Tools menu (Header.tsx).
 ## Left alone
 
 - `conda_storage_optimizer`: removed (see [EXT-D.md](EXT-D.md)); it had no replacement because `conda clean --all` means nothing on the uv platform.
-- `model_downloader`, `huggingface_cache_manager`, `demucs`, `vocos`: class C, native extensions stay.
+- `huggingface_cache_manager`, `demucs`, `vocos`: class C, native extensions stay. (`model_downloader` was in this list; it became a Go route and a React page, and the extension is retired.)
 - The launcher and supervisor were changed for the Go core to boot without Gradio (see the baseline section).
 
 ## Checked and not checked

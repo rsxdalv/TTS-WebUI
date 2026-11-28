@@ -48,9 +48,9 @@ func TestRealCatalogRequires(t *testing.T) {
 		}
 	}
 	// P6 moves one engine at a time: 20 at the start, +1 for each converted
-	// engine (Kokoro 21st, MMS and Vall-E-X 22nd and 23rd, Chatterbox and StyleTTS2 24th and 25th; ACE-Step, Demucs and Vocos 26th to 28th, RVC, Audio Separator and Resemble Enhance 29th to 31st, AP-BWE, PyRNNoise and Seamless M4T 32nd to 34th, CosyVoice, XTTS and Higgs V2 35th to 37th, VibeVoice, Kimi Audio and MiMo-Audio 38th to 40th; Model Downloader 41st, a built-in entry that runs in its own venv; F5-TTS needs gradio>=6, see LAB-49).
-	// The floor was 66 until the Gradio-only list, installer and MiniMax entries were retired (their pages live in the React UI now).
-	if uv != 41 || audio != len(audiocpp.Models) || onnx != 1 || host+uv+own+audio+onnx != len(g.Entries) || len(g.Entries) < 62 {
+	// engine (Kokoro 21st, MMS and Vall-E-X 22nd and 23rd, Chatterbox and StyleTTS2 24th and 25th; ACE-Step, Demucs and Vocos 26th to 28th, RVC, Audio Separator and Resemble Enhance 29th to 31st, AP-BWE, PyRNNoise and Seamless M4T 32nd to 34th, CosyVoice, XTTS and Higgs V2 35th to 37th, VibeVoice, Kimi Audio and MiMo-Audio 38th to 40th; Model Downloader 41st, a built-in entry that ran in its own venv and was retired again once its page downloaded in Go, which makes 40; F5-TTS needs gradio>=6, see LAB-49).
+	// The floor was 66 until the Gradio-only list, installer and MiniMax entries were retired (their pages live in the React UI now), then 62 until the four not-yet-available placeholders and CUDA Toolkit moved to the "planned" list of extensions.json, then 57 until the six built-in Gradio tabs that are React pages now (Extension Catalog, Gradio Settings, GPU Info, Installed Packages, Model Location, Log Viewer) were deleted, then 49 until the two Gradio History tabs (History, Gallery History), which are React pages now (/outputs/outputs, favorites, collections, gallery), were deleted, then 48 once the native Model Downloader entry was retired.
+	if uv != 40 || audio != len(audiocpp.Models) || onnx != 1 || host+uv+own+audio+onnx != len(g.Entries) || len(g.Entries) < 48 {
 		t.Errorf("uv=%d host=%d audio=%d of %d", uv, host, audio, len(g.Entries))
 	}
 }

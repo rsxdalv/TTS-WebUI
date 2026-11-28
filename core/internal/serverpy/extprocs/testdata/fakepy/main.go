@@ -19,7 +19,7 @@ func ms(k string) time.Duration {
 }
 
 func main() {
-	keys := []string{"GRADIO_SERVER_PORT", "GRADIO_ROOT_PATH", "TTS_WEBUI_EXTENSION_PACKAGE", "OPENAI_PROXY_HOST", "TTS_CORE_TOKEN", "TTS_CORE_URL", "BASE_MARK", "DELTA_MARK"}
+	keys := []string{"GRADIO_SERVER_PORT", "GRADIO_ROOT_PATH", "TTS_WEBUI_EXTENSION_PACKAGE", "OPENAI_PROXY_HOST", "TTS_CORE_TOKEN", "TTS_CORE_URL", "BASE_MARK", "DELTA_MARK", "PYTHONPATH", "TTS_WEBUI_UI_VARIANT"}
 	env := map[string]string{}
 	for _, k := range keys {
 		if v, ok := os.LookupEnv(k); ok {

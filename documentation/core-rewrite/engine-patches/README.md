@@ -1,8 +1,21 @@
-# Engine patches for the OpenAI API (written 2026-11-28, not pushed anywhere)
+# Engine patches for the OpenAI API (written and pushed 2026-11-28)
 
-Two patches against repositories outside this one. They were made in scratch clones, tested as
-described below, and exported with `git format-patch`. Apply with `git am <file>` in a clone of the
-named repository.
+Two patches against repositories outside this one, made in scratch clones, tested as described
+below, and exported with `git format-patch` (apply with `git am <file>` in a clone of the named
+repository). **Both are pushed to `main`** (fast-forward, no force):
+
+- `openai_tts_api` `a0901ab`, the harness fix.
+- `kokoro` `1ad5f35`, the registration. This is the patch file as exported after one change: it
+  starts the harness server with `host="127.0.0.1"` itself, so Kokoro is loopback-only whichever
+  harness release the engine venv has (checked against the unpatched harness).
+
+**Still open:** the harness fix is not released. The repository publishes to PyPI by itself when
+`version` in `pyproject.toml` is bumped on `main` (`build_wheel.yml`: wheel, GitHub release, TestPyPI,
+then PyPI), and every push without a bump ends red at the TestPyPI upload (400, the version exists;
+the tag check runs in a shallow checkout without tags), which also refreshes the `v1.5.0` GitHub
+release wheel. Engine venvs install the harness from PyPI (1.5.0, without the fix), so **MMS, which
+does not pass `host`, still binds `0.0.0.0` without a key** until a release is published, or until MMS
+passes `host="127.0.0.1"` itself like the Kokoro patch does.
 
 | Patch | Repository | Base |
 |---|---|---|

@@ -1,4 +1,4 @@
-From 6ab18e0689e493c9dad821005c88f58667c130e8 Mon Sep 17 00:00:00 2001
+From 1ad5f359b0da86cec8555a6c93f9c21c3d788c78 Mon Sep 17 00:00:00 2001
 From: Roberts Slisans <rsxdalv@gmail.com>
 Date: Sat, 28 Nov 2026 22:44:41 +0200
 Subject: [PATCH] feat: serve Kokoro on the tts-webui OpenAI API from the
@@ -11,12 +11,15 @@ Without OPENAI_PROXY_HOST nothing happens (inside the Gradio host the extension 
 an in-process adapter). Voices come from CHOICES. Depends on tts_webui_extension.openai_tts_api
 (like MMS).
 
+The server is started with host="127.0.0.1" on purpose: harness releases before the loopback
+fix default to 0.0.0.0, which would serve Kokoro, without a key, to every device on the network.
+
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 ---
  pyproject.toml                                |  1 +
  tts_webui_extension/kokoro/main.py            |  5 ++
- .../kokoro/openai_api_adapter.py              | 49 +++++++++++++++++++
- 3 files changed, 55 insertions(+)
+ .../kokoro/openai_api_adapter.py              | 51 +++++++++++++++++++
+ 3 files changed, 57 insertions(+)
  create mode 100644 tts_webui_extension/kokoro/openai_api_adapter.py
 
 diff --git a/pyproject.toml b/pyproject.toml
@@ -49,10 +52,10 @@ index 1429847..2dd9e57 100644
          "name": "Kokoro",
 diff --git a/tts_webui_extension/kokoro/openai_api_adapter.py b/tts_webui_extension/kokoro/openai_api_adapter.py
 new file mode 100644
-index 0000000..47a31e4
+index 0000000..cf9de2c
 --- /dev/null
 +++ b/tts_webui_extension/kokoro/openai_api_adapter.py
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,51 @@
 +"""Kokoro on the tts-webui OpenAI-compatible API, served by this engine's own process.
 +
 +tts-webui starts the engine with OPENAI_PROXY_HOST set to the API it should register
@@ -98,7 +101,9 @@ index 0000000..47a31e4
 +    try:
 +        from tts_webui_extension.openai_tts_api.harness import setup_oai_server
 +
-+        setup_oai_server(tts_fn=_tts_fn, get_voices_fn=_voices_fn, model=MODEL)
++        # host is passed on purpose: older harness releases default to 0.0.0.0, which would
++        # serve Kokoro, without a key, to every device on the network.
++        setup_oai_server(tts_fn=_tts_fn, get_voices_fn=_voices_fn, model=MODEL, host="127.0.0.1")
 +    except Exception as e:
 +        print(f"Error registering the Kokoro API adapter: {e}")
 +        print("Kokoro will not be available on the OpenAI API.")

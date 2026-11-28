@@ -504,7 +504,9 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
         )}
       >
         {!collapsed && (
-          <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">Menu</span>
+          <Link href="/" className="truncate text-lg font-bold text-gray-900 dark:text-gray-100">
+            TTS WebUI
+          </Link>
         )}
         <button
           type="button"

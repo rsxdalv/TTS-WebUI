@@ -4,6 +4,9 @@ import { ExternalLinkIcon } from "lucide-react";
 import { RouteCommands } from "./RouteCommands";
 import { ThemeToggle } from "./ThemeToggle";
 import { RouteMenu } from "./menu/menus";
+import { ExternalLinksMenu } from "./menu/ExternalLinksMenu";
+import { useMenuStyle } from "./menu/menuStyle";
+import Link from "@/shims/link";
 import {
   HostStatus,
   isGradioPath,
@@ -210,6 +213,10 @@ export const routes: Route[] = [
         text: "Huggingface Cache Manager",
       },
       {
+        href: "/tools/openai_tts_api",
+        text: "OpenAI TTS API",
+      },
+      {
         href: "/tools/api_config",
         text: "API Config",
       },
@@ -310,11 +317,39 @@ export const useMenuRoutes = () => {
   return { host, noHost, routes: withGradioTabs(base, tabs) };
 };
 
+/**
+ * The top bar of the sidebar layout: the sidebar carries the title and the
+ * menu, so this is only search, the theme and the outside links. Sticky, so
+ * search stays in reach. Below md the sidebar is hidden, and the title and the
+ * rows come back.
+ */
+const SlimBar = () => (
+  <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900">
+    <Link href="/" className="whitespace-nowrap text-xl font-bold md:hidden">
+      TTS WebUI
+    </Link>
+    <div className="relative z-10 h-12 w-full max-w-md">
+      {/* The extra div keeps the list from being clipped to the 48px box. */}
+      <div className="w-full">
+        <RouteCommands />
+      </div>
+    </div>
+    <div className="ml-auto flex items-center gap-2">
+      <ExternalLinksMenu />
+      <ThemeToggle />
+    </div>
+  </div>
+);
+
 export const Header = ({}) => {
   const { host, noHost, routes: menuRoutes } = useMenuRoutes();
   const router = useRouter();
+  const sidebar = useMenuStyle() === "sidebar";
   return (
     <>
+      {sidebar ? (
+        <SlimBar />
+      ) : (
       <div className="flex items-center w-full pb-1">
         <h1 className="text-3xl font-bold text-start w-full whitespace-nowrap pr-4 text-gray-900 dark:text-gray-100">
           TTS WebUI
@@ -342,6 +377,7 @@ export const Header = ({}) => {
         &nbsp; &nbsp;
         <ThemeToggle />
       </div>
+      )}
       <RouteMenu routes={menuRoutes} />
       {noHost && host.kind === "known" && (
         <HostNotice

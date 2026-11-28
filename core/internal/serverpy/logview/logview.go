@@ -1,8 +1,8 @@
 // Package logview is the Go side of the Log Viewer (the React page
-// /tools/log_viewer; formerly the Gradio tab extension_log_viewer): list, read, search, analyse and
-// delete the *.log files in installer_scripts/logs. Python's Gradio handlers
-// call it through tts_webui/core_bridge (bridge.logs) when TTS_CORE_URL is set;
-// Go does all the file work, so the path checks live in one place.
+// /tools/log_viewer; formerly the Gradio tab extension_log_viewer): list, read,
+// search, analyse and delete the *.log files in installer_scripts/logs. The
+// React server calls it (react_ui_backend/core_routes.go); Go does all the file
+// work, so the path checks live in one place.
 //
 // Names from clients are single file names inside the logs directory: no
 // separators, no "..", no drive letters, must end in ".log", must be a regular

@@ -377,7 +377,7 @@ func TestGradioUploadsLocalCacheFiles(t *testing.T) {
 func TestGradioBackendDownIs500(t *testing.T) {
 	t.Setenv("GRADIO_BACKEND", "http://127.0.0.1:1/")
 	front := gradioFront(t, t.TempDir())
-	if status, _, _ := post(t, front+"/api/gradio/get_gpu_info", "", ""); status != 500 {
+	if status, _, _ := post(t, front+"/api/gradio/tortoise_unload_model", "", ""); status != 500 {
 		t.Fatalf("status %d", status)
 	}
 }

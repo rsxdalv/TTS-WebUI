@@ -1131,8 +1131,6 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"mms": simpleEndpoint("/mms"),
 
-	"get_gpu_info": resolvedPassThrough("/get_gpu_info", firstOf),
-
 	"vall_e_x_generate":                  simpleEndpoint("/vall_e_x_generate"),
 	"vall_e_x_split_text_into_sentences": resolvedPassThrough("/vall_e_x_split_text_into_sentences", objectOf("split_text", optDataAt(0))),
 	"vall_e_x_tokenize":                  resolvedPassThrough("/vall_e_x_tokenize", objectOf("tokens", optDataAt(0))),

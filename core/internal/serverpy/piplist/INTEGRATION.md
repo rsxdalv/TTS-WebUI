@@ -1,9 +1,9 @@
 # piplist: integration
 
 Package `core/internal/serverpy/piplist`. Installed Packages (the React page
-`/tools/pip_list`; the Gradio tab `extension_pip_list` is removed) lists the main env's packages
-through `bridge.pip.list()` (`tts_webui/core_bridge/pip.py`). Without
-`TTS_CORE_URL` the call raises `CoreBridgeError` (no Python fallback).
+`/tools/pip_list`) lists the main env's packages through
+`core/react_ui_backend` (`core_routes.go`). The Gradio tab `extension_pip_list`
+and the Python `bridge.pip` are removed.
 
 ## API (loopback, header `X-TTS-Core-Token`, otherwise 403)
 

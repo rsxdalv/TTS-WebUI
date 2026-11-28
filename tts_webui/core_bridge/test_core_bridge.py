@@ -48,16 +48,7 @@ ANSWERS = {
     ("POST", "copy"): M("Button", value="Saved"),
     ("POST", "save-to-voices"): M("Button", value="Saved"),
     # extcatalog
-    ("GET", "list"): [{"package_name": "a.one", "name": "A One"}],
-    ("GET", "table"): M("Markdown", value="| Title | Description |"),
-    ("GET", "picker"): M("Dropdown", label="Pick", choices=["a.one", "b.two"]),
-    ("POST", "parse"): {
-        "entries": [{"package_name": "n.one"}],
-        "preview": M("Markdown", value="| Name |"),
-        "info": "Parsed entries: 1",
-    },
     ("POST", "latest-version"): "1.2.3",
-    ("POST", "save-model-locations"): "saved",
     ("GET", "options"): {
         "options": {
             "server_name": "127.0.0.1",
@@ -66,27 +57,6 @@ ANSWERS = {
         },
         "lines": ["Starting Gradio server: http://127.0.0.1:27700"],
     },
-    ("POST", "add"): {
-        "status": "Saved | Added: n.one | Skipped (exists): none",
-        "json": "{}",
-    },
-    ("GET", "pip-list"): [
-        {"name": "Alpha", "version": "1.0"},
-        {"name": "numpy", "version": "2.0"},
-    ],
-    # logs
-    ("GET", "logs-files"): ["pip-install-a.log", "notes.log"],
-    ("GET", "logs-pip-logs"): [{"name": "a", "file": "pip-install-a.log"}],
-    ("GET", "logs-stats"): "**Total Log Files:** 2",
-    ("GET", "logs-summary"): "# Summary",
-    ("GET", "logs-info"): "**File:** pip-install-a.log",
-    ("GET", "logs-analyze"): "# Analysis",
-    ("GET", "logs-read"): "line\n",
-    ("POST", "logs-delete"): {
-        "status": "Successfully deleted notes.log",
-        "files": ["pip-install-a.log"],
-    },
-    ("POST", "logs-delete-all"): {"status": "Deleted 1 log file(s)", "files": []},
     # config
     ("POST", "extension-enable"): {
         "changed": True,
@@ -152,11 +122,6 @@ STREAMS = {
         {"line": "Installed x"},
         {"done": True, "ok": True},
     ],
-    "install-entry": [
-        {"line": "Collecting x"},
-        {"line": "Installed x"},
-        {"done": True, "ok": True},
-    ],
     "uninstall": [{"line": "Removed x"}, {"done": True, "ok": True}],
     "check-dependencies": [{"line": "Would install y"}, {"done": True, "ok": True}],
 }
@@ -183,10 +148,6 @@ class Stub:
                 n = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(n)) if n else None
                 op = u.path.rsplit("/", 1)[-1]
-                if u.path.startswith("/api/logs/"):
-                    op = "logs-" + op  # "delete" etc. are also history ops
-                if u.path == "/api/pip/list":
-                    op = "pip-list"  # "list" is also an extcatalog op
                 token = self.headers.get("X-TTS-Core-Token")
                 query = {k: v[0] for k, v in parse_qs(u.query).items()}
                 stub.requests.append((self.command, op, query, body, token))
@@ -451,33 +412,6 @@ class ExtCatalogTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_read_ops(self):
-        e = bridge.extcatalog
-        self.assertEqual(
-            e.list("interface"), [{"package_name": "a.one", "name": "A One"}]
-        )
-        self.assertEqual(self.stub.requests[0][2], {"kind": "interface"})
-        with gr.Blocks():
-            md = e.table("decorator")
-            dd = e.picker("interface", "Pick")
-        self.assertIsInstance(md, gr.Markdown)
-        self.assertIsInstance(dd, gr.Dropdown)
-        self.assertEqual([c[0] for c in dd.choices], ["a.one", "b.two"])
-        self.assertEqual(
-            self.stub.requests[2][2], {"kind": "interface", "label": "Pick"}
-        )
-
-    def test_parse_and_add(self):
-        res = bridge.extcatalog.parse("{}")
-        self.assertEqual(res["info"], "Parsed entries: 1")
-        self.assertIsInstance(res["preview"], gr.Markdown)
-        self.assertEqual(self.stub.requests[0][3], {"text": "{}"})
-        res = bridge.extcatalog.add([{"package_name": "n.one"}])
-        self.assertTrue(res["status"].startswith("Saved"))
-        self.assertEqual(
-            self.stub.requests[1][3], {"entries": [{"package_name": "n.one"}]}
-        )
-
     def test_install_streams_the_console_html(self):
         import inspect
 
@@ -493,17 +427,6 @@ class ExtCatalogTest(unittest.TestCase):
             list(bridge.extcatalog.uninstall(package_name="a.one")), ["Removed x"]
         )
         self.assertEqual(self.stub.requests[0][3], {"package_name": "a.one"})
-
-    def test_install_entry_takes_the_entry(self):
-        entry = {"package_name": "n.one", "requirements": "git+https://x/y@main"}
-        out = list(bridge.extcatalog.install_entry(entry))
-        self.assertEqual(out, ["Collecting x", "Collecting x<br />Installed x"])
-        self.assertEqual(self.stub.requests[0][1], "install-entry")
-        self.assertEqual(self.stub.requests[0][3], {"entry": entry})
-        with self.assertRaises(TypeError):
-            list(bridge.extcatalog.install_entry())
-        with self.assertRaises(TypeError):
-            list(bridge.extcatalog.install_entry({"package_name": "a"}, "b"))
 
     def test_install_lines_are_escaped_before_they_become_html(self):
         # An extension's own JSON names what pip prints, and the console is a
@@ -586,13 +509,10 @@ class CoreOffTest(unittest.TestCase):
                 lambda: bridge.history.delete(directory="outputs/x"),
                 lambda: bridge.history.copy("outputs/x", "favorites"),
                 lambda: bridge.history.save_to_voices(npz="outputs/x/x.npz"),
-                lambda: bridge.extcatalog.parse("{}"),
-                lambda: bridge.extcatalog.add([]),
                 lambda: list(bridge.extcatalog.install("a.one")),
-                lambda: list(
-                    bridge.extcatalog.install_entry({"package_name": "a.one"})
-                ),
-                lambda: bridge.extcatalog.list("interface"),
+                lambda: list(bridge.extcatalog.uninstall("a.one")),
+                lambda: bridge.extcatalog.resolve("interface", "tools"),
+                lambda: bridge.extcatalog.latest_version("a.one"),
             ):
                 with self.assertRaises(CoreBridgeError) as cm:
                     call()
@@ -1176,45 +1096,6 @@ class InstallCallersTest(unittest.TestCase):
                 bridge.extcatalog.latest_version("a.one")
 
 
-class EnvTest(unittest.TestCase):
-    """.env is written by Go; the Model Location tab only sends the four values."""
-
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_save_model_locations_sends_named_fields(self):
-        self.assertEqual(
-            bridge.env.save_model_locations("/hf", "", "/t", "/x"), "saved"
-        )
-        self.assertEqual(
-            self.stub.requests[0][1:4],
-            (
-                "save-model-locations",
-                {},
-                {
-                    "huggingface_hub_cache": "/hf",
-                    "hf_home": "",
-                    "torch_home": "/t",
-                    "xdg_cache_home": "/x",
-                },
-            ),
-        )
-        with self.assertRaises(TypeError):
-            bridge.env.save_model_locations("/hf")
-
-    def test_core_off_raises(self):
-        env = {k: v for k, v in os.environ.items() if k != "TTS_CORE_URL"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            with self.assertRaises(CoreBridgeError):
-                bridge.env.save_model_locations("a", "b", "c", "d")
-
-
 class LaunchTest(unittest.TestCase):
     def setUp(self):
         self.stub = Stub()
@@ -1240,69 +1121,6 @@ class LaunchTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(CoreBridgeError):
                 bridge.launch.options()
-
-
-class PipTest(unittest.TestCase):
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_core_off_and_pip_failure(self):
-        with mock.patch.dict(os.environ, {"TTS_CORE_TOKEN": "bad"}):
-            with self.assertRaises(CoreBridgeError):
-                bridge.pip.list()
-        with mock.patch.dict(os.environ, clear=False):
-            os.environ.pop("TTS_CORE_URL")
-            with self.assertRaises(CoreBridgeError) as cm:
-                bridge.pip.list()
-            self.assertIn("TTS_CORE_URL", str(cm.exception))
-
-
-class LogViewerTest(unittest.TestCase):
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_ops_send_named_fields(self):
-        b = bridge.logs
-        self.assertEqual(b.files(), ["pip-install-a.log", "notes.log"])
-        self.assertEqual(b.pip_logs("install")[0]["file"], "pip-install-a.log")
-        b.read("a.log", "err", 500)
-        b.delete("a.log")
-        b.delete_all()
-        got = [(r[0], r[1], r[2], r[3]) for r in self.stub.requests]
-        self.assertEqual(got[1], ("GET", "logs-pip-logs", {"kind": "install"}, None))
-        self.assertEqual(
-            got[2],
-            (
-                "GET",
-                "logs-read",
-                {"file": "a.log", "search": "err", "max_lines": "500"},
-                None,
-            ),
-        )
-        self.assertEqual(got[3], ("POST", "logs-delete", {}, {"file": "a.log"}))
-        self.assertEqual(got[4], ("POST", "logs-delete-all", {}, {}))
-
-    def test_core_off_and_go_error(self):
-        with mock.patch.dict(os.environ, {"TTS_CORE_TOKEN": "bad"}):
-            with self.assertRaises(CoreBridgeError):
-                bridge.logs.files()
-        with mock.patch.dict(os.environ, clear=False):
-            os.environ.pop("TTS_CORE_URL")
-            with self.assertRaises(CoreBridgeError) as cm:
-                bridge.logs.stats()
-            self.assertIn("TTS_CORE_URL", str(cm.exception))
 
 
 if __name__ == "__main__":

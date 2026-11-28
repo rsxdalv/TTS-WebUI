@@ -41,15 +41,14 @@ export const FullscreenFrame = ({
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
 
-  // The container carries the colour of the embedded page (white / #0f0f0f; the frontend has no dark class, so it follows the OS scheme like the embedded page)
-  // and, for pages embedded without padding of their own, a left pad.
-  const bg = "bg-white dark:bg-[#0f0f0f]";
+  // Only fullscreen needs a background of its own (it covers the window); inline,
+  // the frame sits on the page, which the embedded page matches through __theme.
   return (
     <div
       className={
         full
-          ? `fixed inset-0 z-[100] flex flex-col ${bg}`
-          : `flex w-full flex-col ${bg}`
+          ? "fixed inset-0 z-[100] flex flex-col bg-white dark:bg-[#0f0f0f]"
+          : "flex w-full flex-col"
       }
     >
       {(full || !hideToolbar) && (

@@ -434,7 +434,8 @@
                 "website": "https://github.com/KittenML/KittenTTS",
                 "extension_website": "https://github.com/k2-fsa/sherpa-onnx",
                 "extension_platform_version": "0.0.1",
-                "requires": ["onnx"]
+                "requires": ["onnx"],
+                "react_page": "/onnx"
             },
             {
                 "package_name": "tts_webui_extension.index_tts",
@@ -781,7 +782,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "react_page": "/extensions/huggingface_cache_manager"
             },
             {
                 "package_name": "extensions.builtin.extension_model_downloader",
@@ -799,76 +801,6 @@
                 "proxy": "native",
                 "torch": "cpu",
                 "validation": "unvalidated"
-            },
-            {
-                "package_name": "tts_webui_extension.rvc_training",
-                "name": "RVC Training (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
-                "description": "RVC Training",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.ebook2audiobook",
-                "name": "Ebook2Audiobook (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
-                "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.epub2tts",
-                "name": "EPub2TTS (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
-                "description": "EPub2TTS allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.audiobook_generator",
-                "name": "Audiobook Generator (Not available yet)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
-                "description": "Audiobook Generator allows converting ebooks to audiobooks",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_platform_version": "0.0.1"
-            },
-            {
-                "package_name": "tts_webui_extension.cuda_toolkit",
-                "name": "CUDA Toolkit",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit@main",
-                "description": "CUDA Toolkit",
-                "extension_type": "interface",
-                "extension_class": "tools",
-                "author": "NVIDIA",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://developer.nvidia.com/cuda-toolkit",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
-                "extension_platform_version": "0.0.1"
             }
         ],
         "conversational-ai": [
@@ -939,6 +871,83 @@
             }
         ]
     },
+    "planned": [
+        {
+            "package_name": "tts_webui_extension.rvc_training",
+            "name": "RVC Training (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
+            "description": "RVC Training",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.ebook2audiobook",
+            "name": "Ebook2Audiobook (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
+            "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.epub2tts",
+            "name": "EPub2TTS (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
+            "description": "EPub2TTS allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.audiobook_generator",
+            "name": "Audiobook Generator (Not available yet)",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
+            "description": "Audiobook Generator allows converting ebooks to audiobooks",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "rsxdalv",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
+            "extension_platform_version": "0.0.1",
+            "note": "The extension repository does not exist yet."
+        },
+        {
+            "package_name": "tts_webui_extension.cuda_toolkit",
+            "name": "CUDA Toolkit",
+            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit@main",
+            "description": "CUDA Toolkit",
+            "extension_type": "interface",
+            "extension_class": "tools",
+            "author": "NVIDIA",
+            "extension_author": "rsxdalv",
+            "license": "MIT",
+            "website": "https://developer.nvidia.com/cuda-toolkit",
+            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
+            "extension_platform_version": "0.0.1",
+            "note": "Not a tab: installing the toolkit is a launcher job. The old tab ran micromamba/conda install into the main env, which a uv install does not have. Wants nvcc status plus an install step in the launcher."
+        }
+    ],
     "decorators": [
         {
             "package_name": "extensions.builtin.extension_decorator_save_ffmpeg",

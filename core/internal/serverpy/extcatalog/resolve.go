@@ -36,6 +36,11 @@ type Loadable struct {
 	// Version is the distribution's version in the main env, "" for a native or
 	// built-in extension or when it is not installed.
 	Version string `json:"version"`
+	// ReactPage is the React UI page that replaces the entry's Gradio tab, for
+	// example "/onnx". The entry stays in the lists (install, enable, disable),
+	// but Python builds no tab for it and the React menu does not list a Gradio
+	// tab for it.
+	ReactPage string `json:"react_page,omitempty"`
 }
 
 // Resolved is the answer of Resolve.
@@ -97,6 +102,7 @@ func (s *Store) Resolve(kind, class string) (Resolved, error) {
 			Requirements: x.Str("requirements"),
 			Proxy:        x.Str("proxy"),
 			Enabled:      !slices.Contains(disabled, pkg),
+			ReactPage:    x.Str("react_page"),
 		}
 		l.Installed, l.Version = installs.Of(pkg, l.Proxy)
 		if installs.Err != nil && NeedsPip(pkg, l.Proxy) {

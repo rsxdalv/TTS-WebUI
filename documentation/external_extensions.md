@@ -115,3 +115,10 @@ When the application loads extensions, it will:
 3. For lists (like `tabs` and `decorators`), extensions from the external file will be added to the main list
 3. For lists (like `tabs` and `decorators`), extensions from the external file will be added to the main list. For dict-of-lists like `tabsInGroups`, groups are merged per key and items are de-duplicated by `package_name`.
 4. If an extension with the same `package_name` exists in both files, the one from the main file will be used (duplicates are avoided)
+
+### Entries that have a React page, and planned entries
+
+Two keys of the main `extensions.json` keep the Gradio UI small while the React UI takes over:
+
+- `"react_page": "/onnx"` on an entry: the React UI has a page that replaces the entry's Gradio tab. The entry stays in the lists (install, uninstall, enable, disable), but Gradio builds no tab for it and the React menu lists no Gradio tab for it. Used for Kitten TTS nano (`/onnx`) and the Huggingface Cache Manager (`/extensions/huggingface_cache_manager`).
+- A top-level `"planned"` list: entries that are not available yet (the repository does not exist, or it is a job for the launcher). The app ignores the list; it is where an entry waits until it has an installer or a page, then moves into `tabsInGroups`. Each entry has a `note` saying what is missing.

@@ -39,6 +39,10 @@ def _handle_package(ext):
     """Builds the tab of one extension from Go's entry (see bridge.extcatalog.resolve)."""
     package_name, title_name = ext["package_name"], ext["name"]
     requirements, proxy = ext["requirements"], ext["proxy"]
+    if ext.get("react_page"):
+        # The React UI has a page for it (extensions.json "react_page"); it stays
+        # in the lists (install, enable, disable) but gets no tab here.
+        return
     if not ext["enabled"]:
         with LoadingIndicator(title_name, skipped=True):
             with gr.Tab(f"[Disabled] {title_name}"):

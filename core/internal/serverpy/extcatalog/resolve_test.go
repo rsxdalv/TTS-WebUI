@@ -168,3 +168,29 @@ func TestDecoratorEnvCarriesBothClasses(t *testing.T) {
 		t.Fatalf("%+v", both)
 	}
 }
+
+// An entry with react_page keeps its place in the list (install, enable) and
+// says which React page replaces its tab; "planned" entries are not listed.
+func TestResolveCarriesReactPageAndIgnoresPlanned(t *testing.T) {
+	s, root := newStore(t)
+	s.opts.Config = fakeConfig{}
+	cls := `"extension_class":"tools"`
+	writeFile(t, root, "extensions.json", `{"tabs":[`+
+		entry("has.page", "Has Page", cls, `"react_page":"/tools/x"`)+`,`+
+		entry("plain", "Plain", cls)+`],"planned":[`+
+		entry("not.yet", "Not Yet", cls)+`]}`)
+	r, err := s.Resolve("interface", "tools")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := loadables(r); got != "has.page,plain" {
+		t.Fatalf("planned entries must not be listed: %s", got)
+	}
+	if r.Extensions[0].ReactPage != "/tools/x" || r.Extensions[1].ReactPage != "" {
+		t.Fatalf("react_page: %+v", r.Extensions)
+	}
+	b, _ := json.Marshal(r.Extensions[1])
+	if strings.Contains(string(b), "react_page") {
+		t.Errorf("an entry without a page must not carry the key: %s", b)
+	}
+}

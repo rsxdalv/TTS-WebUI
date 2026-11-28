@@ -50,6 +50,8 @@ type CatalogEntry = {
   name: string;
   proxy?: string;
   extension_class?: string;
+  /** A React page replaces the entry's Gradio tab (extensions.json "react_page"). */
+  react_page?: string;
 };
 
 const unique = (tabs: GradioTab[]): GradioTab[] => {
@@ -66,7 +68,7 @@ export const tabsFromCatalog = (catalog: CatalogEntry[]): GradioTab[] =>
   GROUPS.flatMap(({ cls, label }) => {
     const children = unique(
       catalog
-        .filter((e) => e.extension_class === cls && tabSlug(e.name || ""))
+        .filter((e) => e.extension_class === cls && !e.react_page && tabSlug(e.name || ""))
         .map((e) => ({
           label: e.name,
           slug: tabSlug(e.name),

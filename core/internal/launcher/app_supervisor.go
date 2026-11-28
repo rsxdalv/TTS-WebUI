@@ -158,6 +158,7 @@ func newAppSupervisor(root paths.Root, opts ...Option) appSupervisor {
 	if err != nil {
 		return badSup{err}
 	}
+	registerGradioVRAM(sup)
 	return superviseSup{sup}
 }
 

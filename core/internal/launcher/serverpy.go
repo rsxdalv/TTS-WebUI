@@ -32,6 +32,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/logview"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/piplist"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/router"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/vramsrc"
 )
 
 // serverPyEntry is the Gradio entry script. It installs the Python config
@@ -213,6 +214,16 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		MaxRunning:  engineMaxRunning(os.Getenv),
 	})
 	rt.SetActivity(mgr.Activity)
+	// Whose GPU memory is whose: every running extension is a Python process.
+	vramsrc.Set("extensions", func() []vramsrc.Source {
+		var out []vramsrc.Source
+		for _, st := range mgr.List() {
+			if st.Pid > 0 && (st.State == extprocs.StateStarting || st.State == extprocs.StateReady) {
+				out = append(out, vramsrc.Source{Package: st.Package, Name: extensionShortName(st.Package), Platform: "PyTorch", PID: st.Pid})
+			}
+		}
+		return out
+	})
 	idleStop := make(chan struct{})
 	go mgr.RunIdleStop(30*time.Second, idleStop)
 	// The launcher's Extensions page removes engines too, with its own store.
@@ -265,6 +276,13 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	mux.Handle(onnx.Prefix, onnx.NewHandler(onnx.New(onnx.Options{Root: root}), token,
 		func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
 	mux.Handle(audiocpp.Prefix, audiocpp.NewHandler(root, token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
+	vramsrc.Set("audiocpp", func() []vramsrc.Source {
+		in := audiocpp.ServerFor(root).Info()
+		if !in.Running {
+			return nil
+		}
+		return []vramsrc.Source{{Package: audiocpp.Name, Name: "audio.cpp", Platform: "audio.cpp", PID: in.Pid}}
+	})
 	mux.Handle("/api/extensions", mgr.Handler())
 	mux.Handle("/api/extensions/", mgr.Handler())
 	ctl := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}

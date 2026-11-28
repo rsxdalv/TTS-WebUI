@@ -2,7 +2,8 @@ import React from "react";
 import { CpuIcon, GaugeIcon, ThermometerIcon, ZapIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "../../lib/utils";
-import type { GPUInfo } from "../../types/GPUInfo";
+import { useGradioTabs } from "../../functions/gradioTabs";
+import type { GPUInfo, GPUSource } from "../../types/GPUInfo";
 
 /**
  * GPU status, from the Go core (nvidia-smi; no Python or Gradio needed).
@@ -111,6 +112,76 @@ const MemoryRow = ({
   );
 };
 
+/** Display names of the engines, by package (the same catalog the menu reads). */
+const useEngineNames = () => {
+  const tabs = useGradioTabs();
+  return React.useMemo(() => {
+    const names = new Map<string, string>();
+    tabs?.forEach((group) => group.children.forEach((t) => t.pkg && names.set(t.pkg, t.label)));
+    return names;
+  }, [tabs]);
+};
+
+/** One process of the app: its name, what runs it, and its memory over a thin bar of its share of the card. */
+const SourceRow = ({ source, name, total }: { source: GPUSource; name: string; total: number }) => {
+  const share = total > 0 ? Math.min(100, (source.vram_mb / total) * 100) : 0;
+  return (
+    <div className="ml-3">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate">{name}</span>
+          <span className="shrink-0 rounded border px-1 text-[10px] leading-4 text-gray-500">
+            {source.platform}
+          </span>
+        </span>
+        <span className="shrink-0 tabular-nums">{source.vram_mb.toFixed(0)} MB</span>
+      </div>
+      <Bar pct={share} color="bg-sky-400" className="mt-0.5 h-1" />
+    </div>
+  );
+};
+
+/**
+ * Who holds the card's memory: all of it, the app's share with each engine and
+ * the platform it runs on (PyTorch, audio.cpp), and everything else. The app's
+ * numbers are what its processes hold on the card, which for PyTorch includes
+ * what its allocator keeps cached.
+ */
+const VramBreakdown = ({ g }: { g: GPUInfo }) => {
+  const names = useEngineNames();
+  const used = g.used_vram_total;
+  const system = (
+    <MemoryRow label="Used VRAM (system)" mb={used} total={g.vram} color={level(percent(g))} />
+  );
+  if (g.sources_measured === undefined) return system; // the first measurement is not in yet
+  if (!g.sources_measured)
+    return (
+      <>
+        {system}
+        <div className="text-xs text-gray-500">
+          TTS WebUI's own share is not measured on this system.
+        </div>
+      </>
+    );
+  const sources = [...(g.sources ?? [])].sort((a, b) => b.vram_mb - a.vram_mb);
+  const own = g.used_vram;
+  return (
+    <>
+      {system}
+      <div className="flex flex-col gap-1.5">
+        <MemoryRow label="TTS WebUI" mb={own} total={g.vram} color="bg-sky-500" />
+        {sources.map((s) => (
+          <SourceRow key={`${s.package ?? s.name}-${s.pid}`} source={s} name={(s.package && names.get(s.package)) || s.name} total={g.vram} />
+        ))}
+        {!sources.length && (
+          <div className="ml-3 text-xs text-gray-500">Nothing of TTS WebUI is running.</div>
+        )}
+      </div>
+      <MemoryRow label="Other applications" mb={Math.max(0, used - own)} total={g.vram} color="bg-gray-400" />
+    </>
+  );
+};
+
 const Stat = ({
   icon: Icon,
   label,
@@ -129,7 +200,7 @@ const Stat = ({
   </div>
 );
 
-/** What nvidia-smi can say about each GPU. (torch's per-process numbers are not available in the Go core.) */
+/** What nvidia-smi can say about each GPU, and whose memory is whose. */
 export const GPUDetails = ({ className }: { className?: string }) => {
   const { gpus, error } = useGpuInfo();
   if (!gpus && !error) return <div className="text-sm text-gray-500">Loading GPU info…</div>;
@@ -143,7 +214,6 @@ export const GPUDetails = ({ className }: { className?: string }) => {
   return (
     <div className={cn("flex flex-col gap-5", className)}>
       {gpus.map((g) => {
-        const pct = percent(g);
         return (
           <section key={g.idx} className="flex flex-col gap-3">
             <div className="font-medium">
@@ -157,9 +227,7 @@ export const GPUDetails = ({ className }: { className?: string }) => {
                   {gb(g.used_vram_total)} / {gb(g.vram)} GB
                 </span>
               </div>
-              <MemoryRow label="TTS WebUI used VRAM" mb={g.used_vram} total={g.vram} color="bg-sky-500" />
-              <MemoryRow label="TTS WebUI cached VRAM" mb={g.cached_vram} total={g.vram} color="bg-violet-500" />
-              <MemoryRow label="Used VRAM (system)" mb={g.used_vram_total} total={g.vram} color={level(pct)} />
+              <VramBreakdown g={g} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Stat icon={GaugeIcon} label="Utilization" value={`${g.utilization}%`} />

@@ -2,10 +2,17 @@ package react_ui_backend
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http/httptest"
+	"os"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/vramsrc"
 )
 
 func TestParseGPUCSV(t *testing.T) {
@@ -58,5 +65,88 @@ func TestGPUInfoCalls(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Fatalf("a burst of requests must reuse the answer, calls=%d", calls)
+	}
+}
+
+func gpuInfoRunner(pid int, gpuRows string) smiRunner {
+	return func(_ context.Context, args ...string) ([]byte, error) {
+		switch {
+		case len(args) == 0:
+			return []byte("CUDA Version: 13.0"), nil
+		case strings.HasPrefix(args[0], "--query-compute-apps"):
+			return []byte(fmt.Sprintf("%d, 321\n", pid)), nil // read on Linux; Windows reads the counter
+		}
+		return []byte(gpuRows), nil
+	}
+}
+
+func TestGPUInfoSources(t *testing.T) {
+	pid := os.Getpid()
+	vramsrc.Set("test", func() []vramsrc.Source {
+		return []vramsrc.Source{{Package: "tts_webui_extension.demo", Name: "demo", Platform: "PyTorch", PID: pid}}
+	})
+	// The first read of the Windows counter is slow; the test waits for it.
+	before := sourcesFirstWait
+	sourcesFirstWait = 30 * time.Second
+	t.Cleanup(func() { vramsrc.Set("test", nil); sourcesFirstWait = before })
+
+	w := httptest.NewRecorder()
+	newGPUInfo(gpuInfoRunner(pid, "0, X, 8192, 100, 30, 5, 2, 8.6\n")).ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+	var got []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got) != 1 {
+		t.Fatalf("%v %s", err, w.Body)
+	}
+	g := got[0]
+	if measured, _ := g["sources_measured"].(bool); !measured {
+		t.Skip("this system cannot tell per-process GPU memory")
+	}
+	srcs, _ := g["sources"].([]any)
+	if len(srcs) != 1 {
+		t.Fatalf("sources: %v", g["sources"])
+	}
+	src := srcs[0].(map[string]any)
+	if src["package"] != "tts_webui_extension.demo" || src["platform"] != "PyTorch" || int(src["pid"].(float64)) != pid {
+		t.Fatalf("source: %v", src)
+	}
+	if g["used_vram"] != src["vram_mb"] {
+		t.Fatalf("used_vram %v is not the sum of the sources %v", g["used_vram"], src["vram_mb"])
+	}
+	if runtime.GOOS == "linux" && src["vram_mb"] != 321.0 {
+		t.Fatalf("vram_mb %v, want what nvidia-smi said", src["vram_mb"])
+	}
+}
+
+// Two cards: the counters do not say which card a process used, so no split is made.
+func TestGPUInfoSourcesNeedOneGPU(t *testing.T) {
+	vramsrc.Set("test", func() []vramsrc.Source { return []vramsrc.Source{{Name: "x", PID: os.Getpid()}} })
+	t.Cleanup(func() { vramsrc.Set("test", nil) })
+	w := httptest.NewRecorder()
+	newGPUInfo(gpuInfoRunner(os.Getpid(), "0, A, 8192, 1, 30, 5, 2, 8.6\n1, B, 8192, 2, 30, 5, 2, 8.6\n")).ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+	if strings.Contains(w.Body.String(), "sources") {
+		t.Fatalf("two GPUs must carry no sources: %s", w.Body)
+	}
+}
+
+// A slow first measurement must not hold the request: the answer comes without
+// the source keys, and a later request has them.
+func TestGPUInfoFirstRequestDoesNotWaitForSources(t *testing.T) {
+	gate := make(chan struct{})
+	vramsrc.Set("slow", func() []vramsrc.Source {
+		<-gate
+		return []vramsrc.Source{{Name: "x", PID: os.Getpid()}}
+	})
+	before := sourcesFirstWait
+	sourcesFirstWait = 20 * time.Millisecond
+	t.Cleanup(func() { close(gate); vramsrc.Set("slow", nil); sourcesFirstWait = before })
+
+	h := newGPUInfo(gpuInfoRunner(os.Getpid(), "0, X, 8192, 100, 30, 5, 2, 8.6\n"))
+	start := time.Now()
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/x", nil))
+	if time.Since(start) > 3*time.Second {
+		t.Fatalf("the first request waited %v", time.Since(start))
+	}
+	if strings.Contains(w.Body.String(), "sources") {
+		t.Fatalf("no measurement is in yet, so no source keys: %s", w.Body)
 	}
 }

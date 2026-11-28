@@ -22,6 +22,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/vramsrc"
 )
 
 func init() {
@@ -78,6 +80,7 @@ type gpuInfoCache struct {
 	value   []map[string]any
 	cudaAt  time.Time
 	cudaVer string
+	sources sourcesCache
 }
 
 var cudaVersionRE = regexp.MustCompile(`CUDA Version:\s*([0-9.]+)`)
@@ -100,9 +103,87 @@ func (c *gpuInfoCache) get(ctx context.Context, run smiRunner) []map[string]any 
 	c.value = []map[string]any{}
 	if err == nil {
 		c.value = parseGPUCSV(string(out), c.cudaVer)
+		c.sources.attach(c.value, run)
 	}
 	c.at = time.Now()
 	return c.value
+}
+
+// sourcesFirstWait is how long the first request waits for the first
+// measurement. The first read of the Windows counter takes about a second (more
+// on a busy machine), and the GPU line must not wait for that; later requests
+// never wait.
+var sourcesFirstWait = 400 * time.Millisecond
+
+const sourcesRefresh = 2 * time.Second
+
+// sourcesCache measures what the app's own processes hold in the background and
+// keeps the last answer: stale for a moment is fine, a slow request is not.
+type sourcesCache struct {
+	mu   sync.Mutex
+	res  vramsrc.Result
+	at   time.Time
+	have bool
+	busy chan struct{} // closed when the running measurement ends; nil when idle
+}
+
+func (c *sourcesCache) latest(run smiRunner) (vramsrc.Result, bool) {
+	c.mu.Lock()
+	if c.busy == nil && (!c.have || time.Since(c.at) >= sourcesRefresh) {
+		done := make(chan struct{})
+		c.busy = done
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			res := vramsrc.Collect(ctx, vramsrc.Runner(run))
+			c.mu.Lock()
+			c.res, c.at, c.have, c.busy = res, time.Now(), true, nil
+			c.mu.Unlock()
+			close(done)
+		}()
+	}
+	done, have := c.busy, c.have
+	c.mu.Unlock()
+	if !have && done != nil {
+		select {
+		case <-done:
+		case <-time.After(sourcesFirstWait):
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.res, c.have
+}
+
+// attach adds what the app's own processes hold (the Gradio host, each running
+// extension, audio.cpp): "sources", and their sum as used_vram.
+// "sources_measured" says whether this system could tell; when it could not,
+// used_vram stays 0 and the page says "not measured". Until the first
+// measurement is in, neither key is there. It is done for a single GPU only:
+// the counters do not say which card a process used, and a wrong split is worse
+// than none.
+func (c *sourcesCache) attach(gpus []map[string]any, run smiRunner) {
+	if len(gpus) != 1 {
+		return
+	}
+	res, ok := c.latest(run)
+	if !ok {
+		return
+	}
+	gpus[0]["sources_measured"] = res.Measured
+	if !res.Measured {
+		return
+	}
+	sources := res.Sources
+	if sources == nil {
+		sources = []vramsrc.Usage{}
+	}
+	var total float64
+	for _, u := range sources {
+		total += u.VRAM
+	}
+	gpus[0]["sources"] = sources
+	gpus[0]["used_vram"] = total
 }
 
 // num reads a nvidia-smi number; "[N/A]", "N/A" and junk are 0.

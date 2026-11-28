@@ -1,144 +1,45 @@
+import { Image as ImageIcon, LayoutGrid, Plus, Search, X } from "lucide-react";
 import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-import { HistoryCard } from "../../components/CardBig";
 import { Button } from "../../components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../../components/ui/select";
 import { Input } from "../../components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
 import { Template } from "../../components/Template";
 import { cn } from "../../lib/utils";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
-import {
-  deleteGeneration,
-  openGenerationFolder,
-  saveGenerationTo,
-  saveGenerationToVoices,
-} from "../../functions/historyActions";
 import { GenerationRaw } from "../../types/Generation";
+import { GenerationCard } from "./GenerationCard";
+import { groupByDay, modelOf, searchTextOf, titleOf } from "./generationView";
 
 type Page = { items: GenerationRaw[]; total: number; next: string | null };
 
 const PAGE_SIZE = 50;
 
-/**
- * A card with what the Gradio History tab has, through Go: delete (asked first,
- * in a popover on the button), favorite (a save into "favorites"), save to
- * voices, open folder, and save a copy into another collection. A copy never
- * replaces anything, so saving the same generation twice says so. One line
- * under the card says what happened.
- */
-const PagedCard = ({
-  generation,
-  collection,
-  collections,
-  onDeleted,
-}: {
-  generation: GenerationRaw;
-  collection: string;
-  collections: string[];
-  onDeleted: (filename: string) => void;
-}) => {
-  const folder = generation.folder_root;
-  // "image" is for the gallery; the card would show it as a row of details.
-  const { image: _image, ...cardMetadata } = generation;
-  const [message, setMessage] = React.useState("");
-  const [failed, setFailed] = React.useState(false);
-  const targets = collections.filter((c) => c !== collection);
-
-  const run = async (busy: string, work: () => Promise<unknown>, done: string) => {
-    setMessage(busy);
-    setFailed(false);
-    try {
-      await work();
-      setMessage(done);
-      return true;
-    } catch (e) {
-      setFailed(true);
-      setMessage(errorText(e));
-      return false;
-    }
-  };
-  // The actions are functions/historyActions; this adds the line under the card.
-  const save = (to: string) =>
-    folder ? run("Saving…", () => saveGenerationTo(folder, to), `Saved to ${to}`) : Promise.resolve(false);
-  // The card asks first (confirmDelete below); by now the answer is yes.
-  const remove = async () => {
-    if (!folder) return;
-    const ok = await run("Deleting…", () => deleteGeneration(folder), "Deleted");
-    if (ok) onDeleted(generation.filename);
-  };
-  // Opens the folder in the file manager of the computer the app runs on (only
-  // answered to a page opened on that computer).
-  const openFolder = () => {
-    if (folder) run("Opening…", () => openGenerationFolder(folder), "Opened the folder");
-  };
-  // A Bark generation's .npz goes into voices/.
-  const saveToVoices = () => {
-    const npz = generation.api_filename?.replace(".ogg", ".npz");
-    if (npz) run("Saving…", () => saveGenerationToVoices(npz), "Saved to voices");
-  };
-
-  return (
-    <div className="flex flex-col items-start">
-      <HistoryCard
-        metadata={cardMetadata as GenerationRaw}
-        isFavorite={collection === "favorites"}
-        confirmDelete="Delete this generation from the disk? This cannot be undone."
-        onDelete={remove}
-        onAddFavorite={() => save("favorites")}
-        onOpenFolder={openFolder}
-        onSaveToVoices={saveToVoices}
-      />
-      {folder && (
-        <div className="flex w-full max-w-md items-center gap-2 px-1 pb-1 text-sm">
-          {targets.length > 0 && (
-            // The value stays empty, so the same collection can be picked again after an error.
-            <Select value="" onValueChange={save}>
-              <SelectTrigger aria-label="Save to collection" className="h-8 w-56">
-                <SelectValue placeholder="Save to collection…" />
-              </SelectTrigger>
-              <SelectContent>
-                {targets.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          {message && <span className={failed ? "text-red-600" : "text-gray-500"}>{message}</span>}
-        </div>
-      )}
-    </div>
-  );
-};
+/** The names the menu uses for the two built-in collections. */
+const collectionTitle = (c: string) =>
+  c === "outputs" ? "History" : c === "favorites" ? "Favorites" : c.replace(/^collections\//, "");
 
 /**
- * The History list that stays fast with a long history. /outputs/<name> asks
- * for every generation at once and draws all of them; this page asks Go for
- * PAGE_SIZE at a time (/api/go-data/outputs-page/<name>, which lists folders by
- * the timestamp in their name and opens only the ones it sends) and asks for
- * the next page when the end of the list scrolls into view. The cards are the
- * same ones. Both pages stay in the menu until this one is the one to keep.
+ * The History, for a long history. /outputs/<name> asks for every generation at
+ * once and draws all of them; this page asks Go for PAGE_SIZE at a time
+ * (/api/go-data/outputs-page/<name>, which lists folders by the timestamp in
+ * their name and opens only the ones it sends) and asks for the next page when
+ * the end of the list scrolls into view.
  *
  * The collection is in the address: /outputs/outputs, /outputs/favorites or
- * /outputs/collections/<name>. The selector lists the same collections as the
- * Gradio History tab (/api/go-data/outputs-collections).
+ * /outputs/collections/<name>; the pills list the same collections as the
+ * Gradio History tab did (/api/go-data/outputs-collections).
  *
- * ?view=gallery is the Gallery History tab of Gradio: a grid of the images
- * (only the generations that have one), and the generation of the picked image
- * beside it, with the same actions as in the list.
+ * Two views, a setting of this page (?view=gallery): the list, cards grouped by
+ * day, and the gallery, a grid of the images (only the generations that have
+ * one) with the generation of the picked image beside it. The search box and
+ * the model chips narrow what has loaded so far; the list keeps loading while
+ * the end of it is in view, so a narrow search finds its matches.
  */
 export default function PagedHistory() {
   const { name = "outputs", sub } = useParams();
   const collection = sub ? `${name}/${sub}` : name;
-  const isFavorites = collection === "favorites";
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const gallery = params.get("view") === "gallery";
@@ -150,7 +51,7 @@ export default function PagedHistory() {
     const ctl = new AbortController();
     goGetJson<string[]>("/api/go-data/outputs-collections", ctl.signal)
       .then(setCollections)
-      .catch(() => undefined); // the selector then offers only the open collection
+      .catch(() => undefined); // the pills then show only the open collection
     return () => ctl.abort();
   }, []);
   // The open collection is always a choice, also when the list is not there (yet).
@@ -159,6 +60,7 @@ export default function PagedHistory() {
   const [newName, setNewName] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const [createError, setCreateError] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
   // Makes collections/<newName> and opens it.
   const createCollection = async () => {
     const name = newName.trim();
@@ -169,6 +71,7 @@ export default function PagedHistory() {
       const r = await goSendJson<{ collections: string[] }>("POST", "/api/go-data/outputs-collections", { name });
       setCollections(r.collections);
       setNewName("");
+      setCreateOpen(false);
       navigate(`/outputs/collections/${encodeURIComponent(name)}${viewSuffix}`);
     } catch (e) {
       setCreateError(errorText(e));
@@ -261,91 +164,168 @@ export default function PagedHistory() {
     setItems((old) => old.filter((g) => g.filename !== filename));
     setTotal((n) => (n === null ? n : Math.max(0, n - 1)));
   };
+
+  // Search and model filter, over what has loaded.
+  const [query, setQuery] = React.useState("");
+  const [model, setModel] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    setQuery("");
+    setModel(null);
+  }, [collection]);
+  const models = React.useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const g of items) counts.set(modelOf(g), (counts.get(modelOf(g)) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [items]);
+  const shown = React.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return items.filter((g) => (!model || modelOf(g) === model) && (!q || searchTextOf(g).includes(q)));
+  }, [items, query, model]);
+  const filtering = query.trim() !== "" || model !== null;
+  const groups = React.useMemo(() => groupByDay(shown), [shown]);
   const selectedItem = items.find((g) => g.filename === selected);
 
+  const heading = collectionTitle(collection);
+  const count =
+    total === null
+      ? loading
+        ? "Loading…"
+        : ""
+      : next
+      ? `${items.length} of ${total} loaded`
+      : `${total} ${total === 1 ? "generation" : "generations"}`;
+
   return (
-    <Template title={isFavorites ? "Favorites" : "History"}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="w-72">
-            <Select
-              value={collection}
-              onValueChange={(c) => navigate(`/outputs/${c}${viewSuffix}`)}
-            >
-              <SelectTrigger aria-label="Collection">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {choices.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <Template title={heading}>
+      <div className="flex w-full max-w-7xl flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
+            <p className="text-sm text-muted-foreground" aria-live="polite">
+              {count}
+            </p>
           </div>
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              createCollection();
-            }}
-          >
-            <Input
-              aria-label="New collection name"
-              placeholder="New collection name"
-              className="w-56"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-            />
-            <Button type="submit" variant="secondary" disabled={creating || !newName.trim()}>
-              Create collection
-            </Button>
-          </form>
-          <div className="flex gap-1" role="group" aria-label="View">
-            <Button
-              variant={gallery ? "outline" : "secondary"}
-              size="sm"
-              aria-pressed={!gallery}
-              onClick={() => setParams({}, { replace: true })}
-            >
+          <div className="inline-flex rounded-lg border bg-muted p-0.5" role="group" aria-label="View">
+            <ViewButton active={!gallery} onClick={() => setParams({}, { replace: true })} icon={<LayoutGrid className="h-4 w-4" />}>
               List
-            </Button>
-            <Button
-              variant={gallery ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={gallery}
+            </ViewButton>
+            <ViewButton
+              active={gallery}
               onClick={() => setParams({ view: "gallery" }, { replace: true })}
+              icon={<ImageIcon className="h-4 w-4" />}
             >
               Gallery
-            </Button>
-          </div>
-          <div className="text-sm text-gray-500">
-            {total === null
-              ? loading
-                ? "Loading…"
-                : ""
-              : gallery
-              ? `${items.length} images shown, ${total} folders in ${collection}`
-              : `${items.length} shown of ${total} folders in ${collection}`}
+            </ViewButton>
           </div>
         </div>
-        {createError && <div className="text-red-600">{createError}</div>}
+
+        <nav className="flex flex-wrap items-center gap-1.5" aria-label="Collections">
+          {choices.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-current={c === collection ? "page" : undefined}
+              onClick={() => navigate(`/outputs/${c}${viewSuffix}`)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-sm transition-colors",
+                c === collection
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+              )}
+            >
+              {collectionTitle(c)}
+            </button>
+          ))}
+          <Popover open={createOpen} onOpenChange={setCreateOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New collection
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-72">
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  createCollection();
+                }}
+              >
+                <Input
+                  aria-label="New collection name"
+                  placeholder="Collection name"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  autoFocus
+                />
+                {createError && <p className="text-sm text-destructive">{createError}</p>}
+                <Button type="submit" size="sm" disabled={creating || !newName.trim()}>
+                  Create collection
+                </Button>
+              </form>
+            </PopoverContent>
+          </Popover>
+        </nav>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              aria-label="Search the loaded generations"
+              placeholder="Search text, model, seed…"
+              className="pl-8 pr-8"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear the search"
+                onClick={() => setQuery("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+          {models.length > 1 &&
+            models.map(([m, n]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={model === m}
+                onClick={() => setModel(model === m ? null : m)}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-xs capitalize transition-colors",
+                  model === m
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )}
+              >
+                {m.replace(/_/g, " ")} <span className="opacity-60">{n}</span>
+              </button>
+            ))}
+        </div>
+
         {gallery ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="grid grid-cols-2 content-start gap-2 sm:grid-cols-3 xl:grid-cols-4">
-              {items.map((g) => {
-                const title = g.prompt || g.text || "(No title)";
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] content-start gap-2.5">
+              {shown.map((g) => {
+                const title = titleOf(g);
                 return (
                   g.image && (
                     <button
                       key={g.filename}
                       type="button"
                       title={title}
+                      aria-pressed={selected === g.filename}
                       onClick={() => setSelected(g.filename)}
                       className={cn(
-                        "rounded border bg-white p-1 text-left hover:opacity-80 dark:bg-gray-800",
-                        selected === g.filename && "ring-2 ring-blue-500"
+                        "group relative aspect-square overflow-hidden rounded-lg border bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        selected === g.filename && "ring-2 ring-primary"
                       )}
                     >
                       {/* Only the images on screen are fetched. */}
@@ -354,63 +334,127 @@ export default function PagedHistory() {
                         alt={title}
                         loading="lazy"
                         decoding="async"
-                        className="aspect-[4/3] w-full object-contain"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                       />
-                      <div className="truncate text-xs text-gray-500">{title}</div>
+                      <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/70 to-transparent p-2 pt-6 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        {title}
+                      </span>
                     </button>
                   )
                 );
               })}
             </div>
-            <div className="self-start lg:sticky lg:top-4">
+            <div className="order-first self-start lg:sticky lg:top-4 lg:order-none">
               {selectedItem ? (
-                <PagedCard
+                <GenerationCard
                   key={selectedItem.filename}
                   generation={selectedItem}
                   collection={collection}
                   collections={choices}
                   onDeleted={onDeleted}
+                  showImage={false}
                 />
               ) : (
-                <div className="p-4 text-gray-500">Pick an image to see its generation.</div>
+                <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  Pick an image to see its generation.
+                </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-            {items.map((generation) => (
-              <PagedCard
-                key={generation.filename}
-                generation={generation}
-                collection={collection}
-                collections={choices}
-                onDeleted={onDeleted}
-              />
+          <div className="flex flex-col gap-6">
+            {groups.map((group) => (
+              <section key={group.label} aria-label={group.label}>
+                <h2 className="mb-2.5 text-sm font-medium text-muted-foreground">
+                  {group.label} <span className="opacity-60">· {group.items.length}</span>
+                </h2>
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] items-start gap-4">
+                  {group.items.map((generation) => (
+                    <GenerationCard
+                      key={generation.filename}
+                      generation={generation}
+                      collection={collection}
+                      collections={choices}
+                      onDeleted={onDeleted}
+                      showDate={false}
+                    />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}
+
         <div ref={sentinel} className="h-px" />
         {error && (
-          <div className="flex flex-col gap-2">
-            <div className="text-red-600">{error}</div>
-            <div>
-              <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
-            </div>
+          <div className="flex flex-col items-start gap-2">
+            <p className="text-sm text-destructive">{error}</p>
+            <Button onClick={() => setAttempt(attempt + 1)}>Try again</Button>
           </div>
         )}
-        {!error && loading && items.length > 0 && <div className="text-gray-500">Loading more…</div>}
+        {!error && loading && items.length > 0 && <p className="text-sm text-muted-foreground">Loading more…</p>}
         {!error && !loading && next && (
           <div>
-            <Button onClick={() => ask(next, ctlRef.current.signal)}>Load more</Button>
+            <Button variant="outline" onClick={() => ask(next, ctlRef.current.signal)}>
+              Load more
+            </Button>
           </div>
         )}
-        {!error && !loading && total === 0 && <div className="text-gray-500">Nothing here yet.</div>}
+        {!error && !loading && total === 0 && (
+          <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            {collection === "outputs"
+              ? "Nothing here yet. Generations you make show up here."
+              : collection === "favorites"
+              ? "No favorites yet. Press the star on a generation in History to keep it here."
+              : "This collection is empty. Use “Save a copy to” on a generation to add it."}
+          </p>
+        )}
         {!error && !loading && !next && total !== 0 && items.length === 0 && (
-          <div className="text-gray-500">
+          <p className="text-sm text-muted-foreground">
             {gallery ? "No generation here has an image." : "No generation here has details to show."}
-          </div>
+          </p>
+        )}
+        {!error && items.length > 0 && shown.length === 0 && filtering && (
+          <p className="text-sm text-muted-foreground">
+            {next ? "Nothing among the loaded generations matches yet." : "Nothing matches."}{" "}
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => {
+                setQuery("");
+                setModel(null);
+              }}
+            >
+              Clear the filter
+            </button>
+          </p>
         )}
       </div>
     </Template>
   );
 }
+
+const ViewButton = ({
+  active,
+  onClick,
+  icon,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+}) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={cn(
+      "flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors",
+      active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+    )}
+  >
+    {icon}
+    {children}
+  </button>
+);

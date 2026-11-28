@@ -1,6 +1,7 @@
 import React from "react";
 import { Template } from "../../components/Template";
 import { ExtensionJsonPanel } from "../../components/ExtensionJsonPanel";
+import { useFramedPage } from "../../lib/useFramedPage";
 
 const CATALOG_URL = "https://rsxdalv.github.io/tts-webui-extension-catalog/";
 const CATALOG_ORIGIN = "https://rsxdalv.github.io";
@@ -14,6 +15,7 @@ const CATALOG_ORIGIN = "https://rsxdalv.github.io";
  * that origin and that frame.
  */
 const ExtensionCatalogPage = () => {
+  useFramedPage();
   const frame = React.useRef<HTMLIFrameElement>(null);
   const [text, setText] = React.useState("");
   const [signal, setSignal] = React.useState(0);
@@ -46,7 +48,7 @@ const ExtensionCatalogPage = () => {
           ref={frame}
           title="TTS WebUI Extension Catalog"
           src={`${CATALOG_URL}?iframe=true`}
-          className="w-full rounded border"
+          className="w-full rounded border-0"
           style={{ height: "70vh" }}
           // The page's own scripts and storage (its origin is not this app's);
           // no top-level navigation of this app.

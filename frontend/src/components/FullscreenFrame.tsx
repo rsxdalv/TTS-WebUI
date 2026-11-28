@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "./ui/button";
 import { useTheme } from "@/lib/theme";
+import { useFramedPage } from "@/lib/useFramedPage";
 
 /**
  * An iframe with a Fullscreen button. Fullscreen covers the window; "Back"
@@ -34,11 +35,7 @@ export const FullscreenFrame = ({
   // Gradio takes its theme from this query parameter, so the frame follows the toggle, not the OS.
   const themedSrc = src + (src.includes("?") ? "&" : "?") + "__theme=" + theme;
 
-  // See body.has-frame in globals.css.
-  React.useEffect(() => {
-    document.body.classList.add("has-frame");
-    return () => document.body.classList.remove("has-frame");
-  }, []);
+  useFramedPage();
 
   React.useEffect(() => {
     if (!full) return;

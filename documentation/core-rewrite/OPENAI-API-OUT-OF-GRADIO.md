@@ -87,9 +87,9 @@ Each phase keeps the API working; the page and the Gradio-side `activate_api` st
 
 ## Decisions needed
 
-1. Engine contract: the harness (engines serve OpenAI themselves; changes in each engine repo), or Go calling the engines'
-   existing Gradio endpoints (no engine changes, but a positional parameter list per engine to keep in step with its UI).
-   Recommendation: the harness, because the parameter lists are an accident of each UI.
+1. **Decided (Rob, 2026-11-28): the harness.** Engines serve OpenAI themselves and register with Go. The alternative was
+   Go calling the engines' existing Gradio endpoints (no engine changes, but a positional parameter list per engine to keep in
+   step with its UI).
 2. Keep the legacy Python server as a fallback behind the Go listener during phases 1 to 4, or cut over per model.
    Recommendation: keep it until phase 5.
 3. Default exposure: bind to 127.0.0.1 unless a key is set (and say so on the page).

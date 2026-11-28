@@ -5,10 +5,15 @@ import {
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  GithubIcon,
+  MessageSquareIcon,
+  MoonIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  SunIcon,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { useTheme } from "@/lib/theme";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon, splitSoon } from "./labels";
 import { setSidebarCollapsed, useMenuStyle, useSidebarCollapsed, type MenuStyle } from "./menuStyle";
@@ -481,6 +486,59 @@ const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: n
   );
 };
 
+/** GitHub, feedback and the theme, at the bottom of the sidebar; icons only on the thin rail. */
+const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
+  const { theme, toggle } = useTheme();
+  const dark = theme === "dark";
+  const themeLabel = dark ? "Light mode" : "Dark mode";
+  const row = cn(
+    "flex items-center rounded-md text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100",
+    collapsed ? "h-8 w-8 justify-center" : "gap-2.5 px-2.5 py-1.5",
+  );
+  const icon = "h-4 w-4 shrink-0";
+  const items: { href: string; label: string; icon: React.ReactNode }[] = [
+    { href: "https://github.com/rsxdalv/tts-webui", label: "GitHub", icon: <GithubIcon className={icon} /> },
+    {
+      href: "https://forms.gle/2L62owhBsGFzdFBC8",
+      label: "Feedback / Bug reports",
+      icon: <MessageSquareIcon className={icon} />,
+    },
+  ];
+  return (
+    <div
+      className={cn(
+        "mt-auto flex shrink-0 flex-col gap-0.5 border-t p-2",
+        collapsed && "items-center",
+      )}
+    >
+      {items.map((i) => (
+        <a
+          key={i.href}
+          href={i.href}
+          target="_blank"
+          rel="noreferrer"
+          title={collapsed ? i.label : undefined}
+          aria-label={i.label}
+          className={row}
+        >
+          {i.icon}
+          {!collapsed && <span className="truncate">{i.label}</span>}
+        </a>
+      ))}
+      <button
+        type="button"
+        onClick={toggle}
+        title={collapsed ? themeLabel : undefined}
+        aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+        className={cn(row, !collapsed && "w-full text-left")}
+      >
+        {dark ? <SunIcon className={icon} /> : <MoonIcon className={icon} />}
+        {!collapsed && <span>{themeLabel}</span>}
+      </button>
+    </div>
+  );
+};
+
 export const Sidebar = ({ routes }: { routes: Route[] }) => {
   const path = usePath();
   const collapsed = useSidebarCollapsed();
@@ -536,6 +594,7 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
           </nav>
         </div>
       )}
+      <SidebarFooter collapsed={collapsed} />
     </aside>
   );
 };

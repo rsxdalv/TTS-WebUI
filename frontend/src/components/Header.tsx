@@ -318,10 +318,10 @@ export const useMenuRoutes = () => {
 };
 
 /**
- * The top bar of the sidebar layout: the sidebar carries the title and the
- * menu, so this is only search, the theme and the outside links. Sticky, so
- * search stays in reach. Below md the sidebar is hidden, and the title and the
- * rows come back.
+ * The top bar of the sidebar layout: the sidebar carries the title, the menu,
+ * the outside links and the theme, so this is only search. Sticky, so search
+ * stays in reach. Below md the sidebar is hidden, and the title, the rows, the
+ * links and the theme come back here.
  */
 const SlimBar = () => (
   <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900">
@@ -334,7 +334,8 @@ const SlimBar = () => (
         <RouteCommands />
       </div>
     </div>
-    <div className="ml-auto flex items-center gap-2">
+    {/* The sidebar holds these from md up; without it they stay here. */}
+    <div className="ml-auto flex items-center gap-2 md:hidden">
       <ExternalLinksMenu />
       <ThemeToggle />
     </div>

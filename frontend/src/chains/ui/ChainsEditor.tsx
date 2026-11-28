@@ -451,9 +451,10 @@ const Editor = () => {
           "relative w-full overflow-hidden bg-muted",
           full
             ? "fixed inset-0 z-[100]"
-            : "-mx-8 -mb-6 h-[80vh] min-h-[520px] w-[calc(100%+4rem)] border-y"
+            : "min-h-[520px] flex-1 border-y"
         )}
       >
+        <div className="absolute inset-0">
         <ReactFlow
           nodes={nodes}
           edges={styledEdges}
@@ -601,6 +602,7 @@ const Editor = () => {
             )}
           </Panel>
         </ReactFlow>
+        </div>
         {nodes.length === 0 && (
           <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-muted-foreground">
             Add a node from the list, or pick a template.

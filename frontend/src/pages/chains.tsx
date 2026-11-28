@@ -9,8 +9,7 @@ import { ChainsEditor } from "../chains/ui/ChainsEditor";
  */
 const ChainsPage = () => (
   <Template title="Chains">
-    <div className="flex w-full flex-col gap-2">
-      <h1 className="text-2xl font-bold">Chains</h1>
+    <div className="flex w-full flex-col">
       <ChainsEditor />
     </div>
   </Template>

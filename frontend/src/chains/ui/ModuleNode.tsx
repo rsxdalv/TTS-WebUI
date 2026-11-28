@@ -3,6 +3,7 @@ import React from "react";
 import type { ModuleData, ModuleNode as ModuleNodeType } from "../graphIo";
 import { getNodeDef } from "../registry";
 import type { AudioValue, NodeStatus, PortSpec, Value, ValueType } from "../types";
+import { CategoryIcon } from "./categoryIcons";
 import { useChain } from "./ChainContext";
 import { ParamControl } from "./ParamControl";
 
@@ -117,7 +118,15 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
       aria-label={def.label}
     >
       <div className="flex items-center justify-between gap-2 rounded-t-md border-b bg-secondary px-2 py-1.5">
-        <span className="truncate text-sm font-semibold">{def.label}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <CategoryIcon
+            category={def.category}
+            className="h-4 w-4 shrink-0 text-muted-foreground"
+          />
+          <span className="truncate text-sm font-semibold" title={def.category}>
+            {def.label}
+          </span>
+        </span>
         <span className="flex items-center gap-2">
           <span
             className="flex items-center gap-1 text-xs"

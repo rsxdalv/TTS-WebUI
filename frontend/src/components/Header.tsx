@@ -155,6 +155,20 @@ export const routes: Route[] = [
     ],
   },
   {
+    href: "/conversational-ai",
+    text: "Conversational AI",
+    subroutes: [
+      {
+        href: "/gradio/conversational-ai/kimi-audio",
+        text: "Kimi Audio",
+      },
+      {
+        href: "/gradio/conversational-ai/mimo-audio",
+        text: "MiMo-Audio",
+      },
+    ],
+  },
+  {
     href: "/outputs",
     text: "Outputs",
     subroutes: [

@@ -22,6 +22,7 @@ const AudioMusicGeneration = lazy(() =>
   import("./pages/audio-music-generation")
 );
 const AudioConversion = lazy(() => import("./pages/audio-conversion"));
+const ConversationalAI = lazy(() => import("./pages/conversational-ai"));
 
 /** The pipeline page. */
 const Pipeline = lazy(() => import("./pages/pipeline"));
@@ -173,6 +174,7 @@ export const AppRoutes = () => (
       />
 
       <Route path="/audio-conversion" element={<AudioConversion />} />
+      <Route path="/conversational-ai" element={<ConversationalAI />} />
       <Route path="/audio-conversion/demucs" element={<Demucs />} />
       <Route path="/audio-conversion/rvc" element={<Rvc />} />
       <Route path="/audio-conversion/vocos_wav" element={<VocosWav />} />

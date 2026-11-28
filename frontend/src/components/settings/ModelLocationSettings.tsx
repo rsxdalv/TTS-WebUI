@@ -23,16 +23,25 @@ const CHOICE_TEXT: Record<string, string> = {
   custom: "a folder you picked",
 };
 
-const FIELDS: { key: keyof Locations; env: string; label: string; hint: string }[] = [
+// `start` is where the folder picker opens while the field is empty: where the
+// tool keeps its data by default ("~" is the home folder).
+const FIELDS: { key: keyof Locations; env: string; label: string; hint: string; start: string }[] = [
   {
     key: "huggingface_hub_cache",
     env: "HUGGINGFACE_HUB_CACHE",
     label: "Hugging Face cache",
     hint: "Takes precedence over Hugging Face home.",
+    start: "~/.cache/huggingface/hub",
   },
-  { key: "hf_home", env: "HF_HOME", label: "Hugging Face home", hint: "Where Hugging Face keeps its data." },
-  { key: "torch_home", env: "TORCH_HOME", label: "Torch Hub cache", hint: "Default ~/.cache/torch/" },
-  { key: "xdg_cache_home", env: "XDG_CACHE_HOME", label: "General cache", hint: "Default ~/.cache/" },
+  {
+    key: "hf_home",
+    env: "HF_HOME",
+    label: "Hugging Face home",
+    hint: "Where Hugging Face keeps its data.",
+    start: "~/.cache/huggingface",
+  },
+  { key: "torch_home", env: "TORCH_HOME", label: "Torch Hub cache", hint: "Default ~/.cache/torch/", start: "~/.cache/torch" },
+  { key: "xdg_cache_home", env: "XDG_CACHE_HOME", label: "General cache", hint: "Default ~/.cache/", start: "~/.cache" },
 ];
 
 /** Model cache locations, saved to .env by the Go core. Needs a restart. */
@@ -107,7 +116,9 @@ export const ModelLocationSettings = () => {
         open={picking !== null}
         onOpenChange={(open) => !open && setPicking(null)}
         title={picking ? `Pick a folder: ${FIELDS.find((f) => f.key === picking)?.label}` : "Pick a folder"}
-        initialPath={picking && values ? values[picking] : ""}
+        initialPath={
+          picking && values ? values[picking].trim() || (FIELDS.find((f) => f.key === picking)?.start ?? "") : ""
+        }
         onPick={(path) => picking && values && setValues({ ...values, [picking]: path })}
       />
       <SettingsSaveBar

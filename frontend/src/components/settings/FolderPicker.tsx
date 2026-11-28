@@ -13,6 +13,9 @@ type Listing = {
   home: string;
   dirs: Entry[];
   truncated: boolean;
+  /** The path asked for was not there: `path` is the closest folder above it that is. */
+  fallback: boolean;
+  requested?: string;
 };
 
 /**
@@ -31,7 +34,7 @@ export const FolderPicker = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  /** Where to start: the field's current value; empty or missing starts at the home folder. */
+  /** Where to start: the field's value, or its default location ("~" is the home folder). The closest existing folder is opened. */
   initialPath: string;
   onPick: (path: string) => void;
 }) => {
@@ -43,7 +46,10 @@ export const FolderPicker = ({
   const [note, setNote] = React.useState("");
   const latest = React.useRef(0);
 
-  const load = async (path: string, opts: { hidden?: boolean; fallback?: boolean } = {}) => {
+  const load = async (
+    path: string,
+    opts: { hidden?: boolean; fallback?: boolean; nearest?: boolean; note?: string } = {},
+  ) => {
     const mine = ++latest.current;
     setBusy(true);
     setError("");
@@ -51,16 +57,21 @@ export const FolderPicker = ({
       const q = new URLSearchParams();
       if (path) q.set("path", path);
       if (opts.hidden ?? hidden) q.set("hidden", "1");
+      if (opts.nearest) q.set("nearest", "1");
       const answer = await goGetJson<Listing>(`/api/go-data/folders?${q}`);
       if (mine !== latest.current) return;
       setListing(answer);
       setTyped(answer.path);
+      setNote(
+        answer.fallback
+          ? `${answer.requested} is not there (yet), so this shows the closest folder that is.`
+          : (opts.note ?? ""),
+      );
     } catch (e) {
       if (mine !== latest.current) return;
       if (opts.fallback && path) {
         // The field names a folder that is not there (yet): start from home instead.
-        setNote(`${path} was not found, so this starts at your home folder.`);
-        void load("", { hidden: opts.hidden });
+        void load("", { hidden: opts.hidden, note: `${path} cannot be used, so this starts at your home folder.` });
         return;
       }
       setError(errorText(e));
@@ -73,7 +84,7 @@ export const FolderPicker = ({
     if (!open) return;
     setNote("");
     setHidden(false);
-    void load(initialPath.trim(), { hidden: false, fallback: true });
+    void load(initialPath.trim(), { hidden: false, fallback: true, nearest: true });
     // Only when the picker opens: later loads are the user's own steps.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);

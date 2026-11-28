@@ -142,3 +142,57 @@ func TestFoldersIsARegisteredClaim(t *testing.T) {
 		t.Fatal("go-folders is not a registered claim")
 	}
 }
+
+func TestFoldersNearestOpensTheClosestExistingFolder(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "a", "keep"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	missing := filepath.Join(root, "a", "b", "c")
+	h := newFolders(listFolderRoots)
+
+	if code, _, _ := getFolders(t, h, "127.0.0.1:1", "?path="+url.QueryEscape(missing)); code != http.StatusNotFound {
+		t.Errorf("without nearest: code %d, want 404", code)
+	}
+	code, a, body := getFolders(t, h, "127.0.0.1:1", "?nearest=1&path="+url.QueryEscape(missing))
+	if code != 200 {
+		t.Fatalf("code %d: %s", code, body)
+	}
+	if a.Path != filepath.Join(root, "a") || !a.Fallback || a.Requested != missing {
+		t.Errorf("path %q fallback %v requested %q", a.Path, a.Fallback, a.Requested)
+	}
+
+	_, a, _ = getFolders(t, h, "127.0.0.1:1", "?nearest=1&path="+url.QueryEscape(filepath.Join(root, "a")))
+	if a.Fallback || a.Requested != "" {
+		t.Errorf("an existing folder is not a fallback: %+v", a)
+	}
+
+	file := filepath.Join(root, "a", "f.txt")
+	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, a, _ = getFolders(t, h, "127.0.0.1:1", "?nearest=1&path="+url.QueryEscape(file))
+	if a.Path != filepath.Join(root, "a") || !a.Fallback {
+		t.Errorf("a file opens the folder it is in: path %q fallback %v", a.Path, a.Fallback)
+	}
+}
+
+func TestFoldersTildeIsTheHomeFolder(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(home, ".cache", "torch"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	h := newFolders(listFolderRoots)
+	for query, want := range map[string]string{
+		"?path=" + url.QueryEscape("~"):                            home,
+		"?path=" + url.QueryEscape("~/.cache/torch"):               filepath.Join(home, ".cache", "torch"),
+		"?nearest=1&path=" + url.QueryEscape("~/.cache/nowhere/x"): filepath.Join(home, ".cache"),
+	} {
+		code, a, body := getFolders(t, h, "127.0.0.1:1", query)
+		if code != 200 || a.Path != want {
+			t.Errorf("%s: code %d path %q, want %q: %s", query, code, a.Path, want, body)
+		}
+	}
+}

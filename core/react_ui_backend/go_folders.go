@@ -49,6 +49,10 @@ type foldersAnswer struct {
 	// Dirs are the sub-folders, by name without regard to case.
 	Dirs      []folderEntry `json:"dirs"`
 	Truncated bool          `json:"truncated"`
+	// Fallback is true when nearest=1 was asked and Requested did not exist (or was a
+	// file): Path is then the closest folder above it that does.
+	Fallback  bool   `json:"fallback"`
+	Requested string `json:"requested,omitempty"`
 }
 
 // listFolderRoots is the drives that exist on Windows, "/" elsewhere.
@@ -91,6 +95,21 @@ func cleanFolderPath(p string) (string, bool) {
 	return filepath.Clean(p), true
 }
 
+// expandHome turns a leading "~" into the home folder, so a field can start from
+// "~/.cache/torch" on any system.
+func expandHome(p, home string) string {
+	p = strings.TrimSpace(p)
+	switch {
+	case home == "":
+		return p
+	case p == "~":
+		return home
+	case strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`):
+		return filepath.Join(home, p[2:])
+	}
+	return p
+}
+
 func folderError(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -98,8 +117,9 @@ func folderError(w http.ResponseWriter, status int, msg string) {
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }
 
-// newFolders answers GET ?path=<absolute folder>[&hidden=1]. No path starts at
-// the home folder (or the first root).
+// newFolders answers GET ?path=<absolute folder>[&hidden=1][&nearest=1]. No path
+// starts at the home folder (or the first root); "~" stands for the home folder;
+// nearest=1 opens the closest existing folder above a path that is not there.
 func newFolders(roots func() []folderEntry) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !isLoopbackClient(r) {
@@ -115,10 +135,23 @@ func newFolders(roots func() []folderEntry) http.Handler {
 				path = rs[0].Path
 			}
 		}
-		dir, ok := cleanFolderPath(path)
+		dir, ok := cleanFolderPath(expandHome(path, home))
 		if !ok {
 			folderError(w, http.StatusBadRequest, "Enter a full folder path, such as D:\\models or /data/models.")
 			return
+		}
+		requested, fallback := dir, false
+		if r.URL.Query().Get("nearest") == "1" {
+			for {
+				if s, err := os.Stat(dir); err == nil && s.IsDir() {
+					break
+				}
+				parent := filepath.Dir(dir)
+				if parent == dir {
+					break
+				}
+				dir, fallback = parent, true
+			}
 		}
 		st, err := os.Stat(dir)
 		switch {
@@ -166,6 +199,9 @@ func newFolders(roots func() []folderEntry) http.Handler {
 			return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 		})
 		answer := foldersAnswer{Path: dir, Roots: rs, Home: home}
+		if fallback {
+			answer.Fallback, answer.Requested = true, requested
+		}
 		if len(dirs) > maxFolders {
 			dirs, answer.Truncated = dirs[:maxFolders], true
 		}

@@ -2,9 +2,10 @@
 
 Written 2026-11-28. A chat with an LLM that works with this app's own MCP server and runs inside the UI, as a
 top-level tab beside Pipeline and Chains (`/assistant`). It is the Go port of the chat route of `apps/assistant` in
-`food.iecava.net` (private repo, Next.js + Vercel AI SDK). **Status: built and tested with a scripted LLM and a fake
-TTS API; not run against a real Anthropic or OpenAI-compatible endpoint, and not run with a real TTS engine.** Anything
-not run is marked *(not run)*.
+`food.iecava.net` (private repo, Next.js + Vercel AI SDK). **Status: built and tested with scripted models (and the
+built-in Demo mirror) and a fake TTS API; not run against a real Anthropic or OpenAI-compatible endpoint, and not run
+with a real TTS engine.** Anything not run is marked *(not run)*. For the state of the work and how to carry on, see
+[Continuing](#continuing-state-trying-it-checking-it) at the end.
 
 ## What it does
 
@@ -83,13 +84,21 @@ Read [SECURITY-NOTES.md](SECURITY-NOTES.md): the frontend, Gradio and extension 
 ## Tests
 
 `core/internal/assistant/assistant_test.go`: both stream parsers (text, tool calls assembled from fragments, history
-shape sent to each API, `tool_choice: none` on the last step), the key never in an error, the loop (last step without
-tools, history only grows, tool result capped), the conversion from the browser's messages, WAV length, and the real
-MCP server over the in-memory pipe with a fake speech backend (the model gets a note, never audio; allowlist; clip
-store pruning; no path traversal).
-`core/react_ui_backend/core_assistant_test.go`: keys in and never out, bad settings refused, other devices get 403, no
-setup gives a 400 that points to Settings, and the whole chain with a scripted OpenAI-compatible LLM: tool call, MCP,
+shape sent to each API, `tool_choice: none` on the last step), the Anthropic-compatible server (address with or without
+`/v1`, no key where it is optional), the key never in an error, the loop (last step without tools, history only grows,
+tool result capped), the title tool (no extra request when it comes with the answer, never shown as a tool call,
+ignored when not offered, first title wins, `CleanTitle`), the Demo mirror, the conversion from the browser's
+messages, WAV length, and the real MCP server over the in-memory pipe with a fake speech backend (the model gets a
+note, never audio; allowlist; clip store pruning; no path traversal).
+`core/react_ui_backend/core_assistant_test.go`: keys in and never out, bad settings refused, other devices get 403
+(including on the clip routes), no setup gives a 400 that points to Settings, OpenAI-compatible as the default and the
+connection test before a model is set, the Anthropic-compatible address, saving clips to the history (the button and
+the setting, the files and their metadata), the model-written title (one request to the LLM, the title in the stream,
+the tool only when asked), the Demo type, and the whole chain with a scripted OpenAI-compatible LLM: tool call, MCP,
 fake TTS API, stream, clip served.
+
+The frontend has no tests of its own for this; it was checked by hand in the browser (see Continuing). The chat store
+(`chats.ts`) and the stream client (`chat.ts`) are the parts most worth a test if one is added.
 
 ## Not run / open
 
@@ -114,3 +123,44 @@ will slowly drift from upstream. **Plan to migrate to Tailwind v4** (CSS-first c
 automated `npx @tailwindcss/upgrade`) as its own change, with a visual check of every page, and then the Assistant
 page can use the AI Elements directly. The Gradio gray palette in `tailwind.config.js` and the `body.has-frame`
 rules in `globals.css` have to move with it.
+
+## Continuing: state, trying it, checking it
+
+**State (2026-11-28).** On the epic branch `epic/ui-fusion`, five commits, newest last: `77e2790` (the tab, Go route,
+providers, MCP over the in-memory pipe, keys), `8b1f3dd` (save clips to the Outputs history, settings moved into the
+Settings window, chat fills the page), `c2172f2` (chats as sub-items of Assistant in the sidebar, OpenAI-compatible
+default, Anthropic-compatible, presets), `e8b9a38` (the model names a chat in its first answer), `c2a5f4b` (Demo
+mirror). Board cards (lab bin): LAB-68, LAB-70, LAB-71, LAB-72, LAB-73, all in Review. Nothing is pushed.
+
+**Try it without a model.** Settings, Assistant, API type, **Demo (mirror)**. Send a message; try `/speak good
+morning` and `/models`; turn on "Let the model name new chats" to see the titles. (On the install this was developed in
+the saved type was left on Demo, so check Settings before using a real model.)
+
+**Check it.** From `core/`, with a Go new enough for `go.mod` (the old `C:\Go` breaks the build; see the dev loop notes
+in `core/README.md`): `go vet ./internal/assistant/ ./react_ui_backend/`, `go test ./internal/assistant/
+./internal/mcp/ ./react_ui_backend/`. From `frontend/`: `npx tsc --noEmit -p tsconfig.json`. A Go save makes air restart
+the launcher, which stops the Gradio host and with it the OpenAI TTS API (port 7778), so `speech_running` goes false
+until it is started again.
+
+**Browser checks without a real model or engine.** Two throwaway servers were enough, and they are not in the repo:
+- a scripted OpenAI-compatible endpoint (`POST /v1/chat/completions` answering server-sent events, `GET /v1/models`),
+  set as the address in Settings. With the title tool in `tools` it answers with text plus a `set_chat_title` call
+  (to see model-written titles, and to count requests: one for the first message);
+- a stand-in speech API on port 7778: `GET /` must answer a body containing "OpenAI-compatible" (the app probes for
+  that text), `GET /v1/models`, and `POST /v1/audio/speech` answering a PCM WAV.
+Stop them by port afterwards, and reset the saved settings and the test chats (they are in the browser's localStorage,
+key `tts-webui-assistant-chats-v2`; the chat's clips are in `data/assistant/audio/`, which is git-ignored).
+
+**Good next steps, in no fixed order.**
+1. Run it with a real key / a local model (LM Studio, Ollama) and a real TTS engine (the *(not run)* items above), and see
+   how reliably real models call `set_chat_title` and the speech tool. Weak local models may need a shorter prompt.
+2. Check the page at phone width, in dark mode, and the Anthropic-compatible type in the browser (only the Go tests cover it).
+3. Move chats from the browser to the server (config folder or a small file store) if they should follow you between
+   browsers; the rest of the page does not depend on where they are kept (`chats.ts` is the only reader and writer).
+4. More tools for the assistant, once MCP.md has designed them (transcription, voices, outputs): add them to
+   `assistant.AllowedTools` and decide how their results reach the model (as audio does: a note, not the data).
+5. The Tailwind v4 migration and then the AI SDK / AI Elements (below).
+
+**Where the source of this came from.** `apps/assistant` in the private repo `rsxdalv/food.iecava.net` (read with `gh`;
+nothing of it was copied, only its rules and its UI structure were ported). Its `docs/privacy-layer.md` and
+`lib/tool-policy.ts` are the places to look if masking of personal data or per-tool groups are ever wanted here.

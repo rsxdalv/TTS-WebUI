@@ -1,6 +1,6 @@
 import React from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
-import { useTheme, type ThemePreference } from "@/lib/theme";
+import { resolveTheme, useTheme, type ThemePreference } from "@/lib/theme";
 import { cn } from "../../lib/utils";
 
 const OPTIONS: { id: ThemePreference; label: string; hint: string; icon: typeof SunIcon }[] = [
@@ -11,14 +11,15 @@ const OPTIONS: { id: ThemePreference; label: string; hint: string; icon: typeof 
 
 /** The color theme; the choice is remembered in this browser and the Gradio frames follow what is drawn. */
 export const AppearanceSettings = () => {
-  const { preference, theme, setTheme } = useTheme();
+  const { preference, setTheme } = useTheme();
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
       <div>
         <h2 className="text-lg font-semibold">Appearance</h2>
         <p className="text-sm text-muted-foreground">
           The color theme. It applies at once and is remembered in this browser.
-          {preference === "system" && <> Right now the system asks for {theme}.</>}
+          {/* Always shown, so choosing System does not move the options below. */} The system currently
+          asks for {resolveTheme("system")}.
         </p>
       </div>
       <fieldset className="grid gap-2 sm:grid-cols-3">

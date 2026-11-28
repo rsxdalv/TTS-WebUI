@@ -46,8 +46,27 @@ func outputsPageFixture(t *testing.T) (root string, srv *httptest.Server) {
 	if err := os.WriteFile(filepath.Join(root, "c", "file.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// A collection the user made.
+	for _, d := range []string{"2024-02-02_10-00-00__x", "2024-01-02_10-00-00__y"} {
+		dir := filepath.Join(root, "collections", "mine", d)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, d+".json"), []byte(`{"date":"x","text":"`+d[len(d)-1:]+`"}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(root, "collections", "empty"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "collections", "stray.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	mux := http.NewServeMux()
-	mux.Handle("GET /api/go-data/outputs-page/{name}", newDataOutputsPage(Deps{Root: root}))
+	deps := Deps{Root: root}
+	mux.Handle("GET /api/go-data/outputs-page/{name}", newDataOutputsPage(deps))
+	mux.Handle("GET /api/go-data/outputs-page/collections/{sub}", newDataOutputsPage(deps))
+	mux.Handle("GET /api/go-data/outputs-collections", newDataOutputsCollections(deps))
 	srv = httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	return root, srv
@@ -136,5 +155,43 @@ func TestOutputsPageBadInput(t *testing.T) {
 	}
 	if a := outputsPageGet(t, srv, "?limit=100000"); len(a.Items) != 5 {
 		t.Errorf("a large limit still answers: %d items", len(a.Items))
+	}
+}
+
+// The collections list is outputs, favorites, then the folders of collections/
+// sorted; a collection pages like the others, and its audio URL is below
+// collections/ (a served directory).
+func TestOutputsPageCollections(t *testing.T) {
+	_, srv := outputsPageFixture(t)
+	_, body := get(t, srv, "/api/go-data/outputs-collections", nil)
+	if want := `["outputs","favorites","collections/empty","collections/mine"]`; body != want {
+		t.Errorf("collections: %s, want %s", body, want)
+	}
+	resp, body := get(t, srv, "/api/go-data/outputs-page/collections/mine?limit=1", nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("%d %s", resp.StatusCode, body)
+	}
+	var a struct {
+		Items []struct {
+			Text, Filename string
+		} `json:"items"`
+		Total int     `json:"total"`
+		Next  *string `json:"next"`
+	}
+	if err := json.Unmarshal([]byte(body), &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.Total != 2 || len(a.Items) != 1 || a.Items[0].Text != "x" || a.Next == nil ||
+		!strings.HasPrefix(a.Items[0].Filename, "api/webui-generations/collections/mine/") {
+		t.Fatalf("%+v (next %v)", a, a.Next)
+	}
+	for path, want := range map[string]int{
+		"/api/go-data/outputs-page/collections/.hidden": 404,
+		"/api/go-data/outputs-page/collections%2fmine":  404,
+		"/api/go-data/outputs-page/collections/nosuch":  200,
+	} {
+		if resp, body := get(t, srv, path, nil); resp.StatusCode != want {
+			t.Errorf("%s: %d %q, want %d", path, resp.StatusCode, body, want)
+		}
 	}
 }

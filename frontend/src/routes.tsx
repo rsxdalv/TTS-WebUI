@@ -214,7 +214,8 @@ export const AppRoutes = () => (
 
       {/* The outputs page takes the collection name as a parameter. */}
       <Route path="/outputs/:name" element={<OutputsByName />} />
-      <Route path="/outputs/paged/:name" element={<OutputsPaged />} />
+      {/* /outputs/paged/outputs, /outputs/paged/favorites, /outputs/paged/collections/<name> */}
+      <Route path="/outputs/paged/:name/:sub?" element={<OutputsPaged />} />
     </Routes>
   </Suspense>
 );

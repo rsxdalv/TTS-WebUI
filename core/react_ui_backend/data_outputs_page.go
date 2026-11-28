@@ -35,9 +35,41 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "data-outputs-page",
-		Patterns: []string{"GET /api/go-data/outputs-page/{name}"},
-		Handler:  newDataOutputsPage,
+		Switch: "data-outputs-page",
+		Patterns: []string{
+			"GET /api/go-data/outputs-page/{name}",
+			// A collection the user made: collections/<name>.
+			"GET /api/go-data/outputs-page/collections/{sub}",
+		},
+		Handler: newDataOutputsPage,
+	})
+	RegisterClaim(Claim{
+		Switch:   "data-outputs-collections",
+		Patterns: []string{"GET /api/go-data/outputs-collections"},
+		Handler:  newDataOutputsCollections,
+	})
+}
+
+// newDataOutputsCollections lists the collections the History page can show:
+// "outputs", "favorites", then "collections/<name>" sorted, the same list as
+// get_collections() of the Gradio History tab (history.Store.Collections).
+func newDataOutputsCollections(deps Deps) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		out := []string{"outputs", "favorites"}
+		ents, _ := os.ReadDir(filepath.Join(deps.Root, "collections"))
+		var names []string
+		for _, e := range ents {
+			if n := e.Name(); e.IsDir() && validCollectionName(n) {
+				names = append(names, n)
+			}
+		}
+		sort.Strings(names)
+		for _, n := range names {
+			out = append(out, "collections/"+n)
+		}
+		b, _ := json.Marshal(out)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write(b)
 	})
 }
 
@@ -48,8 +80,15 @@ const (
 
 func newDataOutputsPage(deps Deps) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		name := r.PathValue("name")
-		if !validCollectionName(name) {
+		name, sub := r.PathValue("name"), r.PathValue("sub")
+		if sub != "" {
+			// The second pattern, collections/<sub>; name is empty there.
+			if !validCollectionName(sub) {
+				http.NotFound(w, r)
+				return
+			}
+			name = "collections/" + sub
+		} else if !validCollectionName(name) {
 			http.NotFound(w, r)
 			return
 		}

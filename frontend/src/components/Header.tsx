@@ -16,6 +16,7 @@ import {
   useHostStatus,
 } from "../functions/hostStatus";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
+import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 
 export type Route = {
   href: string;
@@ -205,7 +206,15 @@ export const routes: Route[] = [
   {
     href: "/zero-gradio",
     text: "Zero-Gradio",
-    subroutes: [{ href: "/zero-gradio/kokoro", text: "Kokoro" }],
+    // Kokoro, and under it one entry per stage: 0 · Classic, A · Mirror, B · Lite, C · Custom
+    subroutes: Object.values(ENGINES).map((e) => ({
+      href: `/zero-gradio/${e.id}`,
+      text: e.title,
+      subroutes: STAGES.map((s) => ({
+        href: stageHref(e.id, s.id),
+        text: `${s.letter} · ${s.name}`,
+      })),
+    })),
   },
   {
     href: "/tools",

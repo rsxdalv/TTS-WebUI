@@ -77,4 +77,5 @@ export const cleanBase = (value: string): string | null => {
   }
 };
 
-export const stageKey = (engine: string) => `zero-gradio:${engine}:stage`;
+/** Each stage of an engine is a page of its own: /zero-gradio/<engine>/<stage>. */
+export const stageHref = (engine: string, stage: StageId) => `/zero-gradio/${engine}/${stage}`;

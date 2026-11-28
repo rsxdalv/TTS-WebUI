@@ -164,3 +164,10 @@ key `tts-webui-assistant-chats-v2`; the chat's clips are in `data/assistant/audi
 **Where the source of this came from.** `apps/assistant` in the private repo `rsxdalv/food.iecava.net` (read with `gh`;
 nothing of it was copied, only its rules and its UI structure were ported). Its `docs/privacy-layer.md` and
 `lib/tool-policy.ts` are the places to look if masking of personal data or per-tool groups are ever wanted here.
+
+**Coupling to watch.** The route borrows from the OpenAI TTS API's code in `react_ui_backend` (see
+[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md), which is moving that API into Go): `apiConfigOf`,
+`openAIAPI.effectiveKey` and `.probe` (where the speech API is, its key, whether it runs), `loadNamedSection` (the
+`config.json` sections), `thisMachine`, `requireJSON`, `readBody`, `writeAPIError`, `badText`, and
+`openai.SaveClipFields` from `internal/platform/openai` (the History layout). If any of those change, run the
+Assistant tests above. They passed on 2026-11-28 after the first phases of that move.

@@ -32,7 +32,7 @@ const ZeroGradioStagePage = () => {
             {def.title}
           </Link>
           <StageLinks def={def} st={st} current={stage.id} />
-          <BackendStatus st={st} />
+          <BackendStatus def={def} st={st} />
           <Link to="/tools/engines" className="text-xs underline">
             Start or stop engines
           </Link>

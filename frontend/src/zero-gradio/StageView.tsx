@@ -4,7 +4,8 @@ import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Engine } from "./engine";
 import { Page, StatusBar, WireLog } from "./Renderer";
-import { Backend, EngineDef, STAGES, StageId, cleanBase, saveBase, savedBase, stageHref } from "./registry";
+import { errorText, goSendJson } from "../functions/goData";
+import { Backend, EngineDef, STAGES, StageId, cleanBase, defaultBase, saveBase, savedBase, stageHref } from "./registry";
 import type { BackendState } from "./useBackend";
 import type { StageState } from "./stageState";
 
@@ -12,16 +13,60 @@ const dot = (s: BackendState) =>
   s.kind === "up" ? "bg-green-500" : s.kind === "checking" ? "bg-yellow-400" : "bg-gray-400";
 const word = (s: BackendState) => (s.kind === "up" ? "running" : s.kind === "checking" ? "checking" : "not running");
 
-/** The two backends of an engine and whether each answers. */
-export const BackendStatus = ({ st }: { st: StageState }) => (
+/**
+ * Start or stop one backend of the engine through the Go core: the Gradio engine, or its Gradio-free variant
+ * (a second process of the same package). Only offered while the backend is at its router address: an address
+ * typed in by hand is somebody else's process.
+ */
+const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Backend; state: BackendState; base: string }) => {
+  const [pending, setPending] = React.useState(false);
+  const [error, setError] = React.useState("");
+  // the answer of the poll in useBackend ends the wait
+  React.useEffect(() => {
+    if (state.kind === "up") setPending(false);
+  }, [state.kind]);
+  if (base !== defaultBase(def.pkg, which)) return null;
+  const root = `/api/go-data/engines/${encodeURIComponent(def.pkg)}`;
+  const q = which === "shim" ? "?variant=shim" : "";
+  const run = async (what: "open" | "stop") => {
+    setError("");
+    setPending(true);
+    try {
+      await goSendJson("POST", `${root}/${what}${q}`, {});
+      if (what === "stop") setPending(false);
+    } catch (e) {
+      setPending(false);
+      setError(errorText(e));
+    }
+  };
+  return (
+    <span className="flex items-center gap-2">
+      {state.kind === "up" ? (
+        <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => run("stop")}>
+          Stop
+        </Button>
+      ) : (
+        <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={pending} onClick={() => run("open")}>
+          {pending ? "Starting…" : "Start"}
+        </Button>
+      )}
+      {error && <span className="text-red-600">{error}</span>}
+    </span>
+  );
+};
+
+/** The two backends of an engine, whether each answers, and a button to start or stop it. */
+export const BackendStatus = ({ def, st }: { def: EngineDef; st: StageState }) => (
   <div className="flex flex-col gap-1 text-xs" data-testid="backends">
     <span className="flex items-center gap-2">
       <span className={`inline-block h-2 w-2 rounded-full ${dot(st.gradio)}`} />
       Gradio engine: {word(st.gradio)} <code className="text-muted-foreground">{st.gradioBase}</code>
+      <BackendControl def={def} which="gradio" state={st.gradio} base={st.gradioBase} />
     </span>
     <span className="flex items-center gap-2">
       <span className={`inline-block h-2 w-2 rounded-full ${dot(st.shim)}`} />
       Gradio-free shim: {word(st.shim)} <code className="text-muted-foreground">{st.shimBase}</code>
+      <BackendControl def={def} which="shim" state={st.shim} base={st.shimBase} />
     </span>
   </div>
 );

@@ -23,7 +23,7 @@ const ZeroGradioEnginePage = () => {
     <Template title={`Zero-Gradio · ${def.title}`}>
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
         <h1 className="text-xl font-bold">{def.title}</h1>
-        <BackendStatus st={st} />
+        <BackendStatus def={def} st={st} />
         <ul className="flex flex-col gap-2">
           {STAGES.map((s) => {
             const reason = st.why(s.id);

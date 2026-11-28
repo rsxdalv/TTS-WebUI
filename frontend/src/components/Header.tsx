@@ -1,8 +1,6 @@
 import React from "react";
 import { useRouter } from "@/shims/router";
 import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
-import { ThemeToggle } from "./ThemeToggle";
-import { ExternalLinksMenu } from "./menu/ExternalLinksMenu";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
@@ -370,8 +368,6 @@ const SlimBar = () => (
       >
         <SettingsIcon className="h-4 w-4" />
       </button>
-      <ExternalLinksMenu />
-      <ThemeToggle />
     </div>
   </div>
 );

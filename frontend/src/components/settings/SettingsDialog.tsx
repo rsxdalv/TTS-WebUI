@@ -1,7 +1,8 @@
 import React from "react";
-import { FolderCogIcon, PaletteIcon, ServerIcon } from "lucide-react";
+import { FolderCogIcon, InfoIcon, PaletteIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
+import { AboutSettings } from "./AboutSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
   { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
+  { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

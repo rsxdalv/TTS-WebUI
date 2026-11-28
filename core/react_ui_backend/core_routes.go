@@ -1,7 +1,8 @@
 package react_ui_backend
 
-// Routes for pip list, logs and model locations (the Settings tabs
-// extension_pip_list, extension_log_viewer, extension_model_location). Each one
+// Routes for pip list, logs and model locations (the pages that replaced the
+// Settings tabs extension_pip_list, extension_log_viewer and
+// extension_model_location). Each one
 // forwards to a loopback service with the token; see core_client.go.
 
 import (

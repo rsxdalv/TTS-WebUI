@@ -1,6 +1,7 @@
 # logview: integration
 
-Package `core/internal/serverpy/logview`. The Log Viewer is now a builtin
+Package `core/internal/serverpy/logview`. The Gradio tab described below was
+removed; the Log Viewer is the React page `/tools/log_viewer`. It was a builtin
 extension, `extensions/builtin/extension_log_viewer/main.py` (a port of the
 external `tts_webui_extension.log_viewer`, read from its repository, not run).
 Python builds the Gradio layout; Go does every file operation on

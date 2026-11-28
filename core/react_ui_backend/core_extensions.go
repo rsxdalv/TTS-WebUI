@@ -1,8 +1,8 @@
 package react_ui_backend
 
 // Extension lists (the read-only part of extension_list_tab,
-// extension_decorator_list_tab, extension_extension_catalog and
-// custom_extensions_installer). Only the lists are served here.
+// extension_decorator_list_tab, the Extension Catalog and
+// custom_extensions_installer; all but the lists are React pages now). Only the lists are served here.
 //
 // Install and uninstall by package name are in core_extensions_install.go (a
 // named exception). Dependency checks, "add entries" and install-entry are NOT

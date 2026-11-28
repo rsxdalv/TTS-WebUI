@@ -1,6 +1,6 @@
 package react_ui_backend
 
-// GPU Info (extension_gpu_info) in Go, from nvidia-smi, so the page works with
+// GPU Info (formerly the Gradio tab extension_gpu_info) in Go, from nvidia-smi, so the page works with
 // no Python and no Gradio. The answer is the array of get_gpu_info: one object
 // per GPU with the same keys the page reads.
 //

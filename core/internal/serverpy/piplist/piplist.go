@@ -1,5 +1,5 @@
-// Package piplist is the Go side of Settings > Installed Packages
-// (extensions/builtin/extension_pip_list). Python's Gradio handlers call it
+// Package piplist is the Go side of Installed Packages (the React page
+// /tools/pip_list; formerly the Gradio tab extension_pip_list). Python's Gradio handlers call it
 // through tts_webui/core_bridge (bridge.pip) when TTS_CORE_URL is set. Go runs
 // `python -m pip list --format=json` in the main env and answers the list.
 package piplist

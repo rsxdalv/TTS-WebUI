@@ -10,13 +10,63 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
+import { Input } from "../../components/ui/input";
 import { Template } from "../../components/Template";
-import { errorText, goGetJson } from "../../functions/goData";
+import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { GenerationRaw } from "../../types/Generation";
 
 type Page = { items: GenerationRaw[]; total: number; next: string | null };
 
 const PAGE_SIZE = 50;
+
+/**
+ * Under a card: save a copy of the generation into another collection (what
+ * "Save to collection" does in the Gradio History tab). The copy never replaces
+ * anything, so saving the same generation twice says so.
+ */
+const SaveTo = ({
+  folder,
+  collection,
+  collections,
+}: {
+  folder: string | undefined;
+  collection: string;
+  collections: string[];
+}) => {
+  const [message, setMessage] = React.useState("");
+  const [failed, setFailed] = React.useState(false);
+  const targets = collections.filter((c) => c !== collection);
+  if (!folder || !targets.length) return null;
+  const save = async (to: string) => {
+    setMessage("Saving…");
+    setFailed(false);
+    try {
+      await goSendJson("POST", "/api/go-data/outputs-save", { directory: folder, to });
+      setMessage(`Saved to ${to}`);
+    } catch (e) {
+      setFailed(true);
+      setMessage(errorText(e));
+    }
+  };
+  return (
+    <div className="flex w-full max-w-md items-center gap-2 px-1 pb-1 text-sm">
+      {/* The value stays empty, so the same collection can be picked again after an error. */}
+      <Select value="" onValueChange={save}>
+        <SelectTrigger aria-label="Save to collection" className="h-8 w-56">
+          <SelectValue placeholder="Save to collection…" />
+        </SelectTrigger>
+        <SelectContent>
+          {targets.map((c) => (
+            <SelectItem key={c} value={c}>
+              {c}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {message && <span className={failed ? "text-red-600" : "text-gray-500"}>{message}</span>}
+    </div>
+  );
+};
 
 /**
  * The History list that stays fast with a long history. /outputs/<name> asks
@@ -46,6 +96,27 @@ export default function PagedHistory() {
   }, []);
   // The open collection is always a choice, also when the list is not there (yet).
   const choices = collections.includes(collection) ? collections : [...collections, collection];
+
+  const [newName, setNewName] = React.useState("");
+  const [creating, setCreating] = React.useState(false);
+  const [createError, setCreateError] = React.useState("");
+  // Makes collections/<newName> and opens it.
+  const createCollection = async () => {
+    const name = newName.trim();
+    if (!name) return;
+    setCreating(true);
+    setCreateError("");
+    try {
+      const r = await goSendJson<{ collections: string[] }>("POST", "/api/go-data/outputs-collections", { name });
+      setCollections(r.collections);
+      setNewName("");
+      navigate(`/outputs/paged/collections/${encodeURIComponent(name)}`);
+    } catch (e) {
+      setCreateError(errorText(e));
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const [items, setItems] = React.useState<GenerationRaw[]>([]);
   const [total, setTotal] = React.useState<number | null>(null);
@@ -147,6 +218,24 @@ export default function PagedHistory() {
               </SelectContent>
             </Select>
           </div>
+          <form
+            className="flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              createCollection();
+            }}
+          >
+            <Input
+              aria-label="New collection name"
+              placeholder="New collection name"
+              className="w-56"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+            />
+            <Button type="submit" variant="secondary" disabled={creating || !newName.trim()}>
+              Create collection
+            </Button>
+          </form>
           <div className="text-sm text-gray-500">
             {total === null
               ? loading
@@ -155,13 +244,13 @@ export default function PagedHistory() {
               : `${items.length} shown of ${total} folders in ${collection}`}
           </div>
         </div>
+        {createError && <div className="text-red-600">{createError}</div>}
         <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           {items.map((generation) => (
-            <HistoryCard
-              key={generation.filename}
-              metadata={generation}
-              isFavorite={isFavorites}
-            />
+            <div key={generation.filename} className="flex flex-col items-start">
+              <HistoryCard metadata={generation} isFavorite={isFavorites} />
+              <SaveTo folder={generation.folder_root} collection={collection} collections={choices} />
+            </div>
           ))}
         </div>
         <div ref={sentinel} className="h-px" />

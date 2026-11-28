@@ -1,0 +1,100 @@
+package react_ui_backend
+
+import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// A control API that answers like the history service: a collection that
+// exists and a generation already saved are 409, a good call is 200.
+func fakeHistoryCore(t *testing.T, seen *[]string) *Core {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		*seen = append(*seen, r.Method+" "+r.URL.Path+" "+string(b))
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.URL.Path == "/api/history/create-collection" && strings.Contains(string(b), `"dup"`):
+			w.WriteHeader(http.StatusConflict)
+			_, _ = io.WriteString(w, `{"error":"already exists: collection \"dup\""}`)
+		case r.URL.Path == "/api/history/create-collection":
+			_, _ = io.WriteString(w, `{"collections":["outputs","favorites","collections/new"],"ui":{"__gradio__":"Button"}}`)
+		case r.URL.Path == "/api/history/copy" && strings.Contains(string(b), "again"):
+			w.WriteHeader(http.StatusConflict)
+			_, _ = io.WriteString(w, `{"error":"already exists"}`)
+		case r.URL.Path == "/api/history/copy":
+			_, _ = io.WriteString(w, `{"__gradio__":"Dropdown","props":{"value":"Saved"}}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	core := &Core{}
+	core.Set(srv.URL, "t")
+	return core
+}
+
+func TestOutputsWrite(t *testing.T) {
+	var seen []string
+	h := newOutputsWrite(fakeHistoryCore(t, &seen))
+	call := func(path, ct, body string) (int, string) {
+		r := httptest.NewRequest("POST", "http://127.0.0.1:7770"+path, strings.NewReader(body))
+		if ct != "" {
+			r.Header.Set("Content-Type", ct)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code, w.Body.String()
+	}
+	const js = "application/json"
+	const col, save = "/api/go-data/outputs-collections", "/api/go-data/outputs-save"
+
+	if code, body := call(col, js, `{"name":"new"}`); code != 200 || strings.TrimSpace(body) != `{"collections":["outputs","favorites","collections/new"]}` {
+		t.Errorf("create: %d %s (only the list is passed on, not the Gradio marker)", code, body)
+	}
+	if code, body := call(save, js, `{"directory":"outputs\\a","to":"collections/new"}`); code != 200 || strings.TrimSpace(body) != `{"ok":true}` {
+		t.Errorf("save: %d %s", code, body)
+	}
+	// What the service says about a collection or a copy that exists is passed on.
+	if code, body := call(col, js, `{"name":"dup"}`); code != 409 || !strings.Contains(body, "already exists") {
+		t.Errorf("duplicate collection: %d %s", code, body)
+	}
+	if code, _ := call(save, js, `{"directory":"outputs/again","to":"favorites"}`); code != 409 {
+		t.Errorf("saved twice: %d", code)
+	}
+	// Refused before the service is asked.
+	n := len(seen)
+	for name, c := range map[string]struct {
+		path, ct, body string
+		want           int
+	}{
+		"form post":      {col, "application/x-www-form-urlencoded", "name=x", 415},
+		"no name":        {col, js, `{}`, 400},
+		"empty name":     {col, js, `{"name":""}`, 400},
+		"extra field":    {col, js, `{"name":"x","path":"../.."}`, 400},
+		"save no dir":    {save, js, `{"to":"favorites"}`, 400},
+		"save no target": {save, js, `{"directory":"outputs/a"}`, 400},
+		"save extra":     {save, js, `{"directory":"outputs/a","to":"favorites","overwrite":true}`, 400},
+		"not json":       {save, js, `nope`, 400},
+		"other path":     {"/api/go-data/outputs-other", js, `{}`, 404},
+	} {
+		if code, _ := call(c.path, c.ct, c.body); code != c.want {
+			t.Errorf("%s: %d, want %d", name, code, c.want)
+		}
+	}
+	if len(seen) != n {
+		t.Errorf("a refused request reached the service: %v", seen[n:])
+	}
+	// Only the fields of the contract are forwarded.
+	if want := `POST /api/history/copy {"directory":"outputs\\a","to":"collections/new"}`; seen[1] != want {
+		t.Errorf("forwarded %q, want %q", seen[1], want)
+	}
+	// No control API: 503, not a hang or a crash.
+	h = newOutputsWrite(&Core{})
+	if code, _ := call(col, js, `{"name":"x"}`); code != 503 {
+		t.Errorf("no core API: %d", code)
+	}
+}

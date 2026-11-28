@@ -123,6 +123,20 @@ class ShimConfig(unittest.TestCase):
         self.assertEqual(chain[2]["trigger_after"], chain[1]["id"])
         self.assertEqual(chain[3]["trigger_after"], chain[2]["id"])
 
+    def test_markdown_value_is_dedented_like_gradios(self):
+        out = run_shim(
+            '''
+            with gr.Blocks() as b2:
+                gr.Markdown("""
+                    # Title
+
+                    text [link](http://x)
+                """)
+            print(json.dumps({"v": b2.config()["components"][0]["props"]["value"]}))
+            '''
+        )
+        self.assertEqual(out["v"], "# Title\n\ntext [link](http://x)")
+
     def test_something_the_shim_lacks_is_named(self):
         out = run_shim(
             """

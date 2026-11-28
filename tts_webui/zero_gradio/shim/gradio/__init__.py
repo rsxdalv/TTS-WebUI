@@ -210,7 +210,22 @@ def _positional(name, args, kw, defaults):
     return kw
 
 
-Markdown = _component("Markdown")
+_Markdown = _component("Markdown")
+
+
+class Markdown(_Markdown):
+    """Gradio runs inspect.cleandoc on a Markdown value, so the indentation of a
+    triple-quoted string in the extension's source does not turn it into code."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        v = self.props.get("value")
+        if isinstance(v, str):
+            import inspect  # noqa: PLC0415
+
+            self.props["value"] = inspect.cleandoc(v)
+
+
 HTML = _component("HTML")
 Textbox = _component("Textbox")
 Number = _component("Number")

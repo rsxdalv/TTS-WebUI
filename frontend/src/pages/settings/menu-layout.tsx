@@ -2,6 +2,7 @@ import React from "react";
 import { Template } from "../../components/Template";
 import { cn } from "../../lib/utils";
 import {
+  DEFAULT_MENU_STYLE,
   MENU_STYLES,
   setMenuStyle,
   setSidebarCollapsed,
@@ -46,8 +47,8 @@ const MenuLayoutPage = () => {
               <span>
                 <span className="block font-medium">
                   {s.label}
-                  {s.id === "rows" && (
-                    <span className="ml-2 text-xs font-normal text-muted-foreground">current</span>
+                  {s.id === DEFAULT_MENU_STYLE && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">default</span>
                   )}
                 </span>
                 <span className="block text-sm text-muted-foreground">{s.hint}</span>

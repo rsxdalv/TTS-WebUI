@@ -6,18 +6,20 @@ import React from "react";
  * only. Once one layout wins, delete the others and this store.
  */
 export const MENU_STYLES = [
-  { id: "rows", label: "Rows", hint: "stacked rows, wrapping (current)" },
+  { id: "rows", label: "Rows", hint: "stacked rows, wrapping (the old menu)" },
   { id: "dropdown", label: "Dropdowns", hint: "one row, submenus open below" },
   { id: "strip", label: "Scrolling strip", hint: "each row on one line, arrows to scroll" },
   { id: "overflow", label: "Overflow “More”", hint: "what does not fit goes into More" },
-  { id: "sidebar", label: "Sidebar", hint: "tree on the left" },
+  { id: "sidebar", label: "Sidebar", hint: "tree on the left, search as a palette (Ctrl/Cmd+K)" },
 ] as const;
 
 export type MenuStyle = (typeof MENU_STYLES)[number]["id"];
 
 const KEY = "tts-webui-menu-style";
 const EVENT = "tts-webui-menu-style";
-const DEFAULT: MenuStyle = "rows";
+/** What a browser that has not chosen gets. */
+export const DEFAULT_MENU_STYLE: MenuStyle = "sidebar";
+const DEFAULT = DEFAULT_MENU_STYLE;
 
 const read = (): MenuStyle => {
   try {

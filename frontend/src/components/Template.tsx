@@ -5,10 +5,19 @@ import { FavoritesProvider } from "./FavoritesProvider";
 import { LocalVotesProvider, VotesProvider } from "@/components/VotesProvider";
 import { Header, useMenuRoutes } from "./Header";
 import { Sidebar } from "./menu/menus";
+import { CommandPalette } from "./menu/CommandPalette";
 import { useMenuStyle } from "./menu/menuStyle";
 export const inter = Inter({ subsets: ["latin"] });
 
-const SidebarMenu = () => <Sidebar routes={useMenuRoutes().routes} />;
+const SidebarMenu = () => {
+  const { routes } = useMenuRoutes();
+  return (
+    <>
+      <Sidebar routes={routes} />
+      <CommandPalette routes={routes} />
+    </>
+  );
+};
 
 export const Template = ({
   children,

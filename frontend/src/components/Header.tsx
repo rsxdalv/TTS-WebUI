@@ -5,6 +5,7 @@ import { RouteCommands } from "./RouteCommands";
 import { ThemeToggle } from "./ThemeToggle";
 import { RouteMenu } from "./menu/menus";
 import { ExternalLinksMenu } from "./menu/ExternalLinksMenu";
+import { SearchTrigger } from "./menu/CommandPalette";
 import { useMenuStyle } from "./menu/menuStyle";
 import Link from "@/shims/link";
 import {
@@ -318,24 +319,17 @@ export const useMenuRoutes = () => {
 };
 
 /**
- * The top bar of the sidebar layout: the sidebar carries the title, the menu,
- * the outside links and the theme, so this is only search. Sticky, so search
- * stays in reach. Below md the sidebar is hidden, and the title, the rows, the
- * links and the theme come back here.
+ * The top bar of the sidebar layout, only below md where the sidebar is hidden:
+ * the title, the search button (the palette is floating), the links and the
+ * theme. From md up the sidebar holds all of these and there is no bar.
  */
 const SlimBar = () => (
-  <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900">
-    <Link href="/" className="whitespace-nowrap text-xl font-bold md:hidden">
+  <div className="sticky top-0 z-20 -mx-8 -mt-6 flex h-14 shrink-0 items-center gap-3 self-stretch border-b bg-white px-8 dark:bg-gray-900 md:hidden">
+    <Link href="/" className="whitespace-nowrap text-xl font-bold">
       TTS WebUI
     </Link>
-    <div className="relative z-10 h-12 w-full max-w-md">
-      {/* The extra div keeps the list from being clipped to the 48px box. */}
-      <div className="w-full">
-        <RouteCommands />
-      </div>
-    </div>
-    {/* The sidebar holds these from md up; without it they stay here. */}
-    <div className="ml-auto flex items-center gap-2 md:hidden">
+    <SearchTrigger className="max-w-xs" />
+    <div className="ml-auto flex items-center gap-2">
       <ExternalLinksMenu />
       <ThemeToggle />
     </div>

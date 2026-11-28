@@ -16,6 +16,7 @@ import { cn } from "../../lib/utils";
 import { useTheme } from "@/lib/theme";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon, splitSoon } from "./labels";
+import { SearchTrigger } from "./CommandPalette";
 import { setSidebarCollapsed, useMenuStyle, useSidebarCollapsed, type MenuStyle } from "./menuStyle";
 
 /* ------------------------------------------------------------------ shared */
@@ -576,6 +577,9 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
         >
           <Icon className="h-5 w-5" />
         </button>
+      </div>
+      <div className={cn("shrink-0 px-2 pt-2", collapsed && "flex justify-center")}>
+        <SearchTrigger compact={collapsed} />
       </div>
       {!collapsed && (
         <div

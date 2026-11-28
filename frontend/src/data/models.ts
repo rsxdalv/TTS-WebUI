@@ -14,7 +14,12 @@ export type Model = {
   tags?: string[];
 };
 
-export type ModelGroupId = "text-to-speech" | "audio-music-generation" | "audio-conversion";
+export type ModelGroupId =
+  | "text-to-speech"
+  | "speech-to-text"
+  | "audio-music-generation"
+  | "audio-conversion"
+  | "conversational-ai";
 
 export type ModelGroupData = { id: ModelGroupId; title: string; models: Model[] };
 
@@ -83,6 +88,20 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/Plachtaa/VALL-E-X",
         pkg: ext("vall_e_x"),
         tags: ["English", "Chinese", "Japanese"],
+      },
+    ],
+  },
+  {
+    id: "speech-to-text",
+    title: "Speech-to-Text",
+    models: [
+      {
+        title: "Whisper",
+        description: "Whisper allows transcribing audio files.",
+        href: "/gradio/speech-to-text/whisper",
+        projectLink: "https://github.com/rsxdalv/tts_webui_extension.whisper",
+        pkg: "extensions.builtin.extension_whisper",
+        tags: ["Transcription"],
       },
     ],
   },
@@ -162,6 +181,29 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing", "Bark"],
+      },
+    ],
+  },
+  {
+    id: "conversational-ai",
+    title: "Conversational AI",
+    models: [
+      {
+        title: "Kimi Audio",
+        description:
+          "Kimi Audio is a powerful text-to-speech and speech-to-text model by Moonshot AI.",
+        href: "/gradio/conversational-ai/kimi-audio",
+        projectLink: "https://github.com/moonshotai/Kimi-Audio",
+        pkg: ext("kimi_audio"),
+        tags: ["Speech-to-text", "Text-to-speech"],
+      },
+      {
+        title: "MiMo-Audio",
+        description: "MiMo-Audio is an audio language model from Xiaomi.",
+        href: "/gradio/conversational-ai/mimo-audio",
+        projectLink: "https://github.com/XiaomiMiMo/MiMo-Audio",
+        pkg: ext("mimo_audio"),
+        tags: ["Audio language model"],
       },
     ],
   },

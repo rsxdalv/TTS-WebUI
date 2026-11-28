@@ -19,7 +19,11 @@ type Status = {
   running: boolean;
   base_url: string;
   exposed: boolean;
-  open: boolean;
+  /** It listens (or, started now, would) on this computer only, because no key is set. */
+  limited: boolean;
+  bound: string;
+  /** The Python server behind the API answers: the models that run in Gradio need it. */
+  legacy_up: boolean;
 };
 
 type Backend = {
@@ -63,11 +67,11 @@ const Snippet = ({ text }: { text: string }) => (
 );
 
 /**
- * The OpenAI TTS API extension, without its Gradio tab: its settings, whether
- * the server runs, starting it, a try-it form and what the server offers. The
- * server itself runs inside the Gradio host, so Start needs Gradio; everything
- * else only needs the server. The key is write-only: it never comes back from
- * the app, an empty field keeps the saved one.
+ * The OpenAI TTS API: its settings, whether it runs, start, stop and restart, a
+ * try-it form and what it offers. The API is served by the TTS WebUI core, so
+ * none of this needs Gradio; only the models that still run in the Gradio host
+ * need Gradio, which the page says. The key is write-only: it never comes back
+ * from the app, an empty field keeps the saved one.
  */
 const OpenAITTSApiPage = () => {
   const [status, setStatus] = React.useState<Status | null>(null);
@@ -163,9 +167,9 @@ const OpenAITTSApiPage = () => {
       setNewKey("");
     });
 
-  const start = () =>
-    run("start", async () => {
-      apply(await goSendJson<Status>("POST", "/api/go-data/openai-api/activate", {}));
+  const control = (op: "activate" | "stop" | "restart") =>
+    run(op, async () => {
+      apply(await goSendJson<Status>("POST", `/api/go-data/openai-api/${op}`, {}));
     });
 
   const tryIt = async () => {
@@ -242,7 +246,7 @@ with client.audio.speech.with_streaming_response.create(
             </CardTitle>
             <CardDescription>
               An OpenAI-compatible text-to-speech endpoint for TTS WebUI's models, for other apps (SillyTavern, Open WebUI,
-              scripts). It runs inside the Gradio host, which is why Start needs Gradio. Presets for voices are edited in{" "}
+              scripts). Presets for voices are edited in{" "}
               <Link className="underline" to="/tools/api_config">
                 API Config
               </Link>
@@ -251,10 +255,18 @@ with client.audio.speech.with_streaming_response.create(
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {error && <Problem>{error}</Problem>}
-            {status?.open && (
+            {status?.limited && status.exposed && (
               <p className="rounded border border-yellow-300 bg-yellow-50 p-2 text-sm text-yellow-900">
-                The API listens on the network ({status.host}) and no key is set, so any device that can reach this
-                computer can use it. Set a key, or listen on 127.0.0.1 to keep it on this computer.
+                {status.running ? "It listens on this computer only" : "It will listen on this computer only"} (127.0.0.1)
+                {status.api_key_set || status.api_key_from_env
+                  ? `. A key is set now: restart it to listen on ${status.host}.`
+                  : `, because no key is set. Set a key to listen on ${status.host}, then restart it.`}
+              </p>
+            )}
+            {status?.running && !status.legacy_up && (
+              <p className="text-sm text-muted-foreground">
+                The models that run inside Gradio answer only while Gradio runs. Models that run in their own engine do not
+                need it.
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -263,10 +275,19 @@ with client.audio.speech.with_streaming_response.create(
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(base)}>
                 Copy
               </Button>
-              {!status?.running && (
-                <Button size="sm" disabled={!status || !!busy} onClick={start}>
-                  {busy === "start" ? "Starting…" : "Start the API"}
+              {!status?.running ? (
+                <Button size="sm" disabled={!status || !!busy} onClick={() => control("activate")}>
+                  {busy === "activate" ? "Starting…" : "Start the API"}
                 </Button>
+              ) : (
+                <>
+                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => control("restart")}>
+                    {busy === "restart" ? "Restarting…" : "Restart"}
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={!!busy} onClick={() => control("stop")}>
+                    {busy === "stop" ? "Stopping…" : "Stop"}
+                  </Button>
+                </>
               )}
               <Button size="sm" variant="outline" disabled={!!busy} onClick={refresh}>
                 Refresh
@@ -279,7 +300,7 @@ with client.audio.speech.with_streaming_response.create(
           <CardHeader>
             <CardTitle>Settings</CardTitle>
             <CardDescription>
-              Saved to config.json (extension_openai_tts_api). Host and port apply the next time the API starts.
+              Saved to config.json (extension_openai_tts_api). A new key applies at once; a new host or port when you restart the API.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -319,7 +340,7 @@ with client.audio.speech.with_streaming_response.create(
             </div>
             <div className="flex items-center gap-2">
               <Switch id="api-auto" checked={autoStart} onCheckedChange={setAutoStart} />
-              <Label htmlFor="api-auto">Start the API when Gradio starts</Label>
+              <Label htmlFor="api-auto">Start the API with the app</Label>
             </div>
             <div>
               <Button disabled={!dirty || !!busy} onClick={() => save()}>

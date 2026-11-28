@@ -9,6 +9,11 @@ from tts_webui.extensions_loader.interface_extensions import (
 
 def prestart_openai_api_server():
     try:
+        from tts_webui.gradio.openai_api_endpoints import start_legacy_server
+
+        if start_legacy_server():
+            print("[prestart] OpenAI TTS API server started behind the Go core")
+            return
         import importlib
 
         module = importlib.import_module("tts_webui_extension.openai_tts_api.main")

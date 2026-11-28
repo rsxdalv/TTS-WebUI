@@ -8,7 +8,9 @@ package react_ui_backend
 //
 //	GET  /api/go-data/openai-api           settings and status
 //	PUT  /api/go-data/openai-api           host, port, auto_start, api_key (write only)
-//	POST /api/go-data/openai-api/activate  starts the server (needs the Gradio host, see below)
+//	POST /api/go-data/openai-api/activate  starts the listener (no Gradio needed)
+//	POST /api/go-data/openai-api/stop      stops it
+//	POST /api/go-data/openai-api/restart   stop and start: applies a new host or port
 //	GET  /api/go-data/openai-api/backend   what the running server lists: models, voices, proxies
 //	GET  /api/go-data/openai-api/voices?model=  the voices of one model
 //	POST /api/go-data/openai-api/speech    one speech request through the running server
@@ -25,12 +27,11 @@ package react_ui_backend
 // Only the browser on this machine may change settings, start the server or
 // generate (same rule as core_openai.go): a LAN device can read the status.
 //
-// Starting the server is the one thing that needs Python: it runs as a thread of
-// the Gradio host, started by the Gradio endpoint activate_api (tts_webui/gradio/
-// openai_api_endpoints.py; the extension also starts it at Gradio start when
-// auto_start is on). The host and port come from the saved settings, never from
-// the request. The host keeps the presets in memory, so a save is followed by its
-// endpoint open_ai_api_reload_presets.
+// The listener itself is the Go core's (internal/openaiapi, started and stopped
+// through the control API). The models that still run in the Gradio host are
+// answered by the extension's Python server behind it, on an internal port. The
+// host keeps the presets in memory, so a save is followed by its endpoint
+// open_ai_api_reload_presets (tts_webui/gradio/openai_api_endpoints.py).
 
 import (
 	"bytes"
@@ -55,6 +56,8 @@ func init() {
 			"GET /api/go-data/openai-api",
 			"PUT /api/go-data/openai-api",
 			"POST /api/go-data/openai-api/activate",
+			"POST /api/go-data/openai-api/stop",
+			"POST /api/go-data/openai-api/restart",
 			"GET /api/go-data/openai-api/backend",
 			"GET /api/go-data/openai-api/voices",
 			"POST /api/go-data/openai-api/speech",
@@ -139,9 +142,14 @@ type apiView struct {
 	KeyFromEnv bool   `json:"api_key_from_env"`
 	Running    bool   `json:"running"`
 	BaseURL    string `json:"base_url"`
-	// Exposed: the server listens beyond this machine. Open: and nobody needs a key.
-	Exposed bool `json:"exposed"`
-	Open    bool `json:"open"`
+	// Exposed: the settings listen beyond this machine. Limited: the listener
+	// is (or, started now, would be) on this machine only because no key is set.
+	Exposed bool   `json:"exposed"`
+	Limited bool   `json:"limited"`
+	Bound   string `json:"bound"`
+	// LegacyUp: the Python server behind the listener answers (models that have
+	// not moved to their own engine need it, and so Gradio).
+	LegacyUp bool `json:"legacy_up"`
 }
 
 type openAIAPI struct {
@@ -202,16 +210,37 @@ func (a *openAIAPI) probe(ctx context.Context, c apiConfig) bool {
 	return resp.StatusCode == http.StatusOK && bytes.Contains(b, []byte("OpenAI-compatible"))
 }
 
+// listenerStatus is the Go listener's own state, from the control API.
+type listenerStatus struct {
+	Running  bool   `json:"running"`
+	Bound    string `json:"bound"`
+	Limited  bool   `json:"limited"`
+	LegacyUp bool   `json:"legacy_up"`
+}
+
+func (a *openAIAPI) listener(ctx context.Context) (listenerStatus, bool) {
+	var st listenerStatus
+	return st, a.core.getJSON(ctx, "/api/openai-api/status", &st) == nil
+}
+
 func (a *openAIAPI) view(ctx context.Context, c apiConfig) apiView {
 	key, fromEnv := a.effectiveKey(c)
 	exposed := c.exposed()
-	return apiView{
+	v := apiView{
 		Host: c.Host, Port: c.Port, AutoStart: c.AutoStart,
 		KeySet: c.Key != "", KeyFromEnv: fromEnv,
-		Running: a.probe(ctx, c),
 		BaseURL: "http://localhost:" + strconv.Itoa(c.Port) + "/v1",
-		Exposed: exposed, Open: exposed && key == "",
+		Exposed: exposed, Limited: exposed && key == "",
 	}
+	if st, ok := a.listener(ctx); ok {
+		v.Running, v.Bound, v.LegacyUp = st.Running, st.Bound, st.LegacyUp
+		if st.Running {
+			v.Limited = st.Limited
+		}
+	} else {
+		v.Running = a.probe(ctx, c)
+	}
+	return v
 }
 
 type apiPut struct {
@@ -228,7 +257,11 @@ func (a *openAIAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "PUT /api/go-data/openai-api":
 		a.put(w, r)
 	case "POST /api/go-data/openai-api/activate":
-		a.activate(w, r)
+		a.control(w, r, "start")
+	case "POST /api/go-data/openai-api/stop":
+		a.control(w, r, "stop")
+	case "POST /api/go-data/openai-api/restart":
+		a.control(w, r, "restart")
 	case "GET /api/go-data/openai-api/backend":
 		a.backendInfo(w, r)
 	case "GET /api/go-data/openai-api/voices":
@@ -338,36 +371,33 @@ func (a *openAIAPI) put(w http.ResponseWriter, r *http.Request) {
 	writeJSONStatus(w, http.StatusOK, a.view(r.Context(), apiConfigOf(section)))
 }
 
-func (a *openAIAPI) activate(w http.ResponseWriter, r *http.Request) {
+// control starts, stops or restarts the Go listener through the control API.
+// Nothing here needs Gradio: the models that still run in the Gradio host are
+// answered by the Python server behind the listener, when it is up.
+func (a *openAIAPI) control(w http.ResponseWriter, r *http.Request, op string) {
 	if !a.localOnly(w, r) {
+		return
+	}
+	resp, err := a.core.do(r.Context(), http.MethodPost, "/api/openai-api/"+op, strings.NewReader("{}"), "application/json")
+	if err != nil {
+		coreError(w, err)
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		var e struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&e)
+		if e.Error == "" {
+			e.Error = "the core could not " + op + " the OpenAI TTS API"
+		}
+		writeAPIError(w, http.StatusConflict, e.Error)
 		return
 	}
 	c, ok := a.config(w, r)
 	if !ok {
 		return
-	}
-	if a.probe(r.Context(), c) {
-		writeJSONStatus(w, http.StatusOK, a.view(r.Context(), c))
-		return
-	}
-	route := &gradioRoute{backend: a.backend, auth: a.auth, core: a.core}
-	call := &gradioCall{route: route, ctx: context.WithoutCancel(r.Context()), selfHost: r.Host}
-	if _, err := call.gradioPredict("/activate_api", []any{c.Host, c.Port}); err != nil {
-		var rej errReject
-		msg := "the Gradio host did not start the server"
-		if !errors.As(err, &rej) {
-			msg += ": " + err.Error()
-		}
-		writeAPIError(w, http.StatusBadGateway, msg+" (it starts inside Gradio: is Gradio running, and is the OpenAI TTS API extension installed?)")
-		return
-	}
-	// uvicorn binds a moment after the call returns.
-	for i := 0; i < 20 && !a.probe(r.Context(), c); i++ {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-time.After(250 * time.Millisecond):
-		}
 	}
 	writeJSONStatus(w, http.StatusOK, a.view(r.Context(), c))
 }

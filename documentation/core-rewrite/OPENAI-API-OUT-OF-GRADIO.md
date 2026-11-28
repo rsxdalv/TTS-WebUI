@@ -45,7 +45,7 @@ Gradio stops being needed to start, stop or serve the API. Python stays only ins
 
 Each phase keeps the API working; the page and the Gradio-side `activate_api` stay until phase 5.
 
-1. **Go listener, legacy behind it.** A listener in the launcher process on the configured host/port: auth (Bearer, no
+1. **Go listener, legacy behind it. Done (2026-11-28).** `core/internal/openaiapi`, mounted by `launcher/openai_api.go`; Gradio starts the Python server on the loopback port in `TTS_OPENAI_API_LEGACY_PORT` (`tts_webui/gradio/openai_api_endpoints.py`). Decisions 2 and 3 were applied as recommended: the legacy server stays as the fallback, and without a key the listener binds to 127.0.0.1. Checked live: Start, Stop and Restart with Gradio stopped; with Gradio up, models, voices and a speech request through the Go listener. A listener in the launcher process on the configured host/port: auth (Bearer, no
    `?api_key=`), CORS, `GET /v1/audio/models`, `/voices`. The Python server, when started, moves to an internal loopback
    port and the listener forwards what it does not know (so nothing regresses). Start/stop/auto-start become Go;
    the page's Start no longer needs Gradio unless a legacy model is requested.

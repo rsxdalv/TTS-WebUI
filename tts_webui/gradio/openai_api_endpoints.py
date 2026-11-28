@@ -7,7 +7,36 @@ as a side effect of the extension's Gradio tab; the tab is not built any more
 (extensions.json "react_page"), so they are registered here, with no UI.
 """
 
+import os
+
 import gradio as gr
+
+# The Go core serves the public port of the OpenAI TTS API and hands this process
+# the loopback port its Python server must use behind it (core/internal/launcher/
+# openai_api.go). Unset when Gradio runs without the Go core.
+LEGACY_PORT_ENV = "TTS_OPENAI_API_LEGACY_PORT"
+
+_legacy_started = False
+
+
+def legacy_port():
+    try:
+        return int(os.environ[LEGACY_PORT_ENV])
+    except (KeyError, ValueError):
+        return None
+
+
+def start_legacy_server():
+    """Starts the extension's server on the internal port, once. False when the
+    Go core handed no port (the caller then starts it the old way)."""
+    global _legacy_started
+    port = legacy_port()
+    if port is None:
+        return False
+    if not _legacy_started:
+        _extension_main().activate_api("127.0.0.1", port)
+        _legacy_started = True
+    return True
 
 
 def _extension_main():
@@ -20,7 +49,10 @@ def _extension_main():
 
 
 def activate_api(host: str, port: int):
-    """Starts the extension's server (a thread of this process) on host:port."""
+    """Starts the extension's server (a thread of this process). Behind the Go core
+    it listens on the internal port whatever is asked; otherwise on host:port."""
+    if start_legacy_server():
+        return {"status": "success"}
     return _extension_main().activate_api(host, int(port))
 
 

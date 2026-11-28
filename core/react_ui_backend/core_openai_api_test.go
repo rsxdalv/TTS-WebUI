@@ -74,7 +74,7 @@ func TestOpenAIAPIDefaultsAndExposure(t *testing.T) {
 	front := apiFront(t, f)
 	body := readAll(t, request(t, "GET", front+"/api/go-data/openai-api", nil, nil))
 	// "running" is not asserted: the real API may be listening on the default port.
-	for _, want := range []string{`"host":"0.0.0.0"`, `"port":7778`, `"exposed":true`, `"open":true`, `"api_key_set":false`} {
+	for _, want := range []string{`"host":"0.0.0.0"`, `"port":7778`, `"exposed":true`, `"limited":true`, `"api_key_set":false`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("missing %s in %s", want, body)
 		}
@@ -142,7 +142,7 @@ func TestOpenAIAPIRunningServerIsFoundAndCalledWithTheKey(t *testing.T) {
 	f.config = `{"extension_openai_tts_api":{"host":"0.0.0.0","port":` + strconv.Itoa(port) + `,"api_key":"` + apiKeyForTest + `"}}`
 	front := apiFront(t, f)
 	body := readAll(t, request(t, "GET", front+"/api/go-data/openai-api", nil, nil))
-	if !strings.Contains(body, `"running":true`) || !strings.Contains(body, `"open":false`) || strings.Contains(body, apiKeyForTest) {
+	if !strings.Contains(body, `"running":true`) || !strings.Contains(body, `"limited":false`) || strings.Contains(body, apiKeyForTest) {
 		t.Fatalf("status: %s", body)
 	}
 	info := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/backend", nil, nil))
@@ -226,5 +226,50 @@ func TestOpenAIAPIChatterboxVoicesAreWavFiles(t *testing.T) {
 	}
 	if b := readAll(t, request(t, "GET", front+"/api/go-data/openai-api/chatterbox-voices", nil, nil)); strings.TrimSpace(b) != `["B.wav","a.WAV"]` {
 		t.Errorf("voices: %s", b)
+	}
+}
+
+func TestOpenAIAPIStartStopRestartGoThroughTheControlAPI(t *testing.T) {
+	f := newFakeCore(t)
+	front := apiFront(t, f)
+	for _, op := range []string{"activate", "stop", "restart"} {
+		resp := request(t, "POST", front+"/api/go-data/openai-api/"+op, strings.NewReader(`{}`), jsonHdr)
+		if body := readAll(t, resp); resp.StatusCode != 200 || !strings.Contains(body, `"port":7778`) {
+			t.Fatalf("%s: %d %s", op, resp.StatusCode, body)
+		}
+		remote := map[string]string{"Content-Type": "application/json", "X-Forwarded-For": "192.168.1.9"}
+		if resp := request(t, "POST", front+"/api/go-data/openai-api/"+op, strings.NewReader(`{}`), remote); resp.StatusCode != 403 {
+			t.Errorf("%s from another device: %d", op, resp.StatusCode)
+		}
+	}
+	seen := strings.Join(f.requests(), " | ")
+	for _, want := range []string{"POST /api/openai-api/start", "POST /api/openai-api/stop", "POST /api/openai-api/restart"} {
+		if !strings.Contains(seen, want) {
+			t.Errorf("the core did not get %q: %s", want, seen)
+		}
+	}
+}
+
+func TestOpenAIAPIStartThatCannotListenIs409WithTheReason(t *testing.T) {
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/openai-api/start" {
+			w.WriteHeader(409)
+			_, _ = io.WriteString(w, `{"error":"cannot listen on port 7778: in use"}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{}`)
+	}))
+	defer ctl.Close()
+	core := &Core{}
+	core.Set(ctl.URL, fakeToken)
+	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-openai-api"), Core: core})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	resp := request(t, "POST", srv.URL+"/api/go-data/openai-api/activate", strings.NewReader(`{}`), jsonHdr)
+	if body := readAll(t, resp); resp.StatusCode != 409 || !strings.Contains(body, "in use") {
+		t.Errorf("%d %s", resp.StatusCode, body)
 	}
 }

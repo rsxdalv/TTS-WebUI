@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/audioenc"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/cloud/minimax"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/openaiapi"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
@@ -52,6 +53,7 @@ type serverPy struct {
 	rt   *router.Router
 	mgr  *extprocs.Manager
 	ctl  *http.Server
+	oai  *openaiapi.Server // the OpenAI TTS API listener, nil when not made
 
 	// publicAddr is where the router listens (the address users open).
 	publicAddr string
@@ -262,6 +264,13 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	mux.Handle(extcatalog.Prefix, ext.Handler())
 	// flac and Opus for the speech API (a WAV in, the encoded file out; see audioenc).
 	mux.Handle(audioenc.Prefix, audioenc.Handler(token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
+	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
+	oai, oaiEnv, err := mountOpenAIAPI(mux, p, cfg, token)
+	if err != nil {
+		_ = pub.Close()
+		_ = ctlLn.Close()
+		return nil, err
+	}
 	// The keyword arguments of Gradio's launch(): Python only passes them on.
 	mux.Handle(launchopts.Path, launchopts.New(launchopts.Options{
 		Config: cfg, Token: token, GradioHost: gradioHost, GradioPort: gradioPort, Root: root.Dir(), Blocked: []string{root.InstallerFiles()}, Flags: flags,
@@ -316,10 +325,12 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		rt:         rt,
 		mgr:        mgr,
 		ctl:        ctl,
+		oai:        oai,
 		publicAddr: pub.Addr().String(),
 		gradioEnv: append(commandEnv(p),
 			"TTS_CORE_URL=http://"+ctlLn.Addr().String(),
 			"TTS_CORE_TOKEN="+token,
+			oaiEnv,
 		),
 		coreURL:    "http://" + ctlLn.Addr().String(),
 		coreToken:  token,
@@ -334,6 +345,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		}
 	}()
 	go func() { _ = ctl.Serve(ctlLn) }()
+	startOpenAIAPIIfWanted(oai)
 	if so.gradioPrefix != "" {
 		// Gradio builds its URLs from GRADIO_ROOT_PATH; the router strips the prefix.
 		// The React UI is the same origin's "/": the link in the Gradio header says so.
@@ -348,6 +360,9 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 func (sp *serverPy) Close() {
 	sp.closeOnce.Do(func() {
 		close(sp.idleStop)
+		if sp.oai != nil {
+			sp.oai.Stop()
+		}
 		sp.mgr.StopAll()
 		if r, err := paths.New(sp.root); err == nil {
 			audiocpp.ServerFor(r).Stop()

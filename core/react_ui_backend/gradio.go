@@ -41,6 +41,7 @@ func init() {
 				backend:   d.GradioBackend,
 				core:      d.Core,
 				auth:      d.GradioAuth,
+				fileMode:  d.FileMode,
 				publicDir: filepath.Join(d.Root, "frontend", "public"),
 			}
 		},
@@ -52,6 +53,7 @@ type gradioRoute struct {
 	engine    string // set on a per-call copy: the package whose process answers
 	core      *Core  // for engines that own an api name (gradio_engines.go)
 	auth      string
+	fileMode  string // how result file URLs are written (gradio_file_modes.go)
 	publicDir string
 }
 
@@ -383,7 +385,7 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 	if outcome != nil {
 		return nil, outcome
 	}
-	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine)
+	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine, c.route.fileMode)
 }
 
 // gradioSubmitAll is gradioSubmit followed by Array__fromAsync: every data
@@ -418,7 +420,7 @@ func (c *gradioCall) gradioSubmitAll(endpoint string, data any) ([]any, error) {
 }
 
 // proxyGradioFilesInResult rewrites Gradio file URLs to /api/gradio-file-proxy/.
-func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
+func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, error) {
 	view, err := objectView(result)
 	if err != nil {
 		return nil, err
@@ -430,7 +432,7 @@ func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
 	}
 	mapped := make([]any, len(data))
 	for i, d := range data {
-		if mapped[i], err = proxyGradioFile(d, backend, engine); err != nil {
+		if mapped[i], err = proxyGradioFile(d, backend, engine, mode); err != nil {
 			return nil, err
 		}
 	}
@@ -440,7 +442,7 @@ func proxyGradioFilesInResult(result any, backend, engine string) (any, error) {
 
 // proxyGradioFile is backend-utils/proxyGradioFile.tsx. typeof null is
 // "object", so a null entry throws when .url is read.
-func proxyGradioFile(d any, backend, engine string) (any, error) {
+func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 	switch d.(type) {
 	case nil:
 		return nil, typeError("Cannot read properties of null (reading 'url')")
@@ -458,11 +460,9 @@ func proxyGradioFile(d any, backend, engine string) (any, error) {
 	}
 	copied, _ := objectView(d)
 	copied = copied.clone()
-	prefix := "/api/gradio-file-proxy/"
-	if engine != "" {
-		prefix += engineFilePrefix + engine + "/"
-	}
-	copied.set("url", strings.Replace(s, backend, prefix, 1))
+	// Proxy mode (and the others when they cannot apply): /api/gradio-file-proxy/...
+	// See gradio_file_modes.go.
+	copied.set("url", strings.Replace(s, backend, fileURLPrefix(mode, backend, engine), 1))
 	return copied, nil
 }
 
@@ -903,7 +903,7 @@ func tortoise(c *gradioCall, params any) (any, error) {
 		if t, _ := prop(e, "type"); t != "data" {
 			continue
 		}
-		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine)
+		proxied, err := proxyGradioFilesInResult(e, c.route.backend, c.route.engine, c.route.fileMode)
 		if err != nil {
 			return nil, err
 		}

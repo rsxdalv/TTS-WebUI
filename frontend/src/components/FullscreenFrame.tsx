@@ -68,7 +68,7 @@ export const FullscreenFrame = ({
         <iframe
           title={title}
           src={themedSrc}
-          className={full ? "h-full w-full flex-1" : "w-full"}
+          className={full ? "h-full w-full flex-1 border-0" : "w-full border-0"}
           style={full ? undefined : { height: "85vh" }}
         />
       </div>

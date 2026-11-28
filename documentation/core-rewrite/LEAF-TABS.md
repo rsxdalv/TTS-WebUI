@@ -60,6 +60,7 @@ launcher's real supervisor wiring (`launcher/gocore_test.go`) or the supervisor 
 | youtube_tutorials | `/tools/youtube_tutorials` | none (static) | none | Yes (needs the internet for the videos) |
 | gpu_info | existing `/tools/gpu_info` and the Bark settings widget, now on Go | `GET /api/go-data/gpu-info` (`go-gpu-info`) | nvidia-smi | Yes; `[]` and a "No NVIDIA GPU found" message without nvidia-smi |
 | ffmpeg_metadata | existing `/outputs/ffmpeg-metadata-page`, now on Go | `POST /api/go-data/ffmpeg-metadata` (`go-ffmpeg-metadata`) | ffprobe | Yes if ffprobe exists, else 503 `ffprobe was not found ...` |
+| openai_tts_api (settings, start, try it, what it offers; the Gradio tab stays for now) | `/tools/openai_tts_api` | `GET/PUT /api/go-data/openai-api`, `POST .../activate`, `GET .../backend`, `GET .../voices`, `POST .../speech` (`core-openai-api`) | config.json section `extension_openai_tts_api`; the extension's server on its port (7778) | Settings, status, try-it and the lists: only need the server. **Start needs Gradio** (the server is a thread of the Gradio host, started by its `activate_api` endpoint) |
 | minimax_cloud_tts | existing `/text-to-speech/minimax-tts`, unchanged (Gradio) | none | Python extension | No (not core; see decisions) |
 | simple_remixer | `/tools/simple_remixer` | none | Web Audio in the browser | Yes |
 

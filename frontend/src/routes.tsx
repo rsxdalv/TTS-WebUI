@@ -31,6 +31,7 @@ const Chains = lazy(() => import("./pages/chains"));
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
+const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
 const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
 const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
@@ -187,6 +188,7 @@ export const AppRoutes = () => (
       <Route path="/tools/api_config" element={<ToolsApiConfig />} />
       <Route path="/tools/pip_list" element={<ToolsPipList />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
+      <Route path="/tools/openai_tts_api" element={<ToolsOpenAITTSApi />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />

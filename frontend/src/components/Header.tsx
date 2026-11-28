@@ -202,6 +202,11 @@ export const routes: Route[] = [
     // The tabs of the Gradio UI are added by useMenuRoutes (withGradioTabs).
   },
   {
+    href: "/zero-gradio",
+    text: "Zero-Gradio",
+    subroutes: [{ href: "/zero-gradio/kokoro", text: "Kokoro" }],
+  },
+  {
     href: "/tools",
     text: "Tools",
     subroutes: [

@@ -1,0 +1,182 @@
+// The whole "Gradio frontend" in one file: read a /config, keep component state,
+// run the event wiring (click -> call -> outputs -> then ...) against the call API.
+// Works on the real Gradio 5 /config and on the shim's: only the fields below are used.
+
+import { fileUrl } from "./files";
+
+export type Comp = { id: number; type: string; props: Record<string, any> };
+export type Node = { id: number; children?: Node[] };
+export type Dep = {
+  id: number;
+  api_name: string | null;
+  targets: [number | null, string][];
+  inputs: number[];
+  outputs: number[];
+  trigger_after: number | null;
+  trigger_only_on_success?: boolean;
+  backend_fn?: boolean;
+};
+export type Config = {
+  version: string;
+  title?: string;
+  components: Comp[];
+  layout: Node;
+  dependencies: Dep[];
+};
+
+export type WireEntry = { t: number; api: string; kind: string; text: string };
+export type Toast = { id: number; level: string; message: string };
+
+export class Engine {
+  config!: Config;
+  base: string;
+  values = new Map<number, any>();
+  overrides = new Map<number, Record<string, any>>(); // props changed by handlers ({"__type__":"update"})
+  busy = new Set<number>(); // dependency ids running
+  progress = new Map<number, { fraction: number | null; desc: string | null }>();
+  wire: WireEntry[] = [];
+  toasts: Toast[] = [];
+  errors: string[] = [];
+  private listeners = new Set<() => void>();
+  private version = 0;
+  private comps = new Map<number, Comp>();
+
+  constructor(base: string) {
+    this.base = base;
+  }
+
+  async load() {
+    const r = await fetch(`${this.base}/config`);
+    if (!r.ok) throw new Error(`${this.base}/config: ${r.status}`);
+    this.config = await r.json();
+    for (const c of this.config.components) {
+      this.comps.set(c.id, c);
+      if ("value" in c.props && c.props.value != null) this.values.set(c.id, c.props.value);
+      else if (c.type === "textbox") this.values.set(c.id, ""); // an empty Gradio textbox sends "" not null
+    }
+    this.bump();
+  }
+
+  comp = (id: number) => this.comps.get(id)!;
+  prop = (id: number, name: string) => {
+    const o = this.overrides.get(id);
+    return o && name in o ? o[name] : this.comp(id)?.props[name];
+  };
+
+  // useSyncExternalStore plumbing
+  subscribe = (fn: () => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+  snapshot = () => this.version;
+  private bump() {
+    this.version++;
+    this.listeners.forEach((l) => l());
+  }
+
+  setValue(id: number, v: any) {
+    this.values.set(id, v);
+    this.bump();
+    // value-changing events (.change / .input) of a user edit
+    this.fire(id, "change");
+  }
+
+  fire(compId: number, event: string) {
+    for (const d of this.config.dependencies)
+      if (d.targets.some(([t, e]) => t === compId && e === event)) void this.run(d);
+  }
+
+  private log(api: string, kind: string, text: string) {
+    this.wire.push({ t: Date.now(), api, kind, text: text.slice(0, 240) });
+    if (this.wire.length > 60) this.wire.shift();
+  }
+
+  async run(dep: Dep): Promise<boolean> {
+    if (!dep.api_name || !dep.backend_fn) return true;
+    this.busy.add(dep.id);
+    this.progress.delete(dep.id);
+    this.bump();
+    const data = dep.inputs.map((i) => this.values.get(i));
+    let ok = true;
+    try {
+      this.log(dep.api_name, "->", JSON.stringify(data));
+      const post = await fetch(`${this.base}/gradio_api/call/${dep.api_name}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ data }),
+      });
+      if (!post.ok) throw new Error(`call ${dep.api_name}: ${post.status}`);
+      const { event_id } = await post.json();
+      const res = await fetch(`${this.base}/gradio_api/call/${dep.api_name}/${event_id}`);
+      await this.readSSE(res, dep);
+    } catch (e: any) {
+      ok = false;
+      this.errors.push(`${dep.api_name}: ${e.message ?? e}`);
+      this.log(dep.api_name, "x", String(e.message ?? e));
+    } finally {
+      this.busy.delete(dep.id);
+      this.progress.delete(dep.id);
+      this.bump();
+    }
+    // `.then` runs after, success or not; `.success` only after a good run
+    for (const next of this.config.dependencies)
+      if (next.trigger_after === dep.id && (ok || !next.trigger_only_on_success)) await this.run(next);
+    return ok;
+  }
+
+  private async readSSE(res: Response, dep: Dep) {
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      buf += dec.decode(value, { stream: true });
+      let i: number;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, i);
+        buf = buf.slice(i + 2);
+        const ev = /^event: (.*)$/m.exec(block)?.[1];
+        const data = /^data: (.*)$/m.exec(block)?.[1];
+        if (!ev || ev === "heartbeat") continue;
+        const payload = data ? JSON.parse(data) : null;
+        if (ev === "complete") {
+          this.log(dep.api_name!, "<-", JSON.stringify(payload));
+          this.apply(dep, payload);
+          return;
+        } else if (ev === "error") {
+          throw new Error(typeof payload === "string" ? payload : JSON.stringify(payload));
+        } else if (ev === "progress") {
+          this.progress.set(dep.id, payload);
+          this.log(dep.api_name!, "~", `${payload.desc ?? ""} ${payload.fraction ?? ""}`);
+          this.bump();
+        } else if (ev === "info") {
+          this.toasts.push({ id: Date.now() + Math.random(), level: payload.level, message: payload.message });
+          this.bump();
+        }
+      }
+    }
+  }
+
+  private apply(dep: Dep, outs: any[]) {
+    dep.outputs.forEach((id, k) => {
+      const v = outs[k];
+      if (v && typeof v === "object" && v.__type__ === "update") {
+        const { __type__, value, ...rest } = v;
+        this.overrides.set(id, { ...(this.overrides.get(id) ?? {}), ...rest });
+        if ("value" in v) this.values.set(id, value);
+      } else {
+        this.values.set(id, v);
+      }
+    });
+    this.bump();
+  }
+
+  /** a file reference from the backend, as a URL this page can load */
+  fileUrl = (v: any) => fileUrl(this.base, v);
+
+  dismissToast(id: number) {
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+    this.bump();
+  }
+}

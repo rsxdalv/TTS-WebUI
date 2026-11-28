@@ -1,6 +1,9 @@
 import React from "react";
+import { FolderOpenIcon } from "lucide-react";
+import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import { FolderPicker } from "./FolderPicker";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
 
 type Locations = {
@@ -40,6 +43,8 @@ export const ModelLocationSettings = () => {
   const [busy, setBusy] = React.useState(false);
   const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
+  // The field whose folder is being picked.
+  const [picking, setPicking] = React.useState<keyof Locations | null>(null);
 
   React.useEffect(() => {
     goGetJson<Answer>("/api/go-data/model-locations")
@@ -84,14 +89,27 @@ export const ModelLocationSettings = () => {
       {values &&
         FIELDS.map((f) => (
           <Field key={f.key} id={`loc-${f.key}`} label={f.label} configKey={f.env} hint={f.hint}>
-            <Input
-              id={`loc-${f.key}`}
-              value={values[f.key]}
-              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
-              autoComplete="off"
-            />
+            <div className="flex gap-2">
+              <Input
+                id={`loc-${f.key}`}
+                value={values[f.key]}
+                onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+                autoComplete="off"
+              />
+              <Button type="button" variant="outline" onClick={() => setPicking(f.key)}>
+                <FolderOpenIcon className="mr-1.5 h-4 w-4" />
+                Browse…
+              </Button>
+            </div>
           </Field>
         ))}
+      <FolderPicker
+        open={picking !== null}
+        onOpenChange={(open) => !open && setPicking(null)}
+        title={picking ? `Pick a folder: ${FIELDS.find((f) => f.key === picking)?.label}` : "Pick a folder"}
+        initialPath={picking && values ? values[picking] : ""}
+        onPick={(path) => picking && values && setValues({ ...values, [picking]: path })}
+      />
       <SettingsSaveBar
         dirty={dirty}
         busy={busy}

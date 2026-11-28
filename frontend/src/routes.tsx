@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 
 /**
  * The routes of the app.
@@ -51,10 +52,6 @@ const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
-/** The settings pages. */
-const SettingsAppearance = lazy(() => import("./pages/settings/appearance"));
-const SettingsServer = lazy(() => import("./pages/settings/server"));
-const SettingsModelLocation = lazy(() => import("./pages/settings/model-location"));
 
 /** The outputs pages. */
 const Outputs = lazy(() => import("./pages/outputs"));
@@ -218,10 +215,9 @@ export const AppRoutes = () => (
       <Route path="/tools/model_location" element={<RedirectKeepingSearch to="/settings/model-location" />} />
       <Route path="/tools/server_settings" element={<RedirectKeepingSearch to="/settings/server" />} />
 
-      <Route path="/settings" element={<RedirectKeepingSearch to="/settings/appearance" />} />
-      <Route path="/settings/appearance" element={<SettingsAppearance />} />
-      <Route path="/settings/server" element={<SettingsServer />} />
-      <Route path="/settings/model-location" element={<SettingsModelLocation />} />
+      {/* Settings is a window, not a page: these open it (on the section) over the home page. */}
+      <Route path="/settings" element={<SettingsRedirect />} />
+      <Route path="/settings/:section" element={<SettingsRedirect />} />
 
       <Route
         path="/extensions/huggingface_cache_manager"

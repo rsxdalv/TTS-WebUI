@@ -4,8 +4,8 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { LauncherExtensionsLink } from "../LauncherExtensionsLink";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
 
 type Settings = {
   server_name: string;
@@ -28,34 +28,6 @@ const accessOf = (name: string): Access =>
       : "custom";
 
 const badLine = (s: string) => s.length > 1024 || /[\r\n\0]/.test(s);
-
-/** One labelled field: the plain-language label, a hint, and the config key it writes. */
-const Field = ({
-  id,
-  label,
-  hint,
-  configKey,
-  children,
-}: {
-  id: string;
-  label: string;
-  hint?: React.ReactNode;
-  configKey?: string;
-  children: React.ReactNode;
-}) => (
-  <div className="flex flex-col gap-1.5">
-    <Label htmlFor={id} className="flex items-baseline gap-2">
-      {label}
-      {configKey && <code className="text-xs font-normal text-muted-foreground">{configKey}</code>}
-    </Label>
-    {children}
-    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-  </div>
-);
-
-const Problem = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-sm text-red-600">{children}</p>
-);
 
 /**
  * Where the app listens, who may open it and over what: the options the Go
@@ -143,6 +115,7 @@ export const ServerSettings = () => {
     else if (authUser && authPassword) body.auth = { user: authUser, password: authPassword };
   }
   const changed = Object.keys(body).length > 0;
+  useReportDirty(changed);
 
   const willHaveLogin = removeAuth ? false : !!authUser || (saved?.auth_users.length ?? 0) > 0;
   const open = access !== "local" && !willHaveLogin;
@@ -166,21 +139,9 @@ export const ServerSettings = () => {
     <div className="flex w-full max-w-2xl flex-col gap-4">
       <h2 className="text-lg font-semibold">Server settings</h2>
         <p className="text-sm text-muted-foreground">
-          Stored in <code>config.json</code>. This page is open at <code>{here}</code>. A change
+          Stored in <code>config.json</code>. You are using the app at <code>{here}</code>. A change
           takes effect when the app is restarted.
         </p>
-
-        {applied && (
-          <div className="rounded-md border border-green-300 bg-green-50 p-3 text-sm text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100">
-            Saved. Restart the app to apply it: stop and start it again from the{" "}
-            <LauncherExtensionsLink text="launcher" hash="" />.
-          </div>
-        )}
-        {error && (
-          <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-100">
-            {error}
-          </div>
-        )}
 
         {saved && (
           <>
@@ -351,22 +312,16 @@ export const ServerSettings = () => {
           </>
         )}
 
-        {problems.length > 0 && (
-          <div className="flex flex-col gap-1">
-            {problems.map((p) => (
-              <Problem key={p}>{p}</Problem>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center gap-3">
-          <Button onClick={save} disabled={!saved || busy || !changed || problems.length > 0}>
-            {busy ? "Saving…" : "Save"}
-          </Button>
-          <Button variant="outline" disabled={!saved || busy || !changed} onClick={() => saved && load(saved)}>
-            Discard changes
-          </Button>
-          {saved && !changed && <span className="text-sm text-muted-foreground">No unsaved changes.</span>}
-        </div>
+        <SettingsSaveBar
+          dirty={changed}
+          busy={busy}
+          canSave={!!saved && problems.length === 0}
+          onSave={save}
+          onDiscard={() => saved && load(saved)}
+          problems={problems}
+          error={error}
+          restartNeeded={applied}
+        />
     </div>
   );
 };

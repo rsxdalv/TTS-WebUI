@@ -1,6 +1,7 @@
 import React from "react";
-import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
 
 type Locations = {
   huggingface_hub_cache: string;
@@ -19,73 +20,87 @@ const CHOICE_TEXT: Record<string, string> = {
   custom: "a folder you picked",
 };
 
-const FIELDS: [keyof Locations, string, string][] = [
-  ["huggingface_hub_cache", "HUGGINGFACE_HUB_CACHE", "Hugging Face cache (takes precedence over HF_HOME)"],
-  ["hf_home", "HF_HOME", "Hugging Face home"],
-  ["torch_home", "TORCH_HOME", "Torch Hub cache, default ~/.cache/torch/"],
-  ["xdg_cache_home", "XDG_CACHE_HOME", "General cache, default ~/.cache/"],
+const FIELDS: { key: keyof Locations; env: string; label: string; hint: string }[] = [
+  {
+    key: "huggingface_hub_cache",
+    env: "HUGGINGFACE_HUB_CACHE",
+    label: "Hugging Face cache",
+    hint: "Takes precedence over Hugging Face home.",
+  },
+  { key: "hf_home", env: "HF_HOME", label: "Hugging Face home", hint: "Where Hugging Face keeps its data." },
+  { key: "torch_home", env: "TORCH_HOME", label: "Torch Hub cache", hint: "Default ~/.cache/torch/" },
+  { key: "xdg_cache_home", env: "XDG_CACHE_HOME", label: "General cache", hint: "Default ~/.cache/" },
 ];
 
 /** Model cache locations, saved to .env by the Go core. Needs a restart. */
 export const ModelLocationSettings = () => {
+  const [saved, setSaved] = React.useState<Locations | null>(null);
   const [values, setValues] = React.useState<Locations | null>(null);
   const [choice, setChoice] = React.useState("");
-  const [message, setMessage] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
 
   React.useEffect(() => {
     goGetJson<Answer>("/api/go-data/model-locations")
       .then(({ install_choice, ...locations }) => {
+        setSaved(locations);
         setValues(locations);
         setChoice(install_choice ?? "");
       })
       .catch((e) => setError(errorText(e)));
   }, []);
 
+  const dirty = !!saved && !!values && FIELDS.some((f) => values[f.key] !== saved[f.key]);
+  useReportDirty(dirty);
+
   const save = async () => {
     if (!values) return;
+    setBusy(true);
     setError("");
-    setMessage("");
     try {
       await goSendJson("PUT", "/api/go-data/model-locations", values);
-      setMessage("Saved to .env. Restart the app to apply.");
+      setSaved(values);
+      setApplied(true);
     } catch (e) {
       setError(errorText(e));
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-3">
+    <div className="flex w-full max-w-2xl flex-col gap-4">
       <h2 className="text-lg font-semibold">Model location</h2>
+      <p className="text-sm text-muted-foreground">
+        Experimental. Changes are written to <code>.env</code> and apply after a restart. Empty means
+        unset. The tts-webui model directory (<code>./data/models/</code>) cannot be changed here.
+      </p>
+      {choice && (
         <p className="text-sm text-muted-foreground">
-          Experimental. Changes are written to .env and apply after a restart.
-          Empty means unset. The tts-webui model directory
-          (./data/models/) cannot be changed here.
+          Chosen at install: {CHOICE_TEXT[choice] ?? choice}. The fields below are what is in use now.
         </p>
-        {choice && (
-          <p className="text-sm text-muted-foreground">
-            Chosen at install: {CHOICE_TEXT[choice] ?? choice}. The fields below are what is in use now.
-          </p>
-        )}
-        {error && <div className="text-red-600">{error}</div>}
-        {values &&
-          FIELDS.map(([key, label, hint]) => (
-            <label key={key} className="flex flex-col gap-1">
-              <span className="font-medium">{label}</span>
-              <input
-                className="border rounded px-2 py-1"
-                placeholder={hint}
-                value={values[key]}
-                onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-              />
-            </label>
-          ))}
-        <div className="flex gap-3 items-center">
-          <Button onClick={save} disabled={!values}>
-            Save
-          </Button>
-          {message && <span className="text-sm text-green-700">{message}</span>}
-        </div>
+      )}
+      {values &&
+        FIELDS.map((f) => (
+          <Field key={f.key} id={`loc-${f.key}`} label={f.label} configKey={f.env} hint={f.hint}>
+            <Input
+              id={`loc-${f.key}`}
+              value={values[f.key]}
+              onChange={(e) => setValues({ ...values, [f.key]: e.target.value })}
+              autoComplete="off"
+            />
+          </Field>
+        ))}
+      <SettingsSaveBar
+        dirty={dirty}
+        busy={busy}
+        canSave={!!values}
+        onSave={save}
+        onDiscard={() => saved && setValues(saved)}
+        error={error}
+        restartNeeded={applied}
+      />
     </div>
   );
 };

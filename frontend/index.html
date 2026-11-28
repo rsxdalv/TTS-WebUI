@@ -8,7 +8,8 @@
     <script>
       // Apply the saved theme before the first paint (see src/lib/theme.ts).
       try {
-        if (localStorage.getItem("tts-webui-theme") === "dark") {
+        var stored = localStorage.getItem("tts-webui-theme");
+        if (stored === "dark" || (stored === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
           document.documentElement.classList.add("dark");
           document.documentElement.style.colorScheme = "dark";
         }

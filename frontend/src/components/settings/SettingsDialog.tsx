@@ -6,6 +6,7 @@ import { AboutSettings } from "./AboutSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
+import { SettingsSectionContext } from "./SettingsForm";
 
 /**
  * The Settings window of the sidebar layout: a floating dialog with the
@@ -29,27 +30,48 @@ export const sectionOfPath = (href: string): SectionId | undefined =>
 
 const EVENT = "tts-webui-settings";
 
-export const openSettings = (section?: SectionId) =>
+// Asked for before any window listens: the /settings/<section> routes ask, then
+// redirect to a page whose window has not mounted yet.
+let pending: { section?: SectionId } | null = null;
+
+export const openSettings = (section?: SectionId) => {
+  pending = { section };
   window.dispatchEvent(new CustomEvent<SectionId | undefined>(EVENT, { detail: section }));
+};
 
 export const SettingsDialog = () => {
   const [open, setOpen] = React.useState(false);
   const [section, setSection] = React.useState<SectionId>(SECTIONS[0].id);
+  const [dirty, setDirty] = React.useState(false);
+  const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 
   React.useEffect(() => {
-    const show = (e: Event) => {
-      const wanted = (e as CustomEvent<SectionId | undefined>).detail;
+    const show = (wanted?: SectionId) => {
+      pending = null;
       if (wanted && SECTIONS.some((s) => s.id === wanted)) setSection(wanted);
       setOpen(true);
     };
-    window.addEventListener(EVENT, show);
-    return () => window.removeEventListener(EVENT, show);
+    if (pending) show(pending.section);
+    const onEvent = (e: Event) => show((e as CustomEvent<SectionId | undefined>).detail);
+    window.addEventListener(EVENT, onEvent);
+    return () => window.removeEventListener(EVENT, onEvent);
   }, []);
 
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+  const context = React.useMemo(() => ({ setDirty, slot }), [slot]);
+
+  // Edits that are not saved are not thrown away without asking.
+  const mayLeave = () => !dirty || window.confirm("You have unsaved changes. Discard them?");
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !mayLeave()) return;
+        if (!next) setDirty(false);
+        setOpen(next);
+      }}
+    >
       <DialogContent className="flex h-[min(40rem,88vh)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
         <div className="shrink-0 border-b px-5 py-3.5">
           <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
@@ -67,7 +89,11 @@ export const SettingsDialog = () => {
                   key={s.id}
                   type="button"
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setSection(s.id)}
+                  onClick={() => {
+                    if (active || !mayLeave()) return;
+                    setDirty(false);
+                    setSection(s.id);
+                  }}
                   className={cn(
                     "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm",
                     active
@@ -77,11 +103,27 @@ export const SettingsDialog = () => {
                 >
                   <Icon className="h-4 w-4 shrink-0" />
                   {s.label}
+                  {active && dirty && (
+                    <span
+                      role="img"
+                      aria-label="Unsaved changes"
+                      title="Unsaved changes"
+                      className="ml-auto h-2 w-2 rounded-full bg-amber-500"
+                    />
+                  )}
                 </button>
               );
             })}
           </nav>
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">{current.render()}</div>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <SettingsSectionContext.Provider value={context}>
+              <div className="min-h-0 flex-1 overflow-y-auto p-5">
+                <React.Fragment key={current.id}>{current.render()}</React.Fragment>
+              </div>
+              {/* The save bar of the section is drawn here, under the scrolling area. */}
+              <div ref={setSlot} className="shrink-0" />
+            </SettingsSectionContext.Provider>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

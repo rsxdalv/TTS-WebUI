@@ -1,6 +1,7 @@
 # Zero-Gradio: Gradio extension tabs drawn by the frontend
 
-Written 2026-11-28 on `epic/ui-fusion`. Only Kokoro has been run through it.
+Written 2026-11-28 on `epic/ui-fusion`. Only Kokoro has been run through it. Picking this up in a new session:
+[ZERO-GRADIO-NEXT.md](ZERO-GRADIO-NEXT.md) (where things are, how to run and check, what bites, what to do next).
 
 A Gradio tab is a description: components (`gr.Textbox(...)`), layout (`with gr.Row():`) and wiring
 (`btn.click(fn, inputs, outputs, api_name=...).then(...)`). Gradio serves it as `GET /config` and runs the

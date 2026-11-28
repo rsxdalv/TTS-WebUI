@@ -17,10 +17,16 @@ import {
 import "@xyflow/react/dist/style.css";
 import {
   CircleHelpIcon,
+  DownloadIcon,
   MaximizeIcon,
   MinimizeIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  PlayIcon,
+  SquareIcon,
+  Trash2Icon,
+  UploadIcon,
+  WandSparklesIcon,
   XIcon,
 } from "lucide-react";
 import React from "react";
@@ -45,6 +51,7 @@ import { templates } from "../templates";
 import type { NodeState, Params, Value } from "../types";
 import { canConnect, hasCycle } from "../validate";
 import { CategoryIcon } from "./categoryIcons";
+import { TemplatesMenu } from "./TemplatesMenu";
 import { ChainContext, type ChainContextValue } from "./ChainContext";
 import { ModuleNodeView, TYPE_COLOR } from "./ModuleNode";
 
@@ -481,41 +488,47 @@ const Editor = () => {
 
           <Panel
             position="top-left"
-            style={{ margin: 12, maxWidth: "calc(100% - 7rem)" }}
+            style={{ margin: 12, maxWidth: "calc(100% - 7rem)", zIndex: 10 }}
             className={cn(floating, "flex flex-wrap items-center gap-1.5 p-1.5")}
           >
             <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Chain actions">
-              <Button size="sm" onClick={run} disabled={running || nodes.length === 0}>
+              <Button size="sm" className="gap-1.5" onClick={run} disabled={running || nodes.length === 0}>
+                <PlayIcon className="h-4 w-4" />
                 {running ? "Running…" : "Run chain"}
               </Button>
-              <Button size="sm" variant="outline" onClick={() => abort.current?.abort()} disabled={!running}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => abort.current?.abort()}
+                disabled={!running}
+              >
+                <SquareIcon className="h-4 w-4" />
                 Stop
               </Button>
-              <select
-                aria-label="Start from a template"
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                value=""
-                onChange={(e) => {
-                  const t = templates[Number(e.target.value)];
-                  if (t && confirmReplace()) loadGraph(hydrate(t.graph));
+              <TemplatesMenu
+                templates={templates}
+                disabled={running}
+                onPick={(tpl) => {
+                  if (confirmReplace()) loadGraph(hydrate(tpl.graph));
                 }}
-              >
-                <option value="" disabled>
-                  Templates…
-                </option>
-                {templates.map((t, i) => (
-                  <option key={t.name} value={i} title={t.description}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-              <Button size="sm" variant="outline" onClick={layout} disabled={running}>
+              />
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={layout} disabled={running}>
+                <WandSparklesIcon className="h-4 w-4" />
                 Tidy up
               </Button>
-              <Button size="sm" variant="outline" onClick={exportFile}>
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={exportFile}>
+                <DownloadIcon className="h-4 w-4" />
                 Export
               </Button>
-              <Button size="sm" variant="outline" onClick={() => fileInput.current?.click()} disabled={running}>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => fileInput.current?.click()}
+                disabled={running}
+              >
+                <UploadIcon className="h-4 w-4" />
                 Import
               </Button>
               <input
@@ -531,11 +544,13 @@ const Editor = () => {
               <Button
                 size="sm"
                 variant="outline"
+                className="gap-1.5"
                 disabled={running || nodes.length === 0}
                 onClick={() => {
                   if (window.confirm("Remove everything from the chain?")) loadGraph({ version: 1, nodes: [], edges: [] });
                 }}
               >
+                <Trash2Icon className="h-4 w-4" />
                 Clear
               </Button>
             </div>

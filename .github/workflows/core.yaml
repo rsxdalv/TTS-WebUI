@@ -79,7 +79,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tts-webui-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: core/dist/tts-webui-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+          # The notices travel with the exe (core/THIRD_PARTY_NOTICES.md, D23).
+          path: |
+            core/dist/tts-webui-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+            core/THIRD_PARTY_NOTICES.md
+            core/third_party/licenses/
           if-no-files-found: error
 
   build-webui:

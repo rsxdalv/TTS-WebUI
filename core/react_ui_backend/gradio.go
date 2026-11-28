@@ -377,12 +377,17 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 	if err != nil {
 		var thrown errSubmitThrow
 		if errors.As(err, &thrown) {
+			// The original's client throws inside a Promise executor: no answer.
+			slog.Warn("gradio predict: the client threw, so this call never answers", "endpoint", endpoint, "backend", c.route.backend, "err", thrown)
 			return nil, errHang
 		}
 		return nil, err
 	}
 	_ = statusComplete
 	if outcome != nil {
+		if errors.Is(outcome, errHang) {
+			slog.Warn("gradio predict: the stream ended without a result, so this call never answers", "endpoint", endpoint, "backend", c.route.backend)
+		}
 		return nil, outcome
 	}
 	return proxyGradioFilesInResult(result, c.route.backend, c.route.engine, c.route.fileMode)

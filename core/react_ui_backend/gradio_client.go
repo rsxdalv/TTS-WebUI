@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/big"
 	"mime/multipart"
 	"net"
@@ -427,6 +428,7 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 	}
 	payloadData, err := c.handleBlob(ctx, resolved, endpointInfo)
 	if err != nil {
+		slog.Warn("gradio client: preparing the payload failed, so this call never answers", "endpoint", endpoint, "err", err)
 		return false, errHang
 	}
 	inputData := c.handlePayload(payloadData, dependency, "input", true)

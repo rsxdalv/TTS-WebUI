@@ -91,11 +91,12 @@ func fileURLPrefix(mode, backend, engine string) string {
 }
 
 // diskRoots are the folders disk mode may read from: Gradio's temp folder
-// (GRADIO_TEMP_DIR, else <temp>/gradio) and the install's output folders.
+// (GRADIO_TEMP_DIR, <temp>/gradio and <root>/temp/gradio) and the install's output folders.
 // Missing folders are skipped; the paths are resolved so a symlink cannot lead out.
 func diskRoots(root string, lookup func(string) string) []string {
 	cands := []string{
 		filepath.Join(os.TempDir(), "gradio"),
+		filepath.Join(root, "temp", "gradio"), // where the app's Gradio and the engines keep their files
 		filepath.Join(root, "outputs"),
 		filepath.Join(root, "outputs-rvc"),
 	}

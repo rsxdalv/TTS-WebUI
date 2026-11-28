@@ -14,7 +14,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/switches"
 )
 
 func init() {
@@ -37,6 +40,13 @@ type settingsView struct {
 	SSLKeyfilePassSet bool     `json:"ssl_keyfile_password_set"`
 	// GradioPrefix is where Gradio lives on the public port ("" is "/"). Read only.
 	GradioPrefix string `json:"gradio_prefix"`
+	// AllowedHosts are the extra host names the front door accepts when the app
+	// listens on the network (config.json proxy.allowed_hosts).
+	AllowedHosts []string `json:"allowed_hosts"`
+	// EnvLocked: TTS_GO_PROXY_LISTEN is set in the launcher's environment. It
+	// decides whether the app listens on the network and which hosts are
+	// accepted, whatever server_name and allowed_hosts say.
+	EnvLocked bool `json:"env_locked"`
 }
 
 // gradioPrefix is the path of the Gradio backend URL without its slashes:
@@ -89,7 +99,7 @@ func authUsers(raw json.RawMessage) []string {
 	return nil
 }
 
-func viewOf(section map[string]json.RawMessage) settingsView {
+func viewOf(section, proxy map[string]json.RawMessage) settingsView {
 	v := settingsView{
 		ServerName:  strOf(section, "server_name"),
 		SSLKeyfile:  strOf(section, "ssl_keyfile"),
@@ -108,7 +118,36 @@ func viewOf(section map[string]json.RawMessage) settingsView {
 	if v.AuthUsers == nil {
 		v.AuthUsers = []string{}
 	}
+	v.AllowedHosts = []string{}
+	var hosts []string
+	if json.Unmarshal(proxy["allowed_hosts"], &hosts) == nil && hosts != nil {
+		v.AllowedHosts = hosts
+	}
+	_, v.EnvLocked = os.LookupEnv(switches.EnvProxyListen)
 	return v
+}
+
+const maxAllowedHostsN = 32
+
+// cleanHosts normalises a list of allowed host names (no duplicates). The
+// message is empty when the list is fine.
+func cleanHosts(raw []string) ([]string, string) {
+	if len(raw) > maxAllowedHostsN {
+		return nil, "too many allowed hosts"
+	}
+	hosts := []string{}
+	seen := map[string]bool{}
+	for _, r := range raw {
+		h, ok := switches.ParseHost(r)
+		if !ok || strings.ContainsAny(r, "\x00\r\n") {
+			return nil, "allowed_hosts: a host name or IP address without a port: " + strings.TrimSpace(r)
+		}
+		if !seen[h] {
+			seen[h] = true
+			hosts = append(hosts, h)
+		}
+	}
+	return hosts, ""
 }
 
 // loadSection reads the section from the config document.
@@ -137,6 +176,7 @@ type settingsPut struct {
 	SSLVerify      *bool           `json:"ssl_verify"`
 	Auth           json.RawMessage `json:"auth"`
 	SSLKeyfilePass json.RawMessage `json:"ssl_keyfile_password"`
+	AllowedHosts   *[]string       `json:"allowed_hosts"`
 }
 
 func badText(s string) bool {
@@ -151,9 +191,20 @@ func newServerSettings(core *Core, prefix string) http.Handler {
 				coreError(w, err)
 				return
 			}
-			view := viewOf(section)
+			proxy, err := loadNamed(core, r, proxySection)
+			if err != nil {
+				coreError(w, err)
+				return
+			}
+			view := viewOf(section, proxy)
 			view.GradioPrefix = prefix
 			writeJSONStatus(w, http.StatusOK, view)
+			return
+		}
+		// server_name decides whether the app listens on the network, and auth and
+		// ssl_* guard it: none of it is changed by a request that came over the network.
+		if !loopbackHost(r.Host) {
+			writeAPIError(w, http.StatusForbidden, "these settings can only be changed on this computer, not over the network")
 			return
 		}
 		if !requireJSON(w, r) {
@@ -179,6 +230,14 @@ func newServerSettings(core *Core, prefix string) http.Handler {
 		if in.ServerPort != nil && (*in.ServerPort < 1 || *in.ServerPort > 65535) {
 			writeAPIError(w, http.StatusBadRequest, "server_port must be between 1 and 65535")
 			return
+		}
+		var hosts []string
+		if in.AllowedHosts != nil {
+			var msg string
+			if hosts, msg = cleanHosts(*in.AllowedHosts); msg != "" {
+				writeAPIError(w, http.StatusBadRequest, msg)
+				return
+			}
 		}
 		section, err := loadSection(core, r)
 		if err != nil {
@@ -233,17 +292,26 @@ func newServerSettings(core *Core, prefix string) http.Handler {
 				set("auth", []string{a.User, a.Password})
 			}
 		}
-		payload, _ := json.Marshal(map[string]any{"namespace": settingsSection, "values": section})
-		resp, err := core.do(r.Context(), http.MethodPost, "/api/config/replace-section", bytes.NewReader(payload), "application/json")
+		proxy, err := loadNamed(core, r, proxySection)
 		if err != nil {
 			coreError(w, err)
 			return
 		}
-		resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			writeAPIError(w, http.StatusBadGateway, "the core refused the settings")
-			return
+		if in.AllowedHosts == nil || in.ServerName != nil || in.ServerPort != nil || in.SSLKeyfile != nil ||
+			in.SSLCertfile != nil || in.SSLVerify != nil || in.SSLKeyfilePass != nil || in.Auth != nil {
+			if err := replaceNamed(core, r, settingsSection, section); err != nil {
+				coreError(w, err)
+				return
+			}
 		}
-		writeJSONStatus(w, http.StatusOK, viewOf(section))
+		if in.AllowedHosts != nil {
+			b, _ := json.Marshal(hosts)
+			proxy["allowed_hosts"] = b
+			if err := replaceNamed(core, r, proxySection, proxy); err != nil {
+				coreError(w, err)
+				return
+			}
+		}
+		writeJSONStatus(w, http.StatusOK, viewOf(section, proxy))
 	})
 }

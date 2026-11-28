@@ -15,6 +15,8 @@ type Settings = {
   ssl_verify: boolean | null;
   auth_users: string[];
   ssl_keyfile_password_set: boolean;
+  allowed_hosts: string[];
+  env_locked: boolean;
 };
 
 /** Who may open the app: the choice behind server_name. */
@@ -28,6 +30,15 @@ const accessOf = (name: string): Access =>
       : "custom";
 
 const badLine = (s: string) => s.length > 1024 || /[\r\n\0]/.test(s);
+
+/** "a.local, b.local" or one per line, to the list the server wants. */
+const parseHosts = (text: string): string[] =>
+  text
+    .split(/[\s,]+/)
+    .map((h) => h.trim())
+    .filter(Boolean);
+
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 /**
  * Where the app listens, who may open it and over what: the options the Go
@@ -46,6 +57,7 @@ export const ServerSettings = () => {
   const [keyfile, setKeyfile] = React.useState("");
   const [certfile, setCertfile] = React.useState("");
   const [verify, setVerify] = React.useState(false);
+  const [hosts, setHosts] = React.useState("");
   const [keyPassword, setKeyPassword] = React.useState("");
   const [authUser, setAuthUser] = React.useState("");
   const [authPassword, setAuthPassword] = React.useState("");
@@ -64,6 +76,7 @@ export const ServerSettings = () => {
     setKeyfile(s.ssl_keyfile);
     setCertfile(s.ssl_certfile);
     setVerify(s.ssl_verify ?? false);
+    setHosts(s.allowed_hosts.join(", "));
     setKeyPassword("");
     setAuthUser("");
     setAuthPassword("");
@@ -84,6 +97,8 @@ export const ServerSettings = () => {
     else if (accessOf(name) !== "custom") setName("");
   };
 
+  const hostList = parseHosts(hosts);
+
   // What is wrong with the form, in the words the server uses; Go checks again.
   const problems: string[] = [];
   const portNumber = port.trim() === "" ? null : Number(port);
@@ -100,6 +115,9 @@ export const ServerSettings = () => {
   if (!!authUser !== !!authPassword) {
     problems.push("A login needs both a user name and a password.");
   }
+  if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
+    problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
+  }
 
   // Only what differs from what is stored.
   const body: Record<string, unknown> = {};
@@ -109,6 +127,7 @@ export const ServerSettings = () => {
     if (keyfile !== saved.ssl_keyfile) body.ssl_keyfile = keyfile.trim();
     if (certfile !== saved.ssl_certfile) body.ssl_certfile = certfile.trim();
     if (verify !== (saved.ssl_verify ?? false)) body.ssl_verify = verify;
+    if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
     if (removeKeyPassword) body.ssl_keyfile_password = null;
     else if (keyPassword) body.ssl_keyfile_password = keyPassword;
     if (removeAuth) body.auth = null;
@@ -117,8 +136,8 @@ export const ServerSettings = () => {
   const changed = Object.keys(body).length > 0;
   useReportDirty(changed);
 
-  const willHaveLogin = removeAuth ? false : !!authUser || (saved?.auth_users.length ?? 0) > 0;
-  const open = access !== "local" && !willHaveLogin;
+  // Any choice but "only this computer" listens on the network.
+  const exposed = access !== "local";
 
   const save = async () => {
     setBusy(true);
@@ -151,6 +170,14 @@ export const ServerSettings = () => {
                 <CardDescription>Which address the app listens on, and who can reach it.</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
+                {saved.env_locked && (
+                  <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                    The launcher was started with <code>TTS_GO_PROXY_LISTEN</code> set. It decides whether the
+                    app listens on the network and which host names are accepted, so the choice and the
+                    host names below are kept in <code>config.json</code> but have no effect until that
+                    variable is removed.
+                  </p>
+                )}
                 <RadioGroup value={access} onValueChange={(v) => pickAccess(v as Access)} className="gap-2">
                   <div className="flex items-start gap-2">
                     <RadioGroupItem value="local" id="access-local" className="mt-1" />
@@ -181,11 +208,28 @@ export const ServerSettings = () => {
                     <Input id="server-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
                   </Field>
                 )}
-                {open && (
-                  <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-                    Without a login, anyone who can reach this address can use the whole app,
-                    including installing extensions. Set a login below first.
-                  </p>
+                {exposed && (
+                  <>
+                    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                      The app&rsquo;s own pages have no password. Anyone who can reach this computer on the
+                      network can generate audio and use the app; installing extensions and the launcher
+                      stay on this computer only. The login below is Gradio&rsquo;s: it protects the Gradio
+                      pages. Turn this on only on a network you trust.
+                    </p>
+                    <Field
+                      id="allowed-hosts"
+                      label="Allowed host names"
+                      hint="Names or addresses people type to reach this computer, separated by commas. This computer's own addresses are always accepted; any other name is refused."
+                    >
+                      <Input
+                        id="allowed-hosts"
+                        value={hosts}
+                        placeholder="my-pc.local, tts.example.com"
+                        onChange={(e) => setHosts(e.target.value)}
+                        autoComplete="off"
+                      />
+                    </Field>
+                  </>
                 )}
                 <Field
                   id="server-port"

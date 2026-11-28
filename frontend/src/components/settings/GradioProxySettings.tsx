@@ -30,9 +30,6 @@ type View = {
   file_mode: "" | FileMode;
   file_mode_effective: FileMode;
   file_mode_locked: boolean;
-  lan: boolean;
-  allowed_hosts: string[];
-  env_locked: boolean;
   gradio_prefix: string;
   share: boolean;
   show_api: boolean;
@@ -50,15 +47,6 @@ const FLAGS: { key: Flag; label: string; hint: string }[] = [
   { key: "debug", label: "Debug mode", hint: "Gradio prints more to the console." },
   { key: "quiet", label: "Quiet", hint: "Gradio does not print its startup messages." },
 ];
-
-/** "a.local, b.local" or one per line, to the list the server wants. */
-const parseHosts = (text: string): string[] =>
-  text
-    .split(/[\s,]+/)
-    .map((h) => h.trim())
-    .filter(Boolean);
-
-const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 const Check = ({
   id,
@@ -93,18 +81,15 @@ const Warning = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
- * Settings > Gradio proxy: who can reach the app's front door (the router on
- * the public port that serves the app and puts the Gradio pages under its
- * prefix), and the Gradio-only options of config.json that Server settings
- * leaves out. Only what changed is sent. Those two apply when the app is
- * restarted; how generated files reach the page applies at once.
- * The network switch can be changed only on this computer (the server refuses
- * it over the network).
+ * Settings > Gradio proxy: the front door that serves the app and puts the
+ * Gradio pages under a prefix: how generated files reach the page, and the
+ * Gradio-only options of config.json that Server settings leaves out. Only what
+ * changed is sent. The Gradio options apply when the app is restarted; the file
+ * choice applies at once. Who may reach the app over the network is in Server
+ * settings. The server refuses these changes over the network.
  */
 export const GradioProxySettings = () => {
   const [saved, setSaved] = React.useState<View | null>(null);
-  const [lan, setLan] = React.useState(false);
-  const [hosts, setHosts] = React.useState("");
   const [flags, setFlags] = React.useState<Record<Flag, boolean>>({
     show_api: true,
     show_error: false,
@@ -120,8 +105,6 @@ export const GradioProxySettings = () => {
 
   const load = React.useCallback((v: View) => {
     setSaved(v);
-    setLan(v.lan);
-    setHosts(v.allowed_hosts.join(", "));
     setFlags({ show_api: v.show_api, show_error: v.show_error, debug: v.debug, quiet: v.quiet });
     setShare(v.share);
     setFileMode(v.file_mode || "disk");
@@ -134,21 +117,15 @@ export const GradioProxySettings = () => {
       .catch((e) => setError(errorText(e)));
   }, [load]);
 
-  const hostList = parseHosts(hosts);
   const threadsNumber = Number(threads);
   const problems: string[] = [];
   if (!Number.isInteger(threadsNumber) || threadsNumber < 1 || threadsNumber > 1000) {
     problems.push("Threads must be a whole number from 1 to 1000.");
   }
-  if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
-    problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
-  }
 
   // Only what differs from what is stored.
   const body: Record<string, unknown> = {};
   if (saved) {
-    if (lan !== saved.lan) body.lan = lan;
-    if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
     for (const { key } of FLAGS) if (flags[key] !== saved[key]) body[key] = flags[key];
     if (share !== saved.share) body.share = share;
     // The default is stored as nothing, so it stays the default if that changes.
@@ -178,54 +155,12 @@ export const GradioProxySettings = () => {
       <p className="text-sm text-muted-foreground">
         The app&rsquo;s front door serves the pages and puts the Gradio pages under{" "}
         <code>{saved?.gradio_prefix || "/"}</code>. Stored in <code>config.json</code>; a change takes
-        effect when the app is restarted, except the choice for generated files.
+        effect when the app is restarted, except the choice for generated files. Who can reach the
+        app from other devices is chosen under Server settings &gt; Network.
       </p>
 
       {saved && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Network access</CardTitle>
-              <CardDescription>Whether other devices on your network can open the app.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {saved.env_locked && (
-                <Warning>
-                  The launcher was started with <code>TTS_GO_PROXY_LISTEN</code> set, which overrides these
-                  two settings. They stay in <code>config.json</code> but have no effect until that variable
-                  is removed.
-                </Warning>
-              )}
-              <Check
-                id="proxy-lan"
-                checked={lan}
-                onChange={setLan}
-                title="Let other devices on my network open the app"
-                hint="Phones and other computers can use it by this computer's address. Installing extensions and the launcher stay on this computer only."
-              />
-              {lan && (
-                <Warning>
-                  The app&rsquo;s pages have no password. Anyone who can reach this computer on the network
-                  can generate audio and use the app. Turn this on only on a network you trust.
-                </Warning>
-              )}
-              <Field
-                id="proxy-hosts"
-                label="Allowed host names"
-                hint="Names or addresses people type to reach this computer, separated by commas. This computer's own addresses are always accepted in this mode; any other name is refused."
-              >
-                <Input
-                  id="proxy-hosts"
-                  value={hosts}
-                  disabled={!lan}
-                  placeholder="my-pc.local, tts.example.com"
-                  onChange={(e) => setHosts(e.target.value)}
-                  autoComplete="off"
-                />
-              </Field>
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>Generated files</CardTitle>

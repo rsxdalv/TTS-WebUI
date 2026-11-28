@@ -10,7 +10,7 @@ import (
 func gradioProxyFront(t *testing.T) (string, *fakeCore) {
 	t.Helper()
 	f := newFakeCore(t)
-	f.config = `{"gradio_interface_options":{"server_name":"127.0.0.1","server_port":7770,"auth":["bob","pw"],"share":false,"inbrowser":true,"ssl_keyfile_password":"kp"},"proxy":{"lan":false}}`
+	f.config = `{"gradio_interface_options":{"server_name":"127.0.0.1","server_port":7770,"auth":["bob","pw"],"share":false,"inbrowser":true,"ssl_keyfile_password":"kp"},"proxy":{"allowed_hosts":["old.local"]}}`
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
 	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-gradio-proxy"), Core: core})
@@ -30,12 +30,13 @@ func TestGradioProxyView(t *testing.T) {
 		t.Fatalf("%d %s", r.StatusCode, b)
 	}
 	// Defaults come from Gradio's own, secrets never appear.
-	for _, want := range []string{`"lan":false`, `"allowed_hosts":[]`, `"show_api":true`, `"quiet":true`, `"max_threads":40`, `"share":false`} {
+	for _, want := range []string{`"show_api":true`, `"quiet":true`, `"max_threads":40`, `"share":false`} {
 		if !strings.Contains(b, want) {
 			t.Errorf("missing %s in %s", want, b)
 		}
 	}
-	for _, secret := range []string{"bob", `"pw"`, "kp", "auth"} {
+	// Who may reach the app is a Server settings matter, not this route's.
+	for _, secret := range []string{"bob", `"pw"`, "kp", "auth", "allowed_hosts", `"lan"`, "env_locked"} {
 		if strings.Contains(b, secret) {
 			t.Errorf("view leaks %q: %s", secret, b)
 		}
@@ -45,30 +46,23 @@ func TestGradioProxyView(t *testing.T) {
 func TestGradioProxyPutWritesOnlyWhatChanged(t *testing.T) {
 	front, f := gradioProxyFront(t)
 
-	// Network only: the proxy section is written, gradio_interface_options is not.
-	r := request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"lan":true,"allowed_hosts":["My-PC.local"," 192.168.1.5 ","my-pc.local"]}`), jsonHdr)
+	// Gradio options: merged into the section, the rest (auth, secrets) stays, and
+	// the proxy section is not written at all.
+	r := request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"show_api":false,"max_threads":8}`), jsonHdr)
 	if r.StatusCode != 200 {
 		t.Fatalf("put: %d %s", r.StatusCode, readAll(t, r))
 	}
 	writes := 0
-	var last string
 	for _, q := range f.requests() {
 		if strings.HasPrefix(q, "POST /api/config/replace-section") {
 			writes++
-			last = q
 		}
 	}
-	if writes != 1 || !strings.Contains(last, `"namespace":"proxy"`) || !strings.Contains(last, `"lan":true`) || !strings.Contains(last, `"allowed_hosts":["my-pc.local","192.168.1.5"]`) {
+	got := f.requests()
+	last := got[len(got)-1]
+	if writes != 1 || strings.Contains(last, `"namespace":"proxy"`) {
 		t.Fatalf("writes=%d last=%s", writes, last)
 	}
-
-	// Gradio options: merged into the section, the rest (auth, secrets) stays.
-	r = request(t, "PUT", front+"/api/go-data/gradio-proxy", strings.NewReader(`{"show_api":false,"max_threads":8}`), jsonHdr)
-	if r.StatusCode != 200 {
-		t.Fatalf("put: %d %s", r.StatusCode, readAll(t, r))
-	}
-	got := f.requests()
-	last = got[len(got)-1]
 	for _, want := range []string{`"namespace":"gradio_interface_options"`, `"show_api":false`, `"max_threads":8`, `"auth":["bob","pw"]`, `"ssl_keyfile_password":"kp"`, `"inbrowser":true`} {
 		if !strings.Contains(last, want) {
 			t.Errorf("missing %s in %s", want, last)
@@ -94,14 +88,14 @@ func TestGradioProxyRefusesBadInput(t *testing.T) {
 	}
 }
 
-// The network switch must not be flipped by a request that came over the network.
+// These settings must not be changed by a request that came over the network.
 func TestGradioProxyWritesNeedALoopbackHost(t *testing.T) {
 	f := newFakeCore(t)
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
 	h := newGradioProxy(core, "/gradio-legacy", nil)
 
-	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/gradio-proxy", strings.NewReader(`{"lan":true}`))
+	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/gradio-proxy", strings.NewReader(`{"share":true}`))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -132,7 +126,7 @@ func TestGradioProxyFileMode(t *testing.T) {
 		t.Fatalf("put: %d %s", r.StatusCode, b)
 	}
 	got := f.requests()
-	if last := got[len(got)-1]; !strings.Contains(last, `"namespace":"proxy"`) || !strings.Contains(last, `"file_mode":"router"`) || !strings.Contains(last, `"lan":false`) {
+	if last := got[len(got)-1]; !strings.Contains(last, `"namespace":"proxy"`) || !strings.Contains(last, `"file_mode":"router"`) || !strings.Contains(last, `"allowed_hosts":["old.local"]`) {
 		t.Fatalf("write: %s", last)
 	}
 

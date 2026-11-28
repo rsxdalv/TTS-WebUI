@@ -228,3 +228,72 @@ func TestServerSettingsHideSecretsAndMerge(t *testing.T) {
 		t.Errorf("not removed: %s", last)
 	}
 }
+
+func TestServerSettingsAllowedHosts(t *testing.T) {
+	f := newFakeCore(t)
+	f.config = `{"gradio_interface_options":{"server_name":"0.0.0.0","server_port":7770,"auth":["bob","pw"],"share":true},"proxy":{"file_mode":"router","allowed_hosts":["old.local"]}}`
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	front := coreFront(t, core)
+
+	b := readAll(t, request(t, "GET", front+"/api/go-data/server-settings", nil, nil))
+	if !strings.Contains(b, `"allowed_hosts":["old.local"]`) || !strings.Contains(b, `"env_locked":false`) {
+		t.Fatalf("view: %s", b)
+	}
+
+	// Hosts only: the proxy section is rewritten with its other keys kept, and
+	// the server section is not written.
+	r := request(t, "PUT", front+"/api/go-data/server-settings", strings.NewReader(`{"allowed_hosts":["My-PC.local"," 192.168.1.5 ","my-pc.local"]}`), jsonHdr)
+	if r.StatusCode != 200 {
+		t.Fatalf("put: %d %s", r.StatusCode, readAll(t, r))
+	}
+	writes := []string{}
+	for _, q := range f.requests() {
+		if strings.HasPrefix(q, "POST /api/config/replace-section") {
+			writes = append(writes, q)
+		}
+	}
+	if len(writes) != 1 {
+		t.Fatalf("writes: %v", writes)
+	}
+	for _, want := range []string{`"namespace":"proxy"`, `"allowed_hosts":["my-pc.local","192.168.1.5"]`, `"file_mode":"router"`} {
+		if !strings.Contains(writes[0], want) {
+			t.Errorf("missing %s in %s", want, writes[0])
+		}
+	}
+
+	// Bad hosts are refused before the core.
+	n := len(f.requests())
+	for _, bad := range []string{`{"allowed_hosts":["a b"]}`, `{"allowed_hosts":["host:8080"]}`, `{"allowed_hosts":["*"]}`, `{"allowed_hosts":[""]}`, `{"allowed_hosts":"a"}`} {
+		if r := request(t, "PUT", front+"/api/go-data/server-settings", strings.NewReader(bad), jsonHdr); r.StatusCode != 400 {
+			t.Errorf("%s: %d", bad, r.StatusCode)
+		}
+	}
+	for _, q := range f.requests()[n:] {
+		if strings.HasPrefix(q, "POST") {
+			t.Fatalf("a bad request wrote: %s", q)
+		}
+	}
+}
+
+// server_name decides whether the app listens on the network, so changing it (or
+// the login or the HTTPS files) is not allowed from a request that came over the network.
+func TestServerSettingsWritesNeedALoopbackHost(t *testing.T) {
+	f := newFakeCore(t)
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	h := newServerSettings(core, "/gradio-legacy")
+
+	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/server-settings", strings.NewReader(`{"server_name":"0.0.0.0"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("over the network: %d %s", rec.Code, rec.Body.String())
+	}
+	for _, q := range f.requests() {
+		if strings.HasPrefix(q, "POST") {
+			t.Fatalf("a refused request wrote: %s", q)
+		}
+	}
+}

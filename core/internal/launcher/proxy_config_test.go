@@ -20,41 +20,51 @@ func writeConfig(t *testing.T, body string) string {
 
 func noEnv(string) (string, bool) { return "", false }
 
-func TestApplyProxyConfig(t *testing.T) {
-	dir := writeConfig(t, `{"proxy":{"lan":true,"allowed_hosts":["My-PC.local","192.168.1.5","bad host","[fe80:0::1]"]}}`)
-
-	sw := applyProxyConfig(switches.Set{}, dir, noEnv)
-	if !sw.ProxyLAN {
-		t.Fatal("the stored option did not turn LAN mode on")
-	}
-	if want := []string{"my-pc.local", "192.168.1.5", "fe80::1"}; !reflect.DeepEqual(sw.ProxyAllowedHosts, want) {
-		t.Errorf("hosts: %v, want %v", sw.ProxyAllowedHosts, want)
-	}
-
-	// The environment wins as soon as it says anything, even an empty value.
-	for _, v := range []string{"", "loopback", "lan"} {
-		env := func(k string) (string, bool) {
-			if k == switches.EnvProxyListen {
-				return v, true
-			}
-			return "", false
+func envWith(v string) func(string) (string, bool) {
+	return func(k string) (string, bool) {
+		if k == switches.EnvProxyListen {
+			return v, true
 		}
-		in := switches.Set{}
-		if got := applyProxyConfig(in, dir, env); got.ProxyLAN || len(got.ProxyAllowedHosts) != 0 {
+		return "", false
+	}
+}
+
+// A server_name that is not this computer turns LAN mode on, with proxy.allowed_hosts.
+func TestApplyProxyConfigFollowsServerName(t *testing.T) {
+	for _, name := range []string{"0.0.0.0", "192.168.1.5", "::", "my-pc.local"} {
+		dir := writeConfig(t, `{"gradio_interface_options":{"server_name":"`+name+`"},"proxy":{"allowed_hosts":["My-PC.local","192.168.1.5","bad host","[fe80:0::1]"]}}`)
+		sw := applyProxyConfig(switches.Set{}, dir, noEnv)
+		if !sw.ProxyLAN {
+			t.Errorf("server_name %q did not turn LAN mode on", name)
+		}
+		if want := []string{"my-pc.local", "192.168.1.5", "fe80::1"}; !reflect.DeepEqual(sw.ProxyAllowedHosts, want) {
+			t.Errorf("%q: hosts %v, want %v", name, sw.ProxyAllowedHosts, want)
+		}
+	}
+}
+
+// The environment wins as soon as it says anything, even an empty value.
+func TestApplyProxyConfigEnvironmentWins(t *testing.T) {
+	dir := writeConfig(t, `{"gradio_interface_options":{"server_name":"0.0.0.0"},"proxy":{"allowed_hosts":["a.local"]}}`)
+	for _, v := range []string{"", "loopback", "lan"} {
+		if got := applyProxyConfig(switches.Set{}, dir, envWith(v)); got.ProxyLAN || len(got.ProxyAllowedHosts) != 0 {
 			t.Errorf("%s=%q did not win: %+v", switches.EnvProxyListen, v, got)
 		}
 	}
 }
 
-func TestApplyProxyConfigOffByDefault(t *testing.T) {
+func TestApplyProxyConfigOffForThisComputer(t *testing.T) {
 	for name, dir := range map[string]string{
-		"no file":       t.TempDir(),
-		"no section":    writeConfig(t, `{"gradio_interface_options":{}}`),
-		"lan false":     writeConfig(t, `{"proxy":{"lan":false,"allowed_hosts":["a.local"]}}`),
-		"broken json":   writeConfig(t, `{"proxy":`),
-		"wrong types":   writeConfig(t, `{"proxy":{"lan":"yes"}}`),
-		"hosts only":    writeConfig(t, `{"proxy":{"allowed_hosts":["a.local"]}}`),
-		"section is []": writeConfig(t, `{"proxy":[]}`),
+		"no file":            t.TempDir(),
+		"no section":         writeConfig(t, `{"extensions":{}}`),
+		"loopback":           writeConfig(t, `{"gradio_interface_options":{"server_name":"127.0.0.1"},"proxy":{"allowed_hosts":["a.local"]}}`),
+		"localhost":          writeConfig(t, `{"gradio_interface_options":{"server_name":" LocalHost "}}`),
+		"empty name":         writeConfig(t, `{"gradio_interface_options":{"server_name":""}}`),
+		"ipv6 loopback":      writeConfig(t, `{"gradio_interface_options":{"server_name":"::1"}}`),
+		"broken json":        writeConfig(t, `{"gradio_interface_options":`),
+		"wrong type":         writeConfig(t, `{"gradio_interface_options":{"server_name":7}}`),
+		"hosts without name": writeConfig(t, `{"proxy":{"allowed_hosts":["a.local"]}}`),
+		"old lan flag":       writeConfig(t, `{"proxy":{"lan":true,"allowed_hosts":["a.local"]}}`),
 	} {
 		if sw := applyProxyConfig(switches.Set{}, dir, noEnv); sw.ProxyLAN || len(sw.ProxyAllowedHosts) != 0 {
 			t.Errorf("%s: LAN mode came on: %+v", name, sw)

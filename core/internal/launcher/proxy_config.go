@@ -5,14 +5,17 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/switches"
 )
 
-// proxyConfig is config.json["proxy"], which Settings > Gradio proxy writes.
+// proxyConfig is what config.json says about who may reach the app: the address
+// it listens on (gradio_interface_options.server_name, a Server settings choice)
+// and the extra host names the front door accepts (proxy.allowed_hosts).
 type proxyConfig struct {
-	LAN          bool     `json:"lan"`
-	AllowedHosts []string `json:"allowed_hosts"`
+	ServerName   string
+	AllowedHosts []string
 }
 
 func readProxyConfig(rootDir string) proxyConfig {
@@ -21,25 +24,37 @@ func readProxyConfig(rootDir string) proxyConfig {
 		return proxyConfig{}
 	}
 	var doc struct {
-		Proxy proxyConfig `json:"proxy"`
+		Options struct {
+			ServerName string `json:"server_name"`
+		} `json:"gradio_interface_options"`
+		Proxy struct {
+			AllowedHosts []string `json:"allowed_hosts"`
+		} `json:"proxy"`
 	}
 	if json.Unmarshal(b, &doc) != nil {
 		return proxyConfig{}
 	}
-	return doc.Proxy
+	return proxyConfig{ServerName: doc.Options.ServerName, AllowedHosts: doc.Proxy.AllowedHosts}
 }
 
-// applyProxyConfig adds the stored network option to the switches read from the
-// environment. TTS_GO_PROXY_LISTEN, when it is set at all (even empty), wins and
-// the stored option is ignored: a deployment that pins the mode in its
-// environment is not changed by a page. A host that does not parse is skipped
-// with a warning; it never turns LAN mode on by itself.
+// lan: the app is set to listen on something other than this computer.
+func (c proxyConfig) lan() bool {
+	return !loopbackOrEmpty(strings.ToLower(strings.TrimSpace(c.ServerName)))
+}
+
+// applyProxyConfig adds LAN mode to the switches read from the environment when
+// config.json asks for it: a server_name that is not this computer (the "Everyone
+// on my network" choice of Server settings, or a specific address) turns it on,
+// with proxy.allowed_hosts as the extra hosts. TTS_GO_PROXY_LISTEN, when it is
+// set at all (even empty), wins and config.json is ignored: a deployment that
+// pins the mode in its environment is not changed by a page. A host that does not
+// parse is skipped with a warning; it never turns LAN mode on by itself.
 func applyProxyConfig(sw switches.Set, rootDir string, lookup func(string) (string, bool)) switches.Set {
 	if _, set := lookup(switches.EnvProxyListen); set {
 		return sw
 	}
 	pc := readProxyConfig(rootDir)
-	if !pc.LAN {
+	if !pc.lan() {
 		return sw
 	}
 	sw.ProxyLAN = true
@@ -55,8 +70,8 @@ func applyProxyConfig(sw switches.Set, rootDir string, lookup func(string) (stri
 }
 
 // proxyLANOn reports whether the front door listens on the network, from the
-// environment or the stored option. A switch that does not parse counts as off:
-// the app start reports that error and starts nothing.
+// environment or config.json. A switch that does not parse counts as off: the app
+// start reports that error and starts nothing.
 func proxyLANOn(rootDir string) bool {
 	sw, err := switches.FromEnv()
 	if err != nil {

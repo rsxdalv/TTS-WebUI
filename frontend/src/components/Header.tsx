@@ -35,6 +35,10 @@ export const routes: Route[] = [
     text: "Chains",
   },
   {
+    href: "/assistant",
+    text: "Assistant",
+  },
+  {
     href: "/text-to-speech",
     text: "Text-to-Speech",
     subroutes: [

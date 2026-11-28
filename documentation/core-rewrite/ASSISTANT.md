@@ -1,0 +1,97 @@
+# Assistant tab
+
+Written 2026-11-28. A chat with an LLM that works with this app's own MCP server and runs inside the UI, as a
+top-level tab beside Pipeline and Chains (`/assistant`). It is the Go port of the chat route of `apps/assistant` in
+`food.iecava.net` (private repo, Next.js + Vercel AI SDK). **Status: built and tested with a scripted LLM and a fake
+TTS API; not run against a real Anthropic or OpenAI-compatible endpoint, and not run with a real TTS engine.** Anything
+not run is marked *(not run)*.
+
+## What it does
+
+- The user types; the model may call the MCP tools (`list_models`, `generate_speech`, see [MCP.md](MCP.md)), up to a
+  step limit; the answer streams back. Generated clips play in the chat (player and download link).
+- Providers: **Anthropic** (Messages API) and **any OpenAI-compatible endpoint** (Chat Completions: OpenAI,
+  OpenRouter, LM Studio, Ollama, llama.cpp, vLLM). Plain `net/http`, no new dependency (D-rule: pure Go, third-party
+  deps need a decision).
+- Settings tab on the page: provider, model, endpoint, keys (write only), step limit, a "Test connection" button that
+  lists the endpoint's models.
+
+## Where things are
+
+| Piece | Where |
+|---|---|
+| Loop, providers, MCP toolbox, stream encoder | `core/internal/assistant` |
+| HTTP routes and settings | `core/react_ui_backend/core_assistant.go` (claim `core-assistant`) |
+| Page, chat, settings, tool cards | `frontend/src/pages/assistant`, `frontend/src/components/assistant` |
+| Optional bearer key of the TTS API in the MCP backend | `core/internal/mcp/backend.go` (`WithKey`) |
+
+Routes (all `/api/go-data/assistant/...`, **this machine only**, like the OpenAI TTS API settings):
+`GET|PUT settings`, `POST test`, `POST chat` (SSE), `GET audio/{id}`.
+
+## Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| A1 | The loop runs in **Go**, in the router's process; the MCP server is connected through the SDK's **in-memory transport**. | No Node process, no port, no token. The static frontend has no server of its own. |
+| A2 | The route speaks the **AI SDK UI message stream** (v1). The page has a small client of its own for it. | The AI SDK's `useChat` and the AI Elements components can replace the page's client later without a server change. |
+| A3 | **Audio never goes to the model.** The toolbox saves each clip under `data/assistant/audio/` and the model reads a one-line note with the clip id; the browser gets the clip's URL. | A WAV is up to 20 MiB of base64: it would fill the context and cost money. |
+| A4 | **Tool allowlist** (`assistant.AllowedTools`): a tool the MCP server gains later is off for the assistant until listed. | Same rule as `lib/tool-policy.ts` in apps/assistant. |
+| A5 | Loop rules from apps/assistant: a step cap (default 8, at most 20), the **last step has no tools** and carries a "write the answer now" note, tool output is capped at 12,000 characters, a refusal shows a plain message. | Without the last-step rule a long investigation ends with no answer. |
+| A6 | History is **kept in the browser** (localStorage, one chat, "New chat" clears it); the server keeps nothing. Unfinished tool calls are dropped when the history is sent back. | No database in this app for it; a dangling tool call makes the APIs refuse the request. |
+| A7 | Keys are saved in `config.json`, section `assistant`, through the core (`/api/config/replace-section`), like the OpenAI TTS API's key. **Write only**: no response carries a key. | Same pattern and same trust as the existing key. |
+| A8 | The env names are `TTS_ASSISTANT_ANTHROPIC_KEY` and `TTS_ASSISTANT_OPENAI_KEY` and win over the saved keys. **`OPENAI_API_KEY` is never used.** | That variable protects the local TTS server; it must never be sent to a remote LLM. |
+
+Not taken over from apps/assistant, on purpose: Authelia sign-in and access levels (this app has no accounts), the
+privacy layer that masks personal data (built for the food business's fields), attachments, Postgres chat history and
+retention, per-level MCP tokens.
+
+## Security
+
+Read [SECURITY-NOTES.md](SECURITY-NOTES.md): the frontend, Gradio and extension pages share one origin.
+
+- Every assistant route answers **only the machine the app runs on** (loopback, no forwarding headers). Keys cost
+  money and the tools generate audio, so a LAN device gets 403, including on `GET settings`.
+- The model's text is **untrusted** (it can quote tool data or web text). It is rendered as Markdown without raw HTML,
+  `javascript:` links dropped, **images not rendered** (an image URL the model chooses would send the conversation to
+  someone else's server), links with `noopener noreferrer`.
+- The only tools are the two MCP tools. Their inputs are plain values; the backend address is set by the host, not by
+  a tool argument (MCP.md M3). Text is capped at 5,000 characters, clips at 20 MiB.
+- A client can only send `user` and `assistant` messages; anything else is refused (it could smuggle instructions).
+- Error messages from a provider are cut and single-line, and **never include a key** (tested).
+- The OpenAI-compatible endpoint URL is typed by the user: the key goes there. The settings page says so. It must be
+  `http` or `https` and may not carry credentials.
+- **Prompts go to the provider you choose**, including the text you ask it to speak. With a local endpoint nothing
+  leaves the machine.
+
+## Tests
+
+`core/internal/assistant/assistant_test.go`: both stream parsers (text, tool calls assembled from fragments, history
+shape sent to each API, `tool_choice: none` on the last step), the key never in an error, the loop (last step without
+tools, history only grows, tool result capped), the conversion from the browser's messages, WAV length, and the real
+MCP server over the in-memory pipe with a fake speech backend (the model gets a note, never audio; allowlist; clip
+store pruning; no path traversal).
+`core/react_ui_backend/core_assistant_test.go`: keys in and never out, bad settings refused, other devices get 403, no
+setup gives a 400 that points to Settings, and the whole chain with a scripted OpenAI-compatible LLM: tool call, MCP,
+fake TTS API, stream, clip served.
+
+## Not run / open
+
+1. A real Anthropic key and a real OpenAI-compatible endpoint (LM Studio or Ollama). *(not run)*
+2. A real TTS engine behind the OpenAI TTS API extension. *(not run)*
+3. Clips are kept in `data/assistant/audio/` (newest 100); they are not in the Outputs history. Saving a clip to the
+   history is a follow-up.
+4. More tools (transcription, voices, outputs) need their own design in MCP.md first (it lists them as non-goals).
+5. One chat only. A list of chats is a follow-up.
+6. The page's chat client is small and handwritten. Moving to the AI SDK's `useChat` and AI Elements is possible
+   (A2) but see the Tailwind note.
+
+## Tailwind v4: we should move to it
+
+The AI Elements components (and shadcn's current registry) are written for **Tailwind v4**; this frontend is on
+**Tailwind v3** (`tailwind.config.js`). That is why the Assistant page uses small plain components styled with v3 classes
+instead of copying the AI Elements, which use v4-only syntax and want `radix-ui`, `streamdown`, `motion` and
+`use-stick-to-bottom`. Staying on v3 means every new shadcn/AI Elements component has to be ported by hand and
+will slowly drift from upstream. **Plan to migrate to Tailwind v4** (CSS-first config, `@tailwindcss/postcss`, the
+automated `npx @tailwindcss/upgrade`) as its own change, with a visual check of every page, and then the Assistant
+page can use the AI Elements directly. The Gradio gray palette in `tailwind.config.js` and the `body.has-frame`
+rules in `globals.css` have to move with it.

@@ -29,6 +29,8 @@ const Pipeline = lazy(() => import("./pages/pipeline"));
 
 /** The chain editor: a node graph. */
 const Chains = lazy(() => import("./pages/chains"));
+/** The Assistant: a chat on this app's MCP tools. */
+const Assistant = lazy(() => import("./pages/assistant"));
 
 /** The tools pages. */
 const Tools = lazy(() => import("./pages/tools"));
@@ -134,6 +136,7 @@ export const AppRoutes = () => (
       <Route path="/" element={<Home />} />
       <Route path="/pipeline" element={<Pipeline />} />
       <Route path="/chains" element={<Chains />} />
+      <Route path="/assistant" element={<Assistant />} />
       <Route path="/placeholder" element={<Placeholder />} />
       <Route path="/test-gradio-proxy" element={<TestGradioProxy />} />
 

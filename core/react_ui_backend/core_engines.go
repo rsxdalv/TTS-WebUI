@@ -43,6 +43,14 @@ func newEngines(core *Core) http.Handler {
 				}
 				method, path = http.MethodPost, path+"/open"
 			}
+			// ?variant=shim: the same engine without Gradio (a second process, see extprocs.VariantShim)
+			if variant := r.URL.Query().Get("variant"); variant != "" {
+				if extprocs.ValidateVariant(variant) != nil {
+					writeAPIError(w, http.StatusBadRequest, "invalid variant")
+					return
+				}
+				path += "?variant=" + variant
+			}
 		}
 		resp, err := core.do(r.Context(), method, path, nil, "")
 		if err != nil {

@@ -45,7 +45,8 @@ Rules for both:
 | `--token-env NAME` | | `TTS_MCP_TOKEN` (HTTP mode only) |
 
 The backend URL must be `http` or `https`; it is validated once at start. A bearer token for an upstream is out of
-scope for v1 (the local extension has none).
+scope for the `tts-webui mcp` command (the local extension has none by default). The Assistant tab ([ASSISTANT.md](ASSISTANT.md))
+runs this server in process and passes the TTS API's own key through `Backend.WithKey`; it is set by the host, never by a tool.
 
 ## Security
 

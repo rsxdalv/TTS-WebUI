@@ -36,6 +36,8 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 		"stop bad name":     {"/api/go-data/engines/x/stop", "../x", "", "127.0.0.1:3000", js, `{}`, 400},
 		"stop lan":          {"/api/go-data/engines/" + k + "/stop", k, "", "192.168.1.5:3000", js, `{}`, 403},
 		"stop form":         {"/api/go-data/engines/" + k + "/stop", k, "", "127.0.0.1:3000", "text/plain", `{}`, 415},
+		"stop shim":         {"/api/go-data/engines/" + k + "/stop?variant=shim", k, "", "127.0.0.1:3000", js, `{}`, 200},
+		"stop bad variant":  {"/api/go-data/engines/" + k + "/stop?variant=x%26y", k, "", "127.0.0.1:3000", js, `{}`, 400},
 		"enable":            {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `"}`, 200},
 		"disable":           {"/api/go-data/extension-config/disable", "", "disable", "localhost:3000", js, `{"package_name":"` + k + `"}`, 200},
 		"autostart on":      {"/api/go-data/extension-config/autostart", "", "autostart", "127.0.0.1:3000", js, `{"package_name":"` + k + `","enabled":true}`, 200},
@@ -52,6 +54,7 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 	got := strings.Join(f.requests(), "\n")
 	for _, want := range []string{
 		"POST /api/extensions/" + k + "/stop {}",
+		"POST /api/extensions/" + k + "/stop?variant=shim {}",
 		`POST /api/config/extension-enable {"package_name":"` + k + `"}`,
 		`POST /api/config/extension-disable {"package_name":"` + k + `"}`,
 		`POST /api/config/extension-autostart {"enabled":true,"package_name":"` + k + `"}`,
@@ -60,7 +63,7 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
-	if n := len(f.requests()); n != 4 {
-		t.Errorf("%d requests reached the control API, want 4:\n%s", n, got)
+	if n := len(f.requests()); n != 5 {
+		t.Errorf("%d requests reached the control API, want 5:\n%s", n, got)
 	}
 }

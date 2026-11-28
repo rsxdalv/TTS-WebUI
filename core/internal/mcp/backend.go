@@ -27,7 +27,16 @@ const (
 // fixed at start; no tool argument can change it.
 type Backend struct {
 	base string
+	key  string // optional bearer key of the upstream, never logged
 	hc   *http.Client
+}
+
+// WithKey sets the bearer key sent to the upstream (the speech API of this app
+// can be protected by one). The key is set by the host program, never by a tool
+// argument, and no error message carries it.
+func (b *Backend) WithKey(key string) *Backend {
+	b.key = key
+	return b
 }
 
 // NewBackend checks the base URL and returns a client for it.
@@ -118,6 +127,9 @@ func (b *Backend) do(ctx context.Context, method, path string, payload []byte, l
 	}
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if b.key != "" {
+		req.Header.Set("Authorization", "Bearer "+b.key)
 	}
 	resp, err := b.hc.Do(req)
 	if err != nil {

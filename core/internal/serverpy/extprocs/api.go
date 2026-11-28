@@ -99,12 +99,18 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// logs and stop name the variant in the query; start has it in its body.
+	variant := r.URL.Query().Get("variant")
+	if err := ValidateVariant(variant); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
 	switch action {
 	case "":
 		writeJSON(w, http.StatusOK, m.List())
 	case "logs":
-		lines, err := m.Lines(pkg)
+		lines, err := m.LinesVariant(pkg, variant)
 		if err != nil {
 			writeErr(w, http.StatusNotFound, err.Error())
 			return
@@ -123,7 +129,7 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 		res, err := m.Start(r.Context(), pkg, req)
 		if err != nil {
 			code := http.StatusInternalServerError
-			if errors.Is(err, ErrInvalidPackage) {
+			if errors.Is(err, ErrInvalidPackage) || errors.Is(err, ErrInvalidVariant) {
 				code = http.StatusBadRequest
 			}
 			writeErr(w, code, err.Error())
@@ -131,7 +137,7 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, res)
 	case "stop":
-		if err := m.Stop(pkg); err != nil {
+		if err := m.StopVariant(pkg, variant); err != nil {
 			code := http.StatusInternalServerError
 			if errors.Is(err, ErrNotFound) {
 				code = http.StatusNotFound

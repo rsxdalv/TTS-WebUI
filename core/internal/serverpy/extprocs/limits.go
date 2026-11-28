@@ -3,22 +3,26 @@ package extprocs
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 )
 
 // ErrCapReached means MaxRunning engines are running and every one is busy.
 var ErrCapReached = errors.New("too many engines are running and all of them are busy")
 
-// Activity marks one request to the engine behind the route prefix ("/<pkg>")
-// as started and returns the function that marks it finished. The router calls
-// it for every proxied request, so an engine that is generating (its request
-// stays open) is never idle.
+// Activity marks one request to the engine behind the route prefix ("/<pkg>",
+// or the prefix of a variant) as started and returns the function that marks it
+// finished. The router calls it for every proxied request, so an engine that is
+// generating (its request stays open) is never idle.
 func (m *Manager) Activity(prefix string) func() {
-	pkg := strings.TrimPrefix(prefix, "/")
 	m.mu.Lock()
-	e := m.ents[pkg]
-	if e == nil || e.dead {
+	var e *entry
+	for _, c := range m.ents {
+		if c.route == prefix && !c.dead {
+			e = c
+			break
+		}
+	}
+	if e == nil {
 		m.mu.Unlock()
 		return func() {}
 	}
@@ -60,12 +64,12 @@ func (m *Manager) makeRoomLocked(pkg string) error {
 		if victim == nil {
 			return fmt.Errorf("%w (cap %d); starting %s needs one to finish", ErrCapReached, m.opts.MaxRunning, pkg)
 		}
-		m.logf("extprocs: cap %d reached, stopping %s (used longest ago) to start %s", m.opts.MaxRunning, victim.pkg, pkg)
+		m.logf("extprocs: cap %d reached, stopping %s (used longest ago) to start %s", m.opts.MaxRunning, victim.key, pkg)
 		m.mu.Unlock()
-		err := m.Stop(victim.pkg)
+		err := m.stopKey(victim.key)
 		m.mu.Lock()
 		if err != nil && !victim.dead {
-			return fmt.Errorf("stopping %s to make room: %w", victim.pkg, err)
+			return fmt.Errorf("stopping %s to make room: %w", victim.key, err)
 		}
 	}
 }
@@ -80,13 +84,13 @@ func (m *Manager) reapIdle(now time.Time) []string {
 	var stale []string
 	for _, e := range m.ents {
 		if !e.dead && !e.stopping && e.state == StateReady && e.inflight == 0 && now.Sub(e.lastUsed) >= m.opts.IdleTimeout {
-			stale = append(stale, e.pkg)
+			stale = append(stale, e.key)
 		}
 	}
 	m.mu.Unlock()
 	for _, p := range stale {
 		m.logf("extprocs: stopping %s after %s without use", p, m.opts.IdleTimeout)
-		_ = m.Stop(p)
+		_ = m.stopKey(p)
 	}
 	return stale
 }

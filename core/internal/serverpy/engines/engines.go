@@ -11,6 +11,10 @@
 //
 // The engine's page is served by the router at /{pkg}/ on the public port; the
 // answer carries that port so the page can build the iframe address.
+//
+// Both routes take ?variant=shim: the same engine run without Gradio, served at
+// /zero-gradio/shim/{pkg}/ (see extprocs.VariantShim). It runs beside the Gradio
+// engine, not instead of it.
 package engines
 
 import (
@@ -57,6 +61,8 @@ type Options struct {
 // Answer is the JSON body of both routes.
 type Answer struct {
 	Package string `json:"package"`
+	// Variant is "" for the Gradio engine, "shim" for the Gradio-free one.
+	Variant string `json:"variant,omitempty"`
 	Name    string `json:"name"`
 	// State is "stopped" (never started or exited cleanly), "starting",
 	// "ready", "failed" or "exited".
@@ -142,6 +148,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	variant := r.URL.Query().Get("variant")
+	if err := extprocs.ValidateVariant(variant); err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	name, err := h.o.Cat.Engine(pkg)
 	if err != nil {
 		code := http.StatusInternalServerError
@@ -155,18 +166,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if action == "open" {
-		if _, err := h.o.Procs.Start(r.Context(), pkg, extprocs.StartRequest{}); err != nil {
+		if _, err := h.o.Procs.Start(r.Context(), pkg, extprocs.StartRequest{Variant: variant}); err != nil {
 			writeErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, h.answer(pkg, name))
+	writeJSON(w, http.StatusOK, h.answer(pkg, variant, name))
 }
 
-func (h *Handler) answer(pkg, name string) Answer {
-	a := Answer{Package: pkg, Name: name, State: "stopped", PublicPort: h.o.PublicPort, Path: "/" + pkg + "/"}
+func (h *Handler) answer(pkg, variant, name string) Answer {
+	a := Answer{Package: pkg, Variant: variant, Name: name, State: "stopped", PublicPort: h.o.PublicPort, Path: extprocs.RoutePrefix(pkg, variant) + "/"}
 	for _, st := range h.o.Procs.List() {
-		if st.Package == pkg {
+		if st.Package == pkg && st.Variant == variant {
 			a.State, a.Error = st.State, st.Error
 		}
 	}

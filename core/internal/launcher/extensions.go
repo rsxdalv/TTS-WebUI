@@ -158,6 +158,15 @@ func (h *extHost) list(ctx context.Context, appRunning bool) (extListAnswer, err
 			Requires: []string{}, RequirementsState: []requires.Req{},
 		})
 	}
+	if h.cat.ONNXSupported() {
+		// The onnx platform is a row of its own, like audio.cpp: its engines require it.
+		ans.Extensions = append(ans.Extensions, extItem{
+			PackageName: onnx.Name, Name: "ONNX runtime (sherpa-onnx " + onnx.RuntimeVersion + ")",
+			Description: "A native ONNX runtime, checked against its sha256, and the ONNX engines below (Kitten TTS nano). CPU only, runs without Python. Removing it removes the engines' models too.",
+			Class:       "platform", Kind: "platform", Installed: h.cat.ONNXReady(ctx),
+			Requires: []string{}, RequirementsState: []requires.Req{},
+		})
+	}
 	for _, kind := range []string{"interface", "decorator"} {
 		entries, err := h.cat.List(kind)
 		if err != nil {

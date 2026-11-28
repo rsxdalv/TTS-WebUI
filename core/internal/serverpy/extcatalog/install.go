@@ -15,6 +15,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
 )
 
@@ -47,6 +48,10 @@ func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) 
 	}
 	if pkg == audiocpp.Name {
 		s.serveAudioCpp(w, r, op, o)
+		return
+	}
+	if pkg == onnx.Name {
+		s.serveONNXPlatform(w, r, op)
 		return
 	}
 	entry, err := s.find(pkg)

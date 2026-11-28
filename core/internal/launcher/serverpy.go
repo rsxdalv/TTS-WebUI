@@ -265,7 +265,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	// flac and Opus for the speech API (a WAV in, the encoded file out; see audioenc).
 	mux.Handle(audioenc.Prefix, audioenc.Handler(token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
-	oai, oaiEnv, err := mountOpenAIAPI(mux, p, cfg, token)
+	oai, oaiEnv, err := mountOpenAIAPI(mux, p, cfg, token, ext, mgr)
 	if err != nil {
 		_ = pub.Close()
 		_ = ctlLn.Close()
@@ -292,6 +292,8 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	mux.Handle(hostStatusPath, hostStatusHandler(p, token, root.Dir()))
 	mux.Handle(engines.Prefix, engines.New(engines.Options{
 		Cat: ext, Procs: mgr, Token: token, PublicPort: tcpPort(pub.Addr()),
+		// An engine opened from its page registers with the OpenAI API when that runs.
+		ProxyHost: oai.ProxyHost,
 	}))
 	// The openai platform: named remote endpoints, keys kept by Go (see platform/openai).
 	mux.Handle(openai.Prefix, openai.NewHandler(openai.NewClient(openai.Options{

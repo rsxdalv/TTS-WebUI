@@ -56,6 +56,9 @@ type Options struct {
 	Token string
 	// PublicPort is the port the router listens on, where /{pkg}/ is served.
 	PublicPort int
+	// ProxyHost, when set, gives the address of the OpenAI TTS API listener ("" when
+	// it does not run); an engine started here registers its model with it.
+	ProxyHost func() string
 }
 
 // Answer is the JSON body of both routes.
@@ -166,7 +169,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if action == "open" {
-		if _, err := h.o.Procs.Start(r.Context(), pkg, extprocs.StartRequest{Variant: variant}); err != nil {
+		req := extprocs.StartRequest{Variant: variant}
+		if h.o.ProxyHost != nil {
+			req.OpenAIProxyHost = h.o.ProxyHost()
+		}
+		if _, err := h.o.Procs.Start(r.Context(), pkg, req); err != nil {
 			writeErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}

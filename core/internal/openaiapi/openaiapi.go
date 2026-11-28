@@ -103,6 +103,12 @@ type Options struct {
 	// LegacyAddr is host:port of the Python server that still answers the models
 	// that have not moved. Empty: there is none.
 	LegacyAddr string
+	// Engines starts the engine processes that serve a model themselves. Nil: no
+	// model is served that way.
+	Engines Engines
+	// RegisterWait is how long a request waits for a started engine to register
+	// its model. Zero is 90 seconds.
+	RegisterWait time.Duration
 	// Lookup reads the environment (OPENAI_API_KEY, AUTO_ACTIVATE_OPENAI_API).
 	Lookup func(string) string
 	Logf   func(format string, args ...any)
@@ -125,9 +131,11 @@ type Status struct {
 type Server struct {
 	opts  Options
 	proxy *httputil.ReverseProxy
+	reg   *Registry
 
 	mu      sync.Mutex
 	srv     *http.Server
+	ln      net.Listener
 	bound   string
 	limited bool
 
@@ -144,7 +152,7 @@ func New(o Options) *Server {
 	if o.Lookup == nil {
 		o.Lookup = func(string) string { return "" }
 	}
-	s := &Server{opts: o}
+	s := &Server{opts: o, reg: newRegistry()}
 	if o.LegacyAddr != "" {
 		target := &url.URL{Scheme: "http", Host: o.LegacyAddr}
 		s.proxy = &httputil.ReverseProxy{
@@ -226,7 +234,7 @@ func (s *Server) Start() (Status, error) {
 		return s.Status(), fmt.Errorf("the OpenAI TTS API cannot listen on port %d (is another program, or the old Python server, using it?): %w", set.Port, err)
 	}
 	srv := &http.Server{Handler: s.handler(), ReadHeaderTimeout: 10 * time.Second}
-	s.srv, s.bound, s.limited = srv, ln.Addr().String(), limited
+	s.srv, s.ln, s.bound, s.limited = srv, ln, ln.Addr().String(), limited
 	s.mu.Unlock()
 	go func() {
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -251,7 +259,7 @@ func (s *Server) settingsFresh() {
 func (s *Server) Stop() Status {
 	s.mu.Lock()
 	srv := s.srv
-	s.srv, s.bound, s.limited = nil, "", false
+	s.srv, s.ln, s.bound, s.limited = nil, nil, "", false
 	s.mu.Unlock()
 	if srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -319,6 +327,11 @@ func (s *Server) handler() http.Handler {
 			writeJSON(w, http.StatusOK, map[string]any{"info": InfoText, "documentation": "/docs", "backend": "tts-webui"})
 			return
 		}
+		// Engines register here; they send no key, so a local program may (see registerAPI).
+		if path == RegisterPath || strings.HasPrefix(path, RegisterPath+"/") {
+			s.registerAPI(w, r)
+			return
+		}
 		// The extension served its API docs without a key.
 		public := path == "/docs" || path == "/openapi.json"
 		if !public && !s.authorized(r) {
@@ -326,11 +339,16 @@ func (s *Server) handler() http.Handler {
 			apiError(w, http.StatusUnauthorized, "invalid_request_error", "invalid API key")
 			return
 		}
-		if s.proxy == nil {
-			s.legacyDown(w, r, errors.New("no legacy server"))
-			return
+		switch {
+		case r.Method == http.MethodPost && path == "/v1/audio/speech":
+			s.speech(w, r)
+		case r.Method == http.MethodGet && path == "/v1/audio/models":
+			s.models(w, r)
+		case r.Method == http.MethodGet && strings.HasPrefix(path, voicesPrefix):
+			s.voices(w, r)
+		default:
+			s.toLegacy(w, r)
 		}
-		s.proxy.ServeHTTP(w, r)
 	})
 }
 

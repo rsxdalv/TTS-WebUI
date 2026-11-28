@@ -121,4 +121,5 @@ When the application loads extensions, it will:
 Two keys of the main `extensions.json` keep the Gradio UI small while the React UI takes over:
 
 - `"react_page": "/onnx"` on an entry: the React UI has a page that replaces the entry's Gradio tab. The entry stays in the lists (install, uninstall, enable, disable), but Gradio builds no tab for it and the React menu lists no Gradio tab for it. Used for Kitten TTS nano (`/onnx`) and the Huggingface Cache Manager (`/extensions/huggingface_cache_manager`).
+- `"openai_model": "mms"` on an own-venv engine (`"proxy": "native"`): the model name the OpenAI TTS API serves from that engine. A request for that model starts the engine, which registers it through the harness (`OPENAI_PROXY_HOST`), and the model is listed while the engine is installed. Only engines that implement the harness should have it.
 - A top-level `"planned"` list: entries that are not available yet (the repository does not exist, or it is a job for the launcher). The app ignores the list; it is where an entry waits until it has an installer or a page, then moves into `tabsInGroups`. Each entry has a `note` saying what is missing.

@@ -1,10 +1,11 @@
 import React from "react";
 import { useRouter } from "@/shims/router";
-import { ExternalLinkIcon } from "lucide-react";
+import { ExternalLinkIcon, SettingsIcon } from "lucide-react";
 import { RouteCommands } from "./RouteCommands";
 import { ThemeToggle } from "./ThemeToggle";
 import { RouteMenu } from "./menu/menus";
 import { ExternalLinksMenu } from "./menu/ExternalLinksMenu";
+import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { useMenuStyle } from "./menu/menuStyle";
 import Link from "@/shims/link";
@@ -344,6 +345,15 @@ const SlimBar = () => (
 export const Header = ({}) => {
   const { host, noHost, routes: menuRoutes } = useMenuRoutes();
   const router = useRouter();
+      <button
+        type="button"
+        aria-label="Settings"
+        title="Settings"
+        onClick={() => openSettings()}
+        className="inline-flex h-8 w-8 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+      >
+        <SettingsIcon className="h-4 w-4" />
+      </button>
   const sidebar = useMenuStyle() === "sidebar";
   return (
     <>

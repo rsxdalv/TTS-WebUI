@@ -10,6 +10,7 @@ import {
   MoonIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  SettingsIcon,
   SunIcon,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
@@ -17,6 +18,7 @@ import { useTheme } from "@/lib/theme";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon, splitSoon } from "./labels";
 import { SearchTrigger } from "./CommandPalette";
+import { openSettings } from "../settings/SettingsDialog";
 import { setSidebarCollapsed, useMenuStyle, useSidebarCollapsed, type MenuStyle } from "./menuStyle";
 
 /* ------------------------------------------------------------------ shared */
@@ -487,7 +489,7 @@ const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: n
   );
 };
 
-/** GitHub, feedback and the theme, at the bottom of the sidebar; icons only on the thin rail. */
+/** Settings, GitHub, feedback and the theme, at the bottom of the sidebar; icons only on the thin rail. */
 const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
   const { theme, toggle } = useTheme();
   const dark = theme === "dark";
@@ -512,6 +514,16 @@ const SidebarFooter = ({ collapsed }: { collapsed: boolean }) => {
         collapsed && "items-center",
       )}
     >
+      <button
+        type="button"
+        onClick={() => openSettings()}
+        title={collapsed ? "Settings" : undefined}
+        aria-label="Settings"
+        className={cn(row, !collapsed && "w-full text-left")}
+      >
+        <SettingsIcon className={icon} />
+        {!collapsed && <span>Settings</span>}
+      </button>
       {items.map((i) => (
         <a
           key={i.href}
@@ -591,9 +603,11 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
         >
           <nav aria-label="Menu">
             <ul className="space-y-0.5">
-              {routes.map((r) => (
-                <TreeNode key={r.href} route={r} path={path} depth={0} />
-              ))}
+              {routes
+                .filter((r) => r.href !== "/settings")
+                .map((r) => (
+                  <TreeNode key={r.href} route={r} path={path} depth={0} />
+                ))}
             </ul>
           </nav>
         </div>

@@ -6,6 +6,7 @@ import { LocalVotesProvider, VotesProvider } from "@/components/VotesProvider";
 import { Header, useMenuRoutes } from "./Header";
 import { Sidebar } from "./menu/menus";
 import { CommandPalette } from "./menu/CommandPalette";
+import { SettingsDialog } from "./settings/SettingsDialog";
 import { useMenuStyle } from "./menu/menuStyle";
 export const inter = Inter({ subsets: ["latin"] });
 
@@ -54,6 +55,8 @@ export const Template = ({
           ) : (
             main
           )}
+          {/* Mounted for every layout, so it stays open while another layout is chosen in it. */}
+          <SettingsDialog />
         </VotesProvider>
       </LocalVotesProvider>
     </FavoritesProvider>

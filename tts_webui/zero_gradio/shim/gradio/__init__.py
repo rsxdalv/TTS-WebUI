@@ -80,7 +80,11 @@ class Progress:
         return progress
 
     def tqdm(self, iterable, desc=None, total=None, **_):
-        items = list(iterable) if total is None and not hasattr(iterable, "__len__") else iterable
+        items = (
+            list(iterable)
+            if total is None and not hasattr(iterable, "__len__")
+            else iterable
+        )
         n = total or len(items)
         for i, x in enumerate(items):
             self(i / n if n else None, desc=desc)
@@ -121,7 +125,11 @@ class _Block:
         return False
 
     def to_config(self) -> dict:
-        return {"id": self._id, "type": self._type, "props": _jsonable(_clean(self.props))}
+        return {
+            "id": self._id,
+            "type": self._type,
+            "props": _jsonable(_clean(self.props)),
+        }
 
     def as_update(self) -> dict:
         """A component returned from a handler means: change these props."""
@@ -230,11 +238,20 @@ class _Dependency:
         self._dep = dep
 
     def then(self, fn=None, inputs=None, outputs=None, api_name=None, **kw):
-        return self._blocks._add(fn, inputs, outputs, api_name, [(None, "then")], after=self._dep["id"], **kw)
+        return self._blocks._add(
+            fn, inputs, outputs, api_name, [(None, "then")], after=self._dep["id"], **kw
+        )
 
     def success(self, fn=None, inputs=None, outputs=None, api_name=None, **kw):
         return self._blocks._add(
-            fn, inputs, outputs, api_name, [(None, "success")], after=self._dep["id"], only_success=True, **kw
+            fn,
+            inputs,
+            outputs,
+            api_name,
+            [(None, "success")],
+            after=self._dep["id"],
+            only_success=True,
+            **kw,
         )
 
 
@@ -294,7 +311,17 @@ class Blocks(_Container):
         self._api_names[name] = n + 1
         return name if n == 0 else f"{name}_{n}"
 
-    def _add(self, fn, inputs, outputs, api_name, targets, after=None, only_success=False, **kw):
+    def _add(
+        self,
+        fn,
+        inputs,
+        outputs,
+        api_name,
+        targets,
+        after=None,
+        only_success=False,
+        **kw,
+    ):
         def ids(x):
             if x is None:
                 return [], False
@@ -310,7 +337,9 @@ class Blocks(_Container):
         if api_name is False:
             name = None
         else:
-            name = self._unique(api_name or getattr(fn, "__name__", "fn").replace("<lambda>", "lambda"))
+            name = self._unique(
+                api_name or getattr(fn, "__name__", "fn").replace("<lambda>", "lambda")
+            )
         dep = {
             "id": dep_id,
             "api_name": name,
@@ -432,4 +461,6 @@ def _audio_file(v) -> dict:
 
 def __getattr__(name: str):
     # Everything the shim does not have, by name: this error is the gap list.
-    raise AttributeError(f"gradio shim has no {name!r} (add it to tts_webui/zero_gradio/shim/gradio)")
+    raise AttributeError(
+        f"gradio shim has no {name!r} (add it to tts_webui/zero_gradio/shim/gradio)"
+    )

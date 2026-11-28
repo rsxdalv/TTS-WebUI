@@ -32,7 +32,11 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 PKG = os.environ.get("TTS_WEBUI_EXTENSION_PACKAGE", "")
 PORT = int(os.environ.get("GRADIO_SERVER_PORT", "0") or 0)
-CORS_ORIGINS = [o.strip() for o in os.environ.get("TTS_SHIM_CORS_ORIGINS", "").split(",") if o.strip()]
+CORS_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("TTS_SHIM_CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
 
 # Generated audio lives in a folder of this process only, removed when it exits.
 AUDIO_DIR = Path(tempfile.mkdtemp(prefix="tts-webui-shim-"))
@@ -54,7 +58,11 @@ def _audio_sink(data: bytes, name: str) -> dict:
     path = AUDIO_DIR / f"{fid}.wav"
     path.write_bytes(data)
     _files[fid] = path
-    return {"url": f"/gradio_api/file/{fid}/{name}", "orig_name": name, "mime_type": "audio/wav"}
+    return {
+        "url": f"/gradio_api/file/{fid}/{name}",
+        "orig_name": name,
+        "mime_type": "audio/wav",
+    }
 
 
 def make_app(blocks) -> FastAPI:
@@ -63,7 +71,10 @@ def make_app(blocks) -> FastAPI:
         from fastapi.middleware.cors import CORSMiddleware
 
         app.add_middleware(
-            CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["content-type"]
+            CORSMiddleware,
+            allow_origins=CORS_ORIGINS,
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type"],
         )
     runs: dict[str, "queue.Queue"] = {}
 
@@ -86,7 +97,13 @@ def make_app(blocks) -> FastAPI:
             t0 = time.time()
             try:
                 out = gr.run_dependency(blocks, dep["id"], data)
-                q.put({"type": "complete", "data": out, "seconds": round(time.time() - t0, 2)})
+                q.put(
+                    {
+                        "type": "complete",
+                        "data": out,
+                        "seconds": round(time.time() - t0, 2),
+                    }
+                )
             except Exception as e:  # noqa: BLE001
                 import traceback
 

@@ -18,10 +18,14 @@ class RefreshTest(unittest.TestCase):
     def test_a_change_made_by_the_core_is_seen(self):
         config_utils._last_refresh = 0
         with mock.patch.object(
-            config_utils._load_config_module, "load_config", return_value={"ns": {"key": "new"}}
+            config_utils._load_config_module,
+            "load_config",
+            return_value={"ns": {"key": "new"}},
         ):
             self.assertEqual(config_utils.get_config_value("ns", "key"), "new")
-            self.assertEqual(config_utils.get_config_value("ns", "gone", "default"), "default")
+            self.assertEqual(
+                config_utils.get_config_value("ns", "gone", "default"), "default"
+            )
 
     def test_not_more_often_than_the_interval(self):
         with mock.patch.object(config_utils._load_config_module, "load_config") as load:
@@ -32,7 +36,9 @@ class RefreshTest(unittest.TestCase):
     def test_an_unreachable_core_keeps_the_copy(self):
         config_utils._last_refresh = 0
         with mock.patch.object(
-            config_utils._load_config_module, "load_config", side_effect=RuntimeError("down")
+            config_utils._load_config_module,
+            "load_config",
+            side_effect=RuntimeError("down"),
         ):
             self.assertEqual(config_utils.get_config_value("ns", "key"), "old")
 

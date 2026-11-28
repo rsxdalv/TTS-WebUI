@@ -13,7 +13,7 @@ from tts_webui.gradio.openai_api_endpoints import register_openai_api_endpoints
 # and tightens the layout (.tts-embed in tts_webui.css),
 # ?tab=Text-to-Speech/Kokoro opens that tab (names match without emoji and
 # case, one per level, outermost first) and hides the tab rows of those levels.
-embed_head = """
+embed_head = r"""
 <script>
 (function () {
   var p = new URLSearchParams(location.search);

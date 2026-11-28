@@ -18,7 +18,7 @@ from pathlib import Path
 
 SHIM = str(Path(__file__).parent / "shim")
 
-FAKE_EXTENSION = '''
+FAKE_EXTENSION = """
 import gradio as gr
 
 def extension__tts_generation_webui():
@@ -51,7 +51,7 @@ def extension__tts_generation_webui():
         fn=lambda: None, api_name="after"
     ).then(fn=lambda: gr.Button(value="Busy", interactive=True), outputs=[busy])
     return {"package_name": "fake"}
-'''
+"""
 
 PRELUDE = """
 import importlib, json, sys
@@ -71,9 +71,17 @@ def run_shim(code: str) -> dict:
         pkg.mkdir()
         (pkg / "__init__.py").write_text("")
         (pkg / "main.py").write_text(FAKE_EXTENSION)
-        env = dict(os.environ, PYTHONPATH=os.pathsep.join([SHIM, tmp]), PYTHONIOENCODING="utf-8")
+        env = dict(
+            os.environ,
+            PYTHONPATH=os.pathsep.join([SHIM, tmp]),
+            PYTHONIOENCODING="utf-8",
+        )
         r = subprocess.run(
-            [sys.executable, "-c", PRELUDE + textwrap.dedent(code)], capture_output=True, text=True, env=env, timeout=60
+            [sys.executable, "-c", PRELUDE + textwrap.dedent(code)],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=60,
         )
         if r.returncode != 0:
             raise AssertionError(r.stderr)
@@ -101,7 +109,9 @@ class ShimConfig(unittest.TestCase):
         self.assertIn("dropdown", types)
         # choices are [label, value] pairs, as Gradio's /config has them
         dd = next(c for c in out["components"] if c["type"] == "dropdown")
-        self.assertEqual(dd["props"]["choices"], [["Heart", "af_heart"], ["Bella", "af_bella"]])
+        self.assertEqual(
+            dd["props"]["choices"], [["Heart", "af_heart"], ["Bella", "af_bella"]]
+        )
         # the layout nests like the with-blocks
         row = out["layout"]["children"][1]
         self.assertEqual(len(row["children"]), 2)
@@ -160,8 +170,13 @@ class ShimCalls(unittest.TestCase):
             print(json.dumps({"first": first, "last": last}))
             """
         )
-        self.assertEqual(out["first"], [{"__type__": "update", "value": "Working...", "interactive": False}])
-        self.assertEqual(out["last"], [{"__type__": "update", "value": "Busy", "interactive": True}])
+        self.assertEqual(
+            out["first"],
+            [{"__type__": "update", "value": "Working...", "interactive": False}],
+        )
+        self.assertEqual(
+            out["last"], [{"__type__": "update", "value": "Busy", "interactive": True}]
+        )
 
 
 if __name__ == "__main__":

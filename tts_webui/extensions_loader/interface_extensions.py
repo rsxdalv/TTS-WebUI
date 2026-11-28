@@ -42,7 +42,7 @@ def _stream(operation, package_name):
 def _start_without_tab(package_name, title_name):
     """Starts an autostart extension whose Gradio tab is skipped (it has no tab to do it)."""
     try:
-        started =bridge.extensions.start(package_name, get_openai_api_host())
+        started = bridge.extensions.start(package_name, get_openai_api_host())
         print(f"Autostart: {title_name} runs on port {started['port']}/{package_name}")
     except Exception as e:
         print(f"Autostart: could not start {title_name}: {e}")

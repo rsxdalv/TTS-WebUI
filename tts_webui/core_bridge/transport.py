@@ -87,7 +87,9 @@ def call(method, path, query=None, body=None, timeout=DEFAULT_TIMEOUT):
         return json.loads(resp.read().decode())
 
 
-def call_bytes(method, path, raw, query=None, content_type=None, timeout=DEFAULT_TIMEOUT):
+def call_bytes(
+    method, path, raw, query=None, content_type=None, timeout=DEFAULT_TIMEOUT
+):
     """Send ``raw`` bytes and return ``(bytes, content_type)`` of the answer."""
     with _open(method, path, query, None, timeout, raw, content_type) as resp:
         return resp.read(), resp.headers.get("Content-Type", "")

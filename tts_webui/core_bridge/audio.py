@@ -15,5 +15,9 @@ class AudioBridge(SubBridge):
 
     def encode(self, wav, format):
         return transport.call_bytes(
-            "POST", "/api/audio/encode", wav, query={"format": format}, content_type="audio/wav"
+            "POST",
+            "/api/audio/encode",
+            wav,
+            query={"format": format},
+            content_type="audio/wav",
         )

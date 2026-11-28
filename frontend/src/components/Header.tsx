@@ -1,10 +1,9 @@
 import React from "react";
-import Link from "@/shims/link";
 import { useRouter } from "@/shims/router";
 import { ExternalLinkIcon } from "lucide-react";
 import { RouteCommands } from "./RouteCommands";
 import { ThemeToggle } from "./ThemeToggle";
-import { cn } from "../lib/utils";
+import { RouteMenu } from "./menu/menus";
 import {
   HostStatus,
   isGradioPath,
@@ -219,97 +218,6 @@ export const routes: Route[] = [
   },
 ];
 
-const RouteList = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex flex-wrap gap-x-4 gap-y-1 items-center justify-center w-full p-2 bg-white dark:bg-gray-900 rounded shadow-sm">
-    {children}
-  </div>
-);
-
-const RouteLinks = ({ routes }: { routes: Route[] }) => {
-  const router = useRouter();
-  const route = router.asPath.replace("/", "");
-  const currentTopRoute =
-    routes.find((r) => r.href.slice(1) === route) ||
-    routes.find(
-      (r) => r.href.slice(1) === route.slice(0, route.lastIndexOf("/"))
-    ) ||
-    routes.find((r) => r.href.slice(1) === route.slice(0, route.indexOf("/"))) ||
-    // A page listed in a section's submenu whose URL does not start with the
-    // section's (/extensions/huggingface_cache_manager under Tools).
-    routes.find((r) => r.subroutes?.some((s) => s.href === `/${route}`));
-  const currentInnerRoute =
-    currentTopRoute?.subroutes?.find((r) => r.href.slice(1) === route) ||
-    currentTopRoute?.subroutes?.find(
-      (r) => r.href.slice(1) === route.slice(0, route.lastIndexOf("/"))
-    );
-
-  const LinkHelper = ({
-    href,
-    text,
-    target,
-    highlighted = false,
-  }: {
-    href: string;
-    text: React.ReactNode;
-    target?: string;
-    highlighted?: boolean;
-  }) => (
-    <Link
-      href={href}
-      className={cn(highlighted ? "font-bold" : "hover:text-gray-400")}
-      target={target}
-    >
-      {text}
-    </Link>
-  );
-
-  const subroutes = currentTopRoute?.subroutes;
-  const innerSubroutes = currentInnerRoute?.subroutes;
-
-  // route === href.slice(1)
-
-  return (
-    <>
-      <RouteList>
-        {routes.map(({ href, text, target }, i) => (
-          <LinkHelper
-            key={i}
-            href={href}
-            text={text}
-            target={target}
-            highlighted={currentTopRoute?.href === href}
-          />
-        ))}
-      </RouteList>
-      {subroutes && (
-        <RouteList>
-          {subroutes.map(({ href, text, target }, i) => (
-            <LinkHelper
-              key={i}
-              href={href}
-              text={text}
-              target={target}
-              highlighted={currentInnerRoute?.href === href}
-            />
-          ))}
-        </RouteList>
-      )}
-      {innerSubroutes && (
-        <RouteList>
-          {innerSubroutes.map(({ href, text }, i) => (
-            <LinkHelper
-              key={i}
-              href={href}
-              text={text}
-              highlighted={href === router.asPath}
-            />
-          ))}
-        </RouteList>
-      )}
-    </>
-  );
-};
-
 /**
  * What the menu shows while the Gradio host is not installed: the pages that
  * call it are left out (a link to a page that cannot work is a dead link) and
@@ -395,7 +303,7 @@ export const Header = ({}) => {
   return (
     <>
       <div className="flex items-center w-full pb-1">
-        <h1 className="text-3xl font-bold text-start w-full text-gray-900 dark:text-gray-100">
+        <h1 className="text-3xl font-bold text-start w-full whitespace-nowrap text-gray-900 dark:text-gray-100">
           TTS WebUI
         </h1>
         <div className="mr-2 relative w-96 flex-shrink-0 h-12 z-10">
@@ -421,7 +329,7 @@ export const Header = ({}) => {
         &nbsp; &nbsp;
         <ThemeToggle />
       </div>
-      <RouteLinks routes={menuRoutes} />
+      <RouteMenu routes={menuRoutes} />
       {noHost && host.kind === "known" && (
         <HostNotice
           status={host.status}

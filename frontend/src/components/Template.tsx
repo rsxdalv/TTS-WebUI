@@ -3,8 +3,13 @@ import React from "react";
 import Head from "@/shims/head";
 import { FavoritesProvider } from "./FavoritesProvider";
 import { LocalVotesProvider, VotesProvider } from "@/components/VotesProvider";
-import { Header } from "./Header";
+import { Header, useMenuRoutes } from "./Header";
+import { Sidebar } from "./menu/menus";
+import { MenuStyleOverlay } from "./menu/MenuStyleOverlay";
+import { useMenuStyle } from "./menu/menuStyle";
 export const inter = Inter({ subsets: ["latin"] });
+
+const SidebarMenu = () => <Sidebar routes={useMenuRoutes().routes} />;
 
 export const Template = ({
   children,
@@ -12,22 +17,38 @@ export const Template = ({
 }: {
   children: React.ReactNode;
   title?: string;
-}) => (
-  <FavoritesProvider>
-    <LocalVotesProvider>
-      <VotesProvider>
-        <main
-          className={`flex min-h-screen flex-col items-center justify-start px-8 py-6 gap-y-2 ${inter.className}`}
-        >
-          <Header />
-          {title && (
-            <Head>
-              <title>{`${title} - TTS WebUI`}</title>
-            </Head>
+}) => {
+  const sidebar = useMenuStyle() === "sidebar";
+  const main = (
+    <main
+      className={`flex min-h-screen flex-col items-center justify-start px-8 py-6 gap-y-2 ${
+        sidebar ? "min-w-0 flex-1 " : ""
+      }${inter.className}`}
+    >
+      <Header />
+      {title && (
+        <Head>
+          <title>{`${title} - TTS WebUI`}</title>
+        </Head>
+      )}
+      {children}
+    </main>
+  );
+  return (
+    <FavoritesProvider>
+      <LocalVotesProvider>
+        <VotesProvider>
+          {sidebar ? (
+            <div className="flex w-full">
+              <SidebarMenu />
+              {main}
+            </div>
+          ) : (
+            main
           )}
-          {children}
-        </main>
-      </VotesProvider>
-    </LocalVotesProvider>
-  </FavoritesProvider>
-);
+          <MenuStyleOverlay />
+        </VotesProvider>
+      </LocalVotesProvider>
+    </FavoritesProvider>
+  );
+};

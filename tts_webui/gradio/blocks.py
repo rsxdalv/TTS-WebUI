@@ -20,7 +20,9 @@ embed_head = """
   if (p.get("embed") === "1") document.documentElement.classList.add("tts-embed");
   var tab = p.get("tab");
   if (!tab) return;
-  function norm(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+  // "[Available] F5-TTS" and "[Disabled] F5-TTS" are the tab of "F5-TTS" before
+  // it is installed or while it is off (extensions_loader/interface_extensions.py).
+  function norm(s) { return s.toLowerCase().replace(/^\s*\[(available|disabled)\]/, "").replace(/[^a-z0-9]+/g, " ").trim(); }
   var path = tab.split("/").map(norm), i = 0, tries = 0;
   var timer = setInterval(function () {
     if (i >= path.length || ++tries > 150) { clearInterval(timer); return; }

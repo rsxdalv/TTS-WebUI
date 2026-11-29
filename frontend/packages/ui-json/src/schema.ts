@@ -62,7 +62,9 @@ export interface Page {
  *  action    "ext:fn" | "host:cap" | "logic:fn" | { call, args?, then? } | an array of those
  *  class     Tailwind classes, static
  *  url       a same-origin path or a data URI; never a scheme with a host
- *  options   an array of strings or { value, label }, or an expression string that gives one
+ *  options   an array of strings or { value, label?, icon? }, or an expression string that gives one
+ *  icon      a lucide icon name in kebab-case ("cpu", "server-off"): only the shape is checked, the host
+ *            owns the list of names it draws and shows nothing for an unknown one
  *  enum      one of `values`
  *  string, number, boolean, json
  */
@@ -75,6 +77,7 @@ export type PropKind =
   | "class"
   | "url"
   | "options"
+  | "icon"
   | "enum"
   | "string"
   | "number"
@@ -86,6 +89,10 @@ export interface PropSpec {
   required?: boolean;
   /** For kind "enum". */
   values?: readonly string[];
+  /** For kind "number": whole numbers only, and the inclusive range. */
+  integer?: boolean;
+  min?: number;
+  max?: number;
 }
 
 export type ChildrenRule =
@@ -109,6 +116,7 @@ const num: PropSpec = { kind: "number" };
 const expr: PropSpec = { kind: "expr" };
 const action: PropSpec = { kind: "action" };
 const bind: PropSpec = req({ kind: "path" });
+const icon: PropSpec = { kind: "icon" };
 
 const input = (extra: Record<string, PropSpec> = {}): ComponentSpec => ({
   group: "input",
@@ -157,13 +165,21 @@ export const VOCABULARY: Record<string, ComponentSpec> = {
   },
 
   // Inputs: every one writes the state field named by `bind`.
-  Slider: input({ min: req(num), max: req(num), step: num }),
+  Slider: input({
+    min: req(num),
+    max: req(num),
+    step: num,
+    /** Default horizontal. */
+    orientation: { kind: "enum", values: ["horizontal", "vertical"] },
+    /** Digits shown on the value and the end labels; the default comes from `step`. */
+    decimals: { kind: "number", integer: true, min: 0, max: 6 },
+  }),
   NumberInput: input({ min: num, max: num, step: num }),
   TextInput: input({ placeholder: tmpl }),
   TextArea: input({ placeholder: tmpl, rows: num }),
   Select: input({ options: req({ kind: "options" }) }),
   Radio: input({ options: req({ kind: "options" }) }),
-  Toggle: input(),
+  Toggle: input({ icon }),
   SeedInput: input({ randomBind: { kind: "path" } }),
   FileInput: input({ accept: { kind: "string" } }),
 
@@ -179,6 +195,9 @@ export const VOCABULARY: Record<string, ComponentSpec> = {
     children: "any",
     props: {
       onClick: req(action),
+      icon,
+      /** The tooltip; an icon-only button (no children) needs one to be reachable. */
+      title: tmpl,
       disabled: expr,
       variant: { kind: "enum", values: ["default", "secondary", "ghost", "destructive"] },
       className: cls,
@@ -186,7 +205,7 @@ export const VOCABULARY: Record<string, ComponentSpec> = {
   },
 
   // Containers.
-  Card: { group: "container", children: "any", props: { title: tmpl, className: cls } },
+  Card: { group: "container", children: "any", props: { title: tmpl, description: tmpl, className: cls } },
   Group: { group: "container", children: "any", props: { title: tmpl, className: cls } },
   Accordion: { group: "container", children: "any", props: { title: req(tmpl), open: { kind: "boolean" }, className: cls } },
   Tabs: { group: "container", children: ["Tab"], props: { bind: { kind: "path" }, className: cls } },

@@ -12,7 +12,7 @@ import { type Child, jsx } from "./jsx-runtime";
 
 /** "ext:fn", "host:capability", "logic:fn", an object with args, or a list run in order. */
 export type ActionProp = string | Action | Array<string | Action>;
-export type OptionsProp = Array<string | { value: string | number; label?: string }> | string;
+export type OptionsProp = Array<string | { value: string | number; label?: string; icon?: string }> | string;
 
 interface Kids {
   children?: Child;
@@ -47,17 +47,28 @@ export const Default = comp<Kids>("Default");
 export const Data = comp<{ id: string; source: string; deps?: string[] }>("Data");
 
 // inputs
-export const Slider = comp<InputProps & { min: number; max: number; step?: number }>("Slider");
+export const Slider = comp<
+  InputProps & { min: number; max: number; step?: number; orientation?: "horizontal" | "vertical"; decimals?: number }
+>("Slider");
 export const NumberInput = comp<InputProps & { min?: number; max?: number; step?: number }>("NumberInput");
 export const TextInput = comp<InputProps & { placeholder?: string }>("TextInput");
 export const TextArea = comp<InputProps & { placeholder?: string; rows?: number }>("TextArea");
 export const Select = comp<InputProps & { options: OptionsProp }>("Select");
 export const Radio = comp<InputProps & { options: OptionsProp }>("Radio");
-export const Toggle = comp<InputProps>("Toggle");
+export const Toggle = comp<InputProps & { icon?: string }>("Toggle");
 export const SeedInput = comp<InputProps & { randomBind?: string }>("SeedInput");
 export const FileInput = comp<InputProps & { accept?: string }>("FileInput");
 export const Button = comp<
-  Kids & Styled & { onClick: ActionProp; disabled?: string; variant?: "default" | "secondary" | "ghost" | "destructive" }
+  Kids &
+    Styled & {
+      onClick: ActionProp;
+      /** A lucide icon name in kebab-case. */
+      icon?: string;
+      /** The tooltip. An icon-only button (no children) should have one. */
+      title?: string;
+      disabled?: string;
+      variant?: "default" | "secondary" | "ghost" | "destructive";
+    }
 >("Button");
 
 // display
@@ -69,7 +80,7 @@ export const History = comp<Styled & { filter?: string[] }>("History");
 export const HyperParameters = comp<Styled>("HyperParameters");
 
 // containers
-export const Card = comp<Kids & Styled & { title?: string }>("Card");
+export const Card = comp<Kids & Styled & { title?: string; description?: string }>("Card");
 export const Group = comp<Kids & Styled & { title?: string }>("Group");
 export const Accordion = comp<Kids & Styled & { title: string; open?: boolean }>("Accordion");
 export const Tabs = comp<Kids & Styled & { bind?: string }>("Tabs");

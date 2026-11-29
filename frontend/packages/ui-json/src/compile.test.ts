@@ -304,3 +304,48 @@ describe("the example pages", () => {
     expect(j.calls.host.length).toBeGreaterThan(0);
   });
 });
+
+describe("compile: slider display, icons, card description", () => {
+  it("accepts slider orientation and decimals, and checks them", () => {
+    const sl = (props: Record<string, unknown>) => page([n("Slider", { bind: "temp", min: 0, max: 1, ...props })]);
+    expect(errors(sl({ orientation: "vertical", decimals: 0 }))).toEqual([]);
+    expect(errors(sl({ orientation: "horizontal", decimals: 6 }))).toEqual([]);
+    expectError(sl({ orientation: "diagonal" }), /must be one of horizontal, vertical/);
+    expectError(sl({ decimals: 7 }), /between 0 and 6/);
+    expectError(sl({ decimals: -1 }), /between 0 and 6/);
+    expectError(sl({ decimals: 1.5 }), /whole number/);
+    expectError(sl({ decimals: "2" }), /must be a number/);
+  });
+
+  it("accepts lucide-style icon names on Button and Toggle, checks only the shape", () => {
+    expect(errors(page([n("Button", { onClick: "ext:x", icon: "server-off", title: "Unload {{model}}" })]))).toEqual([]);
+    expect(errors(page([n("Toggle", { bind: "on", icon: "brain-cog" })]))).toEqual([]);
+    for (const bad of ["Cpu", "a_b", "", "x".repeat(33), "cpu icon", "../x", 3]) {
+      expectError(page([n("Button", { onClick: "ext:x", icon: bad })]), /lucide icon name/);
+      expectError(page([n("Toggle", { bind: "on", icon: bad })]), /lucide icon name/);
+    }
+    // the host owns the list of names: an unknown but well-formed one compiles
+    expect(errors(page([n("Button", { onClick: "ext:x", icon: "not-a-real-icon" })]))).toEqual([]);
+  });
+
+  it("allows an icon-only button, and checks the tooltip template", () => {
+    expect(errors(page([n("Button", { onClick: "ext:x", icon: "x", title: "Close" })]))).toEqual([]);
+    expectError(page([n("Button", { onClick: "ext:x", icon: "x", title: "{{ nope }}" })]), /unknown name 'nope'/);
+  });
+
+  it("accepts an icon on option objects and refuses a bad one or an extra key", () => {
+    const opts = (options: unknown) => page([n("Select", { bind: "model", options })]);
+    expect(errors(opts(["a", { value: "b", label: "B", icon: "cpu" }, { value: 3, icon: "server-off" }]))).toEqual([]);
+    expect(errors(page([n("Radio", { bind: "model", options: [{ value: "a", icon: "cpu" }] })]))).toEqual([]);
+    expectError(opts([{ value: "a", icon: "CPU" }]), /an option is a string/);
+    expectError(opts([{ value: "a", icon: 4 }]), /an option is a string/);
+    expectError(opts([{ value: "a", onClick: "x" }]), /an option is a string/);
+  });
+
+  it("accepts a card description as a template", () => {
+    expect(errors(page([n("Card", { title: "T", description: "Model {{model}}" })]))).toEqual([]);
+    expectError(page([n("Card", { description: "{{ nope }}" })]), /unknown name 'nope'/);
+    expectError(page([n("Card", { description: 5 })]), /must be a string/);
+    expectError(page([n("Group", { description: "x" })]), /unknown prop 'description'/);
+  });
+});

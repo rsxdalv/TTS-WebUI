@@ -42,6 +42,8 @@ Page = { schema: 1, id, title, state, history?, output?, data, calls, root }
 
 The vocabulary (every type, its props, which props are expressions, actions, templates...) is `VOCABULARY` in `src/schema.ts`; that table is what the compiler enforces and what the renderer has to implement. Groups: layout tags (`div`, `span`, `p`, `h1`-`h4`, `section`, `ul`, `ol`, `li`, `label`, `hr`, `br`, `small`, `strong`, `em`, `code`, `pre`), control flow (`Show`, `For`, `Match`/`Case`/`Default`), data (`Data`, hoisted out of the tree), inputs (`Slider`, `NumberInput`, `TextInput`, `TextArea`, `Select`, `Radio`, `Toggle`, `SeedInput`, `FileInput`, `Button`), display (`Text`, `Markdown`, `Image`, `AudioOutput`, `History`, `HyperParameters`), containers (`Card`, `Group`, `Accordion`, `Tabs`/`Tab`, `Separator`).
 
+Display props worth knowing: `Slider` takes `orientation` (`horizontal` default, or `vertical`) and `decimals` (whole number 0-6: the digits on the value and the end labels; the default comes from `step`). `Button` and `Toggle` take `icon`, and each option object in `options` may too: a lucide icon name in kebab-case (`cpu`, `server-off`, `brain-cog`). The compiler checks only the shape (`/^[a-z0-9-]{1,32}$/`); the host owns the list of names it draws and shows nothing for an unknown one. `Button` also takes `title`, a template used as the tooltip, and its children are optional, so an icon-only button is `<Button icon="x" title="Close" onClick="..." />`. `Card` takes `description`, a template drawn under the title.
+
 ## Expressions (`src/expr.ts`)
 
 Used in `when`, `each`, `value`, `disabled`, `options`, action `args`, and `{{ holes }}` in text. No `eval`, no assignment, no calls except the `FUNCTIONS` allowlist.

@@ -58,6 +58,7 @@ const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const PATH = /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/;
 const PAGE_ID = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 const CALL = /^(ext|host|logic):([A-Za-z_][A-Za-z0-9_.-]{0,63})$/;
+const ICON = /^[a-z0-9-]{1,32}$/;
 const BLOCKED_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -309,8 +310,16 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     switch (spec.kind) {
       case "string":
         return typeof value === "string" ? value : bad("must be a string");
-      case "number":
-        return typeof value === "number" && Number.isFinite(value) ? value : bad("must be a number");
+      case "number": {
+        if (typeof value !== "number" || !Number.isFinite(value)) return bad("must be a number");
+        if (spec.integer && !Number.isInteger(value)) return bad("must be a whole number");
+        if ((spec.min !== undefined && value < spec.min) || (spec.max !== undefined && value > spec.max)) {
+          return bad(`must be between ${spec.min ?? "-infinity"} and ${spec.max ?? "infinity"}`);
+        }
+        return value;
+      }
+      case "icon":
+        return typeof value === "string" && ICON.test(value) ? value : bad("must be a lucide icon name in kebab-case, like 'cpu' or 'server-off'");
       case "boolean":
         return typeof value === "boolean" ? value : bad("must be true or false");
       case "enum":
@@ -371,8 +380,12 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
         for (const o of value) {
           const ok =
             typeof o === "string" ||
-            (isObj(o) && (typeof o.value === "string" || typeof o.value === "number") && (o.label === undefined || typeof o.label === "string"));
-          if (!ok) return bad("an option is a string or { value, label? }");
+            (isObj(o) &&
+              (typeof o.value === "string" || typeof o.value === "number") &&
+              (o.label === undefined || typeof o.label === "string") &&
+              (o.icon === undefined || (typeof o.icon === "string" && ICON.test(o.icon))) &&
+              Object.keys(o).every((k) => ["value", "label", "icon"].includes(k)));
+          if (!ok) return bad("an option is a string or { value, label?, icon? } (icon: a lucide name like 'cpu')");
         }
         return value as Json;
       }

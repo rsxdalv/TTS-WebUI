@@ -6,6 +6,7 @@ import {
   FileTextIcon,
   GithubIcon,
   LanguagesIcon,
+  NewspaperIcon,
   PlayCircleIcon,
   TriangleAlertIcon,
   type LucideIcon,
@@ -21,12 +22,16 @@ const KINDS: Record<AboutKind, { icon: LucideIcon; label: string; tile: string }
   weights: { icon: BoxIcon, label: "Model", tile: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300" },
   library: { icon: LanguagesIcon, label: "Library", tile: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
   paper: { icon: FileTextIcon, label: "Paper", tile: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
+  article: { icon: NewspaperIcon, label: "Write-up", tile: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
 };
 
-const SECTIONS: { title: string; kinds: AboutKind[] }[] = [
-  { title: "Try it", kinds: ["demo"] },
-  { title: "Code and weights", kinds: ["code", "weights", "library"] },
-  { title: "Papers", kinds: ["paper"] },
+const SECTIONS: { title: (links: AboutLink[]) => string; kinds: AboutKind[] }[] = [
+  { title: () => "Try it", kinds: ["demo"] },
+  { title: () => "Code and weights", kinds: ["code", "weights", "library"] },
+  {
+    title: (links) => (links.some((l) => l.kind === "article") ? "Papers and write-ups" : "Papers"),
+    kinds: ["paper", "article"],
+  },
 ];
 
 const LinkCard = ({ link }: { link: AboutLink }) => {
@@ -99,8 +104,8 @@ const FoldedAbout = () => {
           const inSection = links.filter((l) => s.kinds.includes(l.kind));
           if (!inSection.length) return null;
           return (
-            <section key={s.title} className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{s.title}</h2>
+            <section key={s.kinds[0]} className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{s.title(inSection)}</h2>
               <div className={cn("grid gap-3", inSection.length > 1 && "sm:grid-cols-2")}>
                 {inSection.map((l) => (
                   <LinkCard key={l.href} link={l} />

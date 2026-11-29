@@ -1,7 +1,8 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Template } from "../../components/Template";
-import { FAMILIES, familyAboutHref, saveVariant, savedVariant } from "../../data/families";
+import { FAMILIES, type Variant, familyAboutHref, saveVariant, savedVariant } from "../../data/families";
+import { useAudioCppModels } from "../../functions/audioCppModels";
 import { useInstalledEngines } from "../../functions/engineState";
 
 const badge = (installed: boolean | null) =>
@@ -30,7 +31,14 @@ const FoldedFamily = () => {
       </Template>
     );
   }
-  const stateOf = (pkg?: string) => (pkg && installed && pkg in installed ? installed[pkg] : null);
+  const audioCpp = useAudioCppModels();
+  // A variant run by audio.cpp is installed as model files, which the extension state does not list: ask audio.cpp.
+  const stateOf = (v: Variant) =>
+    v.audiocpp
+      ? (audioCpp?.find((m) => m.id === v.audiocpp)?.installed ?? null)
+      : v.pkg && installed && v.pkg in installed
+        ? installed[v.pkg]
+        : null;
   const variant = family.variants.find((v) => v.id === picked) ?? family.variants[0];
   const choose = (v: string) => {
     setPicked(v);
@@ -66,7 +74,7 @@ const FoldedFamily = () => {
         <div className="flex flex-col gap-2 rounded-md border p-3">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-medium">{variant.label}</span>
-            {badge(stateOf(variant.pkg))}
+            {badge(stateOf(variant))}
           </div>
           <span className="text-xs text-muted-foreground">{variant.runtime}</span>
           <span className="text-sm">{variant.blurb}</span>
@@ -88,7 +96,7 @@ const FoldedFamily = () => {
                 {v.label}
               </Link>
               <span className="text-xs text-muted-foreground">{v.runtime}</span>
-              {badge(stateOf(v.pkg))}
+              {badge(stateOf(v))}
             </li>
           ))}
         </ul>

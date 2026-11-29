@@ -24,10 +24,12 @@ export type Variant = {
   href: string;
   /** The extension package behind it, when installing it is a separate step. */
   pkg?: string;
+  /** The audio.cpp model id, when audio.cpp runs it: its installed state comes from audio.cpp, not from pkg. */
+  audiocpp?: string;
 };
 
 /** What a link on the About page is: it decides the section, the icon and the colour. */
-export type AboutKind = "demo" | "code" | "weights" | "library" | "paper";
+export type AboutKind = "demo" | "code" | "weights" | "library" | "paper" | "article";
 
 /** A link on a family's About page: where to read more about the model. */
 export type AboutLink = {
@@ -125,8 +127,9 @@ export const FAMILIES: Family[] = [
         label: "audio.cpp · q8 GGUF",
         runtime: "audio.cpp server, no Python",
         blurb: "181 MB quantized weights, 49 voices in seven languages, run by the audio.cpp server.",
-        href: "/audiocpp",
+        href: "/audiocpp/kokoro-82m",
         pkg: "audiocpp_kokoro_82m",
+        audiocpp: "kokoro-82m",
       },
       ...spaceVariants("kokoro"),
     ],
@@ -174,8 +177,85 @@ export const FAMILIES: Family[] = [
           note: "The decoder design the model card cites.",
         },
       ],
+    },
+  },
+  {
+    id: "pocket-tts",
+    title: "Pocket TTS",
+    group: "text-to-speech",
+    blurb: "Kyutai's Pocket TTS: a 100M-parameter text-to-speech model with voice cloning that runs on a CPU.",
+    variants: [
+      {
+        id: "audiocpp-en-q8",
+        label: "audio.cpp · English q8",
+        runtime: "audio.cpp server, no Python",
+        blurb: "The 100M English model as a q8 GGUF with three voices, run by the audio.cpp server. Cancel works mid-generation.",
+        href: "/audiocpp/pocket-tts-en",
+        pkg: "audiocpp_pocket_tts_en",
+        audiocpp: "pocket-tts-en",
+      },
+      {
+        id: "audiocpp-small-18m",
+        label: "audio.cpp · Small 18M (experimental)",
+        runtime: "audio.cpp server, no Python",
+        blurb: "An English 18M-parameter small model (ReFL, f32 GGUF, 110 MB). audio.cpp marks it experimental.",
+        href: "/audiocpp/pocket-tts-small-english-18m-refl-f32",
+        pkg: "audiocpp_pocket_tts_small_english_18m_refl_f32",
+        audiocpp: "pocket-tts-small-english-18m-refl-f32",
+      },
+    ],
+    // From Kyutai's README (github.com/kyutai-labs/pocket-tts) and the model's Hugging Face metadata, read 2026-11-29.
+    about: {
+      tagline: "A tiny text-to-speech model that runs in real time on a CPU.",
+      summary:
+        "Pocket TTS is Kyutai's lightweight TTS, built so that you do not need a GPU. The main model has 100 million parameters and there are English models down to 1.9 million. It streams audio with about 200 ms to the first chunk, runs about 6 times faster than real time on a MacBook Air M4 using two CPU cores, supports voice cloning, and can take very long texts. It speaks English, French, German, Portuguese, Italian, Spanish and Dutch.",
+      facts: ["100M parameters", "Runs on CPU", "~200 ms to first audio", "Voice cloning", "CC-BY-4.0", "by Kyutai"],
+      links: [
+        {
+          kind: "demo",
+          label: "Try it in the browser",
+          href: "https://kyutai.org/pocket-tts/",
+          note: "Kyutai's own demo page: type text, pick a voice and generate, with nothing to install.",
+        },
+        {
+          kind: "code",
+          label: "pocket-tts on GitHub",
+          href: "https://github.com/kyutai-labs/pocket-tts",
+          note: "A Python API and a command line, installed with pip install pocket-tts. No GPU build of PyTorch needed.",
+        },
+        {
+          kind: "weights",
+          label: "Model card",
+          href: "https://huggingface.co/kyutai/pocket-tts",
+          note: "The weights, under CC-BY-4.0. Gated: you need a Hugging Face account and must accept Kyutai's terms.",
+        },
+        {
+          kind: "paper",
+          label: "Continuous Audio Language Models",
+          href: "https://arxiv.org/abs/2509.06926",
+          note: "The paper that the model card and the README list for Pocket TTS.",
+        },
+        {
+          kind: "article",
+          label: "A high-quality TTS with voice cloning that runs on CPU",
+          href: "https://kyutai.org/blog/2026-01-13-pocket-tts/",
+          note: "Kyutai's announcement and first tech report, January 2026.",
+        },
+        {
+          kind: "article",
+          label: "Building a Pocket TTS with a drifting objective",
+          href: "https://kyutai.org/blog/2026-09-28-pocket-tts-drifting/",
+          note: "Tech report, September 2026.",
+        },
+        {
+          kind: "article",
+          label: "The tiny TTS was actually 10x too big",
+          href: "https://kyutai.org/blog/2026-10-20-pocket-tts-small/",
+          note: "Tech report on the small models, October 2026.",
+        },
+      ],
       caution:
-        "Beware of look-alike sites. Kokoro's model card says that websites with \"kokoro\" in the domain name (such as kokorottsai and kokorotts) are not owned by or affiliated with the author, and are likely scams.",
+        "The weights on Hugging Face are gated. Kyutai's terms of use prohibit, among other things, cloning a voice without explicit and lawful consent and presenting generated audio as a real recording.",
     },
   },
 ];

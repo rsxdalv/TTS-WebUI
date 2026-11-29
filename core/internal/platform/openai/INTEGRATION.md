@@ -1,5 +1,8 @@
 # platform/openai: the `openai` platform (P5)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Plan: [PLAN.md](../../../../documentation/core-rewrite/PLAN.md) item P5, decision D27. An endpoint is a URL (and a key) of a
 server that answers `POST <URL>/audio/speech`. Nothing is installed and no process runs; Go makes the call and saves the
 clip. No Python.

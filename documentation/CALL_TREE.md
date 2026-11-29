@@ -1,108 +1,59 @@
 # TTS WebUI Call Tree
 
-## Overview
+What starts what, as of 2026-11-29. The earlier version of this page described the micromamba installer
+(`init_mamba`, `init_app.js`, a Node log server on :7771) and the Python Gradio host; both are gone
+([D24](core-rewrite/DECISIONS.md)). Details of each part are in the `INTEGRATION.md` of its Go package under `core/internal/`.
 
-There are **two distinct servers** in this system:
-
-| Server | Type | Port | Started by |
-|--------|------|------|------------|
-| Log Streaming Server | Node.js HTTP | 7771 | `init_app.js` → `server.js` → `startServer()` |
-| Python App Server | Python | 7770 | `start_app.bat` / `start_app.sh` |
-
----
-
-## Windows Call Tree
+## Start
 
 ```
-start_tts_webui.bat
-└── root.ps1
-      ├── init_mamba.bat                    (bootstrap micromamba)
-      ├── init_app.bat
-      │     ├── activate.bat
-      │     │     └── condabin\activate.bat
-      │     └── node init_app.js
-      │           ├── checkConda()          (verifies conda)
-      │           ├── syncRepo()            (git pull)
-      │           ├── startServer()         ★ JS log server on :7771
-      │           ├── initializeApp()        (torch/repo setup)
-      │           ├── setupReactUI()
-      │           └── repairTorch()
-      └── start_app.bat
-            ├── activate.bat
-            │     └── condabin\activate.bat
-            └── python server.py            ★ Python app server on :7770
+tts-webui.exe | ./tts-webui [launch] | start_tts_webui.command (macOS double-click)
+└── cmd/tts-webui/cmd_launch.go  runLaunch
+      ├── launcher        ★ :7700, its own origin (token + Host/Origin guards): setup page, install, update, restart, extension installs
+      ├── downloaded install (installer_scripts/ exists), or --start:
+      │     └── launcher.StartApp  →  supervise: the Go side + the React UI front
+      │           (--no-autostart opens only the launcher page; --dev starts the React UI alone)
+      └── otherwise: opens the launcher page, where the download is
 ```
 
----
-
-## Linux/macOS Call Tree
+## The app
 
 ```
-start_tts_webui.sh
-└── root.sh
-      ├── init_mamba.sh                     (bootstrap micromamba)
-      ├── $MICROMAMBA_EXE run -p ... node init_app.js
-      │     ├── checkConda()
-      │     ├── syncRepo()
-      │     ├── startServer()               ★ JS log server on :7771
-      │     ├── initializeApp()
-      │     ├── setupReactUI()
-      │     └── repairTorch()
-      └── ./tts-webui launch --start      ★ Go launcher: router on :7770, Gradio, React
+public port (config.json server_port, 7770)
+└── router (internal/serverpy/router)
+      ├── /                 React UI (frontend/out, or Vite with --dev) and its API, in process (react_ui_backend)
+      ├── /<package>        an engine's own page: a process in .venvs/<package> (internal/serverpy/extprocs)
+      │                     running tts_webui.extensions_loader.proxy_harness (Gradio) or tts_webui.zero_gradio.shim_harness
+      ├── /_core            extension pages
+      └── /zero-gradio/shim/<package>   the shim variant of an engine
+OpenAI-compatible speech API   a Go listener (port from its Settings page); engines register with it
+engine autostart               internal/launcher/autostart.go: engines that are enabled, installed and set to autostart
 ```
 
----
+There is no Gradio server of the app's own. Python runs only inside an engine's venv, made by the uv platform
+(`platforms/uv/`, `internal/platform/uv`) when the engine is installed from the Extensions page
+(`internal/serverpy/extcatalog`). In Docker the launcher runs `launch --root /app/tts-webui --docker --start --system-python --no-browser`.
 
-## Key Files
+## Key files
 
 | File | Role |
 |------|------|
-| `start_tts_webui.bat` / `.sh` | Cross-platform entry points |
-| `installer_scripts/root.ps1` / `.sh` | Platform-specific bootstrap (checks, env setup) |
-| `installer_scripts/init_mamba.bat` / `.sh` | Micromamba bootstrap |
-| `installer_scripts/activate.bat` / `.sh` | Conda env activation |
-| `installer_scripts/init_app.bat` / `.js` | App initialization & JS log server |
-| `installer_scripts/start_app.bat` / `.sh` | Runs the Go launcher (`tts-webui launch --start`) |
-| `installer_scripts/js/server.js` | JS log streaming HTTP server (port 7771) |
-| `server_core.py` | Gradio entry the launcher runs behind its router (port 7770) |
+| `start_tts_webui.command` | macOS double-click: finds the launcher and runs `launch --start` |
+| `core/cmd/tts-webui/cmd_launch.go` | flags, and whether the app starts with the launcher |
+| `core/internal/launcher` | the launcher page's API, steps (download, preflight, update), autostart of engines |
+| `core/internal/serverpy/supervise` | starts and stops the Go side and the React front |
+| `core/internal/serverpy/router` | the public port's path-prefix routing |
+| `core/internal/serverpy/extprocs` | engine processes: start, stop, variants, logs |
+| `core/internal/platform/uv`, `.../extcatalog` | venvs, installs, the catalog (`extensions.json`) |
+| `core/react_ui_backend` | the React UI's API: settings, history, `/api/gradio/<name>` calls to engines, OpenAI API settings |
+| `installer_scripts/` | only a marker for a downloaded install, `logs/` and `.gpu` |
 
----
+## Ports
 
-## Data Flow
-
-```
-[Neutralino App]
-       │                   ┌─────────────────────────────┐
-       │                   │     JS Log Server :7771     │
-       │                   │  (installer_scripts/js/     │
-       │  http://localhost:7771/poll │   server.js)              │
-       │◄──────────────────┤                             │
-       │                   └──────────────┬──────────────┘
-       │                                  │ stdout capture
-       │                                  │
-       ▼                                  ▼
-[User's Browser]              ┌──────────────────────────┐
-  :7770 (TTS WebUI)           │  tts-webui launch        │
-  :3000 (React UI)            │  (Flask, port 7770)     │
-                               └──────────────────────────┘
-```
-
----
-
-## Port Mapping
-
-| Port | Service | Protocol |
-|------|---------|----------|
-| 7770 | Python TTS WebUI | HTTP (Flask) |
-| 7771 | JS Log Streaming Server | HTTP (Node.js) |
-| 3000 | React UI (dev) | HTTP (Vite) |
-
----
-
-## Observations for Refactoring
-
-1. **Two-server architecture** — The JS log server and Python app server are independent processes
-2. **Conda env activation is script-bound** — Currently only accessible via `activate.bat/sh` wrappers
-3. **Platform divergence** — PowerShell (Windows) vs Bash (Linux/Mac) scripts have grown apart
-4. **Double server launch (Windows)** — `init_app.js` spawns the JS server; `start_app.bat` separately runs the Go launcher, which starts the app
-5. **No direct JS→Python bridge** — The JS layer doesn't directly manage the Python process; it only monitors its stdout
+| Port | Service |
+|------|---------|
+| 7700 | launcher (setup page, install and update API) |
+| 7770 | the app: router, React UI, engine pages |
+| 7778 | OpenAI-compatible speech API (default; set in its Settings page) |
+| 3002 / 5173 | development only: Vite for `frontend/` and for the setup page (`core/ui`) |
+| internal | engine, control API and audio.cpp ports are loopback and picked automatically |

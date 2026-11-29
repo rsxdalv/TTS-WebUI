@@ -1,5 +1,8 @@
 # Docker image check (P4 acceptance line 4: "the Docker image builds and starts")
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Run on 2026-11-26 on an Ubuntu cloud runner (Docker Engine 29.9.3, buildx 0.39, compose 5.7, 4 CPUs, 15 GB RAM, **no GPU,
 no NVIDIA runtime**), from `main` at b844e0a. The P4 author's machine had no Docker daemon, so the line had never been run.
 Scratch folders were outside the checkout; the repository was not used as a working directory for any volume.

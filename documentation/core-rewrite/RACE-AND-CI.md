@@ -1,5 +1,8 @@
 # Race detector, flakiness and core-UI CI check
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Run on an Ubuntu 24.04 cloud runner (gcc 13.3, `CGO_ENABLED=1`) against `main` at
 `b844e0a`. Go is whatever `core/go.mod` asks for: `go 1.27.0` (the runner had 1.24.7;
 `GOTOOLCHAIN=auto` fetched 1.27.0). Node 22.23.5 and 20.20.2 for the UI.

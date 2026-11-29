@@ -116,18 +116,18 @@ When the application loads extensions, it will:
 3. For lists (like `tabs` and `decorators`), extensions from the external file will be added to the main list. For dict-of-lists like `tabsInGroups`, groups are merged per key and items are de-duplicated by `package_name`.
 4. If an extension with the same `package_name` exists in both files, the one from the main file will be used (duplicates are avoided)
 
-### The Gradio host builds no tabs
+### There is no Gradio host
 
-Since 2026-11-29 the Gradio host draws no extension tabs at all (`tts_webui/gradio/startup.py`): the React UI lists every
+Since 2026-11-29 there is no Gradio host (it drew no extension tabs before it was removed): the React UI lists every
 interface entry of the catalog, external file included, and opens an own-venv engine (`"proxy": "native"`) through its
 engine page. Starting the own-venv entries that are enabled, installed and set to autostart is the Go core's
-(`core/internal/launcher/autostart.go`, at app start). An external entry that runs inside the Gradio host (no `"proxy": "native"`) therefore has no UI any more: make it
-an own-venv extension. `react_page` below no longer changes what Python does (there is no tab to skip); the React menu still reads it.
+(`core/internal/launcher/autostart.go`, at app start). An external entry that would run inside a Gradio host (no `"proxy": "native"`) has nothing to run in: make it
+an own-venv extension. `react_page` below no longer changes what Python does (there is no host and no tab to skip); the React menu still reads it.
 
 ### Entries that have a React page, and planned entries
 
-Two keys of the main `extensions.json` keep the Gradio UI small while the React UI takes over:
+Two keys of the main `extensions.json` describe how the React UI shows an entry:
 
-- `"react_page": "/onnx"` on an entry: the React UI has a page that replaces the entry's Gradio tab. The entry stays in the lists (install, uninstall, enable, disable), but Gradio builds no tab for it and the React menu lists no Gradio tab for it. Used for Kitten TTS nano (`/onnx`) and the Huggingface Cache Manager (`/extensions/huggingface_cache_manager`).
+- `"react_page": "/onnx"` on an entry: the React UI has a page that replaces the entry's Gradio tab. The entry stays in the lists (install, uninstall, enable, disable) and the React menu shows the page, not an engine page. Used for Kitten TTS nano (`/onnx`) and the Huggingface Cache Manager (`/extensions/huggingface_cache_manager`).
 - `"openai_model": "mms"` on an own-venv engine (`"proxy": "native"`): the model name the OpenAI TTS API serves from that engine. A request for that model starts the engine, which registers it through the harness (`OPENAI_PROXY_HOST`), and the model is listed while the engine is installed. Only engines that implement the harness should have it. How the request path uses it: `documentation/core-rewrite/OPENAI-API.md`.
 - A top-level `"planned"` list: entries that are not available yet (the repository does not exist, or it is a job for the launcher). The app ignores the list; it is where an entry waits until it has an installer or a page, then moves into `tabsInGroups`. Each entry has a `note` saying what is missing.

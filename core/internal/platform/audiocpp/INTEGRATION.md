@@ -1,5 +1,8 @@
 # platform/audiocpp: the audiocpp platform (P7)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Plan: [PLAN.md](../../../../documentation/core-rewrite/PLAN.md) item P7, decisions D2, D23, D27. The platform is the audio.cpp
 server binary, pinned and checksummed, plus its models as catalog entries. Nothing here is Python. This file says what was
 built, what Rob decided, what was run and what was not.

@@ -17,9 +17,9 @@ decisions.
 
 ## Where things stand (one port)
 
-Since the router serves the React UI at `/`, Gradio under `/gradio-legacy/`
-and extension pages at `/<package>` on the public port (7770), they all share one
-origin. A script in an extension's page or in the Gradio UI can reach the
+Since the router serves the React UI at `/` and the engines' pages (their own
+Gradio apps) and extension pages at `/<package>` on the public port (7770), they all share one
+origin. (There is no Gradio host any more, so no `/gradio-legacy/`.) A script in an extension's page or in an engine's Gradio page can reach the
 frontend's storage and its API (and the other way round). The launcher (7700) is
 still its own origin with its own token. The React UI's Host/Origin guards use
 the public port; its LAN mode and allowed host names still apply (`TTS_GO_PROXY_LISTEN`,

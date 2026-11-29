@@ -1,5 +1,8 @@
 # EXT-A: Huggingface Cache Manager gets a pure-Go backend
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Branch `cloud/ext-hf-cache-go`, cut from `main` (b844e0a). Companion jobs: EXT-D (cleanup) and EXT-C (Model Downloader
 as a native entry), each on its own branch from `main`.
 

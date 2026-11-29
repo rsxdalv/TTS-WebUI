@@ -1,5 +1,8 @@
 # platform/uv: the uv platform (P2, in progress)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Design: D23, D25, D28, D29 in [PLAN.md](../../../../documentation/core-rewrite/PLAN.md); layout in
 [PLATFORM-DESIGN.md](../../../../documentation/core-rewrite/PLATFORM-DESIGN.md) section 5. This file says what was
 built, what differs, and what was run. P2 is not finished: see "Not done".

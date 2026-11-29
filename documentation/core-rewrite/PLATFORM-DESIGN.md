@@ -1,5 +1,10 @@
 # Platform seam: design (P1 gate)
 
+> **2026-11-29: the Gradio host is gone** ([D24](DECISIONS.md)). This was written while it existed: where it speaks of the Gradio host,
+> `gradio-host`, `legacy-env`, `/gradio-legacy` or the micromamba installer, read it as history. Today the launcher starts no Gradio
+> child, every engine runs in its own venv on the uv platform, and what is left of Gradio is inside those venvs
+> ([ZERO-GRADIO.md](ZERO-GRADIO.md)).
+
 Written 2026-11-24 for the P1 design gate of [PLAN.md](PLAN.md): the manifest fields (D5, D-open-2) and the disk
 layout (D28), plus the seam they hang on (D23, D24). Nothing here is implemented yet. After the gate, P1 is built in
 the order of the last section. Rob's answers are at the end. What was built, where it differs from this text and what was checked is in

@@ -1,5 +1,10 @@
 # Go port contracts
 
+> **2026-11-29: the Gradio host is gone** ([D24](DECISIONS.md)). This was written while it existed: where it speaks of the Gradio host,
+> `gradio-host`, `legacy-env`, `/gradio-legacy` or the micromamba installer, read it as history. Today the launcher starts no Gradio
+> child, every engine runs in its own venv on the uv platform, and what is left of Gradio is inside those venvs
+> ([ZERO-GRADIO.md](ZERO-GRADIO.md)).
+
 Every task in the Go port obeys this file. The originals are the spec for behaviour. This file is the spec for how the
 Go pieces fit together. Line references are to commit `52f85f7`.
 

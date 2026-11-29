@@ -1,5 +1,8 @@
 # extprocs: wiring (stage 4)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Go runs the proxy-extension processes; `setup_proxy_extension.py` asks Go
 through `bridge.extensions` (`tts_webui/core_bridge/extensions.py`) and no
 longer spawns anything (step 27; before, `tts_webui/core_ext_bridge` patched

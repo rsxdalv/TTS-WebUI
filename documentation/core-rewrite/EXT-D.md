@@ -1,5 +1,8 @@
 # EXT-D: four Gradio extensions retired (cleanup, no behaviour change)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Branch `cloud/ext-cleanup`, cut from `main` (b844e0a). Companion jobs: EXT-C (model downloader to its own venv) and
 EXT-A (HF cache manager in Go), each on its own branch from `main`.
 

@@ -1,5 +1,10 @@
 # Leaf tabs: Go routes and Vite pages
 
+> **2026-11-29: the Gradio host is gone** ([D24](DECISIONS.md)). This was written while it existed: where it speaks of the Gradio host,
+> `gradio-host`, `legacy-env`, `/gradio-legacy` or the micromamba installer, read it as history. Today the launcher starts no Gradio
+> child, every engine runs in its own venv on the uv platform, and what is left of Gradio is inside those venvs
+> ([ZERO-GRADIO.md](ZERO-GRADIO.md)).
+
 Branch `claude/leaf-tabs-convert`. Analysis: `.claude/reports/leaf-tabs.md` (LAB-36). Goal (Rob): the Go core boots and
 runs by itself; nothing needed to boot may need Python. The Python extensions and Gradio tabs are unchanged; the new
 pages sit beside them. Removing the old tabs is a later step.

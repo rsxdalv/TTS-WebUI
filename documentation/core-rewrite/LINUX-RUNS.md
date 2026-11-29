@@ -1,5 +1,8 @@
 # Platform demo lines on native Ubuntu (CPU)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Run on 2026-11-26 from `main` at b844e0a (P0 to P8 merged) by a Claude Code cloud session. Earlier runs of these
 lines were on Windows and in WSL ([P0-BASELINE.md](P0-BASELINE.md) and the `INTEGRATION.md` of each platform under
 `core/internal/platform/`). This file records what was run on **native Linux**, with the commands, what each line

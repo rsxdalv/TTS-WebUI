@@ -1,5 +1,8 @@
 # EXT-C: Model Downloader moves to its own uv venv (native entry)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 > **Retired (2026-11-28).** The Model Downloader is a React page (`/tools/model-downloader`) with a Go download route (`POST /api/go-data/model-download`), so the native entry `extensions.builtin.extension_model_downloader`, its module and its venv are gone. This file is the record of the venv conversion it went through before that.
 
 Branch `cloud/ext-model-downloader-native`, cut from `main` (b844e0a). Companion jobs: EXT-D (cleanup) and EXT-A

@@ -1,5 +1,10 @@
 # Go core rewrite — ring plan
 
+> **2026-11-29: the Gradio host is gone** ([D24](DECISIONS.md)). This was written while it existed: where it speaks of the Gradio host,
+> `gradio-host`, `legacy-env`, `/gradio-legacy` or the micromamba installer, read it as history. Today the launcher starts no Gradio
+> child, every engine runs in its own venv on the uv platform, and what is left of Gradio is inside those venvs
+> ([ZERO-GRADIO.md](ZERO-GRADIO.md)).
+
 Convert TTS WebUI's launcher and runtime to a Go core, one working ring at a time, keeping uv venvs with hardlinks.
 Decisions are in [DECISIONS.md](DECISIONS.md). Run logs, handoff notes and the earlier plan stay on the `core/rewrite` branch, not here.
 

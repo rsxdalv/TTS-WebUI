@@ -1,5 +1,8 @@
 # Windows checks of the platform work (P0 to P8)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Run on 2026-11-26 from `claude/local-windows-checks-13de83` (main at b844e0a), Windows 10 Home 10.0.19045, Go 1.27.4, by one
 session on the developer's machine. The earlier INTEGRATION.md files listed Windows paths as "not run"; this file runs them
 and says what happened. A check that could not be run says **not run**, never passed.

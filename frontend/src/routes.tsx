@@ -167,6 +167,7 @@ export const AppRoutes = () => (
       <Route path="/text-to-speech" element={<MergedGroupPage group="text-to-speech" />} />
       <Route path="/speech-to-text" element={<MergedGroupPage group="speech-to-text" />} />
       {/* The model lists of the original UI, and below them the model pages: /react/<group>/<page>. */}
+      <Route path="/react" element={<RedirectKeepingSearch to="/react/text-to-speech" />} />
       <Route path="/react/text-to-speech" element={<TextToSpeech />} />
       <Route path="/react/speech-to-text" element={<SpeechToText />} />
       <Route path="/react/audio-music-generation" element={<AudioMusicGeneration />} />

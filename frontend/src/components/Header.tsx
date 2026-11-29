@@ -5,7 +5,7 @@ import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
-import { mergedGroups, splitInstalled, submenuOf, type MergedEntry } from "../functions/merged";
+import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedGroup } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
@@ -26,25 +26,13 @@ export type Route = {
   subroutes?: Route[];
 };
 
-export const routes: Route[] = [
+/**
+ * The original UI's model lists, one per group, under the React entry: the card list of the
+ * group (/react/<group>) and its model pages. The group entries of the top level are the merged lists.
+ */
+const reactGroups: Route[] = [
   {
-    href: "/",
-    text: "Home",
-  },
-  {
-    href: "/pipeline",
-    text: "Pipeline",
-  },
-  {
-    href: "/chains",
-    text: "Chains",
-  },
-  {
-    href: "/assistant",
-    text: "Assistant",
-  },
-  {
-    href: "/text-to-speech",
+    href: "/react/text-to-speech",
     text: "Text-to-Speech",
     subroutes: [
       {
@@ -114,7 +102,7 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/speech-to-text",
+    href: "/react/speech-to-text",
     text: "Speech-to-Text",
     subroutes: [
       {
@@ -124,7 +112,7 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/audio-music-generation",
+    href: "/react/audio-music-generation",
     text: "Audio/Music Generation",
     subroutes: [
       {
@@ -146,7 +134,7 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/audio-conversion",
+    href: "/react/audio-conversion",
     text: "Audio Conversion",
     subroutes: [
       {
@@ -164,7 +152,7 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/conversational-ai",
+    href: "/react/conversational-ai",
     text: "Conversational AI",
     subroutes: [
       {
@@ -176,6 +164,50 @@ export const routes: Route[] = [
         text: "MiMo-Audio",
       },
     ],
+  },
+];
+
+export const routes: Route[] = [
+  {
+    href: "/",
+    text: "Home",
+  },
+  {
+    href: "/pipeline",
+    text: "Pipeline",
+  },
+  {
+    href: "/chains",
+    text: "Chains",
+  },
+  {
+    href: "/assistant",
+    text: "Assistant",
+  },
+  {
+    href: "/text-to-speech",
+    text: "Text-to-Speech",
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+  },
+  {
+    href: "/speech-to-text",
+    text: "Speech-to-Text",
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+  },
+  {
+    href: "/audio-music-generation",
+    text: "Audio/Music Generation",
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+  },
+  {
+    href: "/audio-conversion",
+    text: "Audio Conversion",
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+  },
+  {
+    href: "/conversational-ai",
+    text: "Conversational AI",
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/outputs",
@@ -236,6 +268,12 @@ export const routes: Route[] = [
         text: s.name,
       })),
     })),
+  },
+  {
+    href: "/react",
+    text: "React",
+    // The original UI's lists and model pages, as they were before the groups became the merged lists.
+    subroutes: reactGroups,
   },
   {
     href: "/merged",
@@ -347,12 +385,43 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
 };
 
 /**
- * The Merged entry lists the models and the engines together, by group: a model
- * with more than one way to open it is a submenu of variants ("Python · React
- * page", "Python · Gradio tab", as in Folded); an engine with only its Gradio
- * tab opens it directly. Each group shows
- * what is installed (and what needs no engine) and the rest behind its own
- * "More…", like the Engines entry. Without the catalog it is just the models.
+ * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
+ * behind its own "More…", like the Engines entry. A model with more than one way to open it (variants, an About
+ * page) is a submenu of its own, named as in Folded ("Python · React page", "Python · Gradio tab", ...); an
+ * engine with only its Gradio tab opens it directly.
+ */
+const mergedGroupRoutes = (
+  g: MergedGroup,
+  installed: Record<string, boolean> | null,
+  audioCpp: AudioCppModel[] | null,
+  onnx: OnnxEngine[] | null,
+  moreHref: string
+): Route[] => {
+  const link = (e: MergedEntry): Route => ({
+    href: e.href,
+    text: e.title,
+    ...(e.tags ? { tags: e.tags } : {}),
+    ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
+  });
+  const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
+  return [
+    ...here.map(link),
+    ...(more.length > 0 ? [{ href: moreHref, text: "More…", subroutes: more.map(link) }] : []),
+  ];
+};
+
+/** The five groups whose top-level entries (/text-to-speech, ...) are the merged lists. */
+const MERGED_GROUP_HREFS = [
+  "/text-to-speech",
+  "/speech-to-text",
+  "/audio-music-generation",
+  "/audio-conversion",
+  "/conversational-ai",
+];
+
+/**
+ * The Merged entry lists the models and the engines together, by group, and each group's own entry
+ * (/text-to-speech, ...) lists the same content for that group alone. Without the catalog it is just the models.
  */
 const withMerged = (
   routes: Route[],
@@ -360,32 +429,23 @@ const withMerged = (
   installed: Record<string, boolean> | null,
   audioCpp: AudioCppModel[] | null,
   onnx: OnnxEngine[] | null
-): Route[] =>
-  routes.map((r) =>
-    r.href !== "/merged"
-      ? r
-      : {
-          ...r,
-          subroutes: mergedGroups(tabs, audioCpp, onnx).map((g) => {
-            // An entry with more than one way to open it is a submenu of its own, like in Folded: the variants, named as there.
-            const link = (e: MergedEntry): Route => ({
-              href: e.href,
-              text: e.title,
-              ...(e.tags ? { tags: e.tags } : {}),
-              ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
-            });
-            const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
-            return {
-              href: `/merged#${g.id}`,
-              text: g.title,
-              subroutes: [
-                ...here.map(link),
-                ...(more.length > 0 ? [{ href: `/merged#${g.id}-more`, text: "More…", subroutes: more.map(link) }] : []),
-              ],
-            };
-          }),
-        }
-  );
+): Route[] => {
+  const groups = mergedGroups(tabs, audioCpp, onnx);
+  return routes.map((r) => {
+    if (r.href === "/merged") {
+      return {
+        ...r,
+        subroutes: groups.map((g) => ({
+          href: `/merged#${g.id}`,
+          text: g.title,
+          subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `/merged#${g.id}-more`),
+        })),
+      };
+    }
+    const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
+    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
+  });
+};
 
 /**
  * The Assistant entry lists the chats under it, newest first: /assistant/<id>.

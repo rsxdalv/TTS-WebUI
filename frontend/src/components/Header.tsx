@@ -358,14 +358,15 @@ const withMerged = (
   routes: Route[],
   tabs: GradioTab[] | null,
   installed: Record<string, boolean> | null,
-  audioCpp: AudioCppModel[] | null
+  audioCpp: AudioCppModel[] | null,
+  onnx: OnnxEngine[] | null
 ): Route[] =>
   routes.map((r) =>
     r.href !== "/merged"
       ? r
       : {
           ...r,
-          subroutes: mergedGroups(tabs, audioCpp).map((g) => {
+          subroutes: mergedGroups(tabs, audioCpp, onnx).map((g) => {
             // An entry with more than one way to open it is a submenu of its own, like in Folded: the variants, named as there.
             const link = (e: MergedEntry): Route => ({
               href: e.href,
@@ -373,7 +374,7 @@ const withMerged = (
               ...(e.tags ? { tags: e.tags } : {}),
               ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
             });
-            const { here, more } = splitInstalled(g.entries, installed, audioCpp);
+            const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
             return {
               href: `/merged#${g.id}`,
               text: g.title,
@@ -436,7 +437,7 @@ export const useMenuRoutes = () => {
   const audioCpp = useAudioCppModels();
   return {
     routes: withAudioCppModels(
-      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp), tabs), installed), chats), onnx),
+      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp, onnx), tabs), installed), chats), onnx),
       audioCpp
     ),
   };

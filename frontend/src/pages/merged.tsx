@@ -4,6 +4,7 @@ import { Template } from "../components/Template";
 import { useGradioTabs } from "../functions/gradioTabs";
 import { useInstalledEngines } from "../functions/engineState";
 import { useAudioCppModels } from "../functions/audioCppModels";
+import { useOnnxEngines } from "../functions/onnxEngines";
 import { installedState, mergedGroups, splitInstalled, submenuOf, type MergedEntry } from "../functions/merged";
 
 /**
@@ -17,10 +18,11 @@ const Merged = () => {
   const tabs = useGradioTabs();
   const installed = useInstalledEngines();
   const audioCpp = useAudioCppModels();
-  const groups = React.useMemo(() => mergedGroups(tabs, audioCpp), [tabs, audioCpp]);
+  const onnx = useOnnxEngines();
+  const groups = React.useMemo(() => mergedGroups(tabs, audioCpp, onnx), [tabs, audioCpp, onnx]);
 
   const row = (e: MergedEntry) => {
-    const state = installedState(e, installed, audioCpp);
+    const state = installedState(e, installed, audioCpp, onnx);
     return (
       <li key={e.href + e.title} className="flex flex-col gap-0.5 rounded-md border p-3">
         <div className="flex flex-wrap items-baseline gap-2">
@@ -70,7 +72,7 @@ const Merged = () => {
           <section key={g.id} id={g.id} className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">{g.title}</h2>
             {(() => {
-              const { here, more } = splitInstalled(g.entries, installed, audioCpp);
+              const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
               return (
                 <>
                   <ul className="flex flex-col gap-2">{here.map(row)}</ul>

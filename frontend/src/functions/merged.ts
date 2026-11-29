@@ -2,6 +2,8 @@ import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import { STAGES, registered, stageHref } from "../zero-gradio/registry";
 import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
+import type { OnnxEngine } from "./onnxEngines";
+import { addOnnx, onnxStates } from "./mergedOnnx";
 import { FAMILIES, familyAboutHref } from "../data/families";
 
 /**
@@ -34,6 +36,8 @@ export type MergedEntry = {
   variants: MergedVariant[];
   /** The audio.cpp models that run it: their install state counts as the entry's, with the engine's. */
   audiocpp?: string[];
+  /** The ONNX engines that run it (packages): their install state counts as the entry's too (see mergedOnnx). */
+  onnx?: string[];
   /** The About page of the model's family in /folded, when it has one. */
   about?: MergedAbout;
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
@@ -152,7 +156,8 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
 export const mergeModelsAndEngines = (
   groups: ModelGroupData[],
   tabs: GradioTab[] | null,
-  audioCpp: AudioCppModel[] | null = null
+  audioCpp: AudioCppModel[] | null = null,
+  onnx: OnnxEngine[] | null = null
 ): MergedGroup[] => {
   const catalog = (tabs ?? []).flatMap((g) =>
     g.children.filter((t) => t.pkg).map((t) => ({ group: CATALOG_GROUP[g.slug] ?? g.slug, label: g.label, tab: t }))
@@ -179,6 +184,7 @@ export const mergeModelsAndEngines = (
   }
   const merged = [...out, ...own.values()];
   addAudioCpp(merged, audioCpp ?? []);
+  addOnnx(merged, onnx ?? []);
   return merged.filter((g) => g.entries.length > 0);
 };
 
@@ -235,7 +241,8 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
 export const installedState = (
   e: MergedEntry,
   installed: Record<string, boolean> | null,
-  audioCpp: AudioCppModel[] | null = null
+  audioCpp: AudioCppModel[] | null = null,
+  onnx: OnnxEngine[] | null = null
 ): boolean | null => {
   const known: boolean[] = [];
   if (e.pkg && installed && e.pkg in installed) known.push(installed[e.pkg]);
@@ -245,6 +252,7 @@ export const installedState = (
       if (m) known.push(m.installed);
     }
   }
+  known.push(...onnxStates(e, onnx));
   return known.length === 0 ? null : known.some(Boolean);
 };
 
@@ -256,12 +264,16 @@ export const installedState = (
 export const splitInstalled = (
   entries: MergedEntry[],
   installed: Record<string, boolean> | null,
-  audioCpp: AudioCppModel[] | null = null
+  audioCpp: AudioCppModel[] | null = null,
+  onnx: OnnxEngine[] | null = null
 ): { here: MergedEntry[]; more: MergedEntry[] } => {
-  const isHere = (e: MergedEntry) => installedState(e, installed, audioCpp) !== false;
+  const isHere = (e: MergedEntry) => installedState(e, installed, audioCpp, onnx) !== false;
   return { here: entries.filter(isHere), more: entries.filter((e) => !isHere(e)) };
 };
 
 /** The merged list for the real data. */
-export const mergedGroups = (tabs: GradioTab[] | null, audioCpp: AudioCppModel[] | null = null): MergedGroup[] =>
-  mergeModelsAndEngines(MODEL_GROUPS, tabs, audioCpp);
+export const mergedGroups = (
+  tabs: GradioTab[] | null,
+  audioCpp: AudioCppModel[] | null = null,
+  onnx: OnnxEngine[] | null = null
+): MergedGroup[] => mergeModelsAndEngines(MODEL_GROUPS, tabs, audioCpp, onnx);

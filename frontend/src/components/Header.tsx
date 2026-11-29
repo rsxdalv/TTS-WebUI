@@ -14,6 +14,7 @@ import {
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { useChats } from "./assistant/chats";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
+import { FAMILIES, familyHref } from "../data/families";
 
 export type Route = {
   href: string;
@@ -231,6 +232,16 @@ export const routes: Route[] = [
         href: stageHref(e.id, s.id),
         text: s.name,
       })),
+    })),
+  },
+  {
+    href: "/folded",
+    text: "Folded",
+    // Demo: one entry per model family, and under it the ways to run it (variants)
+    subroutes: FAMILIES.map((f) => ({
+      href: familyHref(f.id),
+      text: f.title,
+      subroutes: f.variants.map((v) => ({ href: v.href, text: v.label })),
     })),
   },
   {

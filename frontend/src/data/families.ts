@@ -1,0 +1,99 @@
+/**
+ * Model families, for the "Folded" menu demo: one entry per model (Kokoro), and
+ * under it the ways this app can run or open it (variants). A variant is a build
+ * or a page, not a model: the same weights in another runtime, or the same
+ * engine drawn by another UI.
+ *
+ * Demo only: the menu and the Folded pages read this file; the catalog
+ * (extensions.json) has no `family` field yet. Variants link to the pages that
+ * already exist, so nothing here duplicates a page.
+ */
+import type { ModelGroupId } from "./models";
+
+export type Variant = {
+  id: string;
+  /** Short name in the menu and the dropdown. */
+  label: string;
+  /** What runs the model: the first thing that tells two builds apart. */
+  runtime: string;
+  blurb: string;
+  /** The page that exists for it today. */
+  href: string;
+  /** The extension package behind it, when installing it is a separate step. */
+  pkg?: string;
+};
+
+export type Family = {
+  id: string;
+  title: string;
+  group: ModelGroupId;
+  blurb: string;
+  variants: Variant[];
+};
+
+const ext = (name: string) => `tts_webui_extension.${name}`;
+
+export const FAMILIES: Family[] = [
+  {
+    id: "kokoro",
+    title: "Kokoro",
+    group: "text-to-speech",
+    blurb: "Kokoro 82M by hexgrad: a small, fast TTS model. Same weights, several ways to run and open it.",
+    variants: [
+      {
+        id: "python-react",
+        label: "Python · React page",
+        runtime: "Python engine (own venv)",
+        blurb: "The engine process of the Kokoro extension, driven by this app's own page.",
+        href: "/text-to-speech/kokoro",
+        pkg: ext("kokoro"),
+      },
+      {
+        id: "python-gradio",
+        label: "Python · Gradio tab",
+        runtime: "Python engine (own venv)",
+        blurb: "The same engine drawn by Gradio's own page (needs the Gradio host).",
+        href: "/gradio/kokoro",
+        pkg: ext("kokoro"),
+      },
+      {
+        id: "python-zero-gradio",
+        label: "Python · Zero-Gradio",
+        runtime: "Python engine, with or without Gradio",
+        blurb: "The Gradio tab drawn by this frontend; four stages from Classic to Custom.",
+        href: "/zero-gradio/kokoro",
+        pkg: ext("kokoro"),
+      },
+      {
+        id: "audiocpp-q8",
+        label: "audio.cpp · q8 GGUF",
+        runtime: "audio.cpp server, no Python",
+        blurb: "181 MB quantized weights, 49 voices in seven languages, run by the audio.cpp server.",
+        href: "/audiocpp",
+        pkg: "audiocpp_kokoro_82m",
+      },
+    ],
+  },
+];
+
+export const familyHref = (id: string) => `/folded/${id}`;
+
+const key = (family: string) => `folded:${family}`;
+
+/** The variant the user picked last for a family (kept in this browser only). */
+export const savedVariant = (family: Family): string | null => {
+  try {
+    const id = localStorage.getItem(key(family.id));
+    return family.variants.some((v) => v.id === id) ? id : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveVariant = (family: string, id: string) => {
+  try {
+    localStorage.setItem(key(family), id);
+  } catch {
+    /* private window or blocked storage: the pick lasts until the page closes */
+  }
+};

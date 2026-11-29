@@ -1,6 +1,21 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
-import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import {
+  BrainCogIcon,
+  CableIcon,
+  CpuIcon,
+  FolderOpenIcon,
+  MemoryStickIcon,
+  MicrochipIcon,
+  PackageCheckIcon,
+  RefreshCwIcon,
+  ServerOffIcon,
+  TicketSlashIcon,
+  TicketXIcon,
+  Trash2Icon,
+  type LucideIcon,
+} from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -104,15 +119,37 @@ export function NodeView({ node, locals }: { node: Child; locals?: Locals }) {
 
 const cls = (v: unknown) => (typeof v === "string" ? v : undefined);
 
-type Opt = { label: string; value: string };
-/** Options as a page gives them: strings, numbers or { value, label }. */
+/** The icon names a page may use (lucide, kebab-case). A name that is not here draws nothing. */
+const ICONS: Record<string, LucideIcon> = {
+  cable: CableIcon,
+  cpu: CpuIcon,
+  microchip: MicrochipIcon,
+  "memory-stick": MemoryStickIcon,
+  "brain-cog": BrainCogIcon,
+  "ticket-x": TicketXIcon,
+  "ticket-slash": TicketSlashIcon,
+  "server-off": ServerOffIcon,
+  "package-check": PackageCheckIcon,
+  "refresh-cw": RefreshCwIcon,
+  "folder-open": FolderOpenIcon,
+  trash: Trash2Icon,
+};
+export const ICON_NAMES = Object.keys(ICONS);
+
+const IconByName = ({ name, className }: { name?: unknown; className?: string }) => {
+  const I = typeof name === "string" && Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : undefined;
+  return I ? <I className={cn("h-5 w-5", className)} /> : null;
+};
+
+type Opt = { label: string; value: string; icon?: string };
+/** Options as a page gives them: strings, numbers or { value, label?, icon? }. */
 export function normalizeOptions(raw: unknown): Opt[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((o): Opt[] => {
     if (typeof o === "string" || typeof o === "number") return [{ label: String(o), value: String(o) }];
     if (o && typeof o === "object" && "value" in o) {
-      const r = o as { value: unknown; label?: unknown };
-      return [{ value: String(r.value), label: String(r.label ?? r.value) }];
+      const r = o as { value: unknown; label?: unknown; icon?: unknown };
+      return [{ value: String(r.value), label: String(r.label ?? r.value), ...(typeof r.icon === "string" ? { icon: r.icon } : {}) }];
     }
     return [];
   });
@@ -136,7 +173,8 @@ const Field = ({ p, children }: { p: Record<string, any>; children: React.ReactN
   </div>
 );
 
-const decimalsOf = (step: unknown) => (String(step ?? 1).split(".")[1] ?? "").length;
+const decimalsOf = (step: unknown, decimals?: unknown) =>
+  typeof decimals === "number" && Number.isInteger(decimals) && decimals >= 0 ? decimals : (String(step ?? 1).split(".")[1] ?? "").length;
 
 // ------------------------------------------------------------------- tags
 
@@ -179,7 +217,9 @@ const SliderTag = (t: TagProps) => {
         min={min}
         max={Number(node.props?.max ?? 100)}
         step={Number(node.props?.step ?? 1)}
-        decimals={decimalsOf(node.props?.step)}
+        decimals={decimalsOf(node.props?.step, node.props?.decimals)}
+        orientation={node.props?.orientation === "vertical" ? "vertical" : "horizontal"}
+        className={node.props?.orientation === "vertical" ? "h-40" : undefined}
         disabled={disabled}
       />
     </Field>
@@ -246,7 +286,17 @@ const RadioTag = (t: TagProps) => {
         value={value === null || value === undefined ? undefined : String(value)}
         onChange={(e) => set(e.target.value)}
         disabled={disabled}
-        options={options}
+        options={options.map((o) => ({
+          value: o.value,
+          label: o.icon ? (
+            <div className="flex items-center gap-2">
+              <IconByName name={o.icon} />
+              <span>{o.label}</span>
+            </div>
+          ) : (
+            o.label
+          ),
+        }))}
       />
     </Field>
   );
@@ -269,6 +319,7 @@ const ToggleTag = (t: TagProps) => {
       <div className="flex items-center space-x-2">
         <Switch id={id} checked={value === true} onCheckedChange={(on) => set(on)} disabled={disabled} />
         <Label htmlFor={id}>{label}</Label>
+        <IconByName name={t.node.props?.icon} />
       </div>
     </Field>
   );
@@ -308,8 +359,18 @@ const FileInputTag = (t: TagProps) => {
 const ButtonTag = ({ node, p, locals }: TagProps) => {
   const rt = useRuntime() as Runtime;
   const variant = p.variant === "secondary" || p.variant === "ghost" || p.variant === "destructive" ? p.variant : "default";
+  const iconOnly = !!node.props?.icon && !(node.children ?? []).length;
   return (
-    <Button variant={variant} disabled={p.disabled === true} className={cls(p.className)} onClick={() => void rt.runAction(node.props?.onClick, locals)}>
+    <Button
+      variant={variant}
+      size={iconOnly ? "icon" : "default"}
+      title={typeof p.title === "string" ? p.title : undefined}
+      aria-label={iconOnly && typeof p.title === "string" ? p.title : undefined}
+      disabled={p.disabled === true}
+      className={cls(p.className)}
+      onClick={() => void rt.runAction(node.props?.onClick, locals)}
+    >
+      <IconByName name={node.props?.icon} />
       <Nodes nodes={node.children} locals={locals} />
     </Button>
   );
@@ -363,9 +424,10 @@ const HyperParametersTag = ({ p }: TagProps) => {
 
 const CardTag = ({ node, p, locals }: TagProps) => (
   <Card className={cls(p.className)}>
-    {typeof p.title === "string" && p.title ? (
+    {(typeof p.title === "string" && p.title) || (typeof p.description === "string" && p.description) ? (
       <CardHeader className="pb-2">
-        <CardTitle>{p.title}</CardTitle>
+        {typeof p.title === "string" && p.title ? <CardTitle>{p.title}</CardTitle> : null}
+        {typeof p.description === "string" && p.description ? <CardDescription>{p.description}</CardDescription> : null}
       </CardHeader>
     ) : null}
     <CardContent className="space-y-4">

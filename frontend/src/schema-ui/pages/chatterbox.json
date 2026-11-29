@@ -52,18 +52,10 @@
               {
                 "type": "Card",
                 "props": {
-                  "title": "Text Input"
+                  "title": "Text Input",
+                  "description": "Enter the text you want to convert to speech using Chatterbox TTS."
                 },
                 "children": [
-                  {
-                    "type": "p",
-                    "props": {
-                      "className": "text-sm text-muted-foreground"
-                    },
-                    "children": [
-                      "Enter the text you want to convert to speech using Chatterbox TTS."
-                    ]
-                  },
                   {
                     "type": "TextArea",
                     "props": {
@@ -77,18 +69,10 @@
               {
                 "type": "Card",
                 "props": {
-                  "title": "Voice Parameters"
+                  "title": "Voice Parameters",
+                  "description": "Adjust voice characteristics and generation settings."
                 },
                 "children": [
-                  {
-                    "type": "p",
-                    "props": {
-                      "className": "text-sm text-muted-foreground"
-                    },
-                    "children": [
-                      "Adjust voice characteristics and generation settings."
-                    ]
-                  },
                   {
                     "type": "FileInput",
                     "props": {
@@ -109,7 +93,9 @@
                           "label": "Exaggeration",
                           "min": 0,
                           "max": 2,
-                          "step": 0.05
+                          "step": 0.05,
+                          "decimals": 2,
+                          "orientation": "vertical"
                         }
                       },
                       {
@@ -119,7 +105,9 @@
                           "label": "CFG Weight/Pace",
                           "min": 0,
                           "max": 1,
-                          "step": 0.05
+                          "step": 0.05,
+                          "decimals": 2,
+                          "orientation": "vertical"
                         }
                       },
                       {
@@ -129,7 +117,9 @@
                           "label": "Temperature",
                           "min": 0.05,
                           "max": 5,
-                          "step": 0.05
+                          "step": 0.05,
+                          "decimals": 2,
+                          "orientation": "vertical"
                         }
                       }
                     ]
@@ -195,13 +185,12 @@
                             "type": "Button",
                             "props": {
                               "variant": "ghost",
+                              "icon": "server-off",
+                              "title": "Unload Model",
                               "onClick": {
                                 "call": "ext:unload_model"
                               }
-                            },
-                            "children": [
-                              "Unload Model"
-                            ]
+                            }
                           }
                         ]
                       },
@@ -314,19 +303,23 @@
                           "options": [
                             {
                               "value": "auto",
-                              "label": "Auto"
+                              "label": "Auto",
+                              "icon": "cable"
                             },
                             {
                               "value": "cpu",
-                              "label": "CPU"
+                              "label": "CPU",
+                              "icon": "microchip"
                             },
                             {
                               "value": "cuda",
-                              "label": "CUDA"
+                              "label": "CUDA",
+                              "icon": "memory-stick"
                             },
                             {
                               "value": "mps",
-                              "label": "MPS"
+                              "label": "MPS",
+                              "icon": "cpu"
                             }
                           ]
                         }
@@ -339,15 +332,18 @@
                           "options": [
                             {
                               "value": "float32",
-                              "label": "Float32"
+                              "label": "Float32",
+                              "icon": "ticket-x"
                             },
                             {
                               "value": "float16",
-                              "label": "Float16"
+                              "label": "Float16",
+                              "icon": "ticket-slash"
                             },
                             {
                               "value": "bfloat16",
-                              "label": "Bfloat16"
+                              "label": "Bfloat16",
+                              "icon": "brain-cog"
                             }
                           ]
                         }
@@ -356,7 +352,8 @@
                         "type": "Toggle",
                         "props": {
                           "bind": "cpu_offload",
-                          "label": "CPU Offloading"
+                          "label": "CPU Offloading",
+                          "icon": "package-check"
                         }
                       }
                     ]
@@ -369,18 +366,10 @@
               {
                 "type": "Card",
                 "props": {
-                  "title": "Chunking"
+                  "title": "Chunking",
+                  "description": "Settings for chunked generation for longer prompts."
                 },
                 "children": [
-                  {
-                    "type": "p",
-                    "props": {
-                      "className": "text-sm text-muted-foreground"
-                    },
-                    "children": [
-                      "Settings for chunked generation for longer prompts."
-                    ]
-                  },
                   {
                     "type": "Toggle",
                     "props": {

@@ -25,8 +25,6 @@ const LANGUAGES: Array<[string, string]> = [
   ["ru", "Russian 🇷🇺"], ["sv", "Swedish 🇸🇪"], ["sw", "Swahili 🇰🇪"], ["tr", "Turkish 🇹🇷"], ["zh", "Chinese 🇨🇳"],
 ];
 
-const hint = "text-sm text-muted-foreground";
-
 export default (
   <EnginePage
     id="chatterbox"
@@ -57,17 +55,15 @@ export default (
   >
     <div className="grid w-full grid-cols-2 justify-center gap-4">
       <div className="flex flex-col gap-4">
-        <Card title="Text Input">
-          <p className={hint}>Enter the text you want to convert to speech using Chatterbox TTS.</p>
+        <Card title="Text Input" description="Enter the text you want to convert to speech using Chatterbox TTS.">
           <TextArea bind="text" rows={4} placeholder="Enter text to synthesize..." />
         </Card>
-        <Card title="Voice Parameters">
-          <p className={hint}>Adjust voice characteristics and generation settings.</p>
+        <Card title="Voice Parameters" description="Adjust voice characteristics and generation settings.">
           <FileInput bind="audio_prompt_path" label="Reference Audio" />
           <div className="cell grid grid-cols-3 gap-2">
-            <Slider bind="exaggeration" label="Exaggeration" min={0} max={2} step={0.05} />
-            <Slider bind="cfg_weight" label="CFG Weight/Pace" min={0} max={1} step={0.05} />
-            <Slider bind="temperature" label="Temperature" min={0.05} max={5} step={0.05} />
+            <Slider bind="exaggeration" label="Exaggeration" min={0} max={2} step={0.05} decimals={2} orientation="vertical" />
+            <Slider bind="cfg_weight" label="CFG Weight/Pace" min={0} max={1} step={0.05} decimals={2} orientation="vertical" />
+            <Slider bind="temperature" label="Temperature" min={0.05} max={5} step={0.05} decimals={2} orientation="vertical" />
           </div>
           <SeedInput bind="seed" />
         </Card>
@@ -85,36 +81,33 @@ export default (
                   { value: "multilingual", label: "Multilingual" },
                 ]}
               />
-              <Button variant="ghost" onClick="ext:unload_model">
-                Unload Model
-              </Button>
+              <Button variant="ghost" icon="server-off" title="Unload Model" onClick="ext:unload_model" />
             </div>
             <Select bind="language_id" label="Language" options={LANGUAGES.map(([value, label]) => ({ value, label }))} />
             <Radio
               bind="device"
               label="Device"
               options={[
-                { value: "auto", label: "Auto" },
-                { value: "cpu", label: "CPU" },
-                { value: "cuda", label: "CUDA" },
-                { value: "mps", label: "MPS" },
+                { value: "auto", label: "Auto", icon: "cable" },
+                { value: "cpu", label: "CPU", icon: "microchip" },
+                { value: "cuda", label: "CUDA", icon: "memory-stick" },
+                { value: "mps", label: "MPS", icon: "cpu" },
               ]}
             />
             <Radio
               bind="dtype"
               label="Dtype"
               options={[
-                { value: "float32", label: "Float32" },
-                { value: "float16", label: "Float16" },
-                { value: "bfloat16", label: "Bfloat16" },
+                { value: "float32", label: "Float32", icon: "ticket-x" },
+                { value: "float16", label: "Float16", icon: "ticket-slash" },
+                { value: "bfloat16", label: "Bfloat16", icon: "brain-cog" },
               ]}
             />
-            <Toggle bind="cpu_offload" label="CPU Offloading" />
+            <Toggle bind="cpu_offload" label="CPU Offloading" icon="package-check" />
           </div>
           <HyperParameters />
         </div>
-        <Card title="Chunking">
-          <p className={hint}>Settings for chunked generation for longer prompts.</p>
+        <Card title="Chunking" description="Settings for chunked generation for longer prompts.">
           <Toggle bind="chunked" label="Split prompt into chunks" />
           <Toggle bind="halve_first_chunk" label="Halve First Chunk size" />
           <div className="grid grid-cols-2 gap-4">

@@ -72,5 +72,5 @@ the host's to build and sits outside this folder.
 - `disabled` is honoured by Slider, NumberInput, TextInput, Radio, Toggle and Button; the host's TextArea, Select and
   SeedInput have no disabled state.
 - `FileInput` is the host's audio file input; `accept` is not used.
-- The vocabulary has no `orientation`, `decimals`, option icons or card descriptions, which the built-in Chatterbox page
-  uses: the schema version has horizontal sliders, text options and a `<p>` under the card title.
+- Icons are lucide names in kebab-case; the host draws the ones in `ICONS` in `Renderer.tsx` and nothing for another name.
+  `Select` options take an `icon` in the page format but the host's Select shows no icons.

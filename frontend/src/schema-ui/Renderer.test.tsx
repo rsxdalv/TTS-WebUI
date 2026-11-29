@@ -138,6 +138,42 @@ describe("inputs", () => {
   });
 });
 
+describe("slider orientation and decimals, icons, card description", () => {
+  it("a vertical Slider is drawn vertically with the decimals the page asks for", () => {
+    const v = html(pageOf({ t: 0.5 }, [el("Slider", { bind: "t", label: "T", min: 0, max: 2, step: 0.05, decimals: 2, orientation: "vertical" })]));
+    expect(v).toContain('data-orientation="vertical"');
+    expect(v).toContain("2.00");
+    const h = html(pageOf({ t: 0.5 }, [el("Slider", { bind: "t", label: "T", min: 0, max: 2, step: 0.05 })]));
+    expect(h).toContain('data-orientation="horizontal"');
+    expect(h).toContain("2.00"); // decimals come from the step when the page gives none
+    expect(html(pageOf({ t: 5 }, [el("Slider", { bind: "t", label: "T", min: 0, max: 10, step: 1 })]))).toContain(">10<");
+  });
+  it("Card shows its description under the title", () => {
+    const out = html(pageOf({ n: 3 }, [el("Card", { title: "Title", description: "About {{n}}" }, ["body"])]));
+    expect(out).toContain("Title");
+    expect(out).toContain("About 3");
+  });
+  it("Radio options, Toggle and Button draw a known icon and ignore an unknown one", () => {
+    const out = html(
+      pageOf({ d: "cpu", on: true }, [
+        el("Radio", { bind: "d", label: "D", options: [{ value: "cpu", label: "CPU", icon: "microchip" }, { value: "x", label: "NoIcon", icon: "no-such-icon" }] }),
+        el("Toggle", { bind: "on", label: "T", icon: "package-check" }),
+        el("Button", { onClick: "host:state.reset", icon: "server-off", title: "Unload Model" }),
+      ])
+    );
+    expect(out).toContain("lucide-microchip");
+    expect(out).toContain("lucide-package-check");
+    expect(out).toContain("lucide-server-off");
+    expect(out).toContain("NoIcon");
+    expect(out).not.toContain("no-such-icon");
+  });
+  it("an icon-only Button has its title as tooltip and accessible name", () => {
+    const out = html(pageOf({}, [el("Button", { onClick: "host:state.reset", icon: "server-off", title: "Unload Model" })]));
+    expect(out).toContain('title="Unload Model"');
+    expect(out).toContain('aria-label="Unload Model"');
+  });
+});
+
 describe("display and containers", () => {
   it("Text prints the value of its expression", () => {
     expect(html(pageOf({ items: ["a", "b"] }, [el("Text", { value: "str(len(items)) + ' items'" })]))).toContain("2 items");

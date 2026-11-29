@@ -201,7 +201,7 @@ func TestOnlyThePinnedRowsAndPlatformsInstall(t *testing.T) {
 		}
 	}
 	for _, m := range Models {
-		if m.Package == "" || m.ID == "" || m.Dir == "" || !m.HasVoice(m.DefaultVoice) {
+		if m.Package == "" || m.ID == "" || m.Dir == "" || (len(m.Voices) > 0 && !m.HasVoice(m.DefaultVoice)) {
 			t.Errorf("model %+v is incomplete", m)
 		}
 		var hasGGUF bool

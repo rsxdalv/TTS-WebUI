@@ -33,6 +33,31 @@ type Model struct {
 	// that the server gets on its PATH and as ESPEAK_DATA_PATH. Kokoro in
 	// audio.cpp v0.9.6 has no session option for it and loads eSpeak by name.
 	Espeak string
+
+	// Mode is how the server loads the model: "streaming" (the default; a client
+	// disconnect stops the run) or "offline" (whole clip, no cancel but stopping the
+	// process).
+	Mode string
+	// Source is the package id (models.generated.json) this hand-written entry stands
+	// for, so the generated one is not added twice.
+	Source string
+	// Verified is true for a model somebody ran in this app. A generated model is
+	// installed with its checksums checked, but nobody has heard it: its voices,
+	// languages, sample rate and load options are what audio.cpp's spec says.
+	Verified bool
+	// Description, Status, Languages and Commercial come from the generated list and
+	// make the catalog card.
+	Description string
+	Status      string
+	Languages   []string
+	Commercial  string
+}
+
+func (m Model) mode() string {
+	if m.Mode == "offline" {
+		return "offline"
+	}
+	return "streaming"
 }
 
 // Bundle is a pinned zip of which Take is kept.
@@ -53,7 +78,7 @@ const hf = "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/047ec541cc3f
 // Models is the pinned list. The sizes and sha256 are the ones Hugging Face lists for
 // each file (the LFS object id is the sha256); the three files of the first
 // model were downloaded and hashed to the same values.
-var Models = []Model{
+var handModels = []Model{
 	{
 		Package:      "audiocpp_pocket_tts_en",
 		ID:           "pocket-tts-en",
@@ -65,6 +90,8 @@ var Models = []Model{
 		SampleRate:   24000,
 		Voices:       []string{"alba", "cosette", "marius"},
 		DefaultVoice: "alba",
+		Source:       "pocket_tts_english_q8_0",
+		Verified:     true,
 		License:      "CC-BY-4.0",
 		Files: []File{
 			{"pocket-tts-english-q8_0.gguf", hf + "PocketTTS-GGUF/english/pocket-tts-english-q8_0.gguf",
@@ -87,6 +114,8 @@ var Models = []Model{
 		SampleRate:   24000,
 		Voices:       kokoroVoices,
 		DefaultVoice: "af_heart",
+		Source:       "kokoro_82m_q8_0",
+		Verified:     true,
 		License:      "Apache-2.0 (model); eSpeak NG GPL-3.0-or-later (phonemizer)",
 		Files: []File{
 			{"kokoro-82m-q8_0.gguf", hf + "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
@@ -109,6 +138,12 @@ var Models = []Model{
 		Espeak: "espeak",
 	},
 }
+
+// Models is the hand-written models, then the ones models.generated.json offers
+// (generated.go). A hand-written model overrides the generated package it names in
+// Source: it carries what somebody found by running it (voices, load options, rates,
+// eSpeak).
+var Models = append(append([]Model(nil), handModels...), generatedModels(handModels)...)
 
 // kokoroVoices are the voices of the small Kokoro GGUF that this platform offers.
 // The audio.cpp guide lists 54; the five Japanese ones (jf_*, jm_*) are left out

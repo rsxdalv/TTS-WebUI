@@ -63,6 +63,8 @@ type Server struct {
 	models string // the sorted ids the running config holds
 	// gen is the running generation, nil when there is none.
 	gen *generation
+	// rates are the sample rates read from a first clip, by model id.
+	rates map[string]int
 
 	// ReadyTimeout and SettleTimeout default to 90 s and 8 s (tests shorten them).
 	ReadyTimeout  time.Duration
@@ -172,9 +174,12 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	}
 	var ms []modelConf
 	for _, m := range models {
-		ms = append(ms, modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
-			Task: "tts", Mode: "streaming", LoadOptions: m.LoadOptions,
-			Preset: map[string]any{"voice_id": m.DefaultVoice}})
+		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
+			Task: "tts", Mode: m.mode(), LoadOptions: m.LoadOptions}
+		if m.DefaultVoice != "" {
+			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
+		}
+		ms = append(ms, mc)
 	}
 	conf["models"] = ms
 	return json.MarshalIndent(conf, "", "  ")
@@ -350,7 +355,10 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if voice == "" {
 		voice = m.DefaultVoice
 	}
-	if !m.HasVoice(voice) {
+	switch {
+	case len(m.Voices) == 0 && voice != "":
+		return Clip{}, fmt.Errorf("%q has no built-in voices (the audio.cpp spec lists none): leave the voice empty", m.ID)
+	case len(m.Voices) > 0 && !m.HasVoice(voice):
 		return Clip{}, fmt.Errorf("%q has no voice %q (it has %s)", m.ID, voice, strings.Join(m.Voices, ", "))
 	}
 	s.mu.Lock()
@@ -377,7 +385,16 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		}
 		return Clip{}, err
 	}
-	pcm, err := s.stream(gctx, base, m, voice, r.Input)
+	var pcm []byte
+	rate := m.rate()
+	if m.mode() == "offline" {
+		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input)
+	} else {
+		pcm, err = s.stream(gctx, base, m, voice, r.Input)
+		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
+			rate = s.rateOf(gctx, base, m, voice)
+		}
+	}
 	if gctx.Err() != nil {
 		// The client side of the stream is closed: the server stops within an event
 		// or two. Check that it did, and stop it when it did not.
@@ -390,7 +407,111 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if len(pcm) == 0 {
 		return Clip{}, errors.New("the audio.cpp server returned no audio")
 	}
-	return Clip{WAV: pcmWAV(pcm, m.rate()), Seconds: float64(len(pcm)) / 2 / float64(m.rate()), Model: m, Voice: voice}, nil
+	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voice}, nil
+}
+
+// speechBody is the request body of /v1/audio/speech; the voice is left out for a
+// model that has none.
+func speechBody(m Model, voice, input string, extra map[string]any) []byte {
+	b := map[string]any{"model": m.ID, "input": input}
+	if voice != "" {
+		b["voice"] = voice
+	}
+	for k, v := range extra {
+		b[k] = v
+	}
+	out, _ := json.Marshal(b)
+	return out
+}
+
+// whole asks for the whole clip as a WAV (a model in offline mode has no stream) and
+// returns its PCM and the rate in its header. Closing the request does not stop an
+// offline run: Speak's settle step stops the server when it does not go idle.
+func (s *Server) whole(ctx context.Context, base string, m Model, voice, input string) ([]byte, int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech",
+		bytes.NewReader(speechBody(m, voice, input, map[string]any{"response_format": "wav"})))
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.client().Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, 0, fmt.Errorf("the audio.cpp server answered HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	}
+	wav, err := io.ReadAll(io.LimitReader(resp.Body, maxPCM+1))
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(wav) > maxPCM {
+		return nil, 0, errors.New("the clip is longer than 512 MB of audio")
+	}
+	pcm, rate, err := parseWAV(wav)
+	if err != nil {
+		return nil, 0, fmt.Errorf("the audio.cpp server's WAV: %w", err)
+	}
+	return pcm, rate, nil
+}
+
+// parseWAV returns the PCM of a 16-bit mono WAV and its sample rate.
+func parseWAV(b []byte) ([]byte, int, error) {
+	if len(b) < 12 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" {
+		return nil, 0, errors.New("not a WAV file")
+	}
+	rate, bits, ch := 0, 0, 0
+	for i := 12; i+8 <= len(b); {
+		id, n := string(b[i:i+4]), int(binary.LittleEndian.Uint32(b[i+4:i+8]))
+		body := b[i+8:]
+		if n > len(body) {
+			n = len(body)
+		}
+		switch id {
+		case "fmt ":
+			if n < 16 {
+				return nil, 0, errors.New("a short fmt chunk")
+			}
+			ch = int(binary.LittleEndian.Uint16(body[2:4]))
+			rate = int(binary.LittleEndian.Uint32(body[4:8]))
+			bits = int(binary.LittleEndian.Uint16(body[14:16]))
+		case "data":
+			if rate == 0 {
+				return nil, 0, errors.New("data before fmt")
+			}
+			if bits != 16 || ch != 1 {
+				return nil, 0, fmt.Errorf("%d-bit %d-channel audio: only 16-bit mono is handled", bits, ch)
+			}
+			return body[:n], rate, nil
+		}
+		i += 8 + n + n%2
+	}
+	return nil, 0, errors.New("no data chunk")
+}
+
+// rateOf is the sample rate of a streaming model whose rate is not pinned: the
+// stream carries bare PCM, so the first time one is used a one-word clip is asked for
+// as a WAV and its header is read. The answer is kept for the life of the process.
+func (s *Server) rateOf(ctx context.Context, base string, m Model, voice string) int {
+	s.mu.Lock()
+	if r, ok := s.rates[m.ID]; ok {
+		s.mu.Unlock()
+		return r
+	}
+	s.mu.Unlock()
+	_, rate, err := s.whole(ctx, base, m, voice, "Hello.")
+	if err != nil || rate <= 0 {
+		return m.rate() // 24000: what every model checked so far streams
+	}
+	s.mu.Lock()
+	if s.rates == nil {
+		s.rates = map[string]int{}
+	}
+	s.rates[m.ID] = rate
+	s.mu.Unlock()
+	return rate
 }
 
 func (m Model) rate() int {
@@ -401,8 +522,7 @@ func (m Model) rate() int {
 }
 
 func (s *Server) stream(ctx context.Context, base string, m Model, voice, input string) ([]byte, error) {
-	body, _ := json.Marshal(map[string]any{"model": m.ID, "input": input, "voice": voice,
-		"response_format": "pcm", "stream_format": "sse"})
+	body := speechBody(m, voice, input, map[string]any{"response_format": "pcm", "stream_format": "sse"})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech", bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -493,8 +613,11 @@ func (s *Server) idle(base string) bool {
 	if !ok {
 		return true
 	}
-	body, _ := json.Marshal(map[string]any{"model": m.ID, "input": "ok", "voice": m.DefaultVoice,
-		"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000})
+	extra := map[string]any{"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000}
+	if m.mode() == "offline" {
+		extra = map[string]any{"response_format": "wav", "busy_timeout_ms": 1000}
+	}
+	body := speechBody(m, m.DefaultVoice, "ok", extra)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech", bytes.NewReader(body))

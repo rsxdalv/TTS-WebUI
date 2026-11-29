@@ -86,6 +86,13 @@ type ModelInfo struct {
 	DefaultVoice string   `json:"default_voice"`
 	SizeMB       int      `json:"size_mb"`
 	License      string   `json:"license"`
+	// Verified is true for a model somebody ran in this app; a generated one is
+	// installed with its checksums checked and nothing more is known.
+	Verified   bool     `json:"verified"`
+	Family     string   `json:"family"`
+	Mode       string   `json:"mode"`
+	Languages  []string `json:"languages,omitempty"`
+	Commercial string   `json:"commercial_use,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -118,6 +125,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 	for _, m := range p.models {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
+			Verified: m.Verified, Family: m.Family, Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a

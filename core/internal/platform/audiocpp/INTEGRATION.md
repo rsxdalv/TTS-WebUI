@@ -106,6 +106,57 @@ Not checked: voices other than the two above, the other languages, Kokoro on the
 removal with the eSpeak folder in use, the 889 MiB multilingual GGUF (it may carry its own eSpeak data), Japanese. The page does not
 accept voice blends (`af_heart+af_bella`), which audio.cpp supports.
 
+## The generated model list (added 2026-11-29, LAB-65.25)
+
+Writing a Go entry and a catalog entry per model does not scale (audio.cpp has 152 specs and 476 packages). So the models come from
+two places, merged in `models.go` (`Models`):
+
+| File | What | Who writes it |
+|---|---|---|
+| `models.go` (`handModels`) | models somebody ran in this app: voices, load options, sample rate, eSpeak. `Verified: true`, and `Source` names the generated package it replaces | by hand |
+| `models.generated.json` (embedded by `generated.go`) | every TTS family of audio.cpp's `model_specs` that has GGUF packages in the `audio-cpp/audio.cpp-gguf` repo: files with url, size and sha256, voices (`ui.builtin_voices`), languages, modes, upstream status, licence and commercial use (from `docs/model_licenses.md`) | `core/cmd/audiocpp-models` |
+
+Regenerate with (needs the network; GitHub raw files and the Hugging Face tree API, about 45 s):
+
+```
+cd core
+go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -out internal/platform/audiocpp/models.generated.json
+```
+
+The tag and the Hugging Face commit are arguments and are written into the file: nothing is resolved at run time and the sha256 of every
+file is a reviewed line of a diff. The output has no timestamps, so a rerun with the same arguments changes nothing. Moving to a new
+audio.cpp release means a new tag, a new commit, a new server pin in `pin.go`, and a read of the diff.
+
+**What is offered.** A package gets a catalog card (`offer: true`) when it is the family's default package, has exactly one `.gguf` (sidecar files
+are fine), every file has a sha256 in the listing, and it is at most 3072 MB (`-max-mb`). The rest stay in the file with `why_not`, for a
+variants view: 119 packages in 39 families, 23 offered (two of which the hand-written Pocket and Kokoro replace). 24 more TTS families have
+no GGUF in that repo (safetensors or other repositories) and are listed under `skipped_families`. Not offered because of size: Breeze (4.8 GB),
+Fish Audio (6 GB), Maya1, DramaBox (18 GB), MiniMax H3 (31 GB) and others; MiniMax also has a small file with no sha256 in the listing.
+
+**Catalog cards.** `extcatalog.Store.audioDerived` makes a card for each model in `ModelList()` that `extensions.json` has no entry for
+(`Interface()` appends them last, so a hand-written entry wins on `package_name`). The card says plainly that a generated model is
+"Not checked in this app", with its upstream status, licence and commercial use.
+
+**What a generated model does differently from a hand-written one**
+- `Mode`: `streaming` if the spec lists it, else `offline`. An offline model has no SSE stream: `Server.whole` asks for `response_format: wav` and
+  keeps the rate in the header. Cancelling an offline run does not stop it; `settle` stops the server process after 8 s (already the fallback).
+- Sample rate: it is in no spec. A streaming model whose rate is not pinned (`SampleRate == 0`) is asked once for a one-word WAV and the rate is
+  read from its header (`Server.rateOf`, kept per process). Every model run so far streams 24 kHz.
+- Voice: a model with no `builtin_voices` takes none (the request has no `voice`; one is refused). Most families that clone voices need a reference
+  clip the audio.cpp page cannot send yet, so they may produce a default voice or an error.
+- `load_options` are empty. A family that needs one (Pocket needs `language`) fails until a hand entry adds it.
+
+Checked on 2026-11-29 (Windows, GTX 1070, Vulkan build): the catalog lists the 21 generated cards in the launcher's Extensions page; installed
+`Pocket TTS Small 18M` (110 MB) from its card (checksums match) and generated a 3.76 s clip, 24 kHz, through the app's speech route, which
+used the one-word rate probe. Installed `Piper Lessac Medium` (59 MB, offline mode, no voices) and generated a 3.27 s clip whose WAV header says
+**22050 Hz**: the pinned 24000 would have played it too fast, which is why the rate is read from the header. Kokoro and the hand-written Pocket
+still generate in the same server (four models loaded by name, one in memory at a time).
+Tests: `generated_test.go` (every offered package is complete, https, checksummed, distinct names; a hand-written model is not listed twice),
+`server_test.go` (offline WAV and its rate, the probe, no-voice models, `parseWAV`), `extcatalog/audiocpp_test.go` (derived cards, hand entry wins).
+
+Not checked: the other 19 generated models (none was installed or run), whether any of them needs a load option, a reference clip or eSpeak data
+it does not get, licences beyond what the table says, and the variants (q8 against bf16, languages).
+
 ## Differences from the plan and the design
 
 - No `launch`, `health` or `cancel` manifest field and no `extensions.json` schema change except `requires: ["audiocpp"]` and a new group

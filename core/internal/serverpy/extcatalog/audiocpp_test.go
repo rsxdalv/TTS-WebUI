@@ -180,3 +180,45 @@ func TestAudioPlatformHasNoCheckAndAnUnsupportedOSIsNotOffered(t *testing.T) {
 		t.Errorf("unsupported: %d %s", code, body)
 	}
 }
+
+// A model of the platform's generated list gets its card without an entry in
+// extensions.json, and a hand-written entry still wins on package_name.
+func TestGeneratedAudioModelsGetCardsWithoutAnExtensionsJSONEntry(t *testing.T) {
+	s, root, _ := audioStore(t, false)
+	pr, _ := paths.New(root)
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, Models: []audiocpp.Model{
+		{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Name: "Fake (audio.cpp)", Status: "supported", License: "MIT (commercial use: Yes)",
+			Description: "A fake model. It does fake things", Languages: []string{"en"},
+			Files: []audiocpp.File{{Rel: "m.gguf", URL: "https://x/m.gguf", SHA256: strings.Repeat("a", 64), Size: 3 << 20}}},
+		{Package: "audiocpp_hand", ID: "hand", Dir: "hand", GGUF: "m.gguf", Name: "Hand (audio.cpp)", Verified: true, Source: "hand_src",
+			Files: []audiocpp.File{{Rel: "m.gguf", URL: "https://x/m.gguf", SHA256: strings.Repeat("a", 64), Size: 3 << 20}}},
+	}})
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("audiocpp_hand", "Hand Written Card", `"requires":["audiocpp"]`)+`]}`)
+	byName := map[string]*Obj{}
+	for _, e := range s.Interface() {
+		byName[e.Str("package_name")] = e
+	}
+	fake := byName["audiocpp_fake"]
+	if fake == nil {
+		t.Fatalf("no derived card; have %v", len(byName))
+	}
+	d := fake.Str("description")
+	for _, want := range []string{"A fake model", "3 MB", "Languages: en", "MIT (commercial use: Yes)", "Not checked in this app"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("description %q lacks %q", d, want)
+		}
+	}
+	if strings.Contains(d, "It does fake things") {
+		t.Errorf("the description is not cut at its first sentence: %q", d)
+	}
+	if byName["audiocpp_hand"].Str("name") != "Hand Written Card" {
+		t.Errorf("the hand-written card lost to the derived one: %q", byName["audiocpp_hand"].Str("name"))
+	}
+	g, err := s.RequiresGraph(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st := g.State("audiocpp_fake"); len(st) != 1 || st[0].Name != "audiocpp" || !st[0].Installable {
+		t.Errorf("state of the derived card = %+v", st)
+	}
+}

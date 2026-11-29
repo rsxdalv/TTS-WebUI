@@ -150,7 +150,8 @@ func flattenTabs(doc *Obj) []*Obj {
 // Interface is get_interface_extensions: external > catalog > base.
 func (s *Store) Interface() []*Obj {
 	base, cat, ext := s.load(baseFile), s.load(catalogFile), s.load(externalFile)
-	return dedupe(append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...))
+	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)
+	return dedupe(append(all, s.audioDerived()...))
 }
 
 // Decorators is get_decorator_extensions: external > catalog > base.

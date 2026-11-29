@@ -223,13 +223,13 @@ export const routes: Route[] = [
   {
     href: "/zero-gradio",
     text: "Zero-Gradio",
-    // Kokoro, and under it one entry per stage: 0 · Classic, A · Mirror, B · Lite, C · Custom
+    // Kokoro, and under it one entry per stage: Classic, Mirror, Lite, Custom
     subroutes: Object.values(ENGINES).map((e) => ({
       href: `/zero-gradio/${e.id}`,
       text: e.title,
       subroutes: STAGES.map((s) => ({
         href: stageHref(e.id, s.id),
-        text: `${s.letter} · ${s.name}`,
+        text: s.name,
       })),
     })),
   },

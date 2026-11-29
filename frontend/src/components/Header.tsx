@@ -5,7 +5,7 @@ import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
-import { mergedGroups, splitInstalled, type MergedEntry } from "../functions/merged";
+import { mergedGroups, splitInstalled, submenuOf, type MergedEntry } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
@@ -371,9 +371,7 @@ const withMerged = (
               href: e.href,
               text: e.title,
               ...(e.tags ? { tags: e.tags } : {}),
-              ...(e.variants.length > 1
-                ? { subroutes: e.variants.map((v) => ({ href: v.href, text: v.label })) }
-                : {}),
+              ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
             });
             const { here, more } = splitInstalled(g.entries, installed, audioCpp);
             return {

@@ -4,13 +4,13 @@ import { Template } from "../components/Template";
 import { useGradioTabs } from "../functions/gradioTabs";
 import { useInstalledEngines } from "../functions/engineState";
 import { useAudioCppModels } from "../functions/audioCppModels";
-import { installedState, mergedGroups, splitInstalled, type MergedEntry } from "../functions/merged";
+import { installedState, mergedGroups, splitInstalled, submenuOf, type MergedEntry } from "../functions/merged";
 
 /**
  * /merged: the models of the original UI and the engines of the catalog in one
  * list (an intermediate step towards /folded). A model that an engine runs is one
  * line with a link per variant ("Python · React page", "Python · Gradio tab",
- * named as in /folded); an engine that no model page has opens its Gradio tab. Each group shows what is installed
+ * "HF Space · …", named as in /folded) and the model's About page; an engine that no model page has opens its Gradio tab. Each group shows what is installed
  * and, behind "More…", the rest.
  */
 const Merged = () => {
@@ -24,7 +24,7 @@ const Merged = () => {
     return (
       <li key={e.href + e.title} className="flex flex-col gap-0.5 rounded-md border p-3">
         <div className="flex flex-wrap items-baseline gap-2">
-          {e.variants.length > 1 ? (
+          {submenuOf(e).length > 0 ? (
             <span className="font-medium">{e.title}</span>
           ) : (
             <Link to={e.href} className="font-medium underline-offset-2 hover:underline">
@@ -41,11 +41,11 @@ const Merged = () => {
               {t}
             </span>
           ))}
-          {e.variants.length > 1 && (
+          {submenuOf(e).length > 0 && (
             <span className="ml-auto flex flex-wrap gap-x-3 text-sm">
-              {e.variants.map((v) => (
-                <Link key={v.id} to={v.href} className="underline-offset-2 hover:underline">
-                  {v.label}
+              {submenuOf(e).map((l) => (
+                <Link key={l.href} to={l.href} className="underline-offset-2 hover:underline">
+                  {l.text}
                 </Link>
               ))}
             </span>

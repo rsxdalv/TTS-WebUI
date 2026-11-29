@@ -2,6 +2,7 @@ import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import { STAGES, registered, stageHref } from "../zero-gradio/registry";
 import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
+import { FAMILIES, familyAboutHref } from "../data/families";
 
 /**
  * /merged: the models of the original UI (data/models.ts: a React page each) and
@@ -19,6 +20,9 @@ import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
  */
 export type MergedVariant = { id: string; label: string; href: string };
 
+/** A page about the model, not a way to run it (/folded's About page): demos, code, weights, papers. */
+export type MergedAbout = { label: string; href: string };
+
 export type MergedEntry = {
   title: string;
   description: string;
@@ -30,6 +34,8 @@ export type MergedEntry = {
   variants: MergedVariant[];
   /** The audio.cpp models that run it: their install state counts as the entry's, with the engine's. */
   audiocpp?: string[];
+  /** The About page of the model's family in /folded, when it has one. */
+  about?: MergedAbout;
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
   tags?: string[];
@@ -92,6 +98,33 @@ const AUDIOCPP_ENGINE: Record<string, string> = {
   voxcpm2: "tts_webui_extension.vox_cpm",
 };
 
+/**
+ * What /folded knows about the model the package runs, beside the ways to run it: the Hugging Face Spaces of
+ * its family (variants, named as in /folded: "HF Space · owner/name") and its About page. Nothing for a
+ * package that is in no family.
+ */
+export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAbout } => {
+  const family = pkg ? FAMILIES.find((f) => f.variants.some((v) => v.pkg === pkg)) : undefined;
+  if (!family) return { spaces: [] };
+  return {
+    spaces: family.variants
+      .filter((v) => v.id.startsWith("space-"))
+      .map((v) => ({ id: v.id, label: v.label, href: v.href })),
+    ...(family.about ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
+  };
+};
+
+/**
+ * The links under an entry in the menu: its About page first, then its variants, as in /folded. Empty when the
+ * entry opens directly (one variant, nothing about it).
+ */
+export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>
+  e.variants.length > 1 || e.about
+    ? [...(e.about ? [{ href: e.about.href, text: e.about.label }] : []), ...e.variants.map((v) => ({ href: v.href, text: v.label }))]
+    : [];
+
+const onEnginePage = (m: Model) => !!m.pkg && m.href === enginePageHref(m.pkg);
+
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   title: m.title,
   description: m.description,
@@ -99,11 +132,14 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   pkg: m.pkg,
   // The model's own page is the React page of its engine; the engine's Gradio page is the second variant.
   variants: [
-    { id: "python-react", label: PYTHON_REACT, href: m.href },
-    ...(m.pkg && engines.has(m.pkg)
+    // A model whose page is the engine's own page (Whisper, Kimi, MiMo) has no React page of its own.
+    ...(onEnginePage(m) ? [] : [{ id: "python-react", label: PYTHON_REACT, href: m.href }]),
+    ...(m.pkg && (engines.has(m.pkg) || onEnginePage(m))
       ? [{ id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(m.pkg) }, ...zeroGradio(m.pkg)]
       : []),
+    ...auxOf(m.pkg).spaces,
   ],
+  ...(auxOf(m.pkg).about ? { about: auxOf(m.pkg).about } : {}),
   kind: "page",
   ...(m.tags ? { tags: m.tags } : {}),
 });
@@ -181,7 +217,12 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
   description: "",
   href: enginePageHref(t.pkg!),
   pkg: t.pkg,
-  variants: [{ id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(t.pkg!) }, ...zeroGradio(t.pkg)],
+  variants: [
+    { id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(t.pkg!) },
+    ...zeroGradio(t.pkg),
+    ...auxOf(t.pkg).spaces,
+  ],
+  ...(auxOf(t.pkg).about ? { about: auxOf(t.pkg).about } : {}),
   kind: "engine",
   ...(t.tags ? { tags: t.tags } : {}),
 });

@@ -348,7 +348,8 @@
             },
             {
                 "package_name": "tts_webui_onnx.kitten_nano",
-                "name": "Kitten TTS nano (ONNX, no Python)",
+                "name": "Kitten TTS nano",
+                "tags": ["onnx", "no-python"],
                 "requirements": "builtin",
                 "description": "Kitten TTS nano 0.8 int8 run by the sherpa-onnx runtime on CPU. No Python, torch or venv: the onnx platform downloads a pinned runtime and the model (about 55 MB), both checked against their checksums.",
                 "extension_type": "interface",
@@ -489,7 +490,8 @@
             },
             {
                 "package_name": "tts_webui_extension.audiocraft_mac",
-                "name": "MusicGen (Mac)",
+                "name": "MusicGen",
+                "tags": ["mac"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft_mac@main",
                 "description": "MusicGen allows generating music from text",
                 "extension_type": "interface",

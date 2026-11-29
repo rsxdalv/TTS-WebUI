@@ -18,7 +18,7 @@ export type GradioTab = {
   children: GradioTab[];
   /** Set for an extension that runs in its own venv: its package name. */
   pkg?: string;
-  /** Status of the entry from the catalog: "unstable", "early-access", "planned". */
+  /** Status of the entry from the catalog: "unstable", "early-access", "planned", "mac", "onnx", "no-python". */
   tags?: string[];
 };
 

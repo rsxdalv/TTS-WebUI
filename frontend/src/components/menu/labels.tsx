@@ -5,13 +5,17 @@ import type { Route } from "../Header";
 /**
  * Menu labels are the catalog names as they are ("Bark"). What the catalog says
  * about an entry besides its name is in its `tags` ("unstable", "early-access",
- * "planned"): a tag shows as a small badge after the name, and a planned entry
+ * "planned", and where it runs: "mac", "onnx", "no-python"): a tag shows as a small badge after the name, and a planned entry
  * is greyed and moved to the end.
  */
 const TAG_LABELS: Record<string, string> = {
   unstable: "Unstable",
   "early-access": "Early Access",
   planned: "Not available yet",
+  // Where it runs, not how finished it is.
+  mac: "Mac",
+  onnx: "ONNX",
+  "no-python": "No Python",
 };
 
 export const isSoon = (r: Route): boolean => !!r.tags?.includes("planned");

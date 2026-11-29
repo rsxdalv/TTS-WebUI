@@ -33,6 +33,11 @@ export const ENGINES: Record<string, EngineDef> = {
     pkg: "tts_webui_extension.kokoro",
     generated: () => import("./generated/kokoro"),
   },
+  mms: {
+    id: "mms",
+    title: "MMS",
+    pkg: "tts_webui_extension.mms",
+  },
 };
 
 const own = (id: string) => Object.prototype.hasOwnProperty.call(ENGINES, id);

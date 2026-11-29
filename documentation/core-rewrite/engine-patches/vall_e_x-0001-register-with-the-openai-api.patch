@@ -1,0 +1,112 @@
+From 33e8a93a08a646b07c00b93ccadce1ff04a15e20 Mon Sep 17 00:00:00 2001
+From: Roberts Slisans <rsxdalv@gmail.com>
+Date: Sun, 29 Nov 2026 04:52:13 +0200
+Subject: [PATCH] feat: serve VALL-E X on the tts-webui OpenAI API from the
+ engine's own process
+
+The MMS/Kokoro pattern: register() starts the harness server on 127.0.0.1 and registers the model vall-e-x when tts-webui set OPENAI_PROXY_HOST. The engine's keyword arguments are built once (defaults, then the client's params), so a client sending prompt/language/accent/mode no longer raises TypeError. Depends on tts_webui_extension.openai_tts_api.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ pyproject.toml                                |  1 +
+ tts_webui_extension/vall_e_x/main.py          |  4 ++
+ .../vall_e_x/openai_api_adapter.py            | 60 +++++++++++++++++++
+ 3 files changed, 65 insertions(+)
+ create mode 100644 tts_webui_extension/vall_e_x/openai_api_adapter.py
+
+diff --git a/pyproject.toml b/pyproject.toml
+index 5fcc771..5258da9 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -17,6 +17,7 @@ classifiers = [
+     "Operating System :: OS Independent",
+ ]
+ dependencies = [
++    "tts_webui_extension.openai_tts_api>=1.3.4",
+     "tts-webui.valle-x>=0.0.3",
+ ]
+ 
+diff --git a/tts_webui_extension/vall_e_x/main.py b/tts_webui_extension/vall_e_x/main.py
+index 7700612..1022ec7 100644
+--- a/tts_webui_extension/vall_e_x/main.py
++++ b/tts_webui_extension/vall_e_x/main.py
+@@ -140,6 +140,10 @@ def inner_ui():
+ 
+ def extension__tts_generation_webui():
+     ui()
++    from .openai_api_adapter import register
++
++    register()
++
+     return {
+         "package_name": "extension_vall_e_x",
+         "name": "Vall-E-X",
+diff --git a/tts_webui_extension/vall_e_x/openai_api_adapter.py b/tts_webui_extension/vall_e_x/openai_api_adapter.py
+new file mode 100644
+index 0000000..31f0ef9
+--- /dev/null
++++ b/tts_webui_extension/vall_e_x/openai_api_adapter.py
+@@ -0,0 +1,60 @@
++"""VALL-E X on the OpenAI API, served from the engine's own process.
++
++Port of the legacy adapter of the OpenAI TTS API extension (services/adapters.py
++``_vall_e_x_adapter``). Changes: the engine's keyword arguments are built once
++(defaults first, the client's ``params`` over them), where the legacy call passed
++``prompt``, ``language``, ``accent`` and ``mode`` twice and raised TypeError as soon
++as a client sent one of them.
++
++The engine's ``tts_webui_extension.vall_e_x.api.tts(text, prompt, language, accent,
++mode)`` takes exactly those five arguments, so other keys in ``params`` are dropped
++(an OpenAI client may send extras; they must not fail the request). The engine has no
++speed control and the legacy voice list was empty: ``speed`` and ``voice`` are
++ignored. A speaker prompt goes in ``params.prompt``.
++"""
++
++import os
++
++MODEL = "vall-e-x"
++
++_DEFAULTS = {
++    "prompt": "",
++    "language": "English",
++    "accent": "no-accent",
++    "mode": "short",
++}
++
++
++def build_kwargs(params) -> dict:
++    """The engine's keyword arguments: defaults, then the client's own values."""
++    params = params or {}
++    return {key: params.get(key, default) for key, default in _DEFAULTS.items()}
++
++
++def _tts_fn(model, text, voice, speed, params):
++    from tts_webui_extension.vall_e_x.api import tts
++
++    return tts(text=text, **build_kwargs(params))
++
++
++def _voices_fn(model):
++    return []
++
++
++def register():
++    """Serves VALL-E X on the tts-webui OpenAI API from this process. Does nothing unless
++    tts-webui started the engine with OPENAI_PROXY_HOST set (inside the Gradio host there
++    is no such server)."""
++    if not os.environ.get("OPENAI_PROXY_HOST"):
++        return
++    try:
++        from tts_webui_extension.openai_tts_api.harness import setup_oai_server
++
++        # host is passed on purpose: older harness releases default to 0.0.0.0, which would
++        # serve the model, without a key, to every device on the network.
++        setup_oai_server(
++            tts_fn=_tts_fn, get_voices_fn=_voices_fn, model=MODEL, host="127.0.0.1"
++        )
++    except Exception as e:
++        print(f"Error registering the VALL-E X API adapter: {e}")
++        print("VALL-E X will not be available on the OpenAI API.")
+-- 
+2.39.1.windows.1
+

@@ -683,10 +683,7 @@ func extractChoicesAt(i int) mapFn {
 	}
 }
 
-var (
-	getChoices          = extractChoicesAt(0)
-	extractChoicesTuple = extractChoicesAt(1)
-)
+var getChoices = extractChoicesAt(0)
 
 func dataOf(result any) (any, error) { return resultData(result), nil }
 
@@ -1058,14 +1055,6 @@ func deleteHuggingfaceCacheRevisions(c *gradioCall, params any) (any, error) {
 	return c.gradioPredict("/delete_huggingface_cache_revisions", []any{commitHash})
 }
 
-func musicgenAudiogenGetModels(c *gradioCall, _ any) (any, error) {
-	result, err := c.gradioPredict("/musicgen_audiogen_get_models", undefined)
-	if err != nil {
-		return nil, err
-	}
-	return extractChoicesTuple(result)
-}
-
 func objectOf(kv ...any) mapFn {
 	return func(result any) (any, error) {
 		out := newObject()
@@ -1091,9 +1080,6 @@ var gradioEndpoints = map[string]endpointFn{
 	"demucs":                  resolvedPassThrough("/demucs", dataOf),
 	"musicgen":                musicgen,
 	"magnet":                  simpleEndpoint("/magnet"),
-	"magnet_get_models":       resolvedPassThrough("/magnet_get_models", extractChoicesTuple),
-	"magnet_open_model_dir":   passThrough("/magnet_open_model_dir"),
-	"magnet_unload_model":     passThrough("/magnet_unload_model"),
 
 	"vocos_wav":      resolvedPassThrough("/vocos_wav", firstOf),
 	"vocos_npz":      resolvedPassThrough("/vocos_npz", firstOf),
@@ -1134,12 +1120,7 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"tortoise_unload_model": passThrough("/tortoise_unload_model"),
 
-	"musicgen_audiogen_get_models":     musicgenAudiogenGetModels,
-	"musicgen_audiogen_open_model_dir": passThrough("/musicgen_audiogen_open_model_dir"),
-	"musicgen_audiogen_unload_model":   passThrough("/musicgen_audiogen_unload_model"),
-	"stable_audio_generate":            stableAudioGenerate,
-	"stable_audio_inpaint":             passThrough("/stable_audio_inpaint"),
-	"stable_audio_get_models":          resolvedPassThrough("/stable_audio_get_models", extractChoicesTuple),
+	"stable_audio_generate": stableAudioGenerate,
 
 	"ace_step_infer": aceStepInfer,
 

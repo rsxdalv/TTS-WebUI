@@ -1,25 +1,10 @@
 """What the Gradio host does at start, now that it builds no tabs.
 
-The React UI lists and opens every extension (Go serves the catalog), so the host
-keeps two jobs: the legacy OpenAI TTS API server behind the Go listener, and the
-autostart of the extensions that run in their own venv.
+The React UI lists and opens every extension (Go serves the catalog), and the Go
+core starts the engines that are set to "Start with the app" (core/internal/
+launcher/autostart.go). What is left here is the legacy OpenAI TTS API server
+behind the Go listener.
 """
-
-from tts_webui.extensions_loader.interface_extensions import (
-    autostart_extension_class,
-)
-
-# The extension classes of the catalog that hold engines (extensions.json).
-EXTENSION_CLASSES = [
-    "text-to-speech",
-    "speech-to-text",
-    "audio-music-generation",
-    "audio-conversion",
-    "conversational-ai",
-    "outputs",
-    "tools",
-    "tutorials",
-]
 
 
 def prestart_openai_api_server():
@@ -42,5 +27,3 @@ def prestart_openai_api_server():
 
 def start(config):
     prestart_openai_api_server()
-    for extension_class in EXTENSION_CLASSES:
-        autostart_extension_class(extension_class)

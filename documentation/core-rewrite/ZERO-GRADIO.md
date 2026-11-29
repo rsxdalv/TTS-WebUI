@@ -52,10 +52,9 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   only that runs (so a page shows what is there), else the default's own state (`stopped`, `failed`). The answer carries
   `ui_stage` and `fallback`. `extprocs` still keeps `""` for the Gradio engine inside, and its token-only control API
   (`/api/extensions/<pkg>/start|stop|logs`) is unchanged: no variant there is Gradio, `gradio` is accepted as a
-  name. **The Python autostart (`bridge.extensions.start`, now only in `interface_extensions.autostart_extension_class`,
-  called from `tts_webui/gradio/startup.py`) therefore still starts the Gradio engine** of an autostart engine, and only
-  runs while the Gradio host runs; moving it to the default means moving the autostart itself to Go (the Gradio
-  host builds no tabs any more, so nothing else in Python depends on it).
+  name. **The autostart now starts the engine's default** (2026-11-29): the Go core does it when the app starts
+  (`core/internal/launcher/autostart.go`, whether or not there is a Gradio host), through `extprocs.StartDefault` with the
+  OpenAI API listener's address when it runs. The Python autostart (`interface_extensions.py`) is deleted.
 - **Fallback.** A shim started as the default that exits before it is ready is replaced by the Gradio engine, with the
   same `OPENAI_PROXY_HOST`. The reason (the last output line containing `gradio shim has no`, else the exit) is kept in
   memory (`Manager.Fallback`, `Status.Fallback` on the Gradio entry, `fallback` in the answer); while it is set the

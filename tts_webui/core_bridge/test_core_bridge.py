@@ -515,59 +515,26 @@ class ExtensionLoadingTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_autostart_starts_only_enabled_installed_own_venv_engines(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        exts = [
-            X("ext.on", "On", proxy="native", autostart=True),
-            X("ext.off", "Off", proxy="native", autostart=True, enabled=False),
-            X("ext.missing", "Missing", proxy="native", autostart=True, installed=False),
-            X("ext.manual", "Manual", proxy="native"),
-            X("ext.inhost", "In host", autostart=True),
-        ]
-        with mock.patch.object(ie, "bridge") as b:
-            ie.autostart_extension_class("tools", exts)
-        self.assertEqual(
-            [c.args[0] for c in b.extensions.start.call_args_list], ["ext.on"]
-        )
-        self.assertTrue(b.extensions.start.call_args.args[1].startswith("http://"))
-
-    def test_autostart_asks_go_for_the_class_and_survives_a_failed_start(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        resolved = {"extensions": [X("ext.a", "A", proxy="native", autostart=True)]}
-        with mock.patch.object(ie, "bridge") as b:
-            b.extcatalog.resolve.return_value = resolved
-            b.extensions.start.side_effect = CoreBridgeError("no venv")
-            ie.autostart_extension_class("tools")  # prints, does not raise
-        b.extcatalog.resolve.assert_called_once_with("interface", "tools")
-
-    def test_the_host_builds_no_tabs(self):
+    def test_the_host_builds_no_tabs_and_starts_no_engines(self):
+        import importlib.util
         import inspect
 
-        from tts_webui.extensions_loader import interface_extensions as ie
         from tts_webui.gradio import startup
 
-        for mod in (ie, startup):
-            src = inspect.getsource(mod)
-            for gone in ("gr.Tab", "gr.Tabs", "importlib.import_module(f"):
-                self.assertNotIn(gone, src, mod.__name__)
-        for name in ("handle_extension_class", "has_gradio_tab", "_handle_package"):
-            self.assertFalse(hasattr(ie, name), name)
+        src = inspect.getsource(startup)
+        for gone in ("gr.Tab", "gr.Tabs", "importlib.import_module(f", "bridge"):
+            self.assertNotIn(gone, src)
+        # the autostart of engines is the Go core's (core/internal/launcher/autostart.go)
+        self.assertIsNone(
+            importlib.util.find_spec("tts_webui.extensions_loader.interface_extensions")
+        )
 
-    def test_startup_runs_the_legacy_server_and_autostart_for_every_class(self):
+    def test_startup_runs_only_the_legacy_openai_server(self):
         from tts_webui.gradio import startup
 
-        with (
-            mock.patch.object(startup, "prestart_openai_api_server") as pre,
-            mock.patch.object(startup, "autostart_extension_class") as auto,
-        ):
+        with mock.patch.object(startup, "prestart_openai_api_server") as pre:
             startup.start({})
         pre.assert_called_once_with()
-        self.assertEqual(
-            [c.args[0] for c in auto.call_args_list], startup.EXTENSION_CLASSES
-        )
-        self.assertIn("tools", startup.EXTENSION_CLASSES)
 
     def _decorators(self):
         import importlib
@@ -640,10 +607,6 @@ class ExtensionLoadingTest(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True):
             with self.assertRaises(CoreBridgeError):
                 bridge.extcatalog.resolve("interface", "tools")
-            from tts_webui.extensions_loader import interface_extensions as ie
-
-            with self.assertRaises(CoreBridgeError):
-                ie.autostart_extension_class("tools")
 
 
 class ExtensionsBridgeTest(unittest.TestCase):
@@ -756,9 +719,9 @@ class InstallCallersTest(unittest.TestCase):
         )
 
     def test_no_install_logic_is_left_in_the_loader(self):
-        import tts_webui.extensions_loader.interface_extensions as ie
+        from tts_webui.gradio import startup
 
-        with open(ie.__file__, encoding="utf-8") as f:
+        with open(startup.__file__, encoding="utf-8") as f:
             src = f.read()
         for gone in (
             "pip_install",

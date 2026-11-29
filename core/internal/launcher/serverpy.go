@@ -352,6 +352,8 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	}()
 	go func() { _ = ctl.Serve(ctlLn) }()
 	startOpenAIAPIIfWanted(oai)
+	// "Start with the app": the Gradio host no longer does it (it builds no tabs).
+	go autostartEngines(ctx, ext, mgr, oai.ProxyHost(), autostartLogf)
 	if so.gradioPrefix != "" {
 		// Gradio builds its URLs from GRADIO_ROOT_PATH; the router strips the prefix.
 		// The React UI is the same origin's "/": the link in the Gradio header says so.

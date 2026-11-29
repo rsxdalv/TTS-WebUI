@@ -120,8 +120,8 @@ When the application loads extensions, it will:
 
 Since 2026-11-29 the Gradio host draws no extension tabs at all (`tts_webui/gradio/startup.py`): the React UI lists every
 interface entry of the catalog, external file included, and opens an own-venv engine (`"proxy": "native"`) through its
-engine page. What the host still does for entries is start the own-venv ones that are enabled, installed and set to
-autostart. An external entry that runs inside the Gradio host (no `"proxy": "native"`) therefore has no UI any more: make it
+engine page. Starting the own-venv entries that are enabled, installed and set to autostart is the Go core's
+(`core/internal/launcher/autostart.go`, at app start). An external entry that runs inside the Gradio host (no `"proxy": "native"`) therefore has no UI any more: make it
 an own-venv extension. The two keys below no longer change what Python does; the React menu still reads `react_page`.
 
 ### Entries that have a React page, and planned entries

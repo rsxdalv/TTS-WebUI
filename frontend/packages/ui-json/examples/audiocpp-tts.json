@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "id": "audiocpp-tts",
+  "title": "audio.cpp TTS",
+  "state": {
+    "text": "",
+    "model": "",
+    "voice": "",
+    "speed": 1,
+    "use_gpu": true,
+    "mode": "plain",
+    "audio": null
+  },
+  "history": "audiocpp-tts",
+  "output": "audio",
+  "data": {
+    "models": {
+      "source": "host:audiocpp.models"
+    },
+    "voices": {
+      "source": "host:audiocpp.voices",
+      "deps": [
+        "model"
+      ]
+    }
+  },
+  "calls": {
+    "ext": [],
+    "host": [
+      "audiocpp.generate",
+      "audiocpp.models",
+      "audiocpp.voices",
+      "history.add"
+    ],
+    "logic": []
+  },
+  "root": {
+    "type": "div",
+    "children": [
+      {
+        "type": "div",
+        "props": {
+          "className": "mx-auto flex max-w-2xl flex-col gap-4 p-4"
+        },
+        "children": [
+          {
+            "type": "Card",
+            "props": {
+              "title": "Voice"
+            },
+            "children": [
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "model",
+                  "label": "Model",
+                  "options": "$data.models"
+                }
+              },
+              {
+                "type": "Show",
+                "props": {
+                  "when": "model != ''"
+                },
+                "children": [
+                  {
+                    "type": "Select",
+                    "props": {
+                      "bind": "voice",
+                      "label": "Voice",
+                      "options": "$data.voices"
+                    }
+                  },
+                  {
+                    "type": "Text",
+                    "props": {
+                      "value": "str(len($data.voices)) + ' voices'",
+                      "className": "text-xs text-muted-foreground"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Match",
+                "props": {
+                  "value": "mode"
+                },
+                "children": [
+                  {
+                    "type": "Case",
+                    "props": {
+                      "is": "'plain'"
+                    },
+                    "children": [
+                      {
+                        "type": "TextArea",
+                        "props": {
+                          "bind": "text",
+                          "label": "Text",
+                          "rows": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Case",
+                    "props": {
+                      "is": "'ssml'"
+                    },
+                    "children": [
+                      {
+                        "type": "TextArea",
+                        "props": {
+                          "bind": "text",
+                          "label": "SSML",
+                          "rows": 8,
+                          "info": "Markup is passed to the model as written."
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Default",
+                    "children": [
+                      {
+                        "type": "p",
+                        "children": [
+                          "Pick a mode."
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "mode",
+                  "label": "Input",
+                  "options": [
+                    "plain",
+                    "ssml"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "Options"
+            },
+            "children": [
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "speed",
+                  "label": "Speed ({{speed}}x)",
+                  "min": 0.5,
+                  "max": 2,
+                  "step": 0.05
+                }
+              },
+              {
+                "type": "Toggle",
+                "props": {
+                  "bind": "use_gpu",
+                  "label": "Use the GPU"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Button",
+            "props": {
+              "onClick": {
+                "call": "host:audiocpp.generate",
+                "args": {
+                  "model": "model",
+                  "voice": "voice",
+                  "text": "text",
+                  "speed": "speed",
+                  "gpu": "use_gpu"
+                },
+                "then": [
+                  {
+                    "call": "host:history.add"
+                  }
+                ]
+              },
+              "disabled": "model == '' || len(trim(text)) == 0"
+            },
+            "children": [
+              "Generate"
+            ]
+          },
+          {
+            "type": "AudioOutput",
+            "props": {
+              "label": "Output"
+            }
+          },
+          {
+            "type": "For",
+            "props": {
+              "each": "$data.models",
+              "as": "m",
+              "index": "i"
+            },
+            "children": [
+              {
+                "type": "p",
+                "props": {
+                  "className": "text-xs"
+                },
+                "children": [
+                  "{{i + 1}}. {{m}}"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

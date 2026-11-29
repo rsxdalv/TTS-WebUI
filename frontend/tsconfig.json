@@ -22,6 +22,12 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@tts-webui/ui-json": [
+        "./packages/ui-json/src/index.ts"
+      ],
+      "@tts-webui/ui-json/*": [
+        "./packages/ui-json/src/*"
       ]
     }
   },

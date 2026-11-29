@@ -1,0 +1,400 @@
+{
+  "schema": 1,
+  "id": "tortoise",
+  "title": "Tortoise",
+  "state": {
+    "text": "Howdy!",
+    "speaker": "random",
+    "preset": "ultra_fast",
+    "model": "Default",
+    "seed": 0,
+    "use_random_seed": true,
+    "samples": 16,
+    "temperature": 0.8,
+    "length_penalty": 1,
+    "repetition_penalty": 2,
+    "top_p": 0.8,
+    "max_mel_tokens": 500,
+    "diffusion_iterations": 30,
+    "cond_free": false,
+    "cond_free_k": 2,
+    "diffusion_temperature": 1,
+    "split_prompt": true,
+    "candidates": 1,
+    "kv_cache": false,
+    "use_deepspeed": false,
+    "half": false,
+    "use_basic_cleaners": false,
+    "tokenizer": "",
+    "generation_name": "",
+    "last_audio": null
+  },
+  "history": "tortoise",
+  "output": "last_audio",
+  "data": {
+    "speakers": {
+      "source": "ext:speakers"
+    },
+    "models": {
+      "source": "ext:models"
+    }
+  },
+  "calls": {
+    "ext": [
+      "generate",
+      "models",
+      "refresh_models",
+      "speakers",
+      "unload_model"
+    ],
+    "host": [
+      "history.add"
+    ],
+    "logic": []
+  },
+  "root": {
+    "type": "div",
+    "children": [
+      {
+        "type": "div",
+        "props": {
+          "className": "flex w-full flex-col gap-y-4 pt-4"
+        },
+        "children": [
+          {
+            "type": "TextArea",
+            "props": {
+              "bind": "text",
+              "label": "Prompt",
+              "rows": 4
+            }
+          },
+          {
+            "type": "div",
+            "props": {
+              "className": "grid grid-cols-2 gap-4"
+            },
+            "children": [
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "speaker",
+                  "label": "Speaker",
+                  "options": "$data.speakers"
+                }
+              },
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "preset",
+                  "label": "Preset",
+                  "options": [
+                    "ultra_fast",
+                    "fast",
+                    "standard",
+                    "high_quality"
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "Toggle",
+            "props": {
+              "bind": "split_prompt",
+              "label": "Generate each line separately"
+            }
+          },
+          {
+            "type": "Group",
+            "props": {
+              "title": "Autoregressive"
+            },
+            "children": [
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "samples",
+                  "label": "Samples",
+                  "min": 4,
+                  "max": 256,
+                  "step": 1
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "temperature",
+                  "label": "Temperature",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "length_penalty",
+                  "label": "Length penalty",
+                  "min": 0,
+                  "max": 10,
+                  "step": 0.1
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "repetition_penalty",
+                  "label": "Repetition penalty",
+                  "min": 0,
+                  "max": 10,
+                  "step": 0.1
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "top_p",
+                  "label": "Top P",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "max_mel_tokens",
+                  "label": "Max mel tokens",
+                  "min": 10,
+                  "max": 600,
+                  "step": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "Group",
+            "props": {
+              "title": "Diffusion"
+            },
+            "children": [
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "diffusion_iterations",
+                  "label": "Diffusion iterations",
+                  "min": 4,
+                  "max": 400,
+                  "step": 1
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "cond_free_k",
+                  "label": "Cond free K",
+                  "min": 0,
+                  "max": 10,
+                  "step": 0.1
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "diffusion_temperature",
+                  "label": "Diffusion temperature",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                }
+              },
+              {
+                "type": "Toggle",
+                "props": {
+                  "bind": "cond_free",
+                  "label": "Use cond free"
+                }
+              },
+              {
+                "type": "Show",
+                "props": {
+                  "when": "cond_free"
+                },
+                "children": [
+                  {
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm text-muted-foreground"
+                    },
+                    "children": [
+                      "Cond free runs the diffusion twice per step. It is slower and sounds cleaner."
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Group",
+            "props": {
+              "title": "Model"
+            },
+            "children": [
+              {
+                "type": "div",
+                "props": {
+                  "className": "flex items-end gap-2"
+                },
+                "children": [
+                  {
+                    "type": "Select",
+                    "props": {
+                      "bind": "model",
+                      "label": "Model",
+                      "options": "$data.models"
+                    }
+                  },
+                  {
+                    "type": "Button",
+                    "props": {
+                      "variant": "secondary",
+                      "onClick": {
+                        "call": "ext:refresh_models"
+                      }
+                    },
+                    "children": [
+                      "Refresh"
+                    ]
+                  },
+                  {
+                    "type": "Button",
+                    "props": {
+                      "variant": "ghost",
+                      "onClick": {
+                        "call": "ext:unload_model"
+                      }
+                    },
+                    "children": [
+                      "Unload"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "div",
+                "props": {
+                  "className": "grid grid-cols-2 gap-2"
+                },
+                "children": [
+                  {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "kv_cache",
+                      "label": "KV cache"
+                    }
+                  },
+                  {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "use_deepspeed",
+                      "label": "Deepspeed"
+                    }
+                  },
+                  {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "half",
+                      "label": "Half precision"
+                    }
+                  },
+                  {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "use_basic_cleaners",
+                      "label": "Basic cleaners"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "TextInput",
+                "props": {
+                  "bind": "tokenizer",
+                  "label": "Tokenizer",
+                  "placeholder": "default"
+                }
+              }
+            ]
+          },
+          {
+            "type": "SeedInput",
+            "props": {
+              "bind": "seed",
+              "randomBind": "use_random_seed"
+            }
+          },
+          {
+            "type": "Slider",
+            "props": {
+              "bind": "candidates",
+              "label": "Candidates",
+              "min": 1,
+              "max": 8,
+              "step": 1
+            }
+          },
+          {
+            "type": "TextInput",
+            "props": {
+              "bind": "generation_name",
+              "label": "Generation name"
+            }
+          },
+          {
+            "type": "Button",
+            "props": {
+              "onClick": {
+                "call": "ext:generate",
+                "then": [
+                  {
+                    "call": "host:history.add"
+                  }
+                ]
+              }
+            },
+            "children": [
+              "Generate"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "div",
+        "props": {
+          "className": "flex flex-row gap-2"
+        },
+        "children": [
+          {
+            "type": "AudioOutput",
+            "props": {
+              "label": "Tortoise output"
+            }
+          },
+          {
+            "type": "HyperParameters"
+          }
+        ]
+      },
+      {
+        "type": "History",
+        "props": {
+          "filter": [
+            "sendToTortoise",
+            "sendToTortoiseVoiceGeneration"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@tts-webui/ui-json",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Page files (JSX) to checked page JSON for TTS WebUI extensions, plus the expression language the renderer evaluates.",
+  "type": "module",
+  "bin": { "ui-json": "./bin/ui-json.mjs" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./components": "./src/components.ts",
+    "./jsx-runtime": "./src/jsx-runtime.ts",
+    "./jsx-dev-runtime": "./src/jsx-dev-runtime.ts",
+    "./schema": "./src/schema.ts",
+    "./expr": "./src/expr.ts",
+    "./compile": "./src/compile.ts"
+  },
+  "scripts": {
+    "build:examples": "node bin/ui-json.mjs examples/tortoise.tsx examples/audiocpp-tts.tsx"
+  }
+}

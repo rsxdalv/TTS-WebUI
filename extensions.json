@@ -741,7 +741,7 @@
         ],
         "speech-to-text": [
             {
-                "package_name": "extensions.builtin.extension_whisper",
+                "package_name": "tts_webui_extension.whisper",
                 "name": "Whisper",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.whisper@main",
                 "description": "Whisper allows transcribing audio files.",
@@ -752,7 +752,9 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.whisper",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.whisper",
-                "extension_platform_version": "0.0.2"
+                "extension_platform_version": "0.0.2",
+                "proxy": "native",
+                "skip_gradio_tab": true
             }
         ],
         "audiocpp": [

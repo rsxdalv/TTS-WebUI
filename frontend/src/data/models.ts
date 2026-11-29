@@ -100,7 +100,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         description: "Whisper allows transcribing audio files.",
         href: "/gradio/speech-to-text/whisper",
         projectLink: "https://github.com/rsxdalv/tts_webui_extension.whisper",
-        pkg: "extensions.builtin.extension_whisper",
+        pkg: ext("whisper"),
         tags: ["Transcription"],
       },
     ],

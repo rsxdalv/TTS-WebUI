@@ -194,6 +194,13 @@ func TestTranscriptionEngineErrors(t *testing.T) {
 	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "English only") {
 		t.Errorf("gr.Error: %d %s", rec.Code, rec.Body.String())
 	}
+	// What the real engine does: a refusal comes back as data, with its message.
+	g = newGradioEngine(t, complete(`{"error":"openai/x is English only: it takes no language"}`))
+	s = New(Options{STT: newSTT(g)})
+	rec = transcribe(t, s, map[string]string{"language": "de"}, "a.wav")
+	if rec.Code != 400 || !strings.Contains(rec.Body.String(), "English only") {
+		t.Errorf("refusal as data: %d %s", rec.Code, rec.Body.String())
+	}
 	g = newGradioEngine(t, "event: error\ndata: null\n\n")
 	s = New(Options{STT: newSTT(g)})
 	rec = transcribe(t, s, nil, "a.wav")

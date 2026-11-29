@@ -225,6 +225,11 @@ type sttResult struct {
 	Text   string     `json:"text"`
 	Chunks []sttChunk `json:"chunks"`
 	Model  string     `json:"model"`
+	// Error is the engine refusing the request (an unknown model, a language the
+	// model does not take). It is data and not an "error" event because Gradio
+	// sends the text of a raised error to the call API only when its app shows
+	// errors; the stream then says "error" with no message.
+	Error string `json:"error"`
 }
 
 // gradioTranscribe runs the engine's endpoint: upload the file, call, read the
@@ -286,6 +291,9 @@ func gradioTranscribe(ctx context.Context, base string, e STTEngine, f transcrip
 					var out []json.RawMessage
 					if json.Unmarshal([]byte(data), &out) != nil || len(out) == 0 || json.Unmarshal(out[0], &res) != nil {
 						return errors.New("the engine's answer is not what was expected")
+					}
+					if res.Error != "" {
+						return &engineError{msg: res.Error}
 					}
 					return nil
 				case "error":

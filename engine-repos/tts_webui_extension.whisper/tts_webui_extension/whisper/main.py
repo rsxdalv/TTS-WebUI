@@ -123,20 +123,21 @@ def transcribe_detailed(inputs, model_name="openai/whisper-tiny.en", language=""
     """The API behind /v1/audio/transcriptions (the core calls it as
     `whisper_transcribe_detailed`): the text and the timed chunks, as one dict.
     `language` (a name or code such as "en" or "german") only works with a
-    multilingual model; empty lets the model decide."""
+    multilingual model; empty lets the model decide. A refusal is returned as
+    {"error": message}: over the call API a raised gr.Error arrives without its text."""
     if inputs is None:
-        raise gr.Error("No audio file submitted!")
+        return {"error": "No audio file submitted!"}
 
     if model_name not in ALLOWED_MODELS:
-        raise gr.Error(f"Unsupported model: {model_name}")
+        return {"error": f"Unsupported model: {model_name}"}
 
     generate_kwargs = {"task": "transcribe"} if model_name in MULTILINGUAL_MODELS else {}
     language = (language or "").strip().lower()
     if language:
         if model_name not in MULTILINGUAL_MODELS:
-            raise gr.Error(f"{model_name} is English only: it takes no language")
+            return {"error": f"{model_name} is English only: it takes no language"}
         if not language.isalpha() or len(language) > 20:
-            raise gr.Error(f"Unsupported language: {language!r}")
+            return {"error": f"Unsupported language: {language!r}"}
         generate_kwargs["language"] = language
 
     result = get_pipe(model_name)(

@@ -4,7 +4,8 @@ import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { ENGINES, STAGES } from "../../zero-gradio/registry";
 import { useStageState } from "../../zero-gradio/stageState";
-import { BackendAddresses, BackendStatus, Custom, Rendered, StageLinks } from "../../zero-gradio/StageView";
+import { Custom, Rendered } from "../../zero-gradio/StageView";
+import { StageDock } from "../../zero-gradio/StageDock";
 
 /** /zero-gradio/<engine>/<stage>: one engine's tab drawn in one stage. */
 const ZeroGradioStagePage = () => {
@@ -27,20 +28,6 @@ const ZeroGradioStagePage = () => {
   return (
     <Template title={`Zero-Gradio · ${def.title} · ${stage.name}`}>
       <div className="flex w-full max-w-6xl flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <Link to={`/zero-gradio/${def.id}`} className="text-lg font-semibold underline-offset-2 hover:underline">
-            {def.title}
-          </Link>
-          <StageLinks def={def} st={st} current={stage.id} />
-          <BackendStatus def={def} st={st} />
-          <Link to="/tools/engines" className="text-xs underline">
-            Start or stop engines
-          </Link>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          {stage.name}: {stage.blurb}.
-          {stage.id === "custom" && !reason ? ` It calls the ${st.shim.kind === "up" ? "shim" : "Gradio engine"}.` : ""}
-        </p>
         {reason && (
           <div className="rounded-md border p-3 text-sm" data-testid="stage-reason">
             {reason} Start the engine on the Engines page, or pick another stage.
@@ -56,8 +43,8 @@ const ZeroGradioStagePage = () => {
             <Custom def={def} base={st.customBase} />
           </div>
         )}
-        <BackendAddresses def={def} />
       </div>
+      <StageDock def={def} stage={stage} st={st} />
     </Template>
   );
 };

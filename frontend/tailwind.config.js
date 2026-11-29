@@ -9,6 +9,9 @@ module.exports = {
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/chains/**/*.{ts,tsx}",
+    // every folder with components that carry classes, or a class used only there is never generated
+    "./src/zero-gradio/**/*.{ts,tsx}",
+    "./src/shims/**/*.{ts,tsx}",
   ],
   theme: {
     extend: {

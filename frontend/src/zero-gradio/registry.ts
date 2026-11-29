@@ -8,7 +8,9 @@
  */
 export type StageId = "classic" | "mirror" | "lite" | "custom";
 
-export const STAGES: { id: StageId; name: string; blurb: string }[] = [
+export type StageDef = { id: StageId; name: string; blurb: string };
+
+export const STAGES: StageDef[] = [
   { id: "classic", name: "Classic", blurb: "Gradio's own page, in a frame" },
   { id: "mirror", name: "Mirror", blurb: "our renderer on the Gradio engine" },
   { id: "lite", name: "Lite", blurb: "our renderer on the Gradio-free shim" },

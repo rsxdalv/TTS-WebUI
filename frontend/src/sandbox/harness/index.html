@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sandbox harness</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 1rem; }
+      table { border-collapse: collapse; }
+      td, th { border: 1px solid #8884; padding: 2px 8px; text-align: left; vertical-align: top; }
+      .pass { color: #0a7a2f; } .fail { color: #c01818; font-weight: 600; }
+      #tick { font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <h1>Lane B sandbox harness</h1>
+    <p>
+      Real iframe, real Worker, real CSP. Open this page from the dev server
+      (<code>/src/sandbox/harness/index.html</code>); it runs by itself. The page keeps
+      a ticking clock so a frozen host is visible: <span id="tick">0</span>
+    </p>
+    <p id="summary">running…</p>
+    <table id="results"></table>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

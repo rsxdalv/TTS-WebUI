@@ -9,13 +9,21 @@ repository). **Both are pushed to `main`** (fast-forward, no force):
   starts the harness server with `host="127.0.0.1"` itself, so Kokoro is loopback-only whichever
   harness release the engine venv has (checked against the unpatched harness).
 
-**Still open:** the harness fix is not released. The repository publishes to PyPI by itself when
-`version` in `pyproject.toml` is bumped on `main` (`build_wheel.yml`: wheel, GitHub release, TestPyPI,
-then PyPI), and every push without a bump ends red at the TestPyPI upload (400, the version exists;
-the tag check runs in a shallow checkout without tags), which also refreshes the `v1.5.0` GitHub
-release wheel. Engine venvs install the harness from PyPI (1.5.0, without the fix), so **MMS, which
-does not pass `host`, still binds `0.0.0.0` without a key** until a release is published, or until MMS
-passes `host="127.0.0.1"` itself like the Kokoro patch does.
+**State of 2026-11-29: released.** The harness is on PyPI as 1.5.1 (loopback by default, the registration
+key, `stream_fn` for `stream: true`) and 1.5.2 (generations run off the event loop and one at a time, found
+by running the Chatterbox registrar as a real engine process: `/voices` hung for the whole generation and
+two streams shared one GPU model). Kokoro (`1ad5f35`) and Chatterbox (`cf1d9a9`, then 4.2.4) register
+themselves; the in-repo adapters (`tts_webui/openai_adapters`) were retired. Engine venvs created before a
+release keep the harness they have (the engine's `openai_tts_api>=...` pin only applies to new installs and
+updates): **MMS, which does not pass `host`, binds `0.0.0.0` without a key in a venv that still has 1.5.0.**
+Streaming needs `chunked` (Chatterbox's registrar defaults it on for streams): the engine yields one piece of
+audio per text chunk, and the fallback splitter (`tts_webui/utils/split_text_functions.py`, used where
+tortoise is not installed) now splits at sentence ends instead of every 200 characters.
+
+How the harness gets released (still true): the repository publishes to PyPI by itself when `version` in
+`pyproject.toml` is bumped on `main` (`build_wheel.yml`: wheel, GitHub release, TestPyPI, then PyPI), and
+every push without a bump ends red at the TestPyPI upload (400, the version exists; the tag check runs in a
+shallow checkout without tags).
 
 | Patch | Repository | Base |
 |---|---|---|

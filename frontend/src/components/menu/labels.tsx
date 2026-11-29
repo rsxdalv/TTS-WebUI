@@ -5,7 +5,7 @@ import type { Route } from "../Header";
 /**
  * Menu labels come straight from the extension catalog: "Bark (uv)",
  * "RVC Training (Not available yet)". The menu shows the name, with
- * "(uv)" as italics and an unavailable entry greyed and moved to the end.
+ * "(uv)" dropped (a tooltip says it runs in its own venv) and an unavailable entry greyed and moved to the end.
  */
 const SOON = /\s*\(not available yet\)/i;
 const UV = /\s*\(uv\)/i;
@@ -30,7 +30,7 @@ export const MenuLabel = ({ text }: { text: Route["text"] }) => {
   const clean = text.replace(SOON, "").replace(UV, "").trim();
   return (
     <span
-      className={cn(uv && "italic", soon && "text-gray-400 dark:text-gray-500")}
+      className={cn(soon && "text-gray-400 dark:text-gray-500")}
       title={soon ? "Not available yet" : uv ? "Runs in its own uv venv" : undefined}
     >
       {clean}

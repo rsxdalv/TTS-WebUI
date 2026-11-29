@@ -72,30 +72,17 @@ They are easy to confuse:
 
 ## Adding an engine
 
-Two ways; the first needs no change outside this repository.
-
-A. **An adapter in this repository** (2026-11-29). A module `tts_webui/openai_adapters/<name>.py`, `<name>`
-   being the last part of the engine's package (`tts_webui_extension.kokoro` -> `kokoro.py`), with
-   `MODELS = ("<name>",)`, `tts_fn(model, text, voice, speed, params)` and `voices_fn(model)`; the engine is imported
-   inside `tts_fn`. `tts_webui.extensions_loader.proxy_harness` calls `openai_adapters.loader.maybe_register`
-   once the engine's UI is built: with `OPENAI_PROXY_HOST` set it starts the vendored server
-   (`openai_adapters/server.py`: loopback, `OAI_TTS_API_KEY`, registers every name in `MODELS`) in that process.
-   An engine whose package has its own `openai_api_adapter.py` (B) is left alone. Tests: `test_<name>.py`
-   with a fake engine; run `python -m unittest discover -s tts_webui/openai_adapters -t . -p "test_*.py"` with
-   a Python that has fastapi, uvicorn, numpy and scipy.
-B. **In the engine's repository**, MMS's pattern: an `openai_api_adapter.py` with a `tts_fn` and a voices
+1. In the engine's repository, MMS's pattern: an `openai_api_adapter.py` with a `tts_fn` and a voices
    function, a `register()` that calls `setup_oai_server(..., model="<name>", host="127.0.0.1")` only when
    `OPENAI_PROXY_HOST` is set, `register()` called from `extension__tts_generation_webui()`, and a
-   dependency on `tts_webui_extension.openai_tts_api`. Installs get it from `@main`.
+   dependency on `tts_webui_extension.openai_tts_api`.
+2. Make sure installs get it: the catalog installs engines from `@main`.
+3. Only then add `"openai_model": "<name>"` to the entry in `extensions.json`. Before that an engine that
+   cannot register would be started on request and the request would wait 90 seconds and fail.
 
-Either way, last: add `"openai_model": "<name>"` to the entry in `extensions.json`. Before that an engine that
-cannot register would be started on request and the request would wait 90 seconds and fail.
-
-Today: MMS (B), and Kokoro, Chatterbox, StyleTTS2, F5-TTS (`f5-tts`), VALL-E X (`vall-e-x`) and Higgs V2
-(`higgs_v2`, new behaviour: the legacy server had none) (A) have `openai_model`. Checked with fakes only,
-except Kokoro and F5-TTS, whose `tts_fn` ran in their real venvs (offline). **Not run:** an engine process
-started by the core on a request, registering through `proxy_harness`, for any of the six. The other
-engines have no adapter.
+Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`1ad5f35`) but its catalog
+entry has no `openai_model` yet, so a stopped Kokoro falls through to the Python server. The other engines
+have no adapter.
 
 ## Transcriptions (`POST /v1/audio/transcriptions`)
 

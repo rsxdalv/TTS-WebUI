@@ -199,8 +199,11 @@ func TestRequestsToTheShimRouteKeepItBusyAndCountForTheCap(t *testing.T) {
 
 func TestVariantIsValidated(t *testing.T) {
 	m, _, _ := newMgr(t, nil)
-	if err := ValidateVariant("gradio"); !errors.Is(err, ErrInvalidVariant) {
-		t.Errorf("ValidateVariant(gradio) = %v", err)
+	if err := ValidateVariant("nope"); !errors.Is(err, ErrInvalidVariant) {
+		t.Errorf("ValidateVariant(nope) = %v", err)
+	}
+	if err := ValidateVariant("gradio"); err != nil {
+		t.Errorf("ValidateVariant(gradio) = %v: it is the explicit name of the Gradio engine", err)
 	}
 	if _, err := m.Start(context.Background(), "pkg", StartRequest{Variant: "x"}); !errors.Is(err, ErrInvalidVariant) {
 		t.Errorf("Start with a bad variant = %v", err)

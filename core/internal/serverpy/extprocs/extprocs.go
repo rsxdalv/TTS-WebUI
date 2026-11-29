@@ -70,12 +70,36 @@ var ErrInvalidVariant = errors.New("invalid variant")
 
 var shimHarnessArgs = []string{"-m", "tts_webui.zero_gradio.shim_harness"}
 
-// ValidateVariant checks a variant name ("" is the Gradio engine).
-func ValidateVariant(v string) error {
-	if v != "" && v != VariantShim {
-		return fmt.Errorf("%w: %q", ErrInvalidVariant, v)
+// VariantGradio is the explicit name of the Gradio engine, for routes where no variant means "the engine's
+// default" (see DefaultVariant). Inside this package the Gradio engine is "" (entryKey, RoutePrefix).
+const VariantGradio = "gradio"
+
+// NormalizeVariant maps a name from outside to the variant used in this package: "" and "gradio" are the Gradio
+// engine (""), "shim" is the shim; anything else is ErrInvalidVariant.
+func NormalizeVariant(v string) (string, error) {
+	switch v {
+	case "", VariantGradio:
+		return "", nil
+	case VariantShim:
+		return VariantShim, nil
 	}
-	return nil
+	return "", fmt.Errorf("%w: %q", ErrInvalidVariant, v)
+}
+
+// ValidateVariant checks a variant name ("" and "gradio" are the Gradio engine).
+func ValidateVariant(v string) error {
+	_, err := NormalizeVariant(v)
+	return err
+}
+
+// DefaultVariant is the process an engine starts for a ui_stage: the shim for lite and custom, the Gradio engine
+// otherwise. Go does not know about generated tabs, so custom is lite here.
+func DefaultVariant(stage string) string {
+	switch stage {
+	case "lite", "custom":
+		return VariantShim
+	}
+	return ""
 }
 
 // RoutePrefix is where the router serves a variant of pkg.
@@ -133,8 +157,11 @@ type Options struct {
 type StartRequest struct {
 	Port            int    `json:"port,omitempty"`
 	OpenAIProxyHost string `json:"openai_proxy_host,omitempty"`
-	// Variant is "" (the Gradio engine) or VariantShim.
+	// Variant is "" or "gradio" (the Gradio engine) or VariantShim.
 	Variant string `json:"variant,omitempty"`
+	// FallbackToGradio (set by Go only) says the shim is started as an engine's default: when it fails before it is
+	// ready the Gradio engine is started instead, with the same OpenAIProxyHost, and the reason is kept.
+	FallbackToGradio bool `json:"-"`
 }
 
 // StartResult is returned by Start.
@@ -142,6 +169,8 @@ type StartResult struct {
 	Port           int  `json:"port"`
 	Pid            int  `json:"pid"`
 	AlreadyRunning bool `json:"already_running,omitempty"`
+	// Variant is the process that was started or found ("" Gradio, "shim"); StartDefault is where it is chosen.
+	Variant string `json:"variant,omitempty"`
 }
 
 // Status describes one extension.
@@ -153,13 +182,16 @@ type Status struct {
 	State    State  `json:"state"`
 	Error    string `json:"error,omitempty"`
 	ExitCode *int   `json:"exit_code,omitempty"`
+	// Fallback is set on a Gradio engine that replaced a shim which failed to start: why it failed.
+	Fallback string `json:"fallback,omitempty"`
 }
 
 type entry struct {
 	pkg      string
 	variant  string
-	key      string // entryKey(pkg, variant)
-	route    string // RoutePrefix(pkg, variant)
+	req      StartRequest // as normalised by Start
+	key      string       // entryKey(pkg, variant)
+	route    string       // RoutePrefix(pkg, variant)
 	port     int
 	pid      int
 	proc     *procs.Proc
@@ -179,6 +211,9 @@ type Manager struct {
 	opts Options
 	mu   sync.Mutex // also serialises route calls; the registrar must be fast
 	ents map[string]*entry
+	// fallback is why the shim of a package failed as its default start (in memory, until the package is stopped
+	// by the user or uninstalled); while it is set the default start of the package is the Gradio engine.
+	fallback map[string]string
 }
 
 // New returns a Manager.
@@ -186,7 +221,7 @@ func New(o Options) *Manager {
 	if o.ReadyTimeout <= 0 {
 		o.ReadyTimeout = 120 * time.Second
 	}
-	return &Manager{opts: o, ents: map[string]*entry{}}
+	return &Manager{opts: o, ents: map[string]*entry{}, fallback: map[string]string{}}
 }
 
 func (m *Manager) logf(f string, a ...any) {
@@ -229,9 +264,11 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 	if err := ctx.Err(); err != nil {
 		return StartResult{}, err
 	}
-	if err := ValidateVariant(req.Variant); err != nil {
+	variant, err := NormalizeVariant(req.Variant)
+	if err != nil {
 		return StartResult{}, err
 	}
+	req.Variant = variant
 	if strings.Contains(req.OpenAIProxyHost, "\x00") {
 		return StartResult{}, errors.New("invalid openai_proxy_host")
 	}
@@ -242,7 +279,7 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 
 	if old := m.ents[key]; old != nil && !old.dead {
 		old.lastUsed = time.Now()
-		return StartResult{Port: old.port, Pid: old.pid, AlreadyRunning: true}, nil
+		return StartResult{Port: old.port, Pid: old.pid, AlreadyRunning: true, Variant: req.Variant}, nil
 	}
 	if err := m.makeRoomLocked(key); err != nil {
 		return StartResult{}, err
@@ -266,7 +303,7 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 		return StartResult{}, fmt.Errorf("environment of %s: %w", pkg, err)
 	}
 	cctx, cancel := context.WithCancel(context.Background())
-	e := &entry{pkg: pkg, variant: req.Variant, key: key, route: RoutePrefix(pkg, req.Variant), port: port, state: StateStarting, lastUsed: time.Now(), cancel: cancel, proc: &procs.Proc{}, exited: make(chan struct{})}
+	e := &entry{pkg: pkg, variant: req.Variant, req: req, key: key, route: RoutePrefix(pkg, req.Variant), port: port, state: StateStarting, lastUsed: time.Now(), cancel: cancel, proc: &procs.Proc{}, exited: make(chan struct{})}
 	harness := harnessArgs
 	if req.Variant == VariantShim {
 		harness = shimHarnessArgs
@@ -284,7 +321,30 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 	m.logf("extprocs: started %s pid=%d port=%d", key, e.pid, port)
 	go m.watch(e)
 	go m.probe(e)
-	return StartResult{Port: port, Pid: e.pid}, nil
+	return StartResult{Port: port, Pid: e.pid, Variant: req.Variant}, nil
+}
+
+// StartDefault starts the engine's default process for its ui_stage: the shim for lite and custom, the Gradio
+// engine otherwise. A shim started this way falls back to the Gradio engine if it fails before it is ready; once it
+// has, the default is the Gradio engine until the package is stopped (so a broken shim is not tried again and
+// again). The result says which process it is.
+func (m *Manager) StartDefault(ctx context.Context, pkg, stage string, req StartRequest) (StartResult, error) {
+	req.Variant = DefaultVariant(stage)
+	if req.Variant == VariantShim {
+		if m.Fallback(pkg) != "" {
+			req.Variant = ""
+		} else {
+			req.FallbackToGradio = true
+		}
+	}
+	return m.Start(ctx, pkg, req)
+}
+
+// Fallback is why the shim of pkg failed as its default start, "" if it did not (or the package was stopped since).
+func (m *Manager) Fallback(pkg string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.fallback[pkg]
 }
 
 func (m *Manager) portTaken(p int) bool {
@@ -406,6 +466,12 @@ func (m *Manager) watch(e *entry) {
 			e.errMsg = fmt.Sprintf("exited before ready (code %d)", code)
 		}
 	}
+	// A shim started as the engine's default that failed: the Gradio engine takes over. The reason is kept in the
+	// same step that marks the shim dead, so nobody sees a failed default with no fallback behind it.
+	fallbackTo := e.state == StateFailed && e.variant == VariantShim && e.req.FallbackToGradio && m.ents[e.key] == e
+	if fallbackTo {
+		m.fallback[e.pkg] = shimFailure(e)
+	}
 	m.mu.Unlock()
 	e.cancel()
 	close(e.exited)
@@ -419,6 +485,24 @@ func (m *Manager) watch(e *entry) {
 		}
 		m.logf("extprocs: %s output before it exited:\n%s", e.key, strings.Join(lines, "\n"))
 	}
+	if fallbackTo {
+		m.logf("extprocs: %s: the shim failed (%s); starting the Gradio engine instead", e.pkg, m.Fallback(e.pkg))
+		if _, err := m.Start(context.Background(), e.pkg, StartRequest{OpenAIProxyHost: e.req.OpenAIProxyHost}); err != nil {
+			m.logf("extprocs: %s: the Gradio engine did not start either: %v", e.pkg, err)
+		}
+	}
+}
+
+// shimFailure is why a shim exited before it was ready: the line of its output that names a missing piece of the
+// gradio stand-in ("gradio shim has no 'X'"), else the error of the entry.
+func shimFailure(e *entry) string {
+	lines := e.proc.Lines()
+	for i := len(lines) - 1; i >= 0; i-- {
+		if strings.Contains(lines[i], "gradio shim has no") {
+			return strings.TrimSpace(lines[i])
+		}
+	}
+	return e.errMsg
 }
 
 func (m *Manager) probe(e *entry) {
@@ -476,9 +560,14 @@ func (m *Manager) StopVariant(pkg, variant string) error {
 	if err := ValidatePackage(pkg); err != nil {
 		return err
 	}
-	if err := ValidateVariant(variant); err != nil {
+	variant, err := NormalizeVariant(variant)
+	if err != nil {
 		return err
 	}
+	// a stop is the user's (or an uninstall's) word: the next default start tries the shim again
+	m.mu.Lock()
+	delete(m.fallback, pkg)
+	m.mu.Unlock()
 	return m.stopKey(entryKey(pkg, variant))
 }
 
@@ -526,7 +615,11 @@ func (m *Manager) List() []Status {
 	defer m.mu.Unlock()
 	out := make([]Status, 0, len(m.ents))
 	for _, e := range m.ents {
-		out = append(out, Status{Package: e.pkg, Variant: e.variant, Port: e.port, Pid: e.pid, State: e.state, Error: e.errMsg, ExitCode: e.exitCode})
+		st := Status{Package: e.pkg, Variant: e.variant, Port: e.port, Pid: e.pid, State: e.state, Error: e.errMsg, ExitCode: e.exitCode}
+		if e.variant == "" {
+			st.Fallback = m.fallback[e.pkg]
+		}
+		out = append(out, st)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Package != out[j].Package {
@@ -551,6 +644,10 @@ func (m *Manager) Lines(pkg string) ([]string, error) { return m.LinesVariant(pk
 
 // LinesVariant is Lines for a variant of pkg.
 func (m *Manager) LinesVariant(pkg, variant string) ([]string, error) {
+	variant, err := NormalizeVariant(variant)
+	if err != nil {
+		return nil, err
+	}
 	e, err := m.get(entryKey(pkg, variant))
 	if err != nil {
 		return nil, err
@@ -572,6 +669,9 @@ func (m *Manager) Subscribe(pkg string) (<-chan string, func(), error) {
 // that are starting or ready, and reports whether it stopped one. An engine
 // that never started or already exited is left alone.
 func (m *Manager) StopIfRunning(pkg string) bool {
+	m.mu.Lock()
+	delete(m.fallback, pkg)
+	m.mu.Unlock()
 	stopped := false
 	for _, st := range m.List() {
 		if st.Package == pkg && (st.State == StateStarting || st.State == StateReady) {

@@ -106,6 +106,9 @@ func (e engineAPI) Models() []string {
 	return out
 }
 
+// Ensure starts the engine's default process (the one of its ui_stage: the shim for lite and custom, which falls
+// back to Gradio when it fails to start) and waits until a process of the package is ready. Either serves the API:
+// both run the extension's own tab function, which is where an engine registers its model.
 func (e engineAPI) Ensure(ctx context.Context, pkg, proxyHost string) error {
 	if _, err := e.cat.Engine(pkg); err != nil {
 		if errors.Is(err, extcatalog.ErrNotInstalled) {
@@ -113,29 +116,47 @@ func (e engineAPI) Ensure(ctx context.Context, pkg, proxyHost string) error {
 		}
 		return err
 	}
-	if _, err := e.procs.Start(ctx, pkg, extprocs.StartRequest{OpenAIProxyHost: proxyHost}); err != nil {
+	if _, err := e.procs.StartDefault(ctx, pkg, e.cat.UIStage(pkg), extprocs.StartRequest{OpenAIProxyHost: proxyHost}); err != nil {
 		return fmt.Errorf("starting the engine %s: %w", pkg, err)
 	}
 	ctx, cancel := context.WithTimeout(ctx, engineWait)
 	defer cancel()
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()
+	var idleSince time.Time // since when nothing of the package starts or runs
 	for {
-		found := false
+		found, active := false, false
+		var failure string
 		for _, st := range e.procs.List() {
-			if st.Package != pkg || st.Variant != "" {
+			if st.Package != pkg {
 				continue
 			}
 			found = true
 			switch st.State {
 			case extprocs.StateReady:
 				return nil
+			case extprocs.StateStarting:
+				active = true
 			case extprocs.StateFailed, extprocs.StateExited:
-				return fmt.Errorf("the engine %s did not start: %s", pkg, st.Error)
+				if failure == "" || st.Variant == "" {
+					failure = st.Error
+				}
 			}
 		}
 		if !found {
 			return fmt.Errorf("the engine %s is not running", pkg)
+		}
+		if active {
+			idleSince = time.Time{}
+		} else {
+			// Every process failed. A shim that failed as the default is followed by the Gradio engine, which is
+			// started a moment later: wait a few seconds for it, not for ever if it cannot start.
+			if idleSince.IsZero() {
+				idleSince = time.Now()
+			}
+			if e.procs.Fallback(pkg) == "" || time.Since(idleSince) > 10*time.Second {
+				return fmt.Errorf("the engine %s did not start: %s", pkg, failure)
+			}
 		}
 		select {
 		case <-ctx.Done():

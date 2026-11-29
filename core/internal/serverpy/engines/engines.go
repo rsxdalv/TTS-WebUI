@@ -12,9 +12,13 @@
 // The engine's page is served by the router at /{pkg}/ on the public port; the
 // answer carries that port so the page can build the iframe address.
 //
-// Both routes take ?variant=shim: the same engine run without Gradio, served at
-// /zero-gradio/shim/{pkg}/ (see extprocs.VariantShim). It runs beside the Gradio
-// engine, not instead of it.
+// Both routes take ?variant=: "gradio" (the Gradio engine, served at /{pkg}/) or
+// "shim" (the same engine run without Gradio, served at /zero-gradio/shim/{pkg}/,
+// see extprocs.VariantShim); they run beside each other. Without ?variant the
+// engine's default is meant: the process of its ui_stage (extcatalog.UIStage).
+// Open starts that one (a shim that fails to start falls back to Gradio, see
+// extprocs.StartDefault), and the state is the one of the default process, or of
+// the other one when only that runs.
 package engines
 
 import (
@@ -41,11 +45,15 @@ const (
 type Catalog interface {
 	Engine(pkg string) (name string, err error)
 	Engines() ([]extcatalog.InstalledEngine, error)
+	// UIStage is the stage the engine starts on: classic, mirror, lite or custom.
+	UIStage(pkg string) string
 }
 
 // Procs is what the handler asks the extension process manager.
 type Procs interface {
 	Start(ctx context.Context, pkg string, req extprocs.StartRequest) (extprocs.StartResult, error)
+	StartDefault(ctx context.Context, pkg, stage string, req extprocs.StartRequest) (extprocs.StartResult, error)
+	Fallback(pkg string) string
 	List() []extprocs.Status
 }
 
@@ -64,7 +72,7 @@ type Options struct {
 // Answer is the JSON body of both routes.
 type Answer struct {
 	Package string `json:"package"`
-	// Variant is "" for the Gradio engine, "shim" for the Gradio-free one.
+	// Variant is "" for the Gradio engine, "shim" for the Gradio-free one: the process this answer is about.
 	Variant string `json:"variant,omitempty"`
 	Name    string `json:"name"`
 	// State is "stopped" (never started or exited cleanly), "starting",
@@ -74,6 +82,10 @@ type Answer struct {
 	PublicPort int            `json:"public_port"`
 	// Path is where the router serves the engine's page, with a trailing slash.
 	Path string `json:"path"`
+	// UIStage is the stage the engine starts on (classic, mirror, lite or custom).
+	UIStage string `json:"ui_stage"`
+	// Fallback is why the shim failed when the engine runs on Gradio in its place ("" otherwise).
+	Fallback string `json:"fallback,omitempty"`
 }
 
 // Handler serves the two routes. Mount it at Prefix.
@@ -151,11 +163,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	variant := r.URL.Query().Get("variant")
-	if err := extprocs.ValidateVariant(variant); err != nil {
+	// No ?variant is the engine's default process; "gradio" and "shim" name one.
+	raw := r.URL.Query().Get("variant")
+	variant, err := extprocs.NormalizeVariant(raw)
+	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	explicit := raw != ""
 	name, err := h.o.Cat.Engine(pkg)
 	if err != nil {
 		code := http.StatusInternalServerError
@@ -168,25 +183,72 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, code, err.Error())
 		return
 	}
+	stage := h.o.Cat.UIStage(pkg)
 	if action == "open" {
 		req := extprocs.StartRequest{Variant: variant}
 		if h.o.ProxyHost != nil {
 			req.OpenAIProxyHost = h.o.ProxyHost()
 		}
-		if _, err := h.o.Procs.Start(r.Context(), pkg, req); err != nil {
+		var err error
+		if explicit {
+			_, err = h.o.Procs.Start(r.Context(), pkg, req)
+		} else {
+			_, err = h.o.Procs.StartDefault(r.Context(), pkg, stage, req)
+		}
+		if err != nil {
 			writeErr(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, h.answer(pkg, variant, name))
+	if explicit {
+		st, found := h.statusOf(pkg, variant)
+		writeJSON(w, http.StatusOK, h.answer(pkg, variant, name, stage, st, found))
+		return
+	}
+	writeJSON(w, http.StatusOK, h.defaultAnswer(pkg, name, stage))
 }
 
-func (h *Handler) answer(pkg, variant, name string) Answer {
-	a := Answer{Package: pkg, Variant: variant, Name: name, State: "stopped", PublicPort: h.o.PublicPort, Path: extprocs.RoutePrefix(pkg, variant) + "/"}
+// statusOf is the process manager's row of one process of pkg, if it has one.
+func (h *Handler) statusOf(pkg, variant string) (extprocs.Status, bool) {
 	for _, st := range h.o.Procs.List() {
 		if st.Package == pkg && st.Variant == variant {
-			a.State, a.Error = st.State, st.Error
+			return st, true
 		}
+	}
+	return extprocs.Status{}, false
+}
+
+func running(st extprocs.Status, ok bool) bool {
+	return ok && (st.State == extprocs.StateStarting || st.State == extprocs.StateReady)
+}
+
+// defaultAnswer is the state of the engine without a named process. The default is the process of its stage (the
+// Gradio engine after a shim fell back); when that one does not run and the other does, the answer is the other,
+// so a page shows what is there. Else it is the default's own state (stopped, failed, exited).
+func (h *Handler) defaultAnswer(pkg, name, stage string) Answer {
+	def := extprocs.DefaultVariant(stage)
+	if def == extprocs.VariantShim && h.o.Procs.Fallback(pkg) != "" {
+		def = ""
+	}
+	other := extprocs.VariantShim
+	if def == extprocs.VariantShim {
+		other = ""
+	}
+	dst, dok := h.statusOf(pkg, def)
+	ost, ook := h.statusOf(pkg, other)
+	if !running(dst, dok) && running(ost, ook) {
+		return h.answer(pkg, other, name, stage, ost, true)
+	}
+	return h.answer(pkg, def, name, stage, dst, dok)
+}
+
+func (h *Handler) answer(pkg, variant, name, stage string, st extprocs.Status, found bool) Answer {
+	a := Answer{Package: pkg, Variant: variant, Name: name, State: "stopped", PublicPort: h.o.PublicPort, Path: extprocs.RoutePrefix(pkg, variant) + "/", UIStage: stage}
+	if found {
+		a.State, a.Error = st.State, st.Error
+	}
+	if variant == "" {
+		a.Fallback = h.o.Procs.Fallback(pkg)
 	}
 	return a
 }

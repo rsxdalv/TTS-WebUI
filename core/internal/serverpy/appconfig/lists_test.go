@@ -52,3 +52,23 @@ func TestExtensionListsOfAHandEditedFile(t *testing.T) {
 		t.Errorf("file rewritten: %s", b)
 	}
 }
+
+func TestExtensionListsReadTheStageOverride(t *testing.T) {
+	s, _ := newStore(t)
+	write := func(doc string) {
+		t.Helper()
+		if err := os.WriteFile(s.path, []byte(doc), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"extensions":{"ui_stage":{"a":"lite","b":"classic","c":1,"d":null}}}`)
+	got, err := s.ExtensionLists()
+	if err != nil || !reflect.DeepEqual(got.UIStage, map[string]string{"a": "lite", "b": "classic"}) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	// a wrong type only loses the override: the lists next to it still load
+	write(`{"extensions":{"ui_stage":["lite"],"disabled":["x"]}}`)
+	if got, err = s.ExtensionLists(); err != nil || got.UIStage != nil || len(got.Disabled) != 1 {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

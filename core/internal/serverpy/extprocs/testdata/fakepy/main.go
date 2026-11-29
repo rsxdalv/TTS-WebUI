@@ -1,7 +1,8 @@
 // Fakepy stands in for python: it reports its args/env as one JSON line,
 // listens on GRADIO_SERVER_PORT and sleeps. Behaviour knobs (env):
 // FAKE_DELAY_MS before listening, FAKE_NEVER_LISTEN, FAKE_EXIT_AFTER_MS,
-// FAKE_EXIT_CODE.
+// FAKE_EXIT_CODE. FAKE_SHIM_FAIL=<text> makes the shim harness (the last argument is
+// tts_webui.zero_gradio.shim_harness) print the text and exit 1 before it listens.
 package main
 
 import (
@@ -31,6 +32,10 @@ func main() {
 	b, _ := json.Marshal(map[string]any{"pid": os.Getpid(), "args": os.Args[1:], "env": env, "exe": exe, "cwd": cwd})
 	fmt.Println(string(b))
 
+	if msg := os.Getenv("FAKE_SHIM_FAIL"); msg != "" && len(os.Args) > 1 && os.Args[len(os.Args)-1] == "tts_webui.zero_gradio.shim_harness" {
+		fmt.Println(msg)
+		os.Exit(1)
+	}
 	if d := ms("FAKE_EXIT_AFTER_MS"); d > 0 {
 		go func() {
 			time.Sleep(d)

@@ -11,11 +11,11 @@ import type { GradioTab } from "./gradioTabs";
 export type MergedEntry = {
   title: string;
   description: string;
-  /** Where the entry opens: the React page, or the engine page for an engine-only entry. */
+  /** Where the entry opens: the React page ("on Vite"), or the engine page for an engine-only entry. */
   href: string;
   /** The extension package, when an engine runs it. */
   pkg?: string;
-  /** The engine page, when there is one and the entry opens something else. */
+  /** The engine's own Gradio page ("on Gradio"), when there is one and the entry has a React page too. */
   engineHref?: string;
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";

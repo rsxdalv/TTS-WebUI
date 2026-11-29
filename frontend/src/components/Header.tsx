@@ -348,7 +348,8 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
 
 /**
  * The Merged entry lists the models and the engines together, by group: a model
- * opens its React page, an engine without one its engine page. Each group shows
+ * has a submenu with its Vite page and its Gradio (engine) page; an engine with
+ * no React page opens its engine page directly. Each group shows
  * what is installed (and what needs no engine) and the rest behind its own
  * "More…", like the Engines entry. Without the catalog it is just the models.
  */
@@ -363,10 +364,19 @@ const withMerged = (
       : {
           ...r,
           subroutes: mergedGroups(tabs).map((g) => {
-            const link = (e: { href: string; title: string; tags?: string[] }): Route => ({
+            // A model that has both pages is a submenu of its own, like in Folded: the Vite page and the Gradio page.
+            const link = (e: { href: string; title: string; tags?: string[]; engineHref?: string }): Route => ({
               href: e.href,
               text: e.title,
               ...(e.tags ? { tags: e.tags } : {}),
+              ...(e.engineHref
+                ? {
+                    subroutes: [
+                      { href: e.href, text: `${e.title} on Vite` },
+                      { href: e.engineHref, text: `${e.title} on Gradio` },
+                    ],
+                  }
+                : {}),
             });
             const { here, more } = splitInstalled(g.entries, installed);
             return {

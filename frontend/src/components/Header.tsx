@@ -4,6 +4,7 @@ import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
+import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
 import {
@@ -215,6 +216,11 @@ export const routes: Route[] = [
     text: "audio.cpp",
   },
   {
+    href: "/tools/engines",
+    text: "Engines",
+    // One entry per extension that runs in its own venv, by group: added by useMenuRoutes (withEngineTabs).
+  },
+  {
     href: "/zero-gradio",
     text: "Zero-Gradio",
     // Kokoro, and under it one entry per stage: Classic, Mirror, Lite, Custom
@@ -257,7 +263,6 @@ export const routes: Route[] = [
         text: "API Config",
       },
       { href: "/tools/pip_list", text: "Installed Packages" },
-      { href: "/tools/engines", text: "Engines" },
       { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
@@ -277,6 +282,34 @@ export const routes: Route[] = [
     ],
   },
 ];
+
+/**
+ * The Engines entry lists the extensions that run in their own venv (installed
+ * or not; the page says what to do about the latter) by group, each one opening
+ * its engine page. The entry itself (/tools/engines) lists the installed ones.
+ */
+const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
+  !tabs
+    ? routes
+    : routes.map((r) =>
+        r.href !== "/tools/engines"
+          ? r
+          : {
+              ...r,
+              subroutes: tabs
+                .map((g) => ({
+                  href: `/tools/engines#${g.slug}`,
+                  text: g.label,
+                  subroutes: g.children
+                    .filter((t) => t.pkg)
+                    .map((t) => ({
+                      href: `/tools/engine?pkg=${encodeURIComponent(t.pkg!)}`,
+                      text: t.label,
+                    })),
+                }))
+                .filter((g) => g.subroutes.length > 0),
+            }
+      );
 
 /**
  * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
@@ -321,11 +354,15 @@ const withAudioCppModels = (routes: Route[], models: AudioCppModel[] | null): Ro
 
 /** The routes the menu and the command palette offer: the static ones with the chats, ONNX engines and audio.cpp models filled in. */
 export const useMenuRoutes = () => {
+  const tabs = useGradioTabs();
   const chats = useChats();
   const onnx = useOnnxEngines();
   const audioCpp = useAudioCppModels();
   return {
-    routes: withAudioCppModels(withOnnxEngines(withAssistantChats(routes, chats), onnx), audioCpp),
+    routes: withAudioCppModels(
+      withOnnxEngines(withAssistantChats(withEngineTabs(routes, tabs), chats), onnx),
+      audioCpp
+    ),
   };
 };
 

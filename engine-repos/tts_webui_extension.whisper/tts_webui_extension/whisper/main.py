@@ -116,6 +116,39 @@ def transcribe(inputs, model_name="openai/whisper-tiny.en"):
     return result["text"]
 
 
+MULTILINGUAL_MODELS = ["openai/whisper-large-v3"]
+
+
+def transcribe_detailed(inputs, model_name="openai/whisper-tiny.en", language=""):
+    """The API behind /v1/audio/transcriptions (the core calls it as
+    `whisper_transcribe_detailed`): the text and the timed chunks, as one dict.
+    `language` (a name or code such as "en" or "german") only works with a
+    multilingual model; empty lets the model decide."""
+    if inputs is None:
+        raise gr.Error("No audio file submitted!")
+
+    if model_name not in ALLOWED_MODELS:
+        raise gr.Error(f"Unsupported model: {model_name}")
+
+    generate_kwargs = {"task": "transcribe"} if model_name in MULTILINGUAL_MODELS else {}
+    language = (language or "").strip().lower()
+    if language:
+        if model_name not in MULTILINGUAL_MODELS:
+            raise gr.Error(f"{model_name} is English only: it takes no language")
+        if not language.isalpha() or len(language) > 20:
+            raise gr.Error(f"Unsupported language: {language!r}")
+        generate_kwargs["language"] = language
+
+    result = get_pipe(model_name)(
+        inputs, generate_kwargs=generate_kwargs, return_timestamps=True
+    )
+    chunks = []
+    for c in result.get("chunks") or []:
+        start, end = c["timestamp"]
+        chunks.append({"start": start, "end": end, "text": c["text"]})
+    return {"text": result["text"], "chunks": chunks, "model": model_name}
+
+
 def transcribe_ui():
     gr.Markdown(
         "Transcribe long-form microphone or audio inputs with the click of a button! Demo uses the"
@@ -145,6 +178,16 @@ def transcribe_ui():
         inputs=[audio, model_dropdown],
         outputs=[text],
         api_name="whisper_transcribe",
+    )
+
+    # Hidden: the API of the core's /v1/audio/transcriptions (timed chunks, a language).
+    api_language = gr.Textbox(visible=False, value="")
+    api_result = gr.JSON(visible=False)
+    gr.Button(visible=False).click(
+        fn=transcribe_detailed,
+        inputs=[audio, model_dropdown, api_language],
+        outputs=[api_result],
+        api_name="whisper_transcribe_detailed",
     )
 
 

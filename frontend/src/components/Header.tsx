@@ -336,7 +336,7 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
     }
     return {
       ...r,
-      subroutes: more.length > 0 ? [...shown, { href: "/tools/engines", text: "More…", subroutes: more }] : shown,
+      subroutes: more.length > 0 ? [...shown, { href: "/tools/engines#more", text: "More…", subroutes: more }] : shown,
     };
   });
 };

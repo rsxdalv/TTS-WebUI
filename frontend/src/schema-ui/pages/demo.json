@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "page": {
+    "type": "EnginePage",
+    "props": {
+      "id": "schema-demo",
+      "title": "Schema demo",
+      "defaults": {
+        "mode": "simple",
+        "advanced": false,
+        "temperature": 0.7,
+        "voices": ["Ada", "Grace", "Linus"],
+        "voice": "Grace",
+        "note": ""
+      },
+      "ext": {
+        "privileges": { "url": "/api/go-data/privileges", "result": "data:priv" }
+      }
+    },
+    "children": [
+      { "type": "h1", "props": { "className": "text-xl font-bold" }, "children": ["Schema page demo"] },
+      { "type": "p", "props": { "className": "text-sm text-muted-foreground" }, "children": ["Everything here is JSON. The state lives in localStorage under schema.schema-demo."] },
+      {
+        "type": "Card",
+        "props": { "title": "Show, Else and a submenu" },
+        "children": [
+          { "type": "Radio", "props": { "bind": "mode", "label": "Mode", "inline": true, "options": ["simple", "expert", "custom"] } },
+          {
+            "type": "Match",
+            "props": { "on": "mode" },
+            "children": [
+              { "type": "Case", "props": { "is": "simple" }, "children": [{ "type": "p", "children": ["Simple mode: nothing to configure."] }] },
+              {
+                "type": "Case",
+                "props": { "is": "expert" },
+                "children": [{ "type": "Slider", "props": { "bind": "temperature", "label": "Temperature ({temperature})", "min": 0, "max": 2, "step": 0.05, "decimals": 2 } }]
+              },
+              { "type": "Default", "children": [{ "type": "TextArea", "props": { "bind": "note", "label": "Note", "rows": 2 } }] }
+            ]
+          },
+          { "type": "Toggle", "props": { "bind": "advanced", "label": "Show advanced options" } },
+          {
+            "type": "Show",
+            "props": { "when": "advanced && mode != 'simple'" },
+            "children": [
+              { "type": "p", "props": { "className": "text-sm" }, "children": ["Advanced options for {mode} mode (temperature is {round(temperature, 1)})."] },
+              { "type": "Else" },
+              { "type": "p", "props": { "className": "text-sm text-muted-foreground" }, "children": ["Advanced options appear when the toggle is on and the mode is not simple."] }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Card",
+        "props": { "title": "For, and options made by a loop" },
+        "children": [
+          { "type": "Select", "props": { "bind": "voice", "label": "Voice" }, "children": [{ "type": "For", "props": { "each": "voices", "as": "v" }, "children": [{ "type": "Option", "props": { "value": "{v}", "label": "{$index + 1}. {v}" } }] }] },
+          { "type": "ul", "props": { "className": "list-disc pl-6 text-sm" }, "children": [{ "type": "For", "props": { "each": "voices", "as": "v" }, "children": [{ "type": "li", "children": ["{v}{v == voice ? ' (selected)' : ''}"] }] }] }
+        ]
+      },
+      {
+        "type": "Card",
+        "props": { "title": "Data from an endpoint" },
+        "children": [
+          { "type": "Data", "props": { "id": "priv", "ext": "privileges" } },
+          { "type": "Button", "props": { "label": "Reload", "variant": "outline", "disabled": "$run.privileges.pending", "onClick": "ext:privileges" } },
+          { "type": "Show", "props": { "when": "$run.privileges.error" }, "children": [{ "type": "p", "props": { "className": "text-sm text-destructive" }, "children": ["Failed: {$run.privileges.error}"] }] },
+          { "type": "pre", "props": { "className": "text-xs cell overflow-auto" }, "children": ["{$data.priv ? join(keys($data.priv), ', ') : 'no answer yet'}"] }
+        ]
+      },
+      {
+        "type": "Card",
+        "props": { "title": "Actions" },
+        "children": [
+          { "type": "Button", "props": { "label": "Expert, advanced", "variant": "secondary", "onClick": { "do": "state:merge", "value": { "mode": "expert", "advanced": true } } } },
+          { "type": "Button", "props": { "label": "Reset", "variant": "outline", "onClick": "state:reset" } }
+        ]
+      }
+    ]
+  }
+}

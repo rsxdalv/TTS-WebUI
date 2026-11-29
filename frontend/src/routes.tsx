@@ -51,6 +51,7 @@ const LegacyGradioRedirect = lazy(() => import("./pages/legacy-gradio-redirect")
 const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
 const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
+const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const Merged = lazy(() => import("./pages/merged"));
 const FoldedIndex = lazy(() => import("./pages/folded"));
@@ -239,6 +240,7 @@ export const AppRoutes = () => (
       <Route path="/zero-gradio" element={<ZeroGradioIndex />} />
       <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
       <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
+      <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/merged" element={<Merged />} />
       <Route path="/folded" element={<FoldedIndex />} />

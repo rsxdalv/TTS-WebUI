@@ -25,6 +25,68 @@ the board only; the UI shows the names.
 A stage that cannot be shown right now says why on its page: its backend is not running, or the renderer lacks a
 component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
 
+## Default stage: an engine starts on its highest verified stage
+
+A record per engine says the highest stage it is verified for, and the engine starts on that stage by default: the
+process the stage needs and the view the stage draws. The other stages stay reachable as explicit choices.
+
+| `ui_stage` | Process started by default | View opened by default | Needs Gradio |
+|---|---|---|---|
+| `classic` (also: missing, unknown value) | Gradio | Gradio's page in a frame (the engine page) | yes |
+| `mirror` | Gradio | the renderer on Gradio (Mirror page) | yes |
+| `lite` | shim | the renderer on the shim (Lite page) | no |
+| `custom` | shim | the generated component (Custom page) | no |
+
+`custom` counts only when the frontend has a generated tab for the engine (`EngineDef.generated`); otherwise the
+frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` is `lite`.
+
+- **The record.** `"ui_stage"` on a catalog entry with `"proxy": "native"` in `extensions.json` (ignored on others),
+  set by hand. A local override wins in both directions: `config.json`, `"extensions": {"ui_stage":
+  {"<package>": "classic"}}` (lower an engine that misbehaves, or raise one to try a stage before it is in the
+  catalog). No UI for it yet. Kokoro is `custom` (all four stages verified on the integration install, 2026-11-28).
+  `extcatalog.Store.UIStage(pkg)` resolves it; `appconfig.ExtensionLists.UIStage` reads the override (a wrong type is
+  ignored, it must not stop the other lists from loading).
+- **`?variant=` on the engine routes** (`/api/engines/<pkg>[/open]`, `/api/go-data/engines/<pkg>[/open|/stop]`):
+  `gradio` is the Gradio engine, `shim` the shim, **no variant is the engine's default**. `open` with no variant starts the
+  default (`extprocs.Manager.StartDefault`); `GET` with no variant answers the default process, or the other one when
+  only that runs (so a page shows what is there), else the default's own state (`stopped`, `failed`). The answer carries
+  `ui_stage` and `fallback`. `extprocs` still keeps `""` for the Gradio engine inside, and its token-only control API
+  (`/api/extensions/<pkg>/start|stop|logs`) is unchanged: no variant there is Gradio, `gradio` is accepted as a
+  name. **The Python autostart (`bridge.extensions.start`, used by `setup_proxy_extension.py` and
+  `interface_extensions.py`) therefore still starts the Gradio engine** of an autostart engine, and only runs while
+  the Gradio host runs; moving it to the default needs those callers rethought (they build the Gradio tab).
+- **Fallback.** A shim started as the default that exits before it is ready is replaced by the Gradio engine, with the
+  same `OPENAI_PROXY_HOST`. The reason (the last output line containing `gradio shim has no`, else the exit) is kept in
+  memory (`Manager.Fallback`, `Status.Fallback` on the Gradio entry, `fallback` in the answer); while it is set the
+  default start of that package is Gradio, so a broken shim is not tried again and again. A stop through
+  `StopVariant` or `StopIfRunning` (the page's Stop, an uninstall, an update) clears it. It does not survive a
+  launcher restart (cheap to add to the config folder later). Only a shim that **exits** is covered: a shim that hangs
+  until the ready timeout stays `failed` with its process running, and a shim asked for by name (the Lite page's Start)
+  never falls back. The dead shim does not count for `MaxRunning`, so the replacement evicts nothing extra.
+- **The pages.** The engine page (`/tools/engine?pkg=`) opens the engine with no variant and, once it is ready,
+  replaces itself with the stage page (`stagePageFor` in `registry.ts`: the shim always goes to Lite or Custom, Gradio
+  to Mirror, else the frame stays; after a fallback the frame stays and a line says why). The Start / Stop buttons name
+  their process. Stage pages take any installed engine: `useEngineDef` finds it in `ENGINES` (short id, title,
+  generated tab) or builds one from `/api/go-data/engine-list` with its package as id and no generated tab. The overview
+  marks "starts here", the stage links a dot, the shim row the fall back. The sidebar menu is still the `ENGINES`
+  registry (`components/Header.tsx`, another session's file), so an engine outside it has stage pages but no menu entry.
+  The overview of a dotted id ends in a slash (`engineHref`): the static server takes a last segment with a dot for a
+  missing file.
+- **The OpenAI API.** `engineAPI.Ensure` starts the default and waits for whichever process of the package is ready
+  (the shim, or Gradio after a fallback; a few seconds of grace for the Gradio start that follows a failed shim). An
+  engine on `lite` / `custom` serves the API from its shim process: both harnesses run the extension's own tab function,
+  which is where an engine calls `register()`. Whether that import of the OpenAI harness works in the shim (Gradio-free)
+  was not checked; if it needs real Gradio the shim fails and the request is served after the fallback, which is
+  correct but slow.
+
+Checked (2026-11-29, this checkout, dev launcher, Kokoro installed): with `"ui_stage": "custom"` in the catalog,
+opening the engine page started only the shim (`GET .../engines/<pkg>` says `variant: shim, ui_stage: custom`, Gradio
+`stopped`), and the page landed on the Custom stage; the dock's Stop sent `stop?variant=shim`. Go tests cover the
+resolution (override both ways, unknown value, non-native entry), the routes, the default start per stage, and the
+fall back (fake Python whose shim exits: reason kept, next default start goes straight to Gradio, a stop clears it,
+cap of 1). **Not run:** the fall back with a real broken shim, the `config.json` override live, an OpenAI `kokoro`
+request that starts the shim (Kokoro's catalog entry has no `openai_model` yet), the integration install.
+
 ## How it works, and where it is
 
 - `frontend/src/zero-gradio/`
@@ -57,6 +119,9 @@ component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
 | `77e2790` | the backend (shim, harness, tests, `extprocs` variants, `?variant=` on the engine routes, the first version of this doc). It is inside another session's Assistant commit (a shared-index race); the content is right, the message is not |
 | `f074a01` | Start / Stop for each backend on the pages |
 | `925599e`, and the commit that merged this file | docs |
+| `1332d90` | Go: `ui_stage` resolution, default start, `?variant=gradio`, fall back to Gradio, OpenAI `Ensure` |
+| `53e639a` | frontend: the engine page lands on the stage, stage pages for any engine, explicit backends |
+| the commit that carries "Default stage" above | Kokoro `ui_stage: custom`, this section |
 
 ## Measured (Kokoro, this machine, loopback)
 
@@ -223,8 +288,10 @@ state: ask.
    wiring; ignoring Gradio's `form` wrappers), a golden call on both returns the same shape.
 5. **Dropping Gradio from an engine's venv**: look at how engine venvs get their dependencies first
    (`core/internal/serverpy/extcatalog`, the uv platform); the shim harness needs `fastapi` and `uvicorn`.
-6. **Memory**: two Python processes per engine, and the model twice if both generate. `MaxRunning` covers it today; a
-   "one at a time" mode (switching stage restarts the engine) is the alternative.
+6. **Memory**: one process per engine by default now (the stage's), so the model is loaded twice only when someone starts
+   the other variant by hand. `MaxRunning` covers that; a "one at a time" mode (switching stage restarts the engine)
+   would close it. Left: the Python autostart still starts Gradio (see Default stage), so an autostart `lite` engine
+   needs Gradio up.
 7. Loose ends: an uninstall with both variants running (Go test only), the Windows cleanup of the second process tree after
    a crash, the `(shim)` label in the GPU-memory list, and the integration install's frontend build.
 

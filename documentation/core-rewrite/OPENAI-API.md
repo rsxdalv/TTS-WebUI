@@ -40,6 +40,8 @@ Every other path goes to the Python server (502 with an explanation when Gradio 
      and forwards as above.
    - **Anything else:** the Python server behind the listener, which imports the engine into the Gradio
      process (it cannot, for an engine that lives in its own venv).
+   An engine whose `ui_stage` is `lite` or `custom` (ZERO-GRADIO.md, "Default stage") is started as its shim process,
+   which serves the API the same way; if the shim fails to start the Gradio process serves it instead.
 3. **Reply.** The engine answers WAV. If `response_format` is not `wav` and the client did not ask for a
    stream, the core converts: flac, opus and pcm in Go, mp3 and aac through ffmpeg when there is one
    (otherwise the WAV is returned).

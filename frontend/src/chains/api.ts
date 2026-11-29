@@ -18,7 +18,7 @@ const readError = async (res: Response) => {
 };
 
 /**
- * POST to a Go route that fronts the Gradio host. The Go side keeps the call
+ * POST to a Go route that fronts an engine. The Go side keeps the call
  * running if the browser leaves, so Stop only stops waiting for it.
  */
 /** A call that gets no answer for this long is given up. */
@@ -30,7 +30,7 @@ export const postJson = async <T>(
   signal: AbortSignal,
   timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<T> => {
-  // The Go route can wait forever when the Gradio tab rejects a parameter, so
+  // The Go route can wait forever when the engine rejects a parameter, so
   // stop waiting after a while, and when the user presses Stop.
   const ctl = new AbortController();
   let timedOut = false;

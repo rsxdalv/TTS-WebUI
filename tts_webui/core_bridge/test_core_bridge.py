@@ -49,14 +49,6 @@ ANSWERS = {
     ("POST", "save-to-voices"): M("Button", value="Saved"),
     # extcatalog
     ("POST", "latest-version"): "1.2.3",
-    ("GET", "options"): {
-        "options": {
-            "server_name": "127.0.0.1",
-            "server_port": 27700,
-            "auth": [["u", "p"]],
-        },
-        "lines": ["Starting Gradio server: http://127.0.0.1:27700"],
-    },
     # config
     ("POST", "extension-enable"): {
         "changed": True,

@@ -59,7 +59,7 @@ export type NodeDef = {
   params: ParamSpec[];
   /**
    * Nodes with the same lane run one at a time (a model on one GPU, one
-   * Gradio host). Nodes without a lane run as soon as their inputs are ready.
+   * engine process). Nodes without a lane run as soon as their inputs are ready.
    */
   lane?: string;
   /** False when a run can differ with the same inputs (a random seed). */

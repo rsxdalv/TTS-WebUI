@@ -115,8 +115,8 @@ func OwnVenvExists(root, pkg string) bool {
 // Builtin reports whether a package name is a built-in extension.
 func Builtin(pkg string) bool { return strings.Contains(pkg, "builtin") }
 
-// BuiltinTab reports whether an entry is a built-in tab: part of the Gradio
-// host, never installed or removed on its own. A built-in entry with
+// BuiltinTab reports whether an entry is a built-in tab: part of the checkout (it
+// ran inside the Gradio host, which is gone), never installed or removed on its own. A built-in entry with
 // "proxy": "native" is not: its code is in the checkout (nothing to pip
 // install) but it runs in its own venv, which is installed and removed like
 // any other own-venv entry (the Model Downloader was the one built-in entry that

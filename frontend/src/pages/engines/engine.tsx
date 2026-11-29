@@ -106,7 +106,7 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
     },
     setEnabled: async (enabled, log) => {
       const r = await config(enabled ? "enable" : "disable");
-      log(r.info || (enabled ? "Enabled." : "Disabled.") + " It applies the next time the Gradio UI starts.");
+      log(r.info || (enabled ? "Enabled." : "Disabled.") + " It applies the next time the app starts.");
       await refreshInfo();
     },
     setAutostart: async (autostart, log) => {

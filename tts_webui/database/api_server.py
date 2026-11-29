@@ -3,7 +3,7 @@ REST API Server for TTS WebUI Database
 
 A standalone REST API server that provides database access for React UI.
 Uses FastAPI/Uvicorn for consistency with OpenAI TTS API.
-Runs separately from the Gradio server on a different port.
+Runs on its own port, apart from the app.
 """
 
 import hashlib

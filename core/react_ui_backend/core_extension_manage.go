@@ -10,7 +10,7 @@ package react_ui_backend
 // that) and must be addressed to a loopback name, so LAN mode (no password)
 // cannot reach them. Stop only stops a process the engine route started;
 // enable, disable and autostart are single settings in config.json, applied the
-// next time the Gradio UI starts.
+// next time the app starts.
 
 import (
 	"encoding/json"

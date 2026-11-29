@@ -1,21 +1,20 @@
 package react_ui_backend
 
-// OpenAI TTS API page: the Go-core side of the tab of the extension
-// tts_webui_extension.openai_tts_api. That extension runs an OpenAI-compatible
-// TTS server (FastAPI, port 7778 by default) inside the Gradio host process.
-// These routes are the browser's way to configure it, see whether it runs, start
-// it, try it and look at what it offers, without the Gradio tab:
+// OpenAI TTS API page: the Go-core side of the OpenAI-compatible TTS server (port
+// 7778 by default), which the Go core itself serves (core/internal/openaiapi). These
+// routes are the browser's way to configure it, see whether it runs, start it, try
+// it and look at what it offers:
 //
 //	GET  /api/go-data/openai-api           settings and status
 //	PUT  /api/go-data/openai-api           host, port, auto_start, api_key (write only)
-//	POST /api/go-data/openai-api/activate  starts the listener (no Gradio needed)
+//	POST /api/go-data/openai-api/activate  starts the listener
 //	POST /api/go-data/openai-api/stop      stops it
 //	POST /api/go-data/openai-api/restart   stop and start: applies a new host or port
 //	GET  /api/go-data/openai-api/backend   what the running server lists: models, voices, proxies
 //	GET  /api/go-data/openai-api/voices?model=  the voices of one model
 //	POST /api/go-data/openai-api/speech    one speech request through the running server
 //	GET  /api/go-data/openai-api/presets   the voice presets file (data/api/presets/global.json)
-//	PUT  /api/go-data/openai-api/presets   saves it, then asks a running Gradio host to reload it
+//	PUT  /api/go-data/openai-api/presets   saves it
 //	GET  /api/go-data/openai-api/chatterbox-voices  the file names in voices/chatterbox
 //
 // The settings are the section extension_openai_tts_api of config.json that the
@@ -364,8 +363,7 @@ func (a *openAIAPI) put(w http.ResponseWriter, r *http.Request) {
 }
 
 // control starts, stops or restarts the Go listener through the control API.
-// Nothing here needs Gradio: the models that still run in the Gradio host are
-// answered by the Python server behind the listener, when it is up.
+// Nothing here needs Gradio: the models are answered by their engines behind the listener.
 func (a *openAIAPI) control(w http.ResponseWriter, r *http.Request, op string) {
 	if !a.localOnly(w, r) {
 		return

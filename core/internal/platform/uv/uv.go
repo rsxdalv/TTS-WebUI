@@ -371,9 +371,8 @@ func (p *Platform) checkSameVolume(emit platform.Emit) {
 // options' variables.
 func (p *Platform) environ() []string { return p.EnvWith(nil) }
 
-// EnvWith is environ with more variables layered on top (a caller's own environment, as the
-// Gradio host entry has). The last value of a variable wins, and the tools' folders stay in
-// front of the one PATH that results.
+// EnvWith is environ with more variables layered on top (a caller's own environment).
+// The last value of a variable wins, and the tools' folders stay in front of the one PATH that results.
 func (p *Platform) EnvWith(extra []string) []string {
 	tmp := p.TempDir()
 	// Best effort: a folder that cannot be made leaves the commands on their own temp.

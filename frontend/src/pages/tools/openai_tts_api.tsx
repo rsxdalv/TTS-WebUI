@@ -66,9 +66,8 @@ const Snippet = ({ text }: { text: string }) => (
 
 /**
  * The OpenAI TTS API: its settings, whether it runs, start, stop and restart, a
- * try-it form and what it offers. The API is served by the TTS WebUI core, so
- * none of this needs Gradio; only the models that still run in the Gradio host
- * need Gradio, which the page says. The key is write-only: it never comes back
+ * try-it form and what it offers. The API is served by the TTS WebUI core; each
+ * model is answered by its engine. The key is write-only: it never comes back
  * from the app, an empty field keeps the saved one.
  */
 const OpenAITTSApiPage = () => {
@@ -195,7 +194,7 @@ const OpenAITTSApiPage = () => {
       if (blob.size === 0) {
         // A streaming model whose engine failed answers 200 with nothing.
         throw new Error(
-          "The API answered with no audio. The model's engine may not be installed or may have failed; the Gradio log says which."
+          "The API answered with no audio. The model's engine may not be installed or may have failed; the engine's log says which."
         );
       }
       setAudioUrl((old) => {

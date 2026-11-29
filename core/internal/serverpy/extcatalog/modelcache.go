@@ -12,7 +12,7 @@ import (
 
 // Where model downloads go (#489). The first install of the uv platform asks, next to the
 // GPU: leave the cache where it is, keep it inside the install, or use a folder.
-// The values go to .env (what the engines and the Gradio host run with); platform.json
+// The values go to .env (what the engines run with); platform.json
 // only records which kind was chosen, so the Model Location page can say so.
 const (
 	cacheDefault       = "default"        // leave .env as it is (the home folder unless it says otherwise)

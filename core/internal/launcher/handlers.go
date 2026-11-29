@@ -60,18 +60,6 @@ type preflightResponse struct {
 	OK     bool              `json:"ok"`
 }
 
-// withoutLegacyChecks drops what only matters to the micromamba install: a new
-// install does not use conda, so a system conda cannot interfere.
-func withoutLegacyChecks(checks []preflight.Check) []preflight.Check {
-	out := checks[:0:0]
-	for _, c := range checks {
-		if c.ID != "ConflictingConda" {
-			out = append(out, c)
-		}
-	}
-	return out
-}
-
 // handlePreflight runs all preflight checks synchronously and writes the marker.
 func (l *Launcher) handlePreflight() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -85,7 +73,6 @@ func (l *Launcher) handlePreflight() http.Handler {
 			http.Error(w, fmt.Sprintf("preflight error: %v", err), http.StatusInternalServerError)
 			return
 		}
-		checks = withoutLegacyChecks(checks)
 		ok := preflight.AllPassed(checks)
 		if ok {
 			if err := preflight.WriteMarker(l.root); err != nil {

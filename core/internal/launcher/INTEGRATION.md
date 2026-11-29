@@ -9,8 +9,9 @@
 
 > **The micromamba steps are gone too (LAB-76).** There are no `mamba`, `gpu`, `install` or `diagnostic` steps, no
 > `/api/steps/{mamba,gpu,install}` or `/api/app/diagnostic`, no `TTS_GO_STEPS` ports and no `installer_scripts` Go package.
-> The steps are `download`, `preflight` and `update` (always the archive update). `legacyInstall` (an `installer_files/`
-> folder or an old marker) only drives the migration notice and Migrate with backup / Restore. The text below that
+> The steps are `download`, `preflight` and `update` (always the archive update). Migrate with backup / Restore, the
+> old-env notice (`/api/app/{notice,migrate,restore}`) and `legacyInstall` are gone too: nothing reads an old
+> `installer_files/` any more, and an old install is left as it is (delete the folder by hand). The text below that
 > describes those steps is history.
 
 Item P4 of [PLAN.md](../../../documentation/core-rewrite/PLAN.md); decisions D26, D30, D32. This says what was

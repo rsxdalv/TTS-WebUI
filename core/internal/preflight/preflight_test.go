@@ -176,44 +176,6 @@ func TestLongPaths(t *testing.T) {
 	})
 }
 
-func TestConflictingConda(t *testing.T) {
-	if runtime.GOOS != "windows" {
-		t.Skip("Windows-only check")
-	}
-	ctx := context.Background()
-	root := fakeRoot(t, "")
-
-	t.Run("no conda", func(t *testing.T) {
-		c, err := checkConflictingConda(ctx, root, fixedRunner("", "", 1))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c.Status != StatusPass {
-			t.Errorf("got %q", c.Status)
-		}
-	})
-	t.Run("ours only", func(t *testing.T) {
-		// Path under installer_files/ — no conflict.
-		condaPath := filepath.Join(root.InstallerFiles(), "mamba", "condabin", "conda") + "\n"
-		c, err := checkConflictingConda(ctx, root, fixedRunner(condaPath, "", 0))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c.Status != StatusPass {
-			t.Errorf("got %q (msg: %s)", c.Status, c.Message)
-		}
-	})
-	t.Run("system conda", func(t *testing.T) {
-		c, err := checkConflictingConda(ctx, root, fixedRunner(`C:\Users\user\miniconda3\condabin\conda`+"\n", "", 0))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c.Status != StatusWarn {
-			t.Errorf("got %q, want warn", c.Status)
-		}
-	})
-}
-
 func TestMSVC(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Windows-only check")

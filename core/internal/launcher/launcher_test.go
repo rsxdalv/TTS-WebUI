@@ -14,20 +14,13 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
 )
 
-// newTestInstall sets up an install root with a micromamba install started
-// (installer_files exists), so it has all six steps, and returns a running test
-// server. newFreshInstall is a new folder from the archive (P4).
+// newTestInstall is a folder as the archive leaves it, with a running test server.
 func newTestInstall(t *testing.T) (paths.Root, *server.Server, string) {
 	t.Helper()
-	root, srv, token := newFreshInstall(t)
-	if err := os.MkdirAll(root.InstallerFiles(), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	return root, srv, token
+	return newFreshInstall(t)
 }
 
-// newFreshInstall is a folder as the archive leaves it: installer_scripts and
-// nothing of a micromamba install.
+// newFreshInstall is a folder as the archive leaves it: installer_scripts and nothing else.
 func newFreshInstall(t *testing.T) (paths.Root, *server.Server, string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -175,24 +168,5 @@ func TestOldInstallStepsAreGone(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(root.Dir(), name)); err == nil {
 			t.Errorf("%s was created", name)
 		}
-	}
-}
-
-func TestNotice_LegacyFolderGetsItNewFolderDoesNot(t *testing.T) {
-	get := func(srv *server.Server, token string) launcher.Notice {
-		var n launcher.Notice
-		resp := doRequest(t, srv, token, http.MethodGet, "/api/app/notice", "")
-		if err := json.NewDecoder(resp.Body).Decode(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-	_, srv, token := newTestInstall(t)
-	if n := get(srv, token); !n.Legacy || !strings.Contains(n.Text, "MIGRATION.md") || n.URL == "" {
-		t.Errorf("legacy folder notice = %+v", n)
-	}
-	_, srv, token = newFreshInstall(t)
-	if n := get(srv, token); n.Legacy || n.Text != "" {
-		t.Errorf("new folder notice = %+v, want none", n)
 	}
 }

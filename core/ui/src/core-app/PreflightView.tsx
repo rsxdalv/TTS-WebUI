@@ -1,5 +1,5 @@
 // PreflightView: runs POST /api/steps/preflight, shows check results and fix buttons.
-// As a step (old env) it gates the install; as a panel (Extensions) it only informs.
+// As a panel (Extensions) it only informs.
 import { useState, useEffect } from "react";
 import { client } from "./client";
 

@@ -60,17 +60,14 @@ var ffprobeRun = func(ctx context.Context, root, file string) ([]byte, error) {
 
 var errNoFFprobe = errors.New("ffprobe was not found (install ffmpeg or add ffprobe to PATH; installing any engine from the launcher installs uv first, which fetches ffmpeg)")
 
-// findFFprobe looks in the project environment first, then on PATH.
+// findFFprobe looks in the uv platform's tools first, then on PATH.
 func findFFprobe(root string) string {
 	name := "ffprobe"
 	if runtime.GOOS == "windows" {
 		name = "ffprobe.exe"
 	}
 	for _, dir := range []string{
-		filepath.Join(root, "installer_files", "env", "Library", "bin"),
-		filepath.Join(root, "installer_files", "env", "bin"),
-		filepath.Join(root, "installer_files", "env", "Scripts"),
-		// The uv platform's tools provider (D26): a new install has no env.
+		// The uv platform's tools provider (D26).
 		filepath.Join(root, "platforms", "uv", "tools", "ffmpeg", "bin"),
 	} {
 		p := filepath.Join(dir, name)

@@ -46,7 +46,7 @@ func TestDefaultIsTheEnvironmentWithoutAMainPython(t *testing.T) {
 // A micromamba env left in the folder is not adopted any more.
 func TestAnOldMicromambaEnvIsNotAdopted(t *testing.T) {
 	root, _ := paths.New(t.TempDir())
-	if err := os.MkdirAll(filepath.Join(root.InstallerFiles(), "env"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(root.Dir(), "installer_files", "env"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if p := Detect(Options{Root: root}); p.Name() != NoMainName {

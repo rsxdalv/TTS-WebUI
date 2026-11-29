@@ -37,9 +37,6 @@ func (r Root) Dir() string { return r.dir }
 // InstallerScripts returns the path to installer_scripts/.
 func (r Root) InstallerScripts() string { return filepath.Join(r.dir, "installer_scripts") }
 
-// InstallerFiles returns the path to installer_files/.
-func (r Root) InstallerFiles() string { return filepath.Join(r.dir, "installer_files") }
-
 // MarkerFile returns the path to a named marker file under installer_scripts/
 // (".gpu", ".preflight_ok", ".git_version").
 func (r Root) MarkerFile(name string) string {

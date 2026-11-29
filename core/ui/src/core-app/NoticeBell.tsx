@@ -1,11 +1,8 @@
-// NoticeBell: the bell in the header, a tiny inbox. It holds what the launcher and
-// the pages want the user to know (see inbox.ts) so none of it sits in the page's
-// fold. The badge counts what has not been opened yet; opening the bell marks it
+// NoticeBell: the bell in the header, a tiny inbox. It holds what the pages want
+// the user to know (see inbox.ts) so none of it sits in the page's fold. The badge counts what has not been opened yet; opening the bell marks it
 // read, and an item stays in the list until whatever posted it takes it back.
 import { useEffect, useRef, useState } from "react";
-import { client } from "./client";
-import { removeItem, setItem, useInbox } from "./inbox";
-import { MigrationNotice, type NoticeAnswer } from "./Notice";
+import { removeItem, useInbox } from "./inbox";
 
 const SEEN = "tts-webui-inbox-seen";
 
@@ -36,26 +33,6 @@ export function NoticeBell() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState<string[]>(readSeen);
   const root = useRef<HTMLDivElement>(null);
-
-  // The launcher's own notice: an install on the old env, or one with a legacy-backup/.
-  useEffect(() => {
-    client("/api/app/notice")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((a: NoticeAnswer | null) => {
-        if (a?.text && (a.legacy || a.backup)) {
-          setItem({
-            key: "migration",
-            rev: a.legacy ? "legacy" : "backup",
-            tone: "warn",
-            title: a.legacy ? "Old Python environment" : "Old environment saved",
-            body: <MigrationNotice n={a} />,
-          });
-        } else {
-          removeItem("migration");
-        }
-      })
-      .catch(() => removeItem("migration"));
-  }, []);
 
   const id = (i: { key: string; rev: string }) => `${i.key}@${i.rev}`;
   const unread = items.filter((i) => !seen.includes(id(i))).length;

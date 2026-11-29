@@ -2,7 +2,7 @@
 
 A single exe that sets up and runs TTS WebUI: it serves a local setup page,
 runs the install steps (download, pre-flight, update), installs the uv platform and the engines from its Extensions page,
-then starts and stops the app. There is no micromamba env any more: an old one is moved aside by "Migrate with backup".
+then starts and stops the app. There is no micromamba env any more; an old `installer_files/` is not used and can be deleted.
 
 **Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`, and the official MCP SDK, D22).
 

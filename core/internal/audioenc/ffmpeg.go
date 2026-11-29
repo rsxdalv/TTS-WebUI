@@ -17,10 +17,8 @@ import (
 var ErrNoFFmpeg = errors.New("audioenc: ffmpeg is not available for this format")
 
 // FindFFmpeg returns the uv platform's pinned ffmpeg (platforms/uv/tools/ffmpeg),
-// else one on PATH, else "". It does not look in the old conda env: that ffmpeg
-// (4.4.2 for Windows) has no libmp3lame, so its mp3 is broken, and the main env
-// belongs to the legacy-env platform alone (see platform/guard_test.go). An install
-// that has only the old env gets mp3 and aac once the uv platform is installed.
+// else one on PATH, else "". It does not look in an old conda env: that ffmpeg
+// (4.4.2 for Windows) has no libmp3lame, so its mp3 is broken.
 func FindFFmpeg(root string) string {
 	name := "ffmpeg"
 	if runtime.GOOS == "windows" {

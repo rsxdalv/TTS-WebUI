@@ -3,9 +3,12 @@
     python -m unittest tts_webui.openai_adapters.test_chatterbox
 """
 
+import http.client
+import json
 import os
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from unittest import mock
@@ -13,6 +16,7 @@ from unittest import mock
 import numpy as np
 
 from tts_webui.openai_adapters import chatterbox, loader, server
+from tts_webui.openai_adapters.test_base import FakeCore, free_port, wait_until_up
 
 
 class FakeEngine:
@@ -152,6 +156,74 @@ class StreamFnTest(unittest.TestCase):
         with FakeEngine() as eng:
             eng.stream_chunks = []
             self.assertEqual(list(chatterbox.stream_fn("chatterbox", "x", None, 1.0, None)), [])
+
+
+class StreamingEndToEndTest(unittest.TestCase):
+    """The adapter behind the real engine server, read the way a streaming client does."""
+
+    def setUp(self):
+        self.core = FakeCore()
+        self.addCleanup(self.core.close)
+        env = mock.patch.dict(os.environ, {}, clear=False)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("OAI_TTS_API_KEY", None)
+
+    def serve(self):
+        port = free_port()
+        server.serve_models(
+            chatterbox.MODELS, chatterbox.tts_fn, chatterbox.voices_fn,
+            register_with=self.core.url, port=port, stream_fn=chatterbox.stream_fn,
+        )
+        wait_until_up(port)
+        return port
+
+    def request(self, port, body):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/v1/audio/speech", json.dumps(body), {"Content-Type": "application/json"})
+        return conn, conn.getresponse()
+
+    def test_the_first_audio_arrives_while_the_engine_is_still_generating(self):
+        gate = threading.Event()
+        with FakeEngine() as eng:
+            first, second = eng.stream_chunks
+
+            def slow(*args, **kwargs):
+                eng.stream_calls.append((args, kwargs))
+                yield first
+                if not gate.wait(5):
+                    raise RuntimeError("the client did not get the first chunk in time")
+                yield second
+
+            sys.modules["tts_webui_extension.chatterbox.api"].tts_stream = slow
+            port = self.serve()
+            conn, resp = self.request(
+                port,
+                {"model": "chatterbox", "input": "hello", "stream": True, "voice": "random",
+                 "params": {"audio_prompt_path": "/abs/preset.wav", "language_id": "es"}},
+            )
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.getheader("content-type"), "audio/wav")
+            head_and_first = resp.read(44 + 200)
+            self.assertEqual(head_and_first[:4], b"RIFF")
+            self.assertEqual(len(head_and_first), 244)
+            gate.set()
+            self.assertEqual(len(resp.read()), 100)
+            conn.close()
+        self.assertEqual(
+            eng.stream_calls[0],
+            (("hello",), {"audio_prompt_path": "/abs/preset.wav", "language_id": "es"}),
+        )
+
+    def test_stream_false_is_one_complete_wav_from_tts(self):
+        with FakeEngine() as eng:
+            port = self.serve()
+            conn, resp = self.request(port, {"model": "chatterbox", "input": "hello"})
+            body = resp.read()
+            conn.close()
+        self.assertEqual(body[:4], b"RIFF")
+        self.assertEqual(eng.stream_calls, [])
+        self.assertEqual(eng.calls[0][1], {"audio_prompt_path": None, "chunked": True})
 
 
 class VoicesFnTest(unittest.TestCase):

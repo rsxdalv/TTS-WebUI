@@ -3,9 +3,11 @@
     python -m unittest tts_webui.openai_adapters.test_streaming
 """
 
+import http.client
 import json
 import os
 import struct
+import threading
 import unittest
 import urllib.error
 from unittest import mock
@@ -114,6 +116,31 @@ class StreamingServerTest(unittest.TestCase):
             self.post(port, stream=True)
         self.assertEqual(cm.exception.code, 500)
         self.assertIn("no gpu", cm.exception.read().decode())
+
+    def test_chunks_reach_the_client_before_the_engine_has_finished(self):
+        gate = threading.Event()
+
+        def stream_fn(*a):
+            def gen():
+                yield chunk(100)
+                if not gate.wait(5):
+                    raise RuntimeError("the client did not get the first chunk while the engine was still running")
+                yield chunk(50)
+
+            return server.wav_stream(gen())
+
+        port = self.start(stream_fn)
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/v1/audio/speech", json.dumps({"model": "m", "input": "x", "stream": True}),
+                     {"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        self.assertEqual(resp.status, 200)
+        first = resp.read(44 + 200)  # the header and the first chunk, with the engine still waiting
+        self.assertEqual(len(first), 244)
+        self.assertEqual(first[:4], b"RIFF")
+        gate.set()
+        self.assertEqual(len(resp.read()), 100)
+        conn.close()
 
     def test_a_stream_with_no_audio_is_an_empty_200(self):
         port = self.start(lambda *a: server.wav_stream([]))

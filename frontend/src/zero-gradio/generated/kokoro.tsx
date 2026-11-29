@@ -102,7 +102,7 @@ export function KokoroTab({ base }: { base: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <SimpleMarkdown text={"\n    # Kokoro TTS\n                \n    For certain tasks, might require espeak-ng: `sudo apt-get install espeak-ng` or `brew install espeak-ng` or `pacman -S espeak-ng`, more instructions:\n                \n    [Installation instructions](https://github.com/espeak-ng/espeak-ng/blob/master/docs/guide.md#installation)\n\n    For Japanese, use download\n    "} />
+      <SimpleMarkdown text={"# Kokoro TTS\n            \nFor certain tasks, might require espeak-ng: `sudo apt-get install espeak-ng` or `brew install espeak-ng` or `pacman -S espeak-ng`, more instructions:\n            \n[Installation instructions](https://github.com/espeak-ng/espeak-ng/blob/master/docs/guide.md#installation)\n\nFor Japanese, use download"} />
       <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
         <div className="flex flex-col gap-3 flex-1 min-w-[16rem]">
           <Field label="Text to generate" info="Arbitrarily many characters supported"><Textarea rows={3} value={v4} onChange={(e) => set4(e.target.value)} /></Field>
@@ -156,7 +156,7 @@ export function KokoroTab({ base }: { base: string }) {
               <AccordionContent className="flex flex-col gap-3">
             <Field info="Tokens used to generate the audio, up to 510 context length."><Input readOnly value={v22} onChange={(e) => set22(e.target.value)} /></Field>
             <Button className="w-full" variant="secondary" disabled={busy || p23.interactive === false} onClick={on23}>{p23.value ?? "Tokenize"}</Button>
-            <SimpleMarkdown text={"\n💡 Customize pronunciation with Markdown link syntax and /slashes/ like `[Kokoro](/kˈOkəɹO/)`\n\n💬 To adjust intonation, try punctuation `;:,.!?—…\"()\"\"` or stress `ˈ` and `ˌ`\n\n⬇️ Lower stress `[1 level](-1)` or `[2 levels](-2)`\n\n⬆️ Raise stress 1 level `[or](+2)` 2 levels (only works on less stressed, usually short words)\n"} />
+            <SimpleMarkdown text={"💡 Customize pronunciation with Markdown link syntax and /slashes/ like `[Kokoro](/kˈOkəɹO/)`\n\n💬 To adjust intonation, try punctuation `;:,.!?—…\"()\"\"` or stress `ˈ` and `ˌ`\n\n⬇️ Lower stress `[1 level](-1)` or `[2 levels](-2)`\n\n⬆️ Raise stress 1 level `[or](+2)` 2 levels (only works on less stressed, usually short words)"} />
               </AccordionContent>
             </AccordionItem>
           </Accordion>

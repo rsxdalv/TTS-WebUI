@@ -1,12 +1,27 @@
 import React from "react";
 
-/** **bold** and `code` inside one line. */
+// [text](https://...): only http(s) links are links; any other target
+// (javascript:, data:, a relative path) stays as the text it was written as.
+const LINK = /^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/;
+
+/** **bold**, `code` and [links](https://...) inside one line. */
 const inline = (text: string): React.ReactNode[] =>
   text
-    .split(/(\*\*[^*]+\*\*|`[^`]+`)/g)
+    .split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g)
     .filter((part) => part !== "")
-    .map((part, i) =>
-      part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+    .map((part, i) => {
+      const link = LINK.exec(part);
+      return link ? (
+        <a
+          key={i}
+          href={link[2]}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          {link[1]}
+        </a>
+      ) : part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
         <strong key={i}>{part.slice(2, -2)}</strong>
       ) : part.startsWith("`") && part.endsWith("`") && part.length > 2 ? (
         <code key={i} className="font-mono">
@@ -14,8 +29,8 @@ const inline = (text: string): React.ReactNode[] =>
         </code>
       ) : (
         <React.Fragment key={i}>{part}</React.Fragment>
-      )
-    );
+      );
+    });
 
 const HEADINGS: Record<number, string> = {
   1: "text-lg font-bold mt-2",
@@ -24,8 +39,9 @@ const HEADINGS: Record<number, string> = {
 };
 
 /**
- * The small part of Markdown the Go core's text endpoints use (headings,
- * **bold**, `code`, "- " lists, blank lines). Not a general renderer.
+ * The small part of Markdown the Go core's text endpoints and Gradio tabs use
+ * (headings, **bold**, `code`, http(s) links, "- " lists, blank lines). Never
+ * inserts HTML. Not a general renderer.
  */
 export const SimpleMarkdown = ({
   text,

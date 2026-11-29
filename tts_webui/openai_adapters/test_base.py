@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 import urllib.request
@@ -179,14 +180,27 @@ class LoaderTest(unittest.TestCase):
 
     def test_an_adapter_is_served_with_its_models(self):
         os.environ["OPENAI_PROXY_HOST"] = "http://127.0.0.1:1"
-        fake = mock.Mock(MODELS=("fake",), tts_fn=tts_fn, voices_fn=voices_fn)
+        fake = types.SimpleNamespace(MODELS=("fake",), tts_fn=tts_fn, voices_fn=voices_fn)
         with (
             mock.patch.object(loader, "load_adapter", return_value=fake),
             mock.patch.object(loader, "has_own_adapter", return_value=False),
             mock.patch.object(server, "serve_models", return_value="thread") as serve,
         ):
             self.assertEqual(loader.maybe_register("tts_webui_extension.fake"), "thread")
-        serve.assert_called_once_with(("fake",), tts_fn, voices_fn, register_with="http://127.0.0.1:1")
+        serve.assert_called_once_with(
+            ("fake",), tts_fn, voices_fn, register_with="http://127.0.0.1:1", stream_fn=None
+        )
+
+    def test_a_stream_fn_of_the_adapter_is_passed_on(self):
+        os.environ["OPENAI_PROXY_HOST"] = "http://127.0.0.1:1"
+        fake = types.SimpleNamespace(MODELS=("fake",), tts_fn=tts_fn, voices_fn=voices_fn, stream_fn=len)
+        with (
+            mock.patch.object(loader, "load_adapter", return_value=fake),
+            mock.patch.object(loader, "has_own_adapter", return_value=False),
+            mock.patch.object(server, "serve_models") as serve,
+        ):
+            loader.maybe_register("tts_webui_extension.fake")
+        self.assertIs(serve.call_args.kwargs["stream_fn"], len)
 
     def test_an_engine_that_registers_itself_is_left_alone(self):
         os.environ["OPENAI_PROXY_HOST"] = "http://127.0.0.1:1"

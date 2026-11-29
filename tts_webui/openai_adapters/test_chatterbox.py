@@ -21,16 +21,26 @@ class FakeEngine:
     def __init__(self):
         self.calls = []
         self.result = {"audio_out": (24000, np.zeros(240, dtype=np.float32))}
+        self.stream_calls = []
+        self.stream_chunks = [
+            {"audio_out": (24000, np.full(100, 0.25, dtype=np.float32))},
+            {"audio_out": (24000, np.full(50, 0.25, dtype=np.float32))},
+        ]
 
     def tts(self, *args, **kwargs):
         self.calls.append((args, kwargs))
         return self.result
+
+    def tts_stream(self, *args, **kwargs):
+        self.stream_calls.append((args, kwargs))
+        yield from self.stream_chunks
 
     def __enter__(self):
         pkg = types.ModuleType("tts_webui_extension")
         sub = types.ModuleType("tts_webui_extension.chatterbox")
         api = types.ModuleType("tts_webui_extension.chatterbox.api")
         api.tts = self.tts
+        api.tts_stream = self.tts_stream
         pkg.chatterbox, sub.api = sub, api
         self.patch = mock.patch.dict(
             sys.modules,
@@ -110,6 +120,38 @@ class TtsFnTest(unittest.TestCase):
 
             importlib.reload(chatterbox)
             self.assertNotIn("tts_webui_extension", sys.modules)
+
+
+class StreamFnTest(unittest.TestCase):
+    def test_a_streamed_wav_from_the_engines_chunks(self):
+        with FakeEngine() as eng:
+            parts = list(chatterbox.stream_fn("chatterbox", "hello", None, 1.0, {}))
+        self.assertEqual(len(parts), 3)
+        self.assertEqual(parts[0][:4], b"RIFF")
+        self.assertEqual((len(parts[1]), len(parts[2])), (200, 100))
+        # as in-process: no chunked default, the engine yields while it generates
+        self.assertEqual(eng.stream_calls, [(("hello",), {"audio_prompt_path": None})])
+
+    def test_the_reference_clip_rules_are_the_same_as_for_tts(self):
+        params = {"audio_prompt_path": "/abs/preset.wav", "language_id": "fr"}
+        with FakeEngine() as eng:
+            list(chatterbox.stream_fn("chatterbox", "x", "ignored-name", 1.0, params))
+            list(chatterbox.stream_fn("chatterbox", "x", "random", 1.0, {}))
+            list(chatterbox.stream_fn("chatterbox", "x", "/abs/clip.wav", 1.0, {}))
+        self.assertEqual(
+            [c[1] for c in eng.stream_calls],
+            [
+                {"audio_prompt_path": "/abs/preset.wav", "language_id": "fr"},
+                {"audio_prompt_path": None},
+                {"audio_prompt_path": "/abs/clip.wav"},
+            ],
+        )
+        self.assertEqual(params["audio_prompt_path"], "/abs/preset.wav")  # not mutated
+
+    def test_an_engine_with_no_audio_streams_nothing(self):
+        with FakeEngine() as eng:
+            eng.stream_chunks = []
+            self.assertEqual(list(chatterbox.stream_fn("chatterbox", "x", None, 1.0, None)), [])
 
 
 class VoicesFnTest(unittest.TestCase):

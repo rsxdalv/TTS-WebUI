@@ -8,6 +8,10 @@ defines:
                             # is the first one
     def tts_fn(model, text, voice, speed, params) -> bytes | dict | (rate, array)
     def voices_fn(model) -> [{"value": ..., "label": ...}]
+    def stream_fn(model, text, voice, speed, params) -> iterable of bytes   # optional
+
+``stream_fn`` is optional: it answers requests with ``stream: true`` with a streamed
+WAV (see ``server.wav_stream``); an adapter without it answers them with the whole WAV.
 
 ``maybe_register`` is called by ``tts_webui.extensions_loader.proxy_harness`` after the
 engine's UI is built, in the engine's own process, with the engine's venv. The adapter
@@ -64,7 +68,13 @@ def maybe_register(package_name: str):
             return None
         from .server import serve_models
 
-        return serve_models(adapter.MODELS, adapter.tts_fn, adapter.voices_fn, register_with=host)
+        return serve_models(
+            adapter.MODELS,
+            adapter.tts_fn,
+            adapter.voices_fn,
+            register_with=host,
+            stream_fn=getattr(adapter, "stream_fn", None),
+        )
     except Exception as e:
         print(f"Could not serve {package_name} on the OpenAI API: {e}")
         traceback.print_exc()

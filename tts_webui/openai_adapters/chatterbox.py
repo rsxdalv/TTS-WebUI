@@ -15,8 +15,10 @@ Behaviour kept from the in-process adapter of the OpenAI TTS API extension
 - ``chunked`` defaults to True; every other ``params`` key goes to the engine as is;
 - ``speed`` is not used: the engine's ``tts`` has no such parameter.
 
-Left out: the in-process adapter's streaming path (``tts_stream``). The engine
-server of this package answers whole WAV files only.
+``stream_fn`` serves requests with ``stream: true`` (the in-process adapter's
+``_chatterbox_streaming_adapter``): a streamed WAV, the header with the first chunk's
+sample rate and then 16-bit PCM for every chunk the engine's ``tts_stream`` yields. As
+there, ``chunked`` is not defaulted on: the engine yields as it generates.
 """
 
 import os
@@ -56,6 +58,16 @@ def tts_fn(model, text, voice, speed, params):
     audio_prompt_path = _audio_prompt_path(voice, params)
     params.setdefault("chunked", True)
     return tts(text, audio_prompt_path=audio_prompt_path, **params)
+
+
+def stream_fn(model, text, voice, speed, params):
+    from tts_webui_extension.chatterbox.api import tts_stream
+
+    from .server import wav_stream
+
+    params = dict(params or {})
+    audio_prompt_path = _audio_prompt_path(voice, params)
+    return wav_stream(tts_stream(text, audio_prompt_path=audio_prompt_path, **params))
 
 
 def voices_fn(model):

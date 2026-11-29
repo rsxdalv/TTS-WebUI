@@ -29,7 +29,11 @@ const SECTIONS: { title: (links: AboutLink[]) => string; kinds: AboutKind[] }[] 
   { title: () => "Try it", kinds: ["demo"] },
   { title: () => "Code and weights", kinds: ["code", "weights", "library"] },
   {
-    title: (links) => (links.some((l) => l.kind === "article") ? "Papers and write-ups" : "Papers"),
+    title: (links) => {
+      const paper = links.some((l) => l.kind === "paper");
+      const article = links.some((l) => l.kind === "article");
+      return paper && article ? "Papers and write-ups" : article ? "Write-ups" : "Papers";
+    },
     kinds: ["paper", "article"],
   },
 ];

@@ -52,7 +52,7 @@ const FoldedFamily = () => {
         <p className="text-sm text-muted-foreground">{family.blurb}</p>
         {family.about && (
           <Link to={familyAboutHref(family.id)} className="text-sm underline-offset-2 hover:underline">
-            About {family.title}: demo, GitHub, papers →
+            About {family.title}: demos, code, links →
           </Link>
         )}
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compile, type Page, type PageNode } from "./contract";
-import { HOST_CAPABILITIES, type ExtEndpoint, type PageOptions } from "./host";
+import { HOST_CAPABILITIES, type ExtEndpoint, type LogicHost, type PageOptions } from "./host";
 import { eventValue, getPath, makeActions, normalizeActions, setPathIn, type ActionDeps } from "./runtime";
 
 describe("state paths", () => {
@@ -72,7 +72,7 @@ function pageOf(buttons: unknown[], data: PageNode[] = []): Page {
 
 type Answer = { ok?: boolean; status?: number; body?: unknown };
 
-function harness(page: Page, endpoints: Record<string, ExtEndpoint>, answer: (url: string, init: RequestInit) => Answer = () => ({ body: {} })) {
+function harness(page: Page, endpoints: Record<string, ExtEndpoint>, answer: (url: string, init: RequestInit) => Answer = () => ({ body: {} }), logic?: LogicHost) {
   const box = {
     state: { ...(page.state as Record<string, any>) },
     history: [] as any[],
@@ -86,6 +86,7 @@ function harness(page: Page, endpoints: Record<string, ExtEndpoint>, answer: (ur
     options,
     getState: () => box.state,
     getData: () => box.data,
+    getLogic: () => logic,
     setState: (u) => (box.state = u(box.state)),
     replaceState: (s) => (box.state = s),
     setHistory: (u) => (box.history = u(box.history)),
@@ -216,7 +217,7 @@ describe("actions", () => {
     await h.runAction("ext:unload");
     expect(h.box.error).toBe("");
   });
-  it("refuses a capability the host lacks or the page did not list, and logic calls", async () => {
+  it("refuses a capability the host lacks or the page did not list, and what the page never listed", async () => {
     const page = pageOf([{ call: "host:history.clear" }]);
     const h = harness(page, {});
     for (const a of ["host:deleteEverything", "host:history.add", "logic:run", "ext:generate"]) {
@@ -268,5 +269,61 @@ describe("generate and data", () => {
     const h2 = harness(r.page!, {});
     await h2.loadData("m");
     expect(h2.box.error).toContain("no provider");
+  });
+});
+
+describe("logic calls (the sandbox lane)", () => {
+  const page = pageOf([{ call: "logic:run", args: { n: "seed" }, then: [{ call: "host:history.add" }] }, "logic:other"]);
+  const fake = (answer: unknown = { ok: true }, values: Record<string, unknown> = { count: 3 }) => {
+    const calls: Array<{ fn: string; body: Record<string, unknown> }> = [];
+    const host: LogicHost = {
+      values: () => values,
+      subscribe: () => () => {},
+      call: async (fn, body) => (calls.push({ fn, body }), answer),
+      dispose: () => {},
+    };
+    return { host, calls };
+  };
+
+  it("sends the evaluated args, or the whole state without args", async () => {
+    const { host, calls } = fake();
+    const h = harness(page, {}, undefined, host);
+    await h.runAction({ call: "logic:run", args: { n: "seed", doubled: "seed * 2" } });
+    expect(calls[0]).toEqual({ fn: "run", body: { n: 5, doubled: 10 } });
+    await h.runAction("logic:other");
+    expect(calls[1].body).toEqual({ text: "hi", seed: 5, use_random_seed: true, voice: "a", out: null });
+  });
+  it("lets expressions read $logic values", async () => {
+    const { host, calls } = fake({}, { count: 3 });
+    const h = harness(page, {}, undefined, host);
+    await h.runAction({ call: "logic:run", args: { n: "$logic.count + 1", missing: "$logic.nope" } });
+    expect(calls[0].body).toEqual({ n: 4, missing: null });
+  });
+  it("applies an envelope answer like an ext call, and passes the answer down a then chain", async () => {
+    const { host } = fake({ state: { voice: "z", sneaky: 1 }, output: { url: "/o.wav" }, history: { n: 7 } });
+    const h = harness(page, {}, undefined, host);
+    await h.runAction({ call: "logic:run", then: [{ call: "host:history.add" }] });
+    expect(h.box.state.voice).toBe("z");
+    expect("sneaky" in h.box.state).toBe(false);
+    expect(h.box.state.out).toEqual({ url: "/o.wav" });
+    expect(h.box.history).toEqual([{ n: 7 }]);
+    expect(h.box.error).toBe("");
+  });
+  it("fails clearly when the host started no sandbox, or the page did not list the function", async () => {
+    const h = harness(page, {});
+    await h.runAction("logic:run");
+    expect(h.box.error).toContain("did not start");
+    const { host, calls } = fake();
+    const h2 = harness(page, {}, undefined, host);
+    await h2.runAction("logic:unlisted");
+    expect(h2.box.error).toContain("does not list logic:unlisted");
+    expect(calls).toHaveLength(0);
+  });
+  it("reports a sandbox failure and stops the chain", async () => {
+    const host: LogicHost = { values: () => ({}), subscribe: () => () => {}, call: async () => Promise.reject(new Error("sandbox crashed")), dispose: () => {} };
+    const h = harness(page, {}, undefined, host);
+    await h.runAction({ call: "logic:run", then: [{ call: "host:history.add" }] });
+    expect(h.box.error).toBe("sandbox crashed");
+    expect(h.box.history).toEqual([]);
   });
 });

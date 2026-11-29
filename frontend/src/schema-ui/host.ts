@@ -1,3 +1,5 @@
+import type { Page } from "./contract";
+
 /**
  * What the host decides for a page: which capabilities exist, and where an
  * extension's functions live. The page names them (`host:history.add`,
@@ -35,10 +37,32 @@ export type ExtEndpoint = {
 
 export type ExtResolver = (fn: string) => ExtEndpoint | undefined;
 
+/**
+ * The sandboxed logic of a page (lane B), as the renderer sees it. The sandbox itself (where the page's code runs,
+ * with no network and no access to the app) is the host's to build; the renderer only needs this much of it.
+ * One LogicHost serves one open page.
+ */
+export interface LogicHost {
+  /** The current values of `$logic.<name>`. Must return the same object until a value changes, so the page redraws only then. */
+  values(): Record<string, unknown>;
+  /** Calls `listener` whenever `values()` changes. Returns the unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+  /**
+   * Runs `logic:<fn>`: `body` is the call's `args` evaluated, or the whole state when it has none. The answer is
+   * treated like an `ext:` answer: an envelope `{ state?, output?, history? }` is applied, anything else is
+   * returned to the next step of a `then` chain.
+   */
+  call(fn: string, body: Record<string, unknown>): Promise<unknown>;
+  /** The page was closed: stop the sandbox. */
+  dispose(): void;
+}
+
 export type PageOptions = {
   /** localStorage key of the page's state; default `schema.<id>`. A built-in page's key makes the two share settings. */
   persist?: string;
   resolveExt: ExtResolver;
   /** "trusted" for a page that ships with the app. Default "untrusted". */
   trust?: "trusted" | "untrusted";
+  /** Starts the sandbox for a page that opens. Without it, `logic:` calls fail and `$logic` is empty. */
+  createLogic?: (page: Page) => LogicHost;
 };

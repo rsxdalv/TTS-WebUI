@@ -57,9 +57,18 @@ origin (`isSafeUrl`); `Image` checks its `src` again after the template; `classN
 compiler refused `url(` and, for untrusted pages, `fixed` and `z-*`); calls and capabilities are checked against
 the page's own `calls` at run time too; state paths cannot reach prototypes.
 
+## The seam for the sandboxed logic (lane B)
+
+`PageOptions.createLogic(page)` may return a `LogicHost` (`host.ts`): `values()` (what `$logic.<name>` reads, same object until
+a value changes), `subscribe`, `call(fn, body)` and `dispose()`. The renderer starts one when a page opens and disposes it
+when it closes. `logic:<fn>` runs like `ext:<fn>`: the page must list the function, `args` are evaluated against the
+state, data and `$logic` values, an envelope answer (`{ state?, output?, history? }`) is applied, and the answer goes down a
+`then` chain. What runs behind `call` (an iframe with an opaque origin and no network, a worker, the message protocol) is
+the host's to build and sits outside this folder.
+
 ## Not drawn the way the contract says, or not at all yet
 
-- `logic:` calls (the sandboxed lane) are refused with a message.
+- The sandbox for `logic:` calls (lane B) is not built; only its seam is (next section). Without a host-provided `createLogic`, `logic:` calls fail with a message and `$logic` is empty.
 - `disabled` is honoured by Slider, NumberInput, TextInput, Radio, Toggle and Button; the host's TextArea, Select and
   SeedInput have no disabled state.
 - `FileInput` is the host's audio file input; `accept` is not used.

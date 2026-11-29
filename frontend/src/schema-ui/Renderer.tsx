@@ -26,7 +26,7 @@ type TagProps = { node: PageNode; p: Record<string, any>; locals: Locals };
 /** What an expression sees at this point of the page: the state, the data and the loop variables. */
 function useCtx(locals: Locals): EvalContext {
   const rt = useRuntime();
-  return React.useMemo(() => ({ state: rt?.state ?? {}, data: rt?.data ?? {}, locals }), [rt?.state, rt?.data, locals]);
+  return React.useMemo(() => ({ state: rt?.state ?? {}, data: rt?.data ?? {}, logic: rt?.logic, locals }), [rt?.state, rt?.data, rt?.logic, locals]);
 }
 
 /**

@@ -4,7 +4,7 @@ import { useHistory } from "../hooks/useHistory";
 import { favorite } from "../functions/favorite";
 import { useSeedHelper } from "../functions/results/useSeedHelper";
 import { ev } from "./eval";
-import { HOST_CAPABILITIES, type PageOptions } from "./host";
+import { HOST_CAPABILITIES, type LogicHost, type PageOptions } from "./host";
 import type { Action, EvalContext, Page } from "./contract";
 
 /** The state, the data, the history and the actions of the page being drawn. */
@@ -13,6 +13,8 @@ export type Runtime = {
   options: PageOptions;
   state: Record<string, any>;
   data: Record<string, unknown>;
+  /** `$logic.<name>` values from the page's sandboxed logic, when the host started one. */
+  logic: Record<string, unknown>;
   history: any[];
   setHistory: React.Dispatch<React.SetStateAction<any[]>>;
   /** The callbacks the host's audio and history components take (favorite, use seed, use parameters). */
@@ -78,6 +80,8 @@ export type ActionDeps = {
   options: PageOptions;
   getState: () => Record<string, any>;
   getData: () => Record<string, unknown>;
+  /** The page's sandboxed logic, once the host has started it. */
+  getLogic?: () => LogicHost | undefined;
   setState: (update: (s: Record<string, any>) => Record<string, any>) => void;
   /** Replaces the whole state. */
   replaceState: (s: Record<string, any>) => void;
@@ -95,7 +99,7 @@ export const normalizeActions = (a: unknown): Action[] =>
 export function makeActions(d: ActionDeps) {
   const { page, options } = d;
   const declared = new Set(Object.keys(page.state ?? {}));
-  const ctxOf = (locals?: Record<string, unknown>): EvalContext => ({ state: d.getState(), data: d.getData(), locals });
+  const ctxOf = (locals?: Record<string, unknown>): EvalContext => ({ state: d.getState(), data: d.getData(), logic: d.getLogic?.()?.values(), locals });
 
   const setPath = (path: string, value: unknown) => d.setState((s) => setPathIn(s, path, value));
 
@@ -112,6 +116,12 @@ export function makeActions(d: ActionDeps) {
     const text = await res.text();
     const json: unknown = text ? JSON.parse(text) : null;
     if (ep.legacy) return { history: json };
+    applyEnvelope(json);
+    return json;
+  };
+
+  /** An answer that is an envelope `{ state?, output?, history? }` patches the declared state fields and the output field. */
+  const applyEnvelope = (json: unknown) => {
     if (isObj(json) && ("state" in json || "output" in json || "history" in json)) {
       if (isObj(json.state)) {
         const patch = Object.fromEntries(Object.entries(json.state).filter(([k]) => declared.has(k)));
@@ -119,7 +129,6 @@ export function makeActions(d: ActionDeps) {
       }
       if ("output" in json && page.output) setPath(page.output, json.output);
     }
-    return json;
   };
 
   /** What `host:history.add` adds for an answer: its `history` field, or the answer itself. */
@@ -160,7 +169,15 @@ export function makeActions(d: ActionDeps) {
           return null;
       }
     }
-    throw new Error(`${a.call}: this renderer does not run ${scheme}: calls yet`);
+    if (scheme === "logic") {
+      if (!page.calls.logic.includes(name)) throw new Error(`the page does not list logic:${name}`);
+      const logic = d.getLogic?.();
+      if (!logic) throw new Error("this page needs sandboxed logic, which this host did not start");
+      const answer = await logic.call(name, args ?? d.getState());
+      applyEnvelope(answer);
+      return answer;
+    }
+    throw new Error(`${a.call}: unknown kind of call`);
   };
 
   const runChain = async (actions: Action[], locals: Record<string, unknown> | undefined, prev: unknown): Promise<void> => {
@@ -206,6 +223,8 @@ export function makeActions(d: ActionDeps) {
 
 // ------------------------------------------------------------------ hook
 
+const NO_VALUES: Record<string, unknown> = {};
+
 /** Builds the runtime of one page. */
 export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const initial = React.useMemo(() => page.state as Record<string, any>, [page]);
@@ -213,6 +232,25 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const [history, setHistory] = useHistory<any>(page.history ?? page.id);
   const [data, setData] = React.useState<Record<string, unknown>>({});
   const [error, setError] = React.useState("");
+
+  // The sandbox starts when the page opens and stops when it closes (an effect, so React's double mount in
+  // development stops the first one and starts a second).
+  const [logicHost, setLogicHost] = React.useState<LogicHost | undefined>();
+  React.useEffect(() => {
+    const host = options.createLogic?.(page);
+    setLogicHost(host);
+    return () => {
+      host?.dispose();
+      setLogicHost(undefined);
+    };
+  }, [page, options]);
+  const logicRef = React.useRef(logicHost);
+  logicRef.current = logicHost;
+  const logic = React.useSyncExternalStore(
+    React.useCallback((listener: () => void) => logicHost?.subscribe(listener) ?? (() => {}), [logicHost]),
+    () => logicHost?.values() ?? NO_VALUES,
+    () => NO_VALUES
+  );
 
   // The actions read the newest state through refs, so a click never acts on a stale render, and the input that
   // runs an `onChange` action has already changed the state the action reads.
@@ -228,6 +266,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
         options,
         getState: () => stateRef.current,
         getData: () => dataRef.current,
+        getLogic: () => logicRef.current,
         setState: (u) => {
           stateRef.current = u(stateRef.current);
           setStateRaw(u);
@@ -259,7 +298,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
 
   const sendToFilter = React.useMemo(() => findHistoryFilter(page.root), [page]);
 
-  const runtime: Runtime = { page, options, state, data, history, setHistory, funcs, error, sendToFilter, setPath: actions.setPath, runAction: actions.runAction, generate: actions.generate, loadData: actions.loadData };
+  const runtime: Runtime = { page, options, state, data, logic, history, setHistory, funcs, error, sendToFilter, setPath: actions.setPath, runAction: actions.runAction, generate: actions.generate, loadData: actions.loadData };
   return runtime;
 }
 

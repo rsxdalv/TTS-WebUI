@@ -80,6 +80,32 @@ A wrong checksum of the zip and of each model file with real downloads, a 404, a
 - The sha256 values come from the release API of the same publisher that serves the zip: they catch a corrupt or swapped download, not a
   compromised release. There is no signature check.
 
+## Kokoro 82M (added 2026-11-29, LAB-65.16)
+
+Second model: `audiocpp_kokoro_82m`, family `kokoro_tts`, the q8 GGUF (181 MiB, sha256 `9a4ca617...`, same revision as Pocket) with
+49 voices (the five Japanese ones are left out: Japanese also needs MeCab and UniDic, which only the 889 MiB multilingual GGUF carries).
+The voice prefix picks the language (`af`/`am` American English, `bf`/`bm` British, `ef`/`em` Spanish, `ff` French, `hf`/`hm` Hindi,
+`if`/`im` Italian, `pf`/`pm` Brazilian Portuguese, `zf`/`zm` Mandarin).
+
+**eSpeak.** English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG, which the release zip does not
+contain, and Kokoro in v0.9.6 has no session option for its path (`kokoro_tts.espeak_library_path` is "unknown"); it loads
+`espeak-ng.dll` by name. So the model carries a `Bundle`: the espeakng-loader 0.2.4 Windows wheel from PyPI (9 MB, sha256 checked,
+the same files the Gradio Kokoro engine uses), of which only `espeak-ng.dll` and `espeak-ng-data/` are kept, in
+`models/kokoro-82m-q8/espeak/`. The server is started with that folder first on `PATH` and as `ESPEAK_DATA_PATH` (the folder that
+*contains* `espeak-ng-data`). Chinese needs none of it. eSpeak NG is GPL-3.0-or-later: the DLL is a separate file the server loads,
+not linked into anything here, but anyone redistributing this folder has the GPL's source obligations for it.
+
+Checked by hand on 2026-11-29 (Windows, GTX 1070, Vulkan build): CLI (`audiocpp_cli`, CPU) Chinese 3.83 s and English 3.88 s clips;
+no eSpeak on the path gives "Could not load eSpeak-ng". Then through the app: install from the Extensions page (the log shows both
+checksums), `/audiocpp` with Kokoro, voice `af_heart`: 4.83 s clip; `zf_xiaobei` with a Chinese sentence: 3.83 s clip; both in
+`outputs/` with a clip length and level that fit the text (not listened to). Pocket TTS still generates after Kokoro (one server, two
+models, `max_loaded_models` 1). Tests: `bundle_test.go` (what a bundle keeps, no second download, wrong checksum, a lost member,
+`..`, the environment).
+
+Not checked: voices other than the two above, the other languages, Kokoro on the CPU row through the server, cancel with Kokoro, a
+removal with the eSpeak folder in use, the 889 MiB multilingual GGUF (it may carry its own eSpeak data), Japanese. The page does not
+accept voice blends (`af_heart+af_bella`), which audio.cpp supports.
+
 ## Differences from the plan and the design
 
 - No `launch`, `health` or `cancel` manifest field and no `extensions.json` schema change except `requires: ["audiocpp"]` and a new group

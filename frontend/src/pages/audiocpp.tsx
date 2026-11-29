@@ -191,7 +191,10 @@ const Generate = ({
           <select
             className={field}
             value={model.id}
-            onChange={(e) => setId(e.target.value)}
+            onChange={(e) => {
+              setId(e.target.value);
+              setVoice(""); // each model has its own voices
+            }}
           >
             {models.map((m) => (
               <option key={m.id} value={m.id}>

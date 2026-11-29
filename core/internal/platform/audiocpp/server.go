@@ -228,7 +228,11 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 	if err := os.WriteFile(confPath, conf, 0o644); err != nil {
 		return "", err
 	}
-	c, err := p.Command(nil, []string{"server", "--config", confPath})
+	var pl platform.Platform = p
+	if env := espeakEnv(p, models); len(env) > 0 {
+		pl = p.WithEnv(env)
+	}
+	c, err := pl.Command(nil, []string{"server", "--config", confPath})
 	if err != nil {
 		return "", err
 	}
@@ -261,6 +265,26 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 	}
 	s.proc, s.port, s.models = proc, port, key
 	return base, nil
+}
+
+// espeakEnv is what a model that is phonemized by eSpeak needs in the server's
+// environment: its folder first on PATH (the DLL is found by name) and as
+// ESPEAK_DATA_PATH (the folder that holds espeak-ng-data).
+func espeakEnv(p *Platform, models []Model) []string {
+	var env []string
+	path := os.Getenv("PATH")
+	for _, m := range models {
+		if m.Espeak == "" {
+			continue
+		}
+		dir := filepath.Join(p.ModelDir(m), m.Espeak)
+		path = dir + string(os.PathListSeparator) + path
+		env = []string{"ESPEAK_DATA_PATH=" + dir}
+	}
+	if env == nil {
+		return nil
+	}
+	return append(env, "PATH="+path)
 }
 
 func tail(lines []string, n int) string {

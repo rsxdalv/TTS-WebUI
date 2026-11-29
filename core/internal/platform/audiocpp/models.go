@@ -26,6 +26,24 @@ type Model struct {
 	DefaultVoice string
 	License      string
 	Files        []File
+	// Bundles are zip archives (a Python wheel is one) of which only some members
+	// are kept, next to the model's own files.
+	Bundles []Bundle
+	// Espeak is the folder of the model (holding espeak-ng.dll and espeak-ng-data)
+	// that the server gets on its PATH and as ESPEAK_DATA_PATH. Kokoro in
+	// audio.cpp v0.9.6 has no session option for it and loads eSpeak by name.
+	Espeak string
+}
+
+// Bundle is a pinned zip of which Take is kept.
+type Bundle struct {
+	Name   string // what the install lines call it
+	URL    string
+	SHA256 string
+	Size   int64
+	// Take maps a member (a file, or a folder when it ends in "/") to where it
+	// goes in the model's folder.
+	Take [][2]string
 }
 
 // hf is the Hugging Face repository the packages come from, at a fixed revision
@@ -59,6 +77,50 @@ var Models = []Model{
 				"04f84efcb77a0547ba582c058db496f7ff4920891d49d37b9950d128422582a8", 6194424},
 		},
 	},
+	{
+		Package:      "audiocpp_kokoro_82m",
+		ID:           "kokoro-82m",
+		Name:         "Kokoro 82M (audio.cpp)",
+		Family:       "kokoro_tts",
+		Dir:          "kokoro-82m-q8",
+		GGUF:         "kokoro-82m-q8_0.gguf",
+		SampleRate:   24000,
+		Voices:       kokoroVoices,
+		DefaultVoice: "af_heart",
+		License:      "Apache-2.0 (model); eSpeak NG GPL-3.0-or-later (phonemizer)",
+		Files: []File{
+			{"kokoro-82m-q8_0.gguf", hf + "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+				"9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47", 189550976},
+		},
+		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by
+		// eSpeak, which the audio.cpp release does not ship: its library and data
+		// come from the espeakng-loader 0.2.4 Windows wheel on PyPI (the same files the
+		// Gradio Kokoro engine uses). Chinese needs none of it.
+		Bundles: []Bundle{{
+			Name:   "eSpeak NG (espeakng-loader 0.2.4, win_amd64)",
+			URL:    "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
+			SHA256: "41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7",
+			Size:   9437292,
+			Take: [][2]string{
+				{"espeakng_loader/espeak-ng.dll", "espeak/espeak-ng.dll"},
+				{"espeakng_loader/espeak-ng-data/", "espeak/espeak-ng-data/"},
+			},
+		}},
+		Espeak: "espeak",
+	},
+}
+
+// kokoroVoices are the voices of the small Kokoro GGUF that this platform offers.
+// The audio.cpp guide lists 54; the five Japanese ones (jf_*, jm_*) are left out
+// because Japanese also needs MeCab and UniDic, which only the 889 MiB
+// multilingual GGUF carries. The voice prefix picks the language.
+var kokoroVoices = []string{
+	"af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky",
+	"am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",
+	"bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george", "bm_lewis",
+	"ef_dora", "em_alex", "em_santa", "ff_siwis", "hf_alpha", "hf_beta", "hm_omega", "hm_psi", "if_sara", "im_nicola",
+	"pf_dora", "pm_alex", "pm_santa",
+	"zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang",
 }
 
 // ModelFor is the model of a catalog package name.
@@ -86,6 +148,9 @@ func (m Model) SizeMB() int {
 	var n int64
 	for _, f := range m.Files {
 		n += f.Size
+	}
+	for _, b := range m.Bundles {
+		n += b.Size
 	}
 	return int(n >> 20)
 }

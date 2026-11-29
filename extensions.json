@@ -739,6 +739,21 @@
                 "extension_website": "https://github.com/0xShug0/audio.cpp",
                 "extension_platform_version": "0.0.1",
                 "requires": ["audiocpp"]
+            },
+            {
+                "package_name": "audiocpp_kokoro_82m",
+                "name": "Kokoro 82M (audio.cpp)",
+                "requirements": "audio.cpp GGUF model file and eSpeak NG files (pinned, sha256 checked)",
+                "description": "Kokoro 82M, q8 GGUF (181 MB) run by the audio.cpp server, with 49 voices in English, Spanish, French, Hindi, Italian, Portuguese and Chinese (the voice picks the language). English and the other eSpeak languages need eSpeak NG's library and data (9 MB download from PyPI, GPL-3.0-or-later); Chinese needs none. No Python. Generate on the audio.cpp page.",
+                "extension_type": "interface",
+                "extension_class": "audiocpp",
+                "author": "hexgrad",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://huggingface.co/hexgrad/Kokoro-82M",
+                "extension_website": "https://github.com/0xShug0/audio.cpp",
+                "extension_platform_version": "0.0.1",
+                "requires": ["audiocpp"]
             }
         ]
     },

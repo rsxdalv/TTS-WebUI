@@ -121,10 +121,7 @@ export const cleanBase = (value: string): string | null => {
 export const stageHref = (engine: string, stage: StageId) => `/zero-gradio/${engine}/${stage}`;
 
 /**
- * The overview of an engine: all its stages and backends. Without `all` the address is the engine itself (the menu
- * entry): the page opens the engine and lands on the stage it starts on. An engine that is not in ENGINES has its
- * package name (with dots) as its id, and the static server takes a last path segment with a dot for a missing
- * file: the slash after it keeps the page loadable.
+ * The overview of an engine. An engine that is not in ENGINES has its package name (with dots) as its id, and the
+ * static server takes a last path segment with a dot for a missing file: the slash after it keeps the page loadable.
  */
-export const engineHref = (engine: string, all = false) =>
-  `/zero-gradio/${engine}${engine.includes(".") ? "/" : ""}${all ? "?all=1" : ""}`;
+export const engineHref = (engine: string) => `/zero-gradio/${engine}${engine.includes(".") ? "/" : ""}`;

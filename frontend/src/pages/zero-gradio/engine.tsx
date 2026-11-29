@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { ENGINES, STAGES, stageHref } from "../../zero-gradio/registry";
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
@@ -7,13 +7,12 @@ import { useStageState } from "../../zero-gradio/stageState";
 import { BackendAddresses, BackendStatus } from "../../zero-gradio/StageView";
 
 /**
- * /zero-gradio/<engine>: the engine itself. It opens the engine and lands on the stage it starts on (the engine
- * page does that). /zero-gradio/<engine>?all=1 is the overview: the stages of one engine, which of them can be shown
- * right now, and the two backends.
+ * /zero-gradio/<engine>: the stages of one engine, which of them can be shown right now, and the two backends. It
+ * starts nothing by itself (a menu click must not load a model); the stage the engine starts on is offered with a
+ * button, which says when it will start the engine.
  */
 const ZeroGradioEnginePage = () => {
   const id = useParams().engine ?? "";
-  const all = useSearchParams()[0].has("all");
   const { def, loading } = useEngineDef(id);
   const st = useStageState(def ?? Object.values(ENGINES)[0]);
   if (!def) {
@@ -25,11 +24,27 @@ const ZeroGradioEnginePage = () => {
       </Template>
     );
   }
-  if (!all) return <Navigate replace to={`/tools/engine?pkg=${encodeURIComponent(def.pkg)}`} />;
+  const start = STAGES.find((s) => s.id === st.defaultStage);
+  const startReason = start ? st.why(start.id) : undefined;
   return (
     <Template title={`Zero-Gradio · ${def.title}`}>
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
         <h1 className="text-xl font-bold">{def.title}</h1>
+        {start && (
+          <div className="flex flex-wrap items-center gap-3" data-testid="offer">
+            {/* a stage that can be shown opens as it is; otherwise the engine page starts the engine and lands on it */}
+            <Link
+              to={startReason ? `/tools/engine?pkg=${encodeURIComponent(def.pkg)}` : stageHref(def.id, start.id)}
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+            >
+              {startReason ? `Start and open ${start.name}` : `Open ${start.name}`}
+            </Link>
+            <span className="text-sm text-muted-foreground">
+              {start.name} is the stage {def.title} starts on.
+              {startReason ? " This starts the engine, and it may load a large model." : ""}
+            </span>
+          </div>
+        )}
         <BackendStatus def={def} st={st} />
         <ul className="flex flex-col gap-2">
           {STAGES.map((s) => {

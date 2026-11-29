@@ -45,7 +45,5 @@ describe("registry lookups", () => {
   it("ends the overview address of a dotted id with a slash", () => {
     expect(engineHref("kokoro")).toBe("/zero-gradio/kokoro");
     expect(engineHref("tts_webui_extension.piper")).toBe("/zero-gradio/tts_webui_extension.piper/");
-    expect(engineHref("kokoro", true)).toBe("/zero-gradio/kokoro?all=1");
-    expect(engineHref("tts_webui_extension.piper", true)).toBe("/zero-gradio/tts_webui_extension.piper/?all=1");
   });
 });

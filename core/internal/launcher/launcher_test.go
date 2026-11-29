@@ -2,7 +2,6 @@ package launcher_test
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -78,15 +77,15 @@ func TestStepsStatus_ValidJSON(t *testing.T) {
 	if err := json.NewDecoder(resp.Body).Decode(&statuses); err != nil {
 		t.Fatalf("decoding status: %v", err)
 	}
-	if len(statuses) != 6 {
-		t.Fatalf("expected 6 steps, got %d", len(statuses))
+	if len(statuses) != 3 {
+		t.Fatalf("expected 3 steps, got %d", len(statuses))
 	}
 
 	stepNames := make(map[string]bool)
 	for _, s := range statuses {
 		stepNames[s.Step] = true
 	}
-	for _, want := range []string{"download", "preflight", "mamba", "gpu", "install", "update"} {
+	for _, want := range []string{"download", "preflight", "update"} {
 		if !stepNames[want] {
 			t.Errorf("missing step %q in status response", want)
 		}
@@ -114,29 +113,6 @@ func TestStepsStatus_DownloadDone_WhenScriptsExist(t *testing.T) {
 		if s.Step == "download" && !s.Done {
 			t.Error("expected download=done when installer_scripts/ exists")
 		}
-	}
-}
-
-func TestGPUEndpoint_WritesMarker(t *testing.T) {
-	root, srv, token := newTestInstall(t)
-	resp := doRequest(t, srv, token, http.MethodPost, "/api/steps/gpu", `{"label":"NVIDIA GPU"}`)
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("expected 200, got %d", resp.StatusCode)
-	}
-	data, err := os.ReadFile(root.MarkerFile(".gpu"))
-	if err != nil {
-		t.Fatalf("reading .gpu: %v", err)
-	}
-	if !strings.Contains(string(data), "NVIDIA GPU") {
-		t.Errorf(".gpu does not contain 'NVIDIA GPU': %q", data)
-	}
-}
-
-func TestGPUEndpoint_MissingLabel_BadRequest(t *testing.T) {
-	_, srv, token := newTestInstall(t)
-	resp := doRequest(t, srv, token, http.MethodPost, "/api/steps/gpu", `{}`)
-	if resp.StatusCode != http.StatusBadRequest {
-		t.Fatalf("expected 400 for empty label, got %d", resp.StatusCode)
 	}
 }
 
@@ -180,25 +156,24 @@ func TestStepsStatus_FreshFolderHasThreeSteps(t *testing.T) {
 	}
 }
 
-func TestMambaGPUInstallRefusedOnFreshFolder(t *testing.T) {
+// The steps of the old micromamba install are gone: nothing answers them, and
+// nothing is created.
+func TestOldInstallStepsAreGone(t *testing.T) {
 	root, srv, token := newFreshInstall(t)
 	for path, body := range map[string]string{
-		"/api/steps/mamba":   "",
-		"/api/steps/gpu":     `{"label":"CPU"}`,
-		"/api/steps/install": "",
+		"/api/steps/mamba":    "",
+		"/api/steps/gpu":      `{"label":"CPU"}`,
+		"/api/steps/install":  "",
+		"/api/app/diagnostic": "",
 	} {
 		resp := doRequest(t, srv, token, http.MethodPost, path, body)
-		msg, _ := io.ReadAll(resp.Body)
-		if resp.StatusCode != http.StatusBadRequest {
-			t.Errorf("POST %s: status %d, want 400 (%s)", path, resp.StatusCode, msg)
-		}
-		if !strings.Contains(string(msg), "micromamba install") {
-			t.Errorf("POST %s: %q does not say it is a micromamba step", path, msg)
+		if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Errorf("POST %s: status %d, want 404", path, resp.StatusCode)
 		}
 	}
 	for _, name := range []string{"installer_files", filepath.Join("installer_scripts", ".gpu")} {
 		if _, err := os.Stat(filepath.Join(root.Dir(), name)); err == nil {
-			t.Errorf("%s was created on a new folder", name)
+			t.Errorf("%s was created", name)
 		}
 	}
 }

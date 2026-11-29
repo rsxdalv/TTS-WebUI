@@ -1,8 +1,8 @@
 # TTS WebUI core (Go)
 
 A single exe that sets up and runs TTS WebUI: it serves a local setup page,
-runs the install steps (download, pre-flight, micromamba, GPU choice, install),
-then starts and stops the app.
+runs the install steps (download, pre-flight, update), installs the uv platform and the engines from its Extensions page,
+then starts and stops the app. There is no micromamba env any more: an old one is moved aside by "Migrate with backup".
 
 **Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`, and the official MCP SDK, D22).
 
@@ -82,7 +82,6 @@ The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, pr
 - `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
 - `internal/launcher/` - the setup steps and the app supervisor
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
-- `installer_scripts/` - Go ports of `installer_scripts/*`
 - `internal/switches/` - the switches that turn the Go ports on
 - `internal/server/` - local HTTP server (token, host/origin checks, SSE)
 - `internal/procs/` - start, stop and kill a process tree

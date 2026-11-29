@@ -84,7 +84,7 @@ export function CoreApp() {
         <main className={`${page === "extensions" ? "max-w-4xl" : "max-w-2xl"} mx-auto px-4 py-8`}>
           {page === "extensions" && <ExtensionsView />}
           {/* Setup stays mounted while Extensions shows, so the Launch WebUI
-              state (running processes, diagnostic output) survives the switch. */}
+              state (the running app) survives the switch. */}
           <div hidden={page !== "setup"}>
             {error && (
               <div className="mb-6 p-4 rounded-lg bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 text-sm">

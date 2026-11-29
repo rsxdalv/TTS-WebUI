@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -113,15 +112,6 @@ func archiveUpdateState(ctx context.Context, root paths.Root) updateState {
 	return updateState{Done: false, Detail: fmt.Sprintf("An update is available: %s (this install is %s).", short(latest.Commit), short(local.Commit))}
 }
 
-// gitUpdateState is the check of an install with the old env: git has to be there.
-func gitUpdateState(ctx context.Context, root paths.Root) updateState {
-	if _, err := exec.LookPath("git"); err != nil {
-		return updateState{Done: true, Detail: "git was not found, so updates cannot be checked."}
-	}
-	updated, _ := isGitUpdated(ctx, root)
-	return updateState{Done: updated}
-}
-
 // updateStatus answers the update step at once, never waiting for the network
 // (git fetch, the archive description). The answer is kept for a minute; an
 // older one is returned while a fresh check runs in the background. checking is
@@ -145,14 +135,7 @@ func (l *Launcher) updateStatus() (st updateState, checking bool) {
 func (l *Launcher) refreshUpdate() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	var st updateState
-	if l.legacy() {
-		if installDone(l.root) {
-			st = gitUpdateState(ctx, l.root)
-		}
-	} else {
-		st = archiveUpdateState(ctx, l.root)
-	}
+	st := archiveUpdateState(ctx, l.root)
 	l.updMu.Lock()
 	l.updState, l.updAt, l.updBusy = st, time.Now(), false
 	l.updMu.Unlock()

@@ -7,6 +7,12 @@
 > page. `--share` is accepted and ignored. `/api/host/status` is now `/api/launcher/info` (answers `{launcherPort}`; the React route is `GET /api/go-data/launcher`). Below, "Gradio", "the host"
 > and `legacy-env` describe what was built before this change.
 
+> **The micromamba steps are gone too (LAB-76).** There are no `mamba`, `gpu`, `install` or `diagnostic` steps, no
+> `/api/steps/{mamba,gpu,install}` or `/api/app/diagnostic`, no `TTS_GO_STEPS` ports and no `installer_scripts` Go package.
+> The steps are `download`, `preflight` and `update` (always the archive update). `legacyInstall` (an `installer_files/`
+> folder or an old marker) only drives the migration notice and Migrate with backup / Restore. The text below that
+> describes those steps is history.
+
 Item P4 of [PLAN.md](../../../documentation/core-rewrite/PLAN.md); decisions D26, D30, D32. This says what was
 built, how it differs from the plan, and what was run. What was only in tests or not run is at the end.
 

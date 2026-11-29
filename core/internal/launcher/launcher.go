@@ -180,14 +180,6 @@ func (l *Launcher) Register(srv *server.Server) {
 	srv.Handle("POST /api/steps/preflight/fix/long-paths", l.handlePreflightFixLongPaths())
 	srv.Handle("POST /api/steps/preflight/fix/msvc", l.handlePreflightFixMSVC())
 
-	srv.Handle("POST /api/steps/mamba", l.handleMamba())
-	srv.Handle("GET /api/steps/mamba/stream", l.handleProcStream("mamba"))
-
-	srv.Handle("POST /api/steps/gpu", l.handleGPU())
-
-	srv.Handle("POST /api/steps/install", l.handleInstall())
-	srv.Handle("GET /api/steps/install/stream", l.handleProcStream("install"))
-
 	srv.Handle("POST /api/steps/update", l.handleUpdate())
 	srv.Handle("POST /api/launcher/restart", l.handleLauncherRestart())
 	srv.Handle("GET /api/steps/update/stream", l.handleUpdateStream())
@@ -205,43 +197,22 @@ func (l *Launcher) Register(srv *server.Server) {
 	// Extensions page: list, install, uninstall, enable and disable, with the app stopped.
 	l.registerExtensions(srv)
 	l.registerStorage(srv)
-
-	// Diagnostic: runs installer_scripts/tools/diagnostic.{bat,sh}.
-	srv.Handle("POST /api/app/diagnostic", l.handleAppDiagnostic())
-	srv.Handle("GET /api/app/diagnostic/stream", l.handleProcStream("diagnostic"))
 }
 
-// handleStatus returns [{step, done, running, detail}] for all steps.
+// handleStatus returns [{step, done, running, detail}] for the steps: download, preflight and update.
 func (l *Launcher) handleStatus() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The update step: an install with the old env asks git, any other folder asks
-		// the archive's published description. The answer is cached for a minute.
+		// The update step asks the archive's published description. The answer is
+		// cached for a minute.
 		upd, updChecking := l.updateStatus()
-		// Also done when the legacy update proc ran and exited cleanly.
-		if !upd.Done {
-			if p := l.getProc("update"); p != nil && !p.Running() && p.ExitCode() == 0 {
-				upd = updateState{Done: true}
-			}
-		}
 		updRunning := l.isStepRunning("update") || l.updateRunning()
 
 		// A running step is never reported done, so a reload during it shows it
 		// running and keeps the later steps unavailable (R2-3).
 		dlRunning := l.downloadRunning()
-		mambaRunning := l.isStepRunning("mamba")
-		installRunning := l.isStepRunning("install")
 		statuses := []StepStatus{
 			{Step: "download", Done: downloadDone(l.root) && !dlRunning, Running: dlRunning},
 			{Step: "preflight", Done: preflightDone(l.root)},
-		}
-		// The steps that set up the old env belong to an install that has one.
-		// A new folder shows download, pre-flight and update (P4).
-		if l.legacy() {
-			statuses = append(statuses,
-				StepStatus{Step: "mamba", Done: mambaDone(l.root) && !mambaRunning, Running: mambaRunning},
-				StepStatus{Step: "gpu", Done: gpuDone(l.root)},
-				StepStatus{Step: "install", Done: installDone(l.root) && !installRunning, Running: installRunning},
-			)
 		}
 		statuses = append(statuses, StepStatus{Step: "update", Done: upd.Done && !updRunning, Running: updRunning, Detail: upd.Detail, Checking: updChecking, Restart: l.restartNeeded.Load() && !updRunning})
 		w.Header().Set("Content-Type", "application/json")

@@ -8,11 +8,11 @@
  */
 export type StageId = "classic" | "mirror" | "lite" | "custom";
 
-export const STAGES: { id: StageId; letter: string; name: string; blurb: string }[] = [
-  { id: "classic", letter: "0", name: "Classic", blurb: "Gradio's own page, in a frame" },
-  { id: "mirror", letter: "A", name: "Mirror", blurb: "our renderer on the Gradio engine" },
-  { id: "lite", letter: "B", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
-  { id: "custom", letter: "C", name: "Custom", blurb: "generated code, hand-editable" },
+export const STAGES: { id: StageId; name: string; blurb: string }[] = [
+  { id: "classic", name: "Classic", blurb: "Gradio's own page, in a frame" },
+  { id: "mirror", name: "Mirror", blurb: "our renderer on the Gradio engine" },
+  { id: "lite", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
+  { id: "custom", name: "Custom", blurb: "generated code, hand-editable" },
 ];
 
 export type EngineDef = {

@@ -86,7 +86,7 @@ export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageStat
             s.id === current ? "bg-primary text-primary-foreground" : reason ? "text-muted-foreground" : ""
           }`}
         >
-          {s.letter} · {s.name}
+          {s.name}
         </Link>
       );
     })}

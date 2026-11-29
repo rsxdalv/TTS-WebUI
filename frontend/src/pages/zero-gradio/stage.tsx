@@ -38,7 +38,7 @@ const ZeroGradioStagePage = () => {
           </Link>
         </div>
         <p className="text-sm text-muted-foreground">
-          {stage.letter} · {stage.name}: {stage.blurb}.
+          {stage.name}: {stage.blurb}.
           {stage.id === "custom" && !reason ? ` It calls the ${st.shim.kind === "up" ? "shim" : "Gradio engine"}.` : ""}
         </p>
         {reason && (

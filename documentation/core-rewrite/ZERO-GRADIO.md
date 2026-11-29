@@ -12,7 +12,8 @@ draws the same tab with the frontend's own components, and optionally takes Grad
 ## The stages
 
 Each engine has one page per stage, `/zero-gradio/<engine>/<stage>`, and an overview at `/zero-gradio/<engine>`.
-The menu is Zero-Gradio > Kokoro > 0 Classic, A Mirror, B Lite, C Custom.
+The menu is Zero-Gradio > Kokoro > Classic, Mirror, Lite, Custom. The letters 0, A, B, C are shorthand for this document and
+the board only; the UI shows the names.
 
 | | Stage | What draws the tab | Python side |
 |---|---|---|---|

@@ -14,9 +14,7 @@ const ZeroGradioIndex = () => (
       <ul className="text-sm">
         {STAGES.map((s) => (
           <li key={s.id}>
-            <b>
-              {s.letter} · {s.name}
-            </b>{" "}
+            <b>{s.name}</b>{" "}
             — {s.blurb}
           </li>
         ))}
@@ -29,7 +27,7 @@ const ZeroGradioIndex = () => (
             </Link>
             {STAGES.map((s) => (
               <Link key={s.id} to={stageHref(e.id, s.id)} className="rounded-md border px-2 py-0.5 text-sm">
-                {s.letter} · {s.name}
+                {s.name}
               </Link>
             ))}
           </div>

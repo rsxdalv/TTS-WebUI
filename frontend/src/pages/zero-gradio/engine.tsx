@@ -30,7 +30,7 @@ const ZeroGradioEnginePage = () => {
             return (
               <li key={s.id} className="flex flex-col rounded-md border p-3">
                 <Link to={stageHref(def.id, s.id)} className="font-medium underline-offset-2 hover:underline">
-                  {s.letter} · {s.name}
+                  {s.name}
                 </Link>
                 <span className="text-sm text-muted-foreground">{s.blurb}</span>
                 <span className={`text-xs ${reason ? "text-muted-foreground" : "text-green-600"}`}>

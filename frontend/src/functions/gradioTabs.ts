@@ -4,7 +4,7 @@ import { goGetJson } from "./goData";
 /**
  * The tabs the Gradio UI used to have, read from the extension catalog the Go
  * core serves: a group per top-level tab ("💬 Text-to-Speech") with the
- * extensions of that class inside it ("Kokoro", "Bark (uv)", ...). The Gradio
+ * extensions of that class inside it ("Kokoro", "Bark", ...). The Gradio
  * host is gone; what is left is the list of engines by package and name (the
  * GPU memory list) and the old /gradio/<group>/<tab> addresses, which
  * redirect to the engine page.

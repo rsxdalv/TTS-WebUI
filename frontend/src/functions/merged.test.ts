@@ -61,6 +61,31 @@ describe("mergeModelsAndEngines", () => {
     ]);
   });
 
+  it("adds the Zero-Gradio stages as variants for an engine the registry has, named as in Folded", () => {
+    const kokoroGroups: ModelGroupData[] = [
+      {
+        id: "text-to-speech",
+        title: "Text-to-Speech",
+        models: [{ title: "Kokoro", description: "k", href: "/text-to-speech/kokoro", pkg: "tts_webui_extension.kokoro" }],
+      },
+    ];
+    const kokoroTabs: GradioTab[] = [
+      { label: "💬 Text-to-Speech", slug: "text-to-speech", children: [tab("Kokoro", "tts_webui_extension.kokoro")] },
+    ];
+    const [tts] = mergeModelsAndEngines(kokoroGroups, kokoroTabs);
+    expect(tts.entries[0].variants.map((v) => v.label)).toEqual([
+      PYTHON_REACT,
+      PYTHON_GRADIO,
+      "Zero-Gradio · Classic",
+      "Zero-Gradio · Mirror",
+      "Zero-Gradio · Lite",
+      "Zero-Gradio · Custom",
+    ]);
+    expect(tts.entries[0].variants[3].href).toBe("/zero-gradio/kokoro/mirror");
+    // an engine the registry does not have gets none
+    expect(mergeModelsAndEngines(groups, tabs)[0].entries[0].variants.map((v) => v.label)).toEqual([PYTHON_REACT, PYTHON_GRADIO]);
+  });
+
   it("lists an engine no model has after the models, in the matching group", () => {
     const merged = mergeModelsAndEngines(groups, tabs);
     expect(merged[0].entries.map((e) => e.title)).toEqual(["Kokoro", "MiniMax", "Piper"]);

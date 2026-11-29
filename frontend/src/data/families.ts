@@ -8,6 +8,7 @@
  * (extensions.json) has no `family` field yet. Variants link to the pages that
  * already exist, so nothing here duplicates a page.
  */
+import { STAGES, stageHref, type StageId } from "../zero-gradio/registry";
 import type { ModelGroupId } from "./models";
 
 export type Variant = {
@@ -33,6 +34,28 @@ export type Family = {
 
 const ext = (name: string) => `tts_webui_extension.${name}`;
 
+const STAGE_RUNTIME: Record<StageId, string> = {
+  classic: "Python engine with Gradio",
+  mirror: "Python engine with Gradio",
+  lite: "Python shim, no Gradio",
+  custom: "Python shim if running, else Gradio",
+};
+
+/**
+ * Zero-Gradio's stages (Classic, Mirror, Lite, Custom) as variants of an engine,
+ * one each, so the menu lists them beside the other builds instead of behind one
+ * entry. Taken from STAGES, so a new stage shows up here without an edit.
+ */
+const zeroGradioVariants = (engine: string, pkg: string): Variant[] =>
+  STAGES.map((s) => ({
+    id: `zero-gradio-${s.id}`,
+    label: `Zero-Gradio · ${s.name}`,
+    runtime: STAGE_RUNTIME[s.id],
+    blurb: `Zero-Gradio, stage ${s.name}: ${s.blurb}.`,
+    href: stageHref(engine, s.id),
+    pkg,
+  }));
+
 export const FAMILIES: Family[] = [
   {
     id: "kokoro",
@@ -56,14 +79,7 @@ export const FAMILIES: Family[] = [
         href: "/gradio/kokoro",
         pkg: ext("kokoro"),
       },
-      {
-        id: "python-zero-gradio",
-        label: "Python · Zero-Gradio",
-        runtime: "Python engine, with or without Gradio",
-        blurb: "The Gradio tab drawn by this frontend; four stages from Classic to Custom.",
-        href: "/zero-gradio/kokoro",
-        pkg: ext("kokoro"),
-      },
+      ...zeroGradioVariants("kokoro", ext("kokoro")),
       {
         id: "audiocpp-q8",
         label: "audio.cpp · q8 GGUF",

@@ -1,6 +1,7 @@
 import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import { STAGES, registered, stageHref } from "../zero-gradio/registry";
+import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
 
 /**
  * /merged: the models of the original UI (data/models.ts: a React page each) and
@@ -27,6 +28,8 @@ export type MergedEntry = {
   pkg?: string;
   /** The ways to open it, first the one `href` is. */
   variants: MergedVariant[];
+  /** The audio.cpp models that run it: their install state counts as the entry's, with the engine's. */
+  audiocpp?: string[];
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
   tags?: string[];
@@ -62,6 +65,33 @@ const zeroGradio = (pkg?: string): MergedVariant[] => {
     : [];
 };
 
+/**
+ * An audio.cpp model (a GGUF run by audio.cpp, no Python) as a variant, named runtime first like the others:
+ * "audio.cpp · Kokoro 82M". Its name is the platform's, without the "(audio.cpp)" it ends with.
+ */
+export const audioCppName = (m: AudioCppModel) =>
+  m.name.replace(/\s*\((?:(.*?),\s*)?audio\.cpp\)\s*$/i, (_, extra?: string) => (extra ? ` (${extra})` : ""));
+const audioCppVariant = (m: AudioCppModel): MergedVariant => ({
+  id: `audiocpp-${m.id}`,
+  label: `audio.cpp · ${audioCppName(m)}`,
+  href: audioCppModelHref(m.id),
+});
+
+/**
+ * An audio.cpp model that is another build of a model the catalog already has: its family -> the engine package of
+ * that model. Models not listed here are entries of their own.
+ */
+const AUDIOCPP_ENGINE: Record<string, string> = {
+  kokoro_tts: "tts_webui_extension.kokoro",
+  chatterbox: "tts_webui_extension.chatterbox",
+  chatterbox_turbo: "tts_webui_extension.chatterbox",
+  kitten_tts: "tts_webui_extension.kitten_tts",
+  piper_tts: "tts_webui_extension.piper_tts",
+  cosyvoice3: "tts_webui_extension.cosyvoice",
+  voxcpm1: "tts_webui_extension.vox_cpm",
+  voxcpm2: "tts_webui_extension.vox_cpm",
+};
+
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   title: m.title,
   description: m.description,
@@ -85,7 +115,8 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
  */
 export const mergeModelsAndEngines = (
   groups: ModelGroupData[],
-  tabs: GradioTab[] | null
+  tabs: GradioTab[] | null,
+  audioCpp: AudioCppModel[] | null = null
 ): MergedGroup[] => {
   const catalog = (tabs ?? []).flatMap((g) =>
     g.children.filter((t) => t.pkg).map((t) => ({ group: CATALOG_GROUP[g.slug] ?? g.slug, label: g.label, tab: t }))
@@ -110,7 +141,39 @@ export const mergeModelsAndEngines = (
     g.entries.push(engineEntry(c.tab));
     own.set(c.group, g);
   }
-  return [...out, ...own.values()].filter((g) => g.entries.length > 0);
+  const merged = [...out, ...own.values()];
+  addAudioCpp(merged, audioCpp ?? []);
+  return merged.filter((g) => g.entries.length > 0);
+};
+
+/**
+ * audio.cpp models join the entry of the model they are a build of (a variant after the Python ones); the others
+ * are entries of their own in Text-to-Speech, which is where all of them belong today.
+ */
+const addAudioCpp = (merged: MergedGroup[], models: AudioCppModel[]) => {
+  const entries = merged.flatMap((g) => g.entries);
+  const lonely: MergedEntry[] = [];
+  for (const m of models) {
+    const pkg = m.family ? AUDIOCPP_ENGINE[m.family] : undefined;
+    const target = pkg ? entries.find((e) => e.pkg === pkg) : undefined;
+    if (target) {
+      target.variants.push(audioCppVariant(m));
+      target.audiocpp = [...(target.audiocpp ?? []), m.id];
+    } else {
+      lonely.push({
+        title: audioCppName(m),
+        description: "",
+        href: audioCppModelHref(m.id),
+        variants: [audioCppVariant(m)],
+        audiocpp: [m.id],
+        kind: "engine",
+      });
+    }
+  }
+  if (lonely.length === 0) return;
+  const tts = merged.find((g) => g.id === "text-to-speech");
+  if (tts) tts.entries.push(...lonely);
+  else merged.push({ id: "text-to-speech", title: "Text-to-Speech", entries: lonely });
 };
 
 const engineEntry = (t: GradioTab): MergedEntry => ({
@@ -124,19 +187,40 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
 });
 
 /**
- * An entry is "here" unless it needs an engine that is known not to be
- * installed: an entry with no engine (a cloud model) and an engine whose state
- * is not known both stay. `installed` is null while nothing is known: then
- * everything is here and there is no More.
+ * Whether an entry is installed: the engine's state and the audio.cpp models'
+ * states, whichever are known; installed if any of them is. Null when none is
+ * known (a cloud model, or the state is not in yet).
+ */
+export const installedState = (
+  e: MergedEntry,
+  installed: Record<string, boolean> | null,
+  audioCpp: AudioCppModel[] | null = null
+): boolean | null => {
+  const known: boolean[] = [];
+  if (e.pkg && installed && e.pkg in installed) known.push(installed[e.pkg]);
+  if (e.audiocpp && audioCpp) {
+    for (const id of e.audiocpp) {
+      const m = audioCpp.find((x) => x.id === id);
+      if (m) known.push(m.installed);
+    }
+  }
+  return known.length === 0 ? null : known.some(Boolean);
+};
+
+/**
+ * An entry is "here" unless it is known not to be installed: an entry with no
+ * engine (a cloud model) and one whose state is not known both stay. While
+ * nothing is known everything is here and there is no More.
  */
 export const splitInstalled = (
   entries: MergedEntry[],
-  installed: Record<string, boolean> | null
+  installed: Record<string, boolean> | null,
+  audioCpp: AudioCppModel[] | null = null
 ): { here: MergedEntry[]; more: MergedEntry[] } => {
-  const isHere = (e: MergedEntry) => !installed || !e.pkg || !(e.pkg in installed) || installed[e.pkg];
+  const isHere = (e: MergedEntry) => installedState(e, installed, audioCpp) !== false;
   return { here: entries.filter(isHere), more: entries.filter((e) => !isHere(e)) };
 };
 
 /** The merged list for the real data. */
-export const mergedGroups = (tabs: GradioTab[] | null): MergedGroup[] =>
-  mergeModelsAndEngines(MODEL_GROUPS, tabs);
+export const mergedGroups = (tabs: GradioTab[] | null, audioCpp: AudioCppModel[] | null = null): MergedGroup[] =>
+  mergeModelsAndEngines(MODEL_GROUPS, tabs, audioCpp);

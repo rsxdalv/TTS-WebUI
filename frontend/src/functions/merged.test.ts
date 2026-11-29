@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
-import { PYTHON_GRADIO, PYTHON_REACT, enginePageHref, mergeModelsAndEngines, splitInstalled } from "./merged";
+import type { AudioCppModel } from "./audioCppModels";
+import { PYTHON_GRADIO, PYTHON_REACT, enginePageHref, audioCppName, installedState, mergeModelsAndEngines, splitInstalled } from "./merged";
 
 const groups: ModelGroupData[] = [
   {
@@ -98,5 +99,51 @@ describe("mergeModelsAndEngines", () => {
     const tools = mergeModelsAndEngines(groups, tabs).find((g) => g.id === "tools");
     expect(tools?.title).toBe("Tools");
     expect(tools?.entries.map((e) => e.title)).toEqual(["XTTS Fine-tuning"]);
+  });
+});
+
+describe("audio.cpp models", () => {
+  const cppGroups: ModelGroupData[] = [
+    {
+      id: "text-to-speech",
+      title: "Text-to-Speech",
+      models: [{ title: "Kokoro", description: "k", href: "/text-to-speech/kokoro", pkg: "tts_webui_extension.kokoro" }],
+    },
+  ];
+  const cppModel = (id: string, family: string, name: string, installed: boolean): AudioCppModel => ({ id, family, name, installed });
+  const cpp = [
+    cppModel("kokoro-82m", "kokoro_tts", "Kokoro 82M (audio.cpp)", true),
+    cppModel("magpie-tts-q8-0", "magpie_tts", "MagpieTTS Multilingual 357M Q8_0 GGUF (audio.cpp)", false),
+  ];
+
+  it("joins the model that has the same engine as a variant named audio.cpp · name", () => {
+    const [tts] = mergeModelsAndEngines(cppGroups, null, cpp);
+    const kokoro = tts.entries.find((e) => e.title === "Kokoro")!;
+    const cppVariants = kokoro.variants.filter((v) => v.id.startsWith("audiocpp-"));
+    expect(kokoro.variants[0].label).toBe(PYTHON_REACT);
+    expect(cppVariants.map((v) => v.label)).toEqual(["audio.cpp · Kokoro 82M"]);
+    expect(cppVariants[0].href).toBe("/audiocpp/kokoro-82m");
+    expect(kokoro.audiocpp).toEqual(["kokoro-82m"]);
+  });
+
+  it("drops the audio.cpp mark from a name, keeping what else is in the brackets", () => {
+    expect(audioCppName(cppModel("a", "x", "Kokoro 82M (audio.cpp)", true))).toBe("Kokoro 82M");
+    expect(audioCppName(cppModel("a", "x", "Pocket TTS (English, audio.cpp)", true))).toBe("Pocket TTS (English)");
+  });
+
+  it("makes an entry of its own for a model with no counterpart, in Text-to-Speech", () => {
+    const [tts] = mergeModelsAndEngines(cppGroups, null, cpp);
+    const magpie = tts.entries.find((e) => e.title.startsWith("MagpieTTS"))!;
+    expect(magpie).toMatchObject({ href: "/audiocpp/magpie-tts-q8-0", kind: "engine" });
+    expect(magpie.variants.map((v) => v.label)).toEqual(["audio.cpp · MagpieTTS Multilingual 357M Q8_0 GGUF"]);
+  });
+
+  it("takes the audio.cpp state as the entry's state, and installed if either is", () => {
+    const [tts] = mergeModelsAndEngines(cppGroups, null, cpp);
+    const [kokoro, magpie] = tts.entries;
+    expect(installedState(magpie, null, cpp)).toBe(false);
+    expect(installedState(magpie, null, null)).toBeNull();
+    expect(installedState(kokoro, { "tts_webui_extension.kokoro": false }, cpp)).toBe(true);
+    expect(splitInstalled(tts.entries, null, cpp).more.map((e) => e.title)).toEqual([magpie.title]);
   });
 });

@@ -6,6 +6,8 @@ export type AudioCppModel = {
   id: string;
   name: string;
   installed: boolean;
+  /** The model family audio.cpp reports ("kokoro_tts", "chatterbox_turbo", ...). */
+  family?: string;
 };
 
 /** The page of one model: /audiocpp/<id>. */

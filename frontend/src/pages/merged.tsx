@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
 import { useGradioTabs } from "../functions/gradioTabs";
 import { useInstalledEngines } from "../functions/engineState";
-import { mergedGroups, splitInstalled, type MergedEntry } from "../functions/merged";
+import { useAudioCppModels } from "../functions/audioCppModels";
+import { installedState, mergedGroups, splitInstalled, type MergedEntry } from "../functions/merged";
 
 /**
  * /merged: the models of the original UI and the engines of the catalog in one
@@ -15,11 +16,11 @@ import { mergedGroups, splitInstalled, type MergedEntry } from "../functions/mer
 const Merged = () => {
   const tabs = useGradioTabs();
   const installed = useInstalledEngines();
-  const groups = React.useMemo(() => mergedGroups(tabs), [tabs]);
-  const stateOf = (pkg?: string) => (pkg && installed && pkg in installed ? installed[pkg] : null);
+  const audioCpp = useAudioCppModels();
+  const groups = React.useMemo(() => mergedGroups(tabs, audioCpp), [tabs, audioCpp]);
 
   const row = (e: MergedEntry) => {
-    const state = stateOf(e.pkg);
+    const state = installedState(e, installed, audioCpp);
     return (
       <li key={e.href + e.title} className="flex flex-col gap-0.5 rounded-md border p-3">
         <div className="flex flex-wrap items-baseline gap-2">
@@ -69,7 +70,7 @@ const Merged = () => {
           <section key={g.id} id={g.id} className="flex flex-col gap-2">
             <h2 className="text-lg font-semibold">{g.title}</h2>
             {(() => {
-              const { here, more } = splitInstalled(g.entries, installed);
+              const { here, more } = splitInstalled(g.entries, installed, audioCpp);
               return (
                 <>
                   <ul className="flex flex-col gap-2">{here.map(row)}</ul>

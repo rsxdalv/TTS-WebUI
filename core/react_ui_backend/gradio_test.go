@@ -83,7 +83,7 @@ const stubConfig = `{
   {"id": 0, "api_name": false, "inputs": [], "outputs": []},
   {"id": 1, "api_name": "mms", "inputs": [1, 6, 2], "outputs": [3, 4, 5, 2]},
   {"id": 2, "api_name": "get_gpu_info", "inputs": [], "outputs": [4]},
-  {"id": 3, "api_name": "generate_tortoise_1", "inputs": [1], "outputs": [3, 5, 4], "types": {"generator": true}},
+  {"id": 3, "api_name": "generate_tortoise", "inputs": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "outputs": [3, 5, 4], "types": {"generator": true}},
   {"id": 4, "api_name": "rvc_model_reload", "inputs": [], "outputs": [7], "queue": false},
   {"id": 5, "api_name": "vocos_wav", "inputs": [8], "outputs": [4]}
  ]
@@ -95,7 +95,7 @@ const stubInfo = `{"named_endpoints": {
    {"parameter_name": "speed", "parameter_has_default": true, "parameter_default": 1.0, "component": "Number"}
  ], "returns": []},
  "/get_gpu_info": {"parameters": [], "returns": []},
- "/generate_tortoise_1": {"parameters": [{"parameter_name": "text", "parameter_has_default": false, "component": "Textbox"}], "returns": []},
+ "/generate_tortoise": {"parameters": [{"parameter_name": "text", "parameter_has_default": false, "component": "Textbox"}], "returns": []},
  "/rvc_model_reload": {"parameters": [], "returns": []},
  "/vocos_wav": {"parameters": [{"parameter_name": "audio", "parameter_has_default": false, "component": "File"}], "returns": []}
 }, "unnamed_endpoints": {}}`
@@ -316,11 +316,11 @@ func TestGradioGeneratorAppliesDiffsAndDropsTheLast(t *testing.T) {
 	stub.script[3] = []string{
 		gen(`[{"url":"` + stub.srv.URL + `/gradio_api/file=1.wav"},"b1",{"n":1}]`),
 		gen(`[[["replace",["url"],"` + stub.srv.URL + `/gradio_api/file=2.wav"]],[["append",[],"x"]],[["replace",["n"],2]]]`),
-		// The last event is dropped by the original ("return {}" in generate_tortoise_long).
-		stub.completed(`[{},"",{}]`),
+		// Gradio's closing event repeats the last yielded value; it is dropped.
+		stub.completed(`[{"url":"` + stub.srv.URL + `/gradio_api/file=2.wav"},"b1x",{"n":2}]`),
 	}
 	front := gradioFront(t, t.TempDir())
-	status, body, _ := post(t, front+"/api/gradio/tortoise", "", `{"text":"hi","candidates":1,"seed":7}`)
+	status, body, _ := post(t, front+"/api/gradio/tortoise", "", `{"text":"hi","speaker":"random","seed":7,"samples":4,"kv_cache":true}`)
 	want := `[{"audio":{"url":"/api/gradio-file-proxy/gradio_api/file=1.wav"},"seed":7,"bundle_name":"b1","metadata":{"n":1}},` +
 		`{"audio":{"url":"/api/gradio-file-proxy/gradio_api/file=2.wav"},"seed":7,"bundle_name":"b1x","metadata":{"n":2}}]`
 	if status != 200 || body != want {

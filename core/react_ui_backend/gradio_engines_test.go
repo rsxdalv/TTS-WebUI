@@ -105,6 +105,44 @@ func TestOwnedApiNameGoesToTheEngineNotTheHost(t *testing.T) {
 	}
 }
 
+func TestTortoiseGoesToTheEngineWithItsInputsInOrder(t *testing.T) {
+	enginePollWas := enginePoll
+	enginePoll = 5 * time.Millisecond
+	defer func() { enginePoll = enginePollWas }()
+
+	const pkg = "tts_webui_extension.tortoise_tts"
+	es := newEngineSetup(t, pkg, []string{"ready"}, true)
+	gen := func(data string) string {
+		return `{"msg":"process_generating","event_id":"ev1","output":{"data":` + data + `,"is_generating":true},"success":true}`
+	}
+	// /generate_tortoise is dependency 3 of the stub: audio, folder_root, metadata.
+	es.engine.script[3] = []string{
+		gen(`[{"url":"` + es.engine.srv.URL + `/gradio_api/file=1.wav"},"b1",{"n":1}]`),
+		es.engine.completed(`[{"url":"` + es.engine.srv.URL + `/gradio_api/file=1.wav"},"b1",{"n":1}]`),
+	}
+	body := `{"text":"hi","speaker":"emma","preset":"fast","cvvp_amount":0,"split_prompt":true,"candidates":3,"generation_name":"x",` +
+		`"seed":7,"samples":4,"diffusion_iterations":5,"temperature":0.8,"length_penalty":1,"repetition_penalty":2,"top_p":0.8,` +
+		`"max_mel_tokens":500,"cond_free":false,"cond_free_k":2,"diffusion_temperature":1,"model":"Default",` +
+		`"kv_cache":true,"use_deepspeed":false,"half":false,"tokenizer":"","use_basic_cleaners":false}`
+	status, out, _ := post(t, es.front+"/api/gradio/tortoise", "application/json", body)
+	if status != 200 || !strings.Contains(out, `"bundle_name":"b1"`) || !strings.Contains(out, `"seed":7`) {
+		t.Fatalf("status %d body %s", status, out)
+	}
+	// One chunk, so the repeated closing event is dropped: one entry.
+	if strings.Count(out, `"bundle_name"`) != 1 {
+		t.Fatalf("want one entry, got %s", out)
+	}
+	// The engine's inputs, in order; the seed box is a textbox, so the seed is text; the
+	// retired names (preset, cvvp_amount, split_prompt, candidates, generation_name) are not sent.
+	want := `{"data":["hi","emma","7",4,5,0.8,1,2,0.8,500,false,2,1,"Default",true,false,false,null,false],`
+	if join := es.engine.lastJoin(); !strings.HasPrefix(join, want) || es.host.lastJoin() != "" {
+		t.Fatalf("engine join %s; want prefix %s; host joins %q", join, want, es.host.lastJoin())
+	}
+	if got := es.called(); len(got) == 0 || got[0] != "POST /api/engines/"+pkg+"/open" {
+		t.Fatalf("the engine was not opened first: %v", got)
+	}
+}
+
 func TestOwnedApiNameOfANonNativePackageStaysOnTheHost(t *testing.T) {
 	es := newEngineSetup(t, "tts_webui_extension.mms", nil, false)
 	es.host.script[1] = []string{es.host.completed(`[{"path":"a.wav","url":"u"},{"rate":1},"HOST",null]`)}

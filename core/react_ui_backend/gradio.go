@@ -884,11 +884,24 @@ func barkFavorite(c *gradioCall, params any) (any, error) {
 	return resultData(result), nil
 }
 
+// tortoise calls the engine's /generate_tortoise (tts_webui_extension.tortoise_tts
+// 0.2.x). Its inputs are positional; the frontend's names are mapped here:
+// speaker is the voice and samples is num_autoregressive_samples. The preset,
+// cvvp_amount, split_prompt, candidates and generation_name of the old
+// /generate_tortoise_<n> are gone: the page applies a preset to its own
+// sliders, the engine always splits the prompt, and it makes one take.
+// Every event is one chunk of the text; the model settings (model, kv_cache,
+// use_deepspeed, half, tokenizer, use_basic_cleaners) travel with each call,
+// so there is no separate "apply model settings" call.
 func tortoise(c *gradioCall, params any) (any, error) {
-	names := []string{"text", "speaker", "preset", "seed", "cvvp_amount", "split_prompt", "samples",
-		"diffusion_iterations", "temperature", "length_penalty", "repetition_penalty", "top_p",
-		"max_mel_tokens", "cond_free", "cond_free_k", "diffusion_temperature", "model", "generation_name"}
-	f, err := fields(params, append(names, "candidates")...)
+	names := []string{"text", "speaker", "seed", "samples", "diffusion_iterations", "temperature",
+		"length_penalty", "repetition_penalty", "top_p", "max_mel_tokens", "cond_free", "cond_free_k",
+		"diffusion_temperature", "model", "kv_cache", "use_deepspeed", "half", "tokenizer", "use_basic_cleaners"}
+	f, err := fields(params, names...)
+	if err != nil {
+		return nil, err
+	}
+	tokenizer, err := c.getFile(f["tokenizer"])
 	if err != nil {
 		return nil, err
 	}
@@ -896,7 +909,9 @@ func tortoise(c *gradioCall, params any) (any, error) {
 	for i, n := range names {
 		data[i] = f[n]
 	}
-	events, err := c.gradioSubmitAll("/generate_tortoise_"+jsToString(f["candidates"]), data)
+	data[2] = jsToString(f["seed"]) // the engine's seed box is a textbox
+	data[17] = tokenizer
+	events, err := c.gradioSubmitAll("/generate_tortoise", data)
 	if err != nil {
 		return nil, err
 	}
@@ -915,27 +930,12 @@ func tortoise(c *gradioCall, params any) (any, error) {
 		}
 		results = append(results, obj("audio", parts[0], "seed", f["seed"], "bundle_name", parts[1], "metadata", parts[2]))
 	}
-	if len(results) == 0 {
-		return results, nil
+	// Gradio closes a generator with a completed event that repeats the last
+	// yielded value: dropping it keeps one entry per chunk.
+	if len(results) > 1 {
+		results = results[:len(results)-1]
 	}
-	return results[:len(results)-1], nil
-}
-
-func tortoiseApplyModelSettings(c *gradioCall, params any) (any, error) {
-	f, err := fields(params, "model", "kv_cache", "use_deepspeed", "half", "tokenizer", "use_basic_cleaners")
-	if err != nil {
-		return nil, err
-	}
-	tokenizerFile, err := c.getFile(f["tokenizer"])
-	if err != nil {
-		return nil, err
-	}
-	result, err := c.gradioPredict("/tortoise_apply_model_settings",
-		[]any{f["model"], f["kv_cache"], f["use_deepspeed"], f["half"], tokenizerFile, f["use_basic_cleaners"]})
-	if err != nil {
-		return nil, err
-	}
-	return resultData(result), nil
+	return results, nil
 }
 
 func rvc(c *gradioCall, params any) (any, error) {
@@ -1075,12 +1075,11 @@ var gradioEndpoints = map[string]endpointFn{
 	"reload_old_generation_dropdown": resolvedPassThrough("/reload_old_generation_dropdown", getChoices),
 	"bark_favorite":                  barkFavorite,
 
-	"tortoise":                      tortoise,
-	"tortoise_refresh_models":       resolvedPassThrough("/tortoise_refresh_models", getChoices),
-	"tortoise_refresh_voices":       resolvedPassThrough("/tortoise_refresh_voices", getChoices),
-	"tortoise_open_models":          passThrough("/tortoise_open_models"),
-	"tortoise_open_voices":          passThrough("/tortoise_open_voices"),
-	"tortoise_apply_model_settings": tortoiseApplyModelSettings,
+	"tortoise":                tortoise,
+	"tortoise_refresh_models": resolvedPassThrough("/tortoise_refresh_models", getChoices),
+	"tortoise_refresh_voices": resolvedPassThrough("/tortoise_refresh_voices", getChoices),
+	"tortoise_open_models":    passThrough("/tortoise_open_models"),
+	"tortoise_open_voices":    passThrough("/tortoise_open_voices"),
 
 	"rvc":              rvc,
 	"rvc_model_reload": resolvedPassThrough("/rvc_model_reload", getChoices),

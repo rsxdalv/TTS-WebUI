@@ -55,6 +55,13 @@ var engineOwners = map[string]string{
 	"get_config_bark":                "tts_webui_extension.bark",
 	"encodec_decode":                 "tts_webui_extension.bark",
 
+	"tortoise":                "tts_webui_extension.tortoise_tts",
+	"tortoise_refresh_models": "tts_webui_extension.tortoise_tts",
+	"tortoise_refresh_voices": "tts_webui_extension.tortoise_tts",
+	"tortoise_open_models":    "tts_webui_extension.tortoise_tts",
+	"tortoise_open_voices":    "tts_webui_extension.tortoise_tts",
+	"tortoise_unload_model":   "tts_webui_extension.tortoise_tts",
+
 	"maha":                    "tts_webui_extension.maha_tts",
 	"maha_tts_refresh_voices": "tts_webui_extension.maha_tts",
 

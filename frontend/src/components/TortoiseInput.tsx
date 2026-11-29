@@ -16,9 +16,7 @@ import {
   ActivityIcon,
   AudioLinesIcon,
   AudioWaveformIcon,
-  CircleCheckBigIcon,
   MinusIcon,
-  RefreshCwIcon,
   ServerOffIcon,
   WrapTextIcon,
 } from "lucide-react";
@@ -232,8 +230,6 @@ const Model = ({
 }) => {
   const [options, setOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [applyModelSettingsLoading, setApplyModelSettingsLoading] =
-    useState<boolean>(false);
 
   const fetchOptions = async () => {
     setLoading(true);
@@ -250,25 +246,6 @@ const Model = ({
     await fetch("/api/gradio/tortoise_open_models", {
       method: "POST",
     });
-  };
-
-  const applyModelSettings = async () => {
-    setApplyModelSettingsLoading(true);
-    const params = {
-      model: tortoiseGenerationParams.model,
-      kv_cache: tortoiseGenerationParams.kv_cache,
-      use_deepspeed: tortoiseGenerationParams.use_deepspeed,
-      half: tortoiseGenerationParams.half,
-      tokenizer: tortoiseGenerationParams.tokenizer,
-      use_basic_cleaners: tortoiseGenerationParams.use_basic_cleaners,
-    };
-    const response = await fetch("/api/gradio/tortoise_apply_model_settings", {
-      method: "POST",
-      body: JSON.stringify(params),
-    });
-    const result = await response.json();
-    console.log(result);
-    setApplyModelSettingsLoading(false);
   };
 
   const BasicSwitch = ({ name, label }: { name: string; label: string }) => (
@@ -319,14 +296,6 @@ const Model = ({
               handleChange({ target: { name: "tokenizer", value: tokenizer } });
             }}
           />
-          <Button onClick={applyModelSettings} variant="outline">
-            {applyModelSettingsLoading ? "Applying..." : "Apply Model Settings"}
-            {applyModelSettingsLoading ? (
-              <RefreshCwIcon className="ml-2 w-5 h-5 animate-spin" />
-            ) : (
-              <CircleCheckBigIcon className="ml-2 w-5 h-5" />
-            )}
-          </Button>
         </div>
       </div>
     </div>

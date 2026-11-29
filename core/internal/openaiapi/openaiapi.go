@@ -106,6 +106,9 @@ type Options struct {
 	// Engines starts the engine processes that serve a model themselves. Nil: no
 	// model is served that way.
 	Engines Engines
+	// STT is the engine that serves /v1/audio/transcriptions. Nil: the Python server
+	// does.
+	STT STT
 	// RegisterWait is how long a request waits for a started engine to register
 	// its model. Zero is 90 seconds.
 	RegisterWait time.Duration
@@ -345,6 +348,8 @@ func (s *Server) handler() http.Handler {
 		switch {
 		case r.Method == http.MethodPost && path == "/v1/audio/speech":
 			s.speech(w, r)
+		case r.Method == http.MethodPost && path == "/v1/audio/transcriptions":
+			s.transcriptions(w, r)
 		case r.Method == http.MethodGet && path == "/v1/audio/models":
 			s.models(w, r)
 		case r.Method == http.MethodGet && path == "/v1/models":

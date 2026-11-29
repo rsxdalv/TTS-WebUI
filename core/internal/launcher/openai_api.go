@@ -50,6 +50,7 @@ func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Stor
 		Config:     cfg,
 		LegacyAddr: net.JoinHostPort("127.0.0.1", strconv.Itoa(port)),
 		Engines:    engineAPI{cat: cat, procs: procs},
+		STT:        engineAPI{cat: cat, procs: procs},
 		FFmpeg:     ffmpeg,
 		Lookup:     func(k string) string { return envValue(env, k) },
 		Logf:       func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
@@ -104,6 +105,45 @@ func (e engineAPI) Models() []string {
 		}
 	}
 	return out
+}
+
+// Engine is the installed engine whose catalog entry has "openai_stt" (the api_name of its tab's transcription
+// endpoint) and "openai_stt_default" (the model "whisper-1" means): it serves /v1/audio/transcriptions.
+func (e engineAPI) Engine() (openaiapi.STTEngine, bool) {
+	installed := map[string]bool{}
+	if list, err := e.cat.Engines(); err == nil {
+		for _, en := range list {
+			installed[en.Package] = true
+		}
+	}
+	for _, x := range e.cat.Interface() {
+		if x.Str("proxy") == "native" && x.Str("openai_stt") != "" && installed[x.Str("package_name")] {
+			return openaiapi.STTEngine{Package: x.Str("package_name"), API: x.Str("openai_stt"), Default: x.Str("openai_stt_default")}, true
+		}
+	}
+	return openaiapi.STTEngine{}, false
+}
+
+// Backend starts the transcription engine when it is not running and returns the loopback address of its Gradio
+// app (the router's Host and origin rules are for browsers; the core talks to the process directly) and the
+// function that ends the request's claim on it: the router marks activity for every request it proxies, so a
+// request made here marks it itself, or an engine busy with a long transcription could be stopped as idle.
+func (e engineAPI) Backend(ctx context.Context, en openaiapi.STTEngine) (string, func(), error) {
+	if err := e.Ensure(ctx, en.Package, ""); err != nil {
+		return "", nil, err
+	}
+	var best *extprocs.Status
+	for _, st := range e.procs.List() {
+		st := st
+		if st.Package == en.Package && st.State == extprocs.StateReady && st.Port > 0 && (best == nil || st.Variant == "") {
+			best = &st
+		}
+	}
+	if best == nil {
+		return "", nil, fmt.Errorf("the engine %s stopped before the request reached it", en.Package)
+	}
+	done := e.procs.Activity(extprocs.RoutePrefix(en.Package, best.Variant))
+	return "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(best.Port)), done, nil
 }
 
 // Ensure starts the engine's default process (the one of its ui_stage: the shim for lite and custom, which falls

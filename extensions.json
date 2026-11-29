@@ -764,7 +764,9 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.whisper",
                 "extension_platform_version": "0.0.2",
                 "proxy": "native",
-                "skip_gradio_tab": true
+                "skip_gradio_tab": true,
+                "openai_stt": "whisper_transcribe_detailed",
+                "openai_stt_default": "openai/whisper-tiny.en"
             }
         ],
         "audiocpp": [

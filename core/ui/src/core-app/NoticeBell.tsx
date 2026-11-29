@@ -108,16 +108,21 @@ export function NoticeBell() {
           </span>
         )}
       </button>
-      {open && (
+      {/* Always mounted, only hidden: an update that runs inside it must not stop when the bell closes. */}
+      {(
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 mt-2 z-40 w-96 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-auto rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-lg p-2 flex flex-col gap-2"
+          hidden={!open}
+          className={`${open ? "flex" : "hidden"} absolute right-0 mt-2 z-40 w-96 max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-auto rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-lg p-2 flex-col gap-2`}
         >
-          {items.length === 0 && (
+          {items.length === 0 && open && (
             <p className="p-3 text-sm text-gray-500 dark:text-gray-400">Nothing to report.</p>
           )}
-          {items.map((i) => (
+          {items.map((i) =>
+            i.bare ? (
+              <div key={i.key}>{i.body}</div>
+            ) : (
             <div key={i.key} className={`p-3 rounded-lg border text-sm ${tones[i.tone]}`}>
               <div className="flex items-start justify-between gap-2">
                 <div className="font-medium">{i.title}</div>
@@ -135,7 +140,8 @@ export function NoticeBell() {
               </div>
               <div className="mt-1">{i.body}</div>
             </div>
-          ))}
+            ),
+          )}
         </div>
       )}
     </div>

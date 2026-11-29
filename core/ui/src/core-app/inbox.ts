@@ -17,6 +17,8 @@ export interface InboxItem {
   body: ReactNode;
   // dismissable adds a clear button (the item is removed, not just marked read).
   dismissable?: boolean;
+  // bare: the body is a card of its own, so the bell draws no frame or title around it.
+  bare?: boolean;
 }
 
 let items: InboxItem[] = [];

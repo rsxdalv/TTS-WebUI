@@ -6,6 +6,7 @@ import { DarkThemeProvider, ThemeToggle } from "../DarkThemeProvider";
 import { client } from "./client";
 import { ExtensionsView } from "./ExtensionsView";
 import { NoticeBell } from "./NoticeBell";
+import { UpdateInbox } from "./UpdateInbox";
 
 type Page = "setup" | "extensions";
 
@@ -55,6 +56,7 @@ export function CoreApp() {
   return (
     <DarkThemeProvider>
       <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+        <UpdateInbox statuses={statuses} onRefresh={fetchStatus} />
         <header className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-800">
           <div className="flex items-center gap-6">
             <h1 className="text-lg font-semibold">TTS WebUI</h1>

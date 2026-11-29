@@ -2,7 +2,6 @@
 import { useState } from "react";
 import type { StepStatus } from "./CoreApp";
 import { StepItem } from "./StepItem";
-import { RestartCard } from "./RestartCard";
 import { GPUView } from "./GPUView";
 import { LaunchStep } from "./LaunchStep";
 import { PreflightView } from "./PreflightView";
@@ -58,6 +57,14 @@ function loadSkipped(): string[] {
   }
 }
 
+// hasLegacyPending: an install on the old env that is only half set up. It keeps the
+// old waterfall (and the update as one of its steps) so it can still be finished.
+export function hasLegacyPending(statuses: StepStatus[]): boolean {
+  return statuses.some(
+    (s) => (s.step === "mamba" || s.step === "gpu" || s.step === "install") && !(s.done && !s.running),
+  );
+}
+
 export function StepList({ statuses, onRefresh }: StepListProps) {
   const [skipped, setSkipped] = useState<string[]>(loadSkipped);
   function setSkip(step: string, on: boolean) {
@@ -82,37 +89,12 @@ export function StepList({ statuses, onRefresh }: StepListProps) {
     statuses.filter((s) => s.step !== "update").every(isDone);
 
   // A new install (or a finished old one) has no waterfall: the app is launched
-  // right away, an update shows only when there is something to say about it,
-  // and the system checks live on the Extensions page.
+  // right away. The update, when there is something to say about it, is in the bell
+  // (UpdateInbox) and the system checks live on the Extensions page.
   // An install on the old env gets the same page once that env is installed.
-  // The old steps stay only while it is half done, so it can still be finished.
-  const legacyPending = statuses.some(
-    (s) => (s.step === "mamba" || s.step === "gpu" || s.step === "install") && !isDone(s),
-  );
-  if (!legacyPending) {
-    const upd = statuses.find((s) => s.step === "update");
-    const updSkipped = skipped.includes("update") && !upd?.running;
-    const showUpdate = !!upd && (updSkipped || !isDone(upd) || !!upd.detail);
+  if (!hasLegacyPending(statuses)) {
     return (
       <div className="flex flex-col gap-4">
-        {upd?.restart && !upd.running && <RestartCard />}
-        {upd && showUpdate && !upd.restart && (
-          <StepItem
-            step="update"
-            title={isDone(upd) && !updSkipped ? "Update" : "Update available"}
-            description=""
-            runLabel="Update"
-            skipLabel="Later"
-            state={isDone(upd) || updSkipped ? "done" : "active"}
-            hasStream={STEP_META.update.hasStream}
-            running={upd.running}
-            detail={upd.detail}
-            skipped={updSkipped}
-            onSkip={() => setSkip("update", true)}
-            onUnskip={() => setSkip("update", false)}
-            onComplete={onRefresh}
-          />
-        )}
         <LaunchStep />
       </div>
     );

@@ -62,6 +62,7 @@ func main() {
 		}
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "tts-webui: %v\n", err)
+			pauseIfOwnConsole()
 			os.Exit(1)
 		}
 		return

@@ -25,14 +25,18 @@ interface PreflightViewProps {
   variant?: "step" | "panel";
 }
 
+// The Extensions panel keeps its last answer for the rest of the page session, so
+// opening the tab again does not run the checks again.
+let panelCache: PreflightResponse | null = null;
+
 export function PreflightView({ onComplete, variant = "step" }: PreflightViewProps) {
   const panel = variant === "panel";
-  const [checks, setChecks] = useState<PreflightCheck[]>([]);
-  const [ok, setOk] = useState(false);
+  const [checks, setChecks] = useState<PreflightCheck[]>(() => (panel ? (panelCache?.checks ?? []) : []));
+  const [ok, setOk] = useState(() => (panel ? (panelCache?.ok ?? false) : false));
   const [loading, setLoading] = useState(false);
   const [fixMessages, setFixMessages] = useState<Record<string, string>>({});
-  // The panel is folded while everything passes and open when something needs a look;
-  // a click on its title overrides that.
+  // The panel is folded until the checks have been run, and then open only if something
+  // needs a look; a click on its title overrides that (opening it the first time runs them).
   const [open, setOpen] = useState<boolean | null>(null);
 
   async function runChecks() {
@@ -47,6 +51,7 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
         return;
       }
       const data = (await r.json()) as PreflightResponse;
+      if (panel) panelCache = data;
       setChecks(data.checks);
       setOk(data.ok);
       if (data.ok) {
@@ -70,8 +75,9 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
     }
   }
 
+  // The setup step runs them when it is shown; the Extensions panel only when asked.
   useEffect(() => {
-    void runChecks();
+    if (!panel) void runChecks();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,13 +101,13 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
 
   const allPass = checks.length > 0 && checks.every((c) => c.status === "pass");
   const attention = checks.filter((c) => c.status !== "pass").length;
-  // Folded until the first answer, then open only if something needs a look.
+  // Folded until there is an answer, then open only if something needs a look.
   const expanded = !panel || (open ?? (checks.length > 0 && !allPass));
   const summary =
     checks.length === 0
       ? loading
         ? "checking…"
-        : ""
+        : "not run yet"
       : allPass
         ? "all passed"
         : `${attention} to look at`;
@@ -116,7 +122,10 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
         <button
           type="button"
           aria-expanded={expanded}
-          onClick={() => setOpen(!expanded)}
+          onClick={() => {
+            setOpen(!expanded);
+            if (!expanded && checks.length === 0 && !loading) void runChecks();
+          }}
           className="font-medium text-sm mb-1 text-left cursor-pointer"
         >
           {expanded ? "▾" : "▸"} System checks

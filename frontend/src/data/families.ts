@@ -9,6 +9,8 @@
  * already exist, so nothing here duplicates a page.
  */
 import { STAGES, stageHref, type StageId } from "../zero-gradio/registry";
+import { parseSpaceId, spaceHref } from "../functions/hfSpace";
+import hfSpaces from "./hf-spaces.json";
 import type { ModelGroupId } from "./models";
 
 export type Variant = {
@@ -56,6 +58,22 @@ const zeroGradioVariants = (engine: string, pkg: string): Variant[] =>
     pkg,
   }));
 
+/**
+ * Hugging Face Spaces of a family (hf-spaces.json) as variants: the model runs on
+ * Hugging Face, and the page is /spaces/<owner>/<name>. A growing list lives in
+ * that file rather than in extensions.json, which lists installable code.
+ */
+const spaceVariants = (family: string): Variant[] =>
+  (hfSpaces as { id: string; family: string; note?: string }[])
+    .filter((s) => s.family === family && parseSpaceId(s.id))
+    .map((s) => ({
+      id: `space-${s.id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      label: `HF Space · ${s.id}`,
+      runtime: "Hugging Face Space (their server)",
+      blurb: s.note ?? "A Hugging Face Space, shown in a sandboxed frame or opened on huggingface.co.",
+      href: spaceHref(s.id),
+    }));
+
 export const FAMILIES: Family[] = [
   {
     id: "kokoro",
@@ -88,6 +106,7 @@ export const FAMILIES: Family[] = [
         href: "/audiocpp",
         pkg: "audiocpp_kokoro_82m",
       },
+      ...spaceVariants("kokoro"),
     ],
   },
 ];

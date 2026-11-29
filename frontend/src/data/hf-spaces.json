@@ -1,0 +1,22 @@
+[
+  {
+    "id": "remsky/Kokoro-TTS-Zero",
+    "family": "kokoro",
+    "note": "Kokoro on ZeroGPU by remsky. Allows framing (checked 2026-11-29)."
+  },
+  {
+    "id": "hexgrad/Kokoro-TTS",
+    "family": "kokoro",
+    "note": "The Space of Kokoro's author. Refuses framing (checked 2026-11-29): opens on huggingface.co."
+  },
+  {
+    "id": "hysts-mcp/Kokoro-TTS",
+    "family": "kokoro",
+    "note": "Kokoro with an MCP server, by hysts. Refuses framing (checked 2026-11-29): opens on huggingface.co."
+  },
+  {
+    "id": "DopeyFace/Kokoro-TTS",
+    "family": "kokoro",
+    "note": "A Kokoro Space by DopeyFace (Gradio 5.24). Refuses framing (checked 2026-11-29): opens on huggingface.co."
+  }
+]

@@ -1,6 +1,6 @@
 // inbox: the small list behind the bell in the header. Pages and components post
 // what the user may want to know (a notice from the launcher, "restart to apply",
-// a problem with the Gradio host) instead of drawing a banner in the page's fold.
+// a problem with an install) instead of drawing a banner in the page's fold.
 // It lives in memory; what is persistent (the migration notice) is posted again by
 // whoever owns it on each load.
 import { useSyncExternalStore } from "react";

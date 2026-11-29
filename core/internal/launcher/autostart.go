@@ -1,8 +1,7 @@
 package launcher
 
 // "Start with the app" for own-venv engines. The Gradio host used to do this when it
-// built its tabs (tts_webui/extensions_loader); it builds none now, so the core
-// does it when the app starts, whether or not there is a Gradio host.
+// built its tabs (tts_webui/extensions_loader); the core does it when the app starts.
 
 import (
 	"context"

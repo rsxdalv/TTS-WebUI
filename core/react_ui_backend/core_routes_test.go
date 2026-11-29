@@ -282,7 +282,7 @@ func TestServerSettingsWritesNeedALoopbackHost(t *testing.T) {
 	f := newFakeCore(t)
 	core := &Core{}
 	core.Set(f.srv.URL, fakeToken)
-	h := newServerSettings(core, "/gradio-legacy")
+	h := newServerSettings(core)
 
 	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/server-settings", strings.NewReader(`{"server_name":"0.0.0.0"}`))
 	req.Header.Set("Content-Type", "application/json")

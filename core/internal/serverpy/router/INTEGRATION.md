@@ -1,5 +1,8 @@
 # router: wiring notes (stage 3)
 
+> **2026-11-29: the Gradio host is gone.** The launcher no longer routes `/` or `/gradio-legacy` to a Gradio port; `/` is the React UI (a handler mounted by
+> the supervisor) or `Options.Home` while it is not running.
+
 Package `core/internal/serverpy/router` replaces the Python proxy tree
 (`tts_webui/gradio_proxy_tree`). Python side: `tts_webui/core_router_bridge/`
 and `server_core.py` (repo root). Nothing existing was modified.

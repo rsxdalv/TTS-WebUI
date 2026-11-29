@@ -1,5 +1,12 @@
 # launcher: a default install without micromamba (P4)
 
+> **2026-11-29: the Gradio host is gone.** The launcher starts no Python child: the app is the Go side (router on the public port, control API, engine
+> processes, OpenAI API) and the React UI mounted on the router at `/`. `app_supervisor.go` has one part (`react-ui`;
+> `?part=gradio` is a 400); `serverpy.go` no longer allocates a Gradio port, mounts `/api/launch/options` or builds a
+> Gradio environment; there is no `/gradio-legacy` route, no no-host page and no `gradio-host` row on the Extensions
+> page. `--share` is accepted and ignored. `/api/host/status` is now `/api/launcher/info` (answers `{launcherPort}`; the React route is `GET /api/go-data/launcher`). Below, "Gradio", "the host"
+> and `legacy-env` describe what was built before this change.
+
 Item P4 of [PLAN.md](../../../documentation/core-rewrite/PLAN.md); decisions D26, D30, D32. This says what was
 built, how it differs from the plan, and what was run. What was only in tests or not run is at the end.
 

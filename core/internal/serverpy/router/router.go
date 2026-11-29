@@ -43,8 +43,8 @@ type Options struct {
 	Token string
 	// Logger receives route changes and proxy errors. Nil means slog.Default().
 	Logger *slog.Logger
-	// Home answers GET / when no route owns it (there is no "/" upstream, as
-	// while the Gradio host is not installed). Nil means the JSON 404.
+	// Home answers GET / when no route owns it (there is no "/" upstream: the
+	// React UI is mounted on it by the supervisor, or it is not running). Nil means the JSON 404.
 	Home http.Handler
 }
 

@@ -22,10 +22,10 @@ func runLaunch(ctx context.Context, args []string) error {
 	rootDir := fs.String("root", "", "install root directory (default: parent of binary)")
 	port := fs.Int("port", 7700, "port to listen on")
 	noBrowser := fs.Bool("no-browser", false, "do not open the browser automatically")
-	share := fs.Bool("share", false, "ask Gradio for a public share link (Gradio share)")
+	share := fs.Bool("share", false, "ignored: there is no Gradio to share (kept so old start scripts still run)")
 	docker := fs.Bool("docker", false, "listen on 0.0.0.0:7770 for a container (router on 0.0.0.0:7770)")
 	start := fs.Bool("start", false, "start the app as soon as the launcher is up, without opening the launcher page (Docker, Colab, start scripts)")
-	systemPython := fs.Bool("system-python", false, "run python and npm from PATH, not the installer's micromamba env (Docker, Colab)")
+	systemPython := fs.Bool("system-python", false, "run python, npm and uv from PATH (Docker, Colab)")
 	noReact := fs.Bool("no-react", false, "leave the React UI out (no build, no front on port 3000)")
 	dev := fs.Bool("dev", false, "development: the React UI's pages come from a Vite dev server (TTS_FRONTEND_DEV_URL, default http://127.0.0.1:3002; npm run dev in frontend/) instead of frontend/out")
 	noAutostart := fs.Bool("no-autostart", false, "do not start the React UI when the launcher starts (for development; start it from the launcher page)")
@@ -57,7 +57,7 @@ func runLaunch(ctx context.Context, args []string) error {
 		opts = append(opts, launcher.WithNoBrowser())
 	}
 	if *share {
-		opts = append(opts, launcher.WithShare())
+		slog.Warn("--share is ignored: there is no Gradio server any more")
 	}
 	if *docker {
 		opts = append(opts, launcher.WithDocker())
@@ -106,8 +106,8 @@ func runLaunch(ctx context.Context, args []string) error {
 		}()
 	}
 
-	// The frontend starts with the launcher; Gradio waits for its button. --start
-	// has already started both, and --no-react has no frontend.
+	// The frontend starts with the launcher. --start has already started it, and
+	// --no-react has no frontend.
 	if !*start && !*noReact && !*noAutostart {
 		go func() {
 			if err := l.StartFrontend(ctx); err != nil {

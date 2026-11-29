@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { client } from "./client";
 import { PlatformRows } from "./PlatformRows";
 import { SystemChecks } from "./SystemChecks";
-import { removeItem, setItem } from "./inbox";
 import { InstallProgress } from "./InstallDialog";
 import { applyStepMessage, type StepInfo, type StepMessage } from "./install-steps";
 
@@ -57,34 +56,11 @@ interface CacheChoice {
 }
 
 // blocker is the first requirement that installing this entry cannot satisfy:
-// a platform (or the Gradio host) that is not there and cannot be installed
-// from here. A platform that can be installed (uv) is installed first.
+// a platform that is not there and cannot be installed from here. A platform that can be installed (uv) is installed first.
 function blocker(e: Ext): Requirement | undefined {
   return e.requirements_state.find(
     (r) =>
       r.state === "missing" && !r.installable && !(r.would ?? "").startsWith("would install"),
-  );
-}
-
-// installsHost is whether installing this entry also installs the Gradio host:
-// the host itself, or a tab that runs inside it while it is not installed.
-function installsHost(e: Ext): boolean {
-  return (
-    e.kind === "host" ||
-    e.requirements_state.some((r) => r.name === "gradio-host" && r.state === "missing")
-  );
-}
-
-// runsInGradio: the entry is a pip package that adds its tab to Gradio, so Gradio only
-// sees a change of it when it starts. Engines with their own venv, ONNX and audio.cpp
-// models, platforms and the host itself are not that.
-function runsInGradio(e: Ext): boolean {
-  return (
-    e.kind !== "platform" &&
-    e.kind !== "host" &&
-    e.proxy !== "native" &&
-    !e.requires.includes("onnx") &&
-    !e.requires.includes("audiocpp")
   );
 }
 
@@ -180,9 +156,6 @@ export function ExtensionsView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepInfo[]>([]);
-  // Gradio extensions changed on this page while the app runs: the bell says to restart.
-  const [restartFor, setRestartFor] = useState<string[]>([]);
-
   const load = useCallback(async () => {
     try {
       const r = await client("/api/ext/list");
@@ -198,41 +171,6 @@ export function ExtensionsView() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const noteRestart = (ext: Ext) => {
-    const host = data?.extensions.find((e) => e.kind === "host");
-    if (!data?.app_running || (host && !host.installed) || !runsInGradio(ext)) return;
-    setRestartFor((prev) => (prev.includes(ext.name) ? prev : [...prev, ext.name]));
-  };
-
-  useEffect(() => {
-    if (restartFor.length === 0) return;
-    setItem({
-      key: "restart",
-      rev: restartFor.join("|"),
-      tone: "info",
-      dismissable: true,
-      title: "Restart to apply",
-      body: `${restartFor.join(", ")} changed. Gradio loads its tabs when it starts: stop and start the app on the Setup page to see this.`,
-    });
-  }, [restartFor]);
-
-  // The Gradio host cannot take extensions (not installed, or damaged): that is a problem
-  // worth the bell, not a line in every visit.
-  const hostProblem = data && !data.platform_ready ? (data.platform_detail ?? "not available") : "";
-  useEffect(() => {
-    if (hostProblem) {
-      setItem({
-        key: "gradio-platform",
-        rev: hostProblem,
-        tone: "warn",
-        title: "Gradio extensions cannot be installed",
-        body: hostProblem,
-      });
-    } else {
-      removeItem("gradio-platform");
-    }
-  }, [hostProblem]);
 
   const [ask, setAsk] = useState<{ ext: Ext; ask: GPUAsk; pick: string; cache: CacheChoice } | null>(
     null,
@@ -271,7 +209,6 @@ export function ExtensionsView() {
         setAsk({ ext, ask: res, pick: res.proposed, cache: { kind: "default", path: "" } });
         return;
       }
-      if (op === "install" || op === "uninstall") noteRestart(ext);
       setLog((prev) => [...prev, res ? "Done." : "Failed."]);
     } catch (e: unknown) {
       const cancelled = e instanceof DOMException && e.name === "AbortError";
@@ -298,7 +235,6 @@ export function ExtensionsView() {
       });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
-      noteRestart(ext);
       setLog([`${ext.disabled ? "Enabled" : "Disabled"} ${ext.package_name}`]);
     } catch (e: unknown) {
       setLog([`Error: ${e instanceof Error ? e.message : String(e)}`]);
@@ -314,15 +250,13 @@ export function ExtensionsView() {
     for (const e of data?.extensions ?? []) {
       if (q && !`${e.name} ${e.package_name} ${e.description}`.toLowerCase().includes(q)) continue;
       const key =
-        e.kind === "host"
-          ? "Gradio host"
-          : e.kind === "platform"
-            ? "Platforms"
-            : e.kind === "decorator"
-              ? "Decorators"
-              : e.extension_class === "audiocpp"
-                ? "audio.cpp models"
-                : title(e.extension_class || "other");
+        e.kind === "platform"
+          ? "Platforms"
+          : e.kind === "decorator"
+            ? "Decorators"
+            : e.extension_class === "audiocpp"
+              ? "audio.cpp models"
+              : title(e.extension_class || "other");
       out.set(key, [...(out.get(key) ?? []), e]);
     }
     for (const list of out.values()) {
@@ -330,7 +264,7 @@ export function ExtensionsView() {
         (a, b) => Number(b.installed) - Number(a.installed) || a.name.localeCompare(b.name),
       );
     }
-    const rank = (g: string) => (g === "Gradio host" || g === "Platforms" ? 0 : g === "Decorators" ? 2 : 1);
+    const rank = (g: string) => (g === "Platforms" ? 0 : g === "Decorators" ? 2 : 1);
     return [...out.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
   }, [data, filter]);
 
@@ -449,7 +383,7 @@ export function ExtensionsView() {
                   )}
                   {!e.builtin && e.installed && (
                     <>
-                      {e.kind !== "host" && e.kind !== "platform" && (
+                      {e.kind !== "platform" && (
                         <>
                           <button className={btn} disabled={!!busy} onClick={() => run(e, "latest-version")}>
                             Check update
@@ -475,10 +409,12 @@ export function ExtensionsView() {
           ))}
         </section>
       ))}
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Gradio extensions install into <strong>{data.platform}</strong>. Engines with their own venv, ONNX and
-        audio.cpp models do not use it.
-      </p>
+      {data.platform_ready && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Extensions that run in-process install into <strong>{data.platform}</strong>. Engines with their own
+          venv, ONNX and audio.cpp models do not use it.
+        </p>
+      )}
       {(ask || busy || log.length > 0 || steps.length > 0) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -491,9 +427,7 @@ export function ExtensionsView() {
         <div className="text-sm flex flex-col gap-2">
           <strong>Which GPU is this for?</strong>
           <p className="text-gray-700 dark:text-gray-300">
-            {installsHost(ask.ext)
-              ? `${ask.ext.name} needs the Gradio host, which is installed first on the uv platform: uv, Python, torch for the GPU you choose and the app's requirements.`
-              : `${ask.ext.name} runs on the uv platform, which is installed first: uv, Python and torch for the GPU you choose.`}{" "}
+            {`${ask.ext.name} runs on the uv platform, which is installed first: uv, Python and torch for the GPU you choose.`}{" "}
             Proposed: <strong>{ask.ask.proposed}</strong> ({ask.ask.reason}).
             Every engine on the same torch build shares its files; another build is a separate
             download.
@@ -555,11 +489,7 @@ export function ExtensionsView() {
               disabled={ask.cache.kind === "custom" && !ask.cache.path.trim()}
               onClick={() => run(ask.ext, "install", ask.pick, ask.cache)}
             >
-              {installsHost(ask.ext)
-                ? ask.ext.kind === "host"
-                  ? "Install uv and the Gradio host"
-                  : `Install uv, the Gradio host and ${ask.ext.name}`
-                : `Install uv and ${ask.ext.name}`}
+              {`Install uv and ${ask.ext.name}`}
             </button>
             <button className={btn} onClick={() => {
                 setAsk(null);

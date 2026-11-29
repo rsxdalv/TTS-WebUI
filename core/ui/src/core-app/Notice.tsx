@@ -33,7 +33,7 @@ export function MigrationNotice({ n }: { n: NoticeAnswer }) {
     const ok = window.confirm(
       "Move the old Python environment (installer_files/ and its markers) into legacy-backup/?\n\n" +
         "Your outputs, voices, favorites, models and settings stay where they are. " +
-        "Afterwards the Gradio host and each engine are installed again from the Extensions page. " +
+        "Afterwards each engine is installed again from the Extensions page. " +
         "Restore from backup moves everything back.\n\nStop the app first.",
     );
     if (ok) void move("migrate");

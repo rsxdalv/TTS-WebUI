@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"io"
 	"net/http"
@@ -182,5 +181,5 @@ func prefixed(t *testing.T, dir string, prefix []string) platform.Platform {
 	if len(prefix) == 0 {
 		return system.New(system.Options{Root: root})
 	}
-	return legacyenv.New(legacyenv.Options{Root: root, Prefix: prefix})
+	return system.New(system.Options{Root: root, Prefix: prefix})
 }

@@ -16,8 +16,7 @@ interface ProcessStatus {
 
 // The parts of the app that can be launched on their own.
 const PARTS = [
-  { name: "react-ui", label: "Frontend", note: "The React UI", launch: "Launch frontend" },
-  { name: "gradio", label: "Gradio", note: "The Gradio tabs and the extensions", launch: "Launch Gradio" },
+  { name: "react-ui", label: "TTS WebUI", note: "The React UI, the engines and the API", launch: "Launch" },
 ];
 
 export function LaunchStep() {
@@ -121,7 +120,7 @@ export function LaunchStep() {
     };
   }
 
-  // part is "gradio" or "react-ui"; none starts both.
+  // part is "react-ui" (the app's only part) or none.
   async function launch(part?: string) {
     if (busy) return;
     setError(null);
@@ -234,14 +233,7 @@ export function LaunchStep() {
           const running = !!p?.running;
           const ready = running && p?.state === "ready";
           const starting = running && !ready;
-          const url =
-            part.name === "react-ui"
-              ? ready
-                ? reactURL
-                : ""
-              : ready && appURL
-                ? appURL
-                : "";
+          const url = ready ? (reactURL || appURL) : "";
           return (
             <li
               key={part.name}
@@ -306,16 +298,6 @@ export function LaunchStep() {
           );
         })}
       </ul>
-
-      {!anyRunning && (
-        <button
-          onClick={() => launch()}
-          disabled={!!busy}
-          className="mt-3 px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50"
-        >
-          Launch both
-        </button>
-      )}
 
       {allStopped && (
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">

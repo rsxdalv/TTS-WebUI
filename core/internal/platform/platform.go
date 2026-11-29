@@ -4,8 +4,9 @@
 // (create, status, remove, command). Every other package asks a Platform for a
 // command instead of building the main env's command line itself.
 //
-// P1 has two implementations, both adopted rather than installed: legacy-env
-// (the existing main env) and system (the Python on PATH).
+// There is no main Python env any more. The default platform (detect) has none
+// and runs only own-venv entries; system (the Python on PATH, --system-python) is
+// adopted rather than installed.
 package platform
 
 import (
@@ -21,7 +22,7 @@ import (
 type Emit func(line string)
 
 // ErrNotInstallable is what Install, Repair and Uninstall answer for a platform
-// that is adopted: legacy-env and system exist outside this app.
+// that is adopted: system exists outside this app.
 var ErrNotInstallable = errors.New("platform is managed outside this app")
 
 // Status is the state of a platform's runtime. Ready means a Command can run;

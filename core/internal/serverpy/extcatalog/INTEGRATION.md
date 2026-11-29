@@ -1,5 +1,9 @@
 # extcatalog: integration
 
+> **2026-11-29: the Gradio host is gone.** `host.go` is deleted: no `gradio-host` entry in the graph, no host install or removal, no `Options.Host` or
+> `AppRunning`. On an install with no main Python env (`detect.NoMainName`) no in-process entry is installed and none
+> can be installed (they require `main-python`). The text below describes the host before this change.
+
 Package `core/internal/serverpy/extcatalog`. Go side of the extension lists and
 installs: the Custom Extensions Installer
 (`extensions/builtin/extension_custom_extensions_installer`), the Extension

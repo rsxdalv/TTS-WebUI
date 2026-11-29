@@ -1,5 +1,12 @@
 # platform: the seam between the core and the runtime an entry runs on (P1)
 
+> **2026-11-29: the Gradio host is gone.** `platform/gradiohost` and `platform/legacyenv` are deleted. `detect.Detect` returns `system` with `--system-python`
+> and otherwise the platform of an install with no main Python env (`detect.NoMainName`, "no-main-env"): never Ready,
+> `python` runs only for an own-venv entry (its own venv), `uv` is the uv platform's. An old micromamba env is not
+> adopted. `requires.Derive` gives an in-process entry the requirement `main-python` (provided by `system`), so on a
+> default install it is missing with a reason; nothing requires `gradio-host`. `system.Options.Prefix` is for tests.
+> The text below describes the platforms before this change.
+
 Design: [PLATFORM-DESIGN.md](../../../documentation/core-rewrite/PLATFORM-DESIGN.md). Decisions D23 and D24 of
 [PLAN.md](../../../documentation/core-rewrite/PLAN.md). This is what was built, what differs from the design, and what
 was checked.

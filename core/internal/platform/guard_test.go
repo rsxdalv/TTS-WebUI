@@ -9,15 +9,14 @@ import (
 	"testing"
 )
 
-// The main env belongs to the legacy-env platform: no other shipped Go code
-// may name micromamba, the installer_files folder or MAMBA_ROOT_PREFIX. The
-// allow-list is the legacy-env package, the installer step (installer_scripts
-// and the launcher's step files, which P4 removes), the paths package that
-// names the folder, and two files that keep a direct reference until P3 and
-// P4 delete what they serve (PLATFORM-DESIGN.md, section 6). Adding a file
-// here is a reviewed change.
+// The old micromamba env is named only by the installer step and the migration:
+// no other shipped Go code may name micromamba, the installer_files folder or
+// MAMBA_ROOT_PREFIX. The allow-list is the installer step (installer_scripts and
+// the launcher's step files, which P4 removes), the paths package that names the
+// folder, and the files that keep a direct reference until what they serve is
+// deleted (PLATFORM-DESIGN.md, section 6). Adding a file here is a reviewed
+// change.
 var allowed = []string{
-	"internal/platform/legacyenv/",
 	"installer_scripts/",
 	"internal/launcher/steps.go",
 	"internal/launcher/handlers.go",

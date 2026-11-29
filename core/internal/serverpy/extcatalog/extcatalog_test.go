@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -365,7 +365,7 @@ func installStore(t *testing.T) (*Store, string, string) {
 	}
 	s := New(Options{
 		Root: root, Token: "tok",
-		Platform: legacyenv.New(legacyenv.Options{Root: pr, Prefix: []string{os.Args[0], "-test.run=^TestHelperProcess$", "--"}}),
+		Platform: system.New(system.Options{Root: pr, Prefix: []string{os.Args[0], "-test.run=^TestHelperProcess$", "--"}}),
 	})
 	return s, root, log
 }

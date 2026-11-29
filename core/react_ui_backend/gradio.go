@@ -99,7 +99,9 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			cp.backend, cp.engine = backend, pkg
 			route = &cp
 		case errors.Is(err, errNotEngine), errors.Is(err, errNoCore):
-			// Not converted: the Gradio host still has the tab.
+			// Not an engine (or no core API, as in the tests): the call goes to the
+			// default backend. There is no Gradio host behind it any more, so in a
+			// run it fails like any call to a backend that is down.
 		default:
 			slog.Warn("gradio route: engine", "name", name, "pkg", pkg, "err", err)
 			writeNextJSON(w, r, http.StatusBadGateway, obj("data", obj("error", err.Error())))

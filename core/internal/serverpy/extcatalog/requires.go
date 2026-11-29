@@ -13,7 +13,7 @@ import (
 
 // entryRequires is the `requires` of an entry: its own list when it has one,
 // otherwise the one derived from what it is (proxy: native runs on uv, anything
-// else in the Gradio host). The explicit list is checked for syntax.
+// else in the main Python env). The explicit list is checked for syntax.
 func entryRequires(e *Obj) ([]string, error) {
 	v, ok := e.Get("requires")
 	if !ok {
@@ -42,7 +42,6 @@ func entryRequires(e *Obj) ([]string, error) {
 func (s *Store) RequiresGraph(ctx context.Context) (requires.Graph, error) {
 	g := requires.Graph{Entries: map[string]requires.Entry{}, Provided: map[string]string{}}
 	in := s.Installs(ctx)
-	hostBase := s.hostBaseTabs()
 	for _, kind := range []string{"interface", "decorator"} {
 		list, err := s.List(kind)
 		if err != nil {
@@ -64,16 +63,11 @@ func (s *Store) RequiresGraph(ctx context.Context) (requires.Graph, error) {
 			if requiresAudio(e) {
 				installed = s.audioEntryStatus(ctx, pkg)
 			}
-			// A built-in tab is part of the host, not something installed on
-			// it: it must not stop the host from being removed.
+			// A built-in tab is part of the app, not something installed on it.
 			installed = installed && !platform.BuiltinTab(pkg, e.Str("proxy"))
-			// A tab that requirements.txt installs is part of the host too: the
-			// host's own install put it there, so removing the host takes it away.
-			installed = installed && !hostBase[normalizeName(pkg)]
 			g.Entries[pkg] = requires.Entry{Name: pkg, Requires: req, Installed: installed}
 		}
 	}
-	s.addHost(ctx, &g)
 	if s.opts.UV != nil {
 		g.Installable = map[string]string{"uv": uvWould}
 		if s.opts.UV.Status(ctx).Ready {

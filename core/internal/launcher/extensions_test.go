@@ -85,8 +85,8 @@ func TestExtensionsListEnableAndOps(t *testing.T) {
 	if e := ans.Extensions[byName("extension_deco")]; e.Kind != "decorator" || e.Disabled {
 		t.Errorf("decorator: %+v", e)
 	}
-	// A new folder is on the Gradio host, which is not installed: no tab is
-	// installed, which is an answer and not a warning.
+	// A new folder has no main Python env: no in-process tab is installed, which
+	// is an answer and not a warning.
 	if ans.Warning != "" || ans.AppRunning {
 		t.Errorf("warning=%q appRunning=%v", ans.Warning, ans.AppRunning)
 	}

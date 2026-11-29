@@ -35,8 +35,8 @@ func (s *Store) Installs(ctx context.Context) Installs {
 	if s.opts.Pip == nil {
 		return in
 	}
-	if s.hostActive() && !s.opts.Platform.Status(ctx).Ready {
-		// No Gradio host: no in-process tab is installed, which is an answer,
+	if s.noMainEnv() {
+		// No main Python env: no in-process tab is installed, which is an answer,
 		// not an error.
 		return in
 	}

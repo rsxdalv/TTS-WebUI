@@ -14,7 +14,6 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/requires"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
@@ -49,7 +48,7 @@ type extHost struct {
 	platform platform.Platform
 }
 
-func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*extHost, error) {
+func newExtHost(root paths.Root, systemPython bool) (*extHost, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return nil, fmt.Errorf("generating the extension token: %w", err)
@@ -66,7 +65,7 @@ func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*ex
 		root: root, token: token, cfg: cfg,
 		cat: extcatalog.New(extcatalog.Options{
 			Root: root.Dir(), Token: token, Config: cfg, Pip: pip,
-			Platform: p, UV: uv.New(uv.Options{Root: root}), AudioCpp: audiocpp.New(audiocpp.Options{Root: root}), ONNX: onnx.New(onnx.Options{Root: root}), Host: detect.Host(p), AppRunning: appRunning, Logf: logf,
+			Platform: p, UV: uv.New(uv.Options{Root: root}), AudioCpp: audiocpp.New(audiocpp.Options{Root: root}), ONNX: onnx.New(onnx.Options{Root: root}), Logf: logf,
 			StopEngine: func(pkg string) bool { return stopRunningEngine(root.Dir(), pkg) },
 		}),
 		pip: pip, platform: p,
@@ -76,7 +75,7 @@ func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*ex
 // extensions builds the stores on first use, so a launcher that never opens the
 // Extensions page never touches them.
 func (l *Launcher) extensions() (*extHost, error) {
-	l.extOnce.Do(func() { l.ext, l.extErr = newExtHost(l.root, l.systemPython, l.sup.Running) })
+	l.extOnce.Do(func() { l.ext, l.extErr = newExtHost(l.root, l.systemPython) })
 	return l.ext, l.extErr
 }
 
@@ -106,7 +105,7 @@ type extListAnswer struct {
 	Extensions []extItem `json:"extensions"`
 	AppRunning bool      `json:"app_running"`
 	Warning    string    `json:"warning,omitempty"`
-	// Platform is the runtime this install runs on ("legacy-env", "system"), and
+	// Platform is the runtime this install runs on ("no-main-env", "system"), and
 	// PlatformReady whether its Python can start; PlatformDetail says why not.
 	Platform       string `json:"platform"`
 	PlatformReady  bool   `json:"platform_ready"`
@@ -140,17 +139,8 @@ func (h *extHost) list(ctx context.Context, appRunning bool) (extListAnswer, err
 	for _, n := range lists.Disabled {
 		disabled[n] = true
 	}
-	if h.cat.HostActive() && gerr == nil {
-		// The Gradio host is an entry of its own: it is not in extensions.json.
-		ans.Extensions = append(ans.Extensions, extItem{
-			PackageName: gradiohost.Name, Name: gradiohost.Title,
-			Description: "The Gradio web interface and the tabs that run inside it. Optional: the Go pages, the engines and the OpenAI-style endpoints work without it.",
-			Class:       "host", Kind: "host", Installed: graph.Entries[gradiohost.Name].Installed,
-			Requires: graph.Entries[gradiohost.Name].Requires, RequirementsState: graph.State(gradiohost.Name),
-		})
-	}
 	if h.cat.AudioCppSupported() {
-		// The audiocpp platform is a row of its own, like the Gradio host: models require it.
+		// The audiocpp platform is a row of its own: models require it.
 		ans.Extensions = append(ans.Extensions, extItem{
 			PackageName: audiocpp.Name, Name: "audio.cpp (" + audiocpp.Version + ")",
 			Description: "The audio.cpp server, checked against its sha256, and the audio.cpp models below. Runs without Python.",

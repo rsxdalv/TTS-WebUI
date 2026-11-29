@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"log/slog"
 	"os"
@@ -184,17 +183,16 @@ func (s *reactPrep) tool() func(ctx context.Context, name string, args ...string
 	return s.runReactUITool
 }
 
-// runReactUITool runs a node tool in react-ui, inside the conda environment (or
-// straight from PATH with system python), and logs its output.
+// runReactUITool runs a node tool in react-ui, straight from PATH, and logs its output.
 func (s *reactPrep) runReactUITool(ctx context.Context, name string, args ...string) error {
 	p := &procs.Proc{}
 	dir := filepath.Join(s.root.Dir(), "frontend")
-	// A clone that builds for itself uses its own Node from PATH; only the old env
-	// and the system platform run it through the platform.
+	// A clone that builds for itself uses its own Node from PATH; only the system
+	// platform runs it through the platform.
 	var c platform.Command
 	var err error
 	switch s.platform.Name() {
-	case legacyenv.Name, system.Name:
+	case system.Name:
 		c, err = s.platform.Command(nil, append([]string{name}, args...))
 	default:
 		if path, e := exec.LookPath(name); e != nil {

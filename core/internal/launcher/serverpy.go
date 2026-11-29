@@ -11,7 +11,6 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/openaiapi"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
@@ -19,7 +18,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"strconv"
 	"sync"
 	"time"
 
@@ -30,24 +28,14 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/extcatalog"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/extprocs"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/history"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/launchopts"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/logview"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/piplist"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/router"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/vramsrc"
 )
 
-// serverPyEntry is the Gradio entry script. It installs the Python config
-// bridge, then runs the thin Gradio entry (tts_webui.core_server).
-const serverPyEntry = "server_core.py"
-
-// gradioHost is where Gradio itself binds: loopback, behind the router, which
-// is the only thing that faces the network.
-const gradioHost = "127.0.0.1"
-
-// serverPy is the Go side of one app run: the router on the public port (the
-// proxy tree's job), the extension processes, and the control API both of them
-// serve to the gradio child.
+// serverPy is the Go side of one app run: the router on the public port, the
+// extension processes, and the control API the React server and the engines call.
 type serverPy struct {
 	root string // install folder, the key in runningEngines
 	rt   *router.Router
@@ -56,10 +44,7 @@ type serverPy struct {
 	oai  *openaiapi.Server // the OpenAI TTS API listener, nil when not made
 
 	// publicAddr is where the router listens (the address users open).
-	publicAddr string
-	// gradioEnv goes to the gradio child only: it carries the token. It is
-	// the loaded .env environment followed by the Go-core variables.
-	gradioEnv          []string
+	publicAddr         string
 	coreURL, coreToken string
 
 	stopRouter context.CancelFunc
@@ -68,15 +53,14 @@ type serverPy struct {
 	closeOnce  sync.Once
 }
 
-// startServerPy reads the public host and port the way server.py does
-// (config.json, .env, .env.user) and starts the Go side on them. p is the
-// platform the children run on; its command environment is what the launcher
-// gives every child. The environment the children get is that plus .env and
-// .env.user.
+// startServerPy reads the public host and port (config.json, .env, .env.user)
+// and starts the Go side on them. p is the platform the engines run on; its
+// command environment is what the launcher gives every engine. The environment
+// the engines get is that plus .env and .env.user.
 func startServerPy(root paths.Root, p platform.Platform, flags appenv.Flags, opts ...serverPyOpt) (*serverPy, error) {
 	baseEnv := commandEnv(p)
-	// Startup prep that server.py does in-process: output folders, a default
-	// .env when missing, then .env and .env.user on top of the launcher env.
+	// Startup prep: output folders, a default .env when missing, then .env and
+	// .env.user on top of the launcher env.
 	if err := appenv.EnsureFolders(root.Dir()); err != nil {
 		return nil, fmt.Errorf("creating outputs/favorites: %w", err)
 	}
@@ -92,12 +76,11 @@ func startServerPy(root paths.Root, p platform.Platform, flags appenv.Flags, opt
 	for _, w := range rep.Warnings {
 		slog.Warn("serverpy: " + w)
 	}
-	// The launcher runs React itself, so server.py never sees it.
 	plan, err := appenv.Plan(root.Dir(), rep.Env, flags)
 	if err != nil {
 		return nil, err
 	}
-	// rep.Env (launcher env + .env + .env.user) is what the children run with.
+	// rep.Env (launcher env + .env + .env.user) is what the engines run with.
 	return startServerPyOn(root, plan.Host, plan.PublicPort, p.WithEnv(rep.Env), flags, opts...)
 }
 
@@ -105,9 +88,10 @@ func startServerPy(root paths.Root, p platform.Platform, flags appenv.Flags, opt
 type serverPyOpt func(*serverPyOpts)
 
 type serverPyOpts struct {
-	// gradioPrefix puts Gradio under a prefix of the public port (such as
-	// "/gradio-legacy") so "/" is free for the React UI. "" keeps Gradio at "/".
-	gradioPrefix string
+	// frontInRouter leaves "/" of the public port to the React UI, which the
+	// supervisor mounts on the router. Without it "/" is a page that points at
+	// the React port.
+	frontInRouter bool
 	// bindAll makes the router listen on every interface when the configured host
 	// is loopback or empty (LAN mode). A host the user set to a specific address
 	// stays as it is.
@@ -127,13 +111,13 @@ func loopbackOrEmpty(host string) bool {
 	return false
 }
 
-// withGradioPrefix is the option for serverPyOpts.gradioPrefix.
-func withGradioPrefix(prefix string) serverPyOpt {
-	return func(o *serverPyOpts) { o.gradioPrefix = prefix }
+// withFrontInRouter is the option for serverPyOpts.frontInRouter.
+func withFrontInRouter() serverPyOpt {
+	return func(o *serverPyOpts) { o.frontInRouter = true }
 }
 
-// startServerPyOn starts the router on host:publicPort, routing / to Gradio on
-// a free loopback port, and the control API on another loopback port.
+// startServerPyOn starts the router on host:publicPort and the control API on a
+// loopback port.
 func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Platform, flags appenv.Flags, opts ...serverPyOpt) (*serverPy, error) {
 	var so serverPyOpts
 	for _, f := range opts {
@@ -142,45 +126,22 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	if so.bindAll && loopbackOrEmpty(host) {
 		host = "0.0.0.0"
 	}
-	gradioPort, err := freePort()
-	if err != nil {
-		return nil, fmt.Errorf("allocating the Gradio port: %w", err)
-	}
 	token, err := newCoreToken()
 	if err != nil {
 		return nil, err
 	}
 
-	// The public port's "/" is Gradio. Without the Gradio host there is nothing
-	// to send it to: it answers a page that says so (not a 502) and points at the
-	// Vite UI. The port stays open: engine pages and the extension pages use it.
-	st := p.Status(context.Background())
-	noHost := detect.Host(p) != nil && !st.Ready
-	var home http.Handler
-	if noHost {
-		home = noHostPage(st.Detail, so.gradioPrefix != "")
-	}
-	routeAt := so.gradioPrefix
-	if routeAt == "" {
-		routeAt = "/"
+	// "/" of the public port belongs to the React UI, mounted by the supervisor.
+	// While it is not running, "/" says so; in the two-port layout it points at
+	// the React port. The port stays open either way: engine pages and the
+	// extension pages use it.
+	home := frontOnOtherPortPage()
+	if so.frontInRouter {
+		home = frontStoppedPage()
 	}
 	rt := router.New(router.Options{Token: token, Home: home})
-	if so.gradioPrefix != "" {
-		// "/" belongs to the React UI, mounted by the supervisor. While it is not
-		// running, "/" says so; the no-Gradio page moves under the prefix.
-		rt = router.New(router.Options{Token: token, Home: frontStoppedPage()})
-	}
-	if !noHost {
-		if err := rt.AddRoute(routeAt, "http://"+net.JoinHostPort(gradioHost, strconv.Itoa(gradioPort))); err != nil {
-			return nil, err
-		}
-	} else if so.gradioPrefix != "" {
-		if err := rt.AddHandler(routeAt, home); err != nil {
-			return nil, err
-		}
-	}
-	// Bind before any child starts, so a running app on the same port is an
-	// error here, not a crashed child later.
+	// Bind before anything starts, so a running app on the same port is an error
+	// here.
 	pub, err := router.Listen(host, publicPort)
 	if err != nil {
 		return nil, fmt.Errorf("port %d is in use (is another TTS WebUI running?): %w", publicPort, err)
@@ -217,7 +178,6 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	ext := extcatalog.New(extcatalog.Options{
 		Root: root.Dir(), Token: token, Config: cfg, Pip: pip,
 		Platform: p, UV: uv.New(uv.Options{Root: root}), AudioCpp: audiocpp.New(audiocpp.Options{Root: root}),
-		Host: detect.Host(p), AppRunning: func() bool { return true },
 		StopEngine: func(pkg string) bool { return mgr.StopIfRunning(pkg) },
 		Logf:       func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})
@@ -270,11 +230,6 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	}))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
 	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) })
-	// The keyword arguments of Gradio's launch(): Python only passes them on.
-	mux.Handle(launchopts.Path, launchopts.New(launchopts.Options{
-		Config: cfg, Token: token, GradioHost: gradioHost, GradioPort: gradioPort, Root: root.Dir(), Blocked: []string{root.InstallerFiles()}, Flags: flags,
-		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
-	}).Handler())
 	// .env is rewritten only here (the Model Location tab; see appenv).
 	mux.Handle(appenv.APIPrefix, appenv.NewAPI(appenv.APIOptions{
 		Root: root.Dir(), Token: token,
@@ -287,8 +242,9 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Root: root.Dir(), Token: token,
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
+	// The React UI asks where the launcher listens.
+	mux.Handle(launcherInfoPath, launcherInfoHandler(token, root.Dir()))
 	// The Vite engine page starts an installed own-venv engine on open (D31).
-	mux.Handle(hostStatusPath, hostStatusHandler(p, token, root.Dir()))
 	mux.Handle(engines.Prefix, engines.New(engines.Options{
 		Cat: ext, Procs: mgr, Token: token, PublicPort: tcpPort(pub.Addr()),
 		// An engine opened from its page registers with the OpenAI API when that runs.
@@ -328,10 +284,6 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		ctl:        ctl,
 		oai:        oai,
 		publicAddr: pub.Addr().String(),
-		gradioEnv: append(commandEnv(p),
-			"TTS_CORE_URL=http://"+ctlLn.Addr().String(),
-			"TTS_CORE_TOKEN="+token,
-		),
 		coreURL:    "http://" + ctlLn.Addr().String(),
 		coreToken:  token,
 		stopRouter: cancel,
@@ -346,14 +298,9 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	}()
 	go func() { _ = ctl.Serve(ctlLn) }()
 	startOpenAIAPIIfWanted(oai)
-	// "Start with the app": the Gradio host no longer does it (it builds no tabs).
+	// "Start with the app".
 	go autostartEngines(ctx, ext, mgr, oai.ProxyHost(), autostartLogf)
-	if so.gradioPrefix != "" {
-		// Gradio builds its URLs from GRADIO_ROOT_PATH; the router strips the prefix.
-		// The React UI is the same origin's "/": the link in the Gradio header says so.
-		sp.gradioEnv = append(sp.gradioEnv, "GRADIO_ROOT_PATH="+so.gradioPrefix, "TTS_REACT_UI_URL=/")
-	}
-	slog.Info(fmt.Sprintf("serverpy: router on %s -> gradio %s at %s", sp.publicAddr, net.JoinHostPort(gradioHost, strconv.Itoa(gradioPort)), routeAt))
+	slog.Info(fmt.Sprintf("serverpy: router on %s", sp.publicAddr))
 	return sp, nil
 }
 
@@ -378,26 +325,13 @@ func (sp *serverPy) Close() {
 	})
 }
 
-// newCoreToken is the shared secret between Go and the gradio child.
+// newCoreToken is the shared secret between the Go side and its callers.
 func newCoreToken() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", fmt.Errorf("generating the core token: %w", err)
 	}
 	return hex.EncodeToString(b), nil
-}
-
-// freePort asks the OS for a free TCP port.
-func freePort() (int, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	port := l.Addr().(*net.TCPAddr).Port
-	_ = l.Close()
-	// Brief pause so the OS can reclaim the ephemeral port before the child claims it.
-	time.Sleep(10 * time.Millisecond)
-	return port, nil
 }
 
 // commandEnv is the environment the platform gives a command.

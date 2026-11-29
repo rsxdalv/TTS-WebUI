@@ -29,7 +29,7 @@ const plan = (parallel: boolean): StepMessage => ({
     { id: "python", label: "Install Python 3.10.11" },
     { id: "git", label: "Download git 2.56.1" },
     { id: "ffmpeg", label: "Download ffmpeg 8.1.3" },
-    { id: "venv", label: "Create the Gradio host environment" },
+    { id: "venv", label: "Create the engine environment" },
     { id: "torch", label: "Install torch 2.11.0 (cu126)" },
     ...(parallel ? [{ id: "wheels", label: "Fetch the requirements' wheels (alongside torch)" }] : []),
     { id: "requirements", label: "Install the 149 requirements packages" },
@@ -90,7 +90,7 @@ function build(scenario: Scenario, parallel: boolean): { events: Ev[]; end: numb
     t += ffT + 1;
   }
   // venv
-  ev.push(start("venv", t), { at: t, line: "Creating virtual environment at: .venvs\\gradio-host" });
+  ev.push(start("venv", t), { at: t, line: "Creating virtual environment at: .venvs\\kokoro" });
   t += 1;
   ev.push(done("venv", t));
   // torch
@@ -160,7 +160,7 @@ function build(scenario: Scenario, parallel: boolean): { events: Ev[]; end: numb
   });
   t += reqSecs;
   ev.push(done("requirements", t, "149 packages"));
-  ev.push({ at: t, line: "Successfully set up the Gradio host" });
+  ev.push({ at: t, line: "Successfully set up the engine" });
   return { events: ev, end: t + 0.1 };
 }
 
@@ -226,7 +226,7 @@ function MockApp() {
         </header>
         <main className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-4">
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            Nothing here installs anything. The events are made up from the log of a real install of the Gradio host
+            Nothing here installs anything. The events are made up from the log of a real install of an engine
             (torch took about 10 minutes there; speed 10 plays it in about a minute).
           </p>
           <div className="flex flex-wrap items-center gap-4 p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">

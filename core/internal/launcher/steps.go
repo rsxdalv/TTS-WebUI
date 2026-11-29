@@ -103,7 +103,7 @@ func (l *Launcher) refuseNotLegacy(w http.ResponseWriter, step string) bool {
 	if l.legacy() {
 		return false
 	}
-	http.Error(w, step+" is a step of a micromamba install; a new install has none (install uv, the Gradio host and engines from the Extensions page)", http.StatusBadRequest)
+	http.Error(w, step+" is a step of a micromamba install; a new install has none (install uv and engines from the Extensions page)", http.StatusBadRequest)
 	return true
 }
 
@@ -114,8 +114,8 @@ var legacyMarkers = []string{".gpu", ".git_version", ".python_version", ".pip_pa
 // start of one: the installer_files directory the mamba step creates, or a marker
 // the install step writes. Such a folder keeps the mamba, gpu and install steps
 // and their markers (P4). A new folder from the archive has none of these and
-// shows download, pre-flight and update only: the engines and the Gradio host are
-// installed from the Extensions page. --system-python never has them.
+// shows download, pre-flight and update only: the engines are installed from
+// the Extensions page. --system-python never has them.
 func legacyInstall(root paths.Root, systemPython bool) bool {
 	if systemPython {
 		return false

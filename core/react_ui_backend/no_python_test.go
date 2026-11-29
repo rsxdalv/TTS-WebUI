@@ -8,7 +8,7 @@ package react_ui_backend
 
 import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -30,15 +30,14 @@ const noPyToken = "no-python-token"
 const newRouteNames = "core-pip,core-logs,core-model-locations,core-settings,core-extensions,go-gpu-info,go-ffmpeg-metadata,go-hf-cache"
 
 // realCore starts the real loopback services of the launcher over root, with
-// a command prefix whose program and env do not exist.
+// the platform of an install that has no main Python env.
 func realCore(t *testing.T, root string) *Core {
 	t.Helper()
-	missing := []string{filepath.Join(root, "installer_files", "micromamba-missing"), "-p", filepath.Join(root, "installer_files", "env"), "run"}
 	pr, err := paths.New(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	plat := legacyenv.New(legacyenv.Options{Root: pr, Prefix: missing})
+	plat := detect.Detect(detect.Options{Root: pr}) // an install with no main Python env
 	cfg := appconfig.New(appconfig.Options{Root: root, Token: noPyToken})
 	ext := extcatalog.New(extcatalog.Options{Root: root, Token: noPyToken, Config: cfg, Platform: plat})
 	mux := http.NewServeMux()

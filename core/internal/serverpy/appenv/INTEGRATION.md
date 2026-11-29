@@ -1,5 +1,7 @@
 # appenv: integration (Stage 2)
 
+> **2026-11-29: the Gradio host is gone.** `serverpy/launchopts` is deleted (it computed Gradio's `launch()` arguments); mentions of it below are history.
+
 Package `github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/appenv`. New files
 only; nothing existing was touched. Go stdlib only.
 

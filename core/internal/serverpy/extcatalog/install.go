@@ -14,7 +14,6 @@ import (
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
 )
@@ -42,10 +41,6 @@ func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) 
 		return
 	}
 	pkg := o.Str("package_name")
-	if pkg == gradiohost.Name {
-		s.serveHost(w, r, op, o)
-		return
-	}
 	if pkg == audiocpp.Name {
 		s.serveAudioCpp(w, r, op, o)
 		return
@@ -59,8 +54,8 @@ func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) 
 		s.fail(w, err)
 		return
 	}
-	if op == "check-dependencies" && s.hostActive() && !s.opts.Platform.Status(r.Context()).Ready && entry.Str("proxy") != "native" && !s.isONNX(pkg) {
-		s.fail(w, invalidf("%s runs in the Gradio host, which is not installed: install it first", pkg))
+	if op == "check-dependencies" && s.noMainEnv() && entry.Str("proxy") != "native" && !s.isONNX(pkg) {
+		s.fail(w, invalidf("%s runs in the main Python env, which this install does not have", pkg))
 		return
 	}
 	native := entry.Str("proxy") == "native" || s.isONNX(pkg)
@@ -155,13 +150,6 @@ func (s *Store) runSteps(ctx context.Context, pl plan, entry *Obj, emit func(str
 		}
 	}
 	for _, step := range pl.Steps {
-		if step == gradiohost.Name {
-			say("the " + gradiohost.Title)
-			if !s.installHost(ctx, emit) {
-				return stopped("the " + gradiohost.Title)
-			}
-			continue
-		}
 		e := entry
 		if entry == nil || step != entry.Str("package_name") {
 			var err error
@@ -531,10 +519,6 @@ func (s *Store) announcePlan(ctx context.Context, pl plan, entry *Obj) {
 		}
 	}
 	for _, step := range pl.Steps {
-		if step == gradiohost.Name {
-			items = append(items, uv.CreatePlan(gradiohost.Name, gradiohost.Title)...)
-			continue
-		}
 		e := entry
 		if entry == nil || step != entry.Str("package_name") {
 			var err error

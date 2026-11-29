@@ -11,21 +11,23 @@ import (
 	"strings"
 )
 
-// reserved are the names no catalog entry may take: platforms, and the Gradio
-// host, which the caller adds to the graph as an entry of its own when it can be
-// installed (Graph.Entries); otherwise the text here is why it cannot be.
+// MainPython is the main Python env that an entry which runs in-process needs:
+// the Python on PATH (--system-python). A normal install has none; its engines run
+// in their own venvs on the uv platform.
+const MainPython = "main-python"
+
+// reserved are the names no catalog entry may take: platforms, and the main env.
+// The text is why a requirement that is not there cannot be satisfied.
 var reserved = map[string]string{
-	"openai":     "the openai platform is not available in this version",
-	"uv":         "the uv platform is not installed",
-	"audiocpp":   "the audiocpp platform is not available here (this version pins only Windows x64 builds)",
-	"onnx":       "the onnx platform is not available here (this version pins only Windows x64 builds)",
-	"legacy-env": "legacy-env is the existing install's own Python env: it is adopted, never installed",
-	"system":     "system is the Python on PATH (--system-python): it is not installed by this app",
-	"gradio-host": "the Gradio host is not available as an installable entry in this version" +
-		" (it is the existing Python env)",
+	"openai":   "the openai platform is not available in this version",
+	"uv":       "the uv platform is not installed",
+	"audiocpp": "the audiocpp platform is not available here (this version pins only Windows x64 builds)",
+	"onnx":     "the onnx platform is not available here (this version pins only Windows x64 builds)",
+	"system":   "system is the Python on PATH (--system-python): it is not installed by this app",
+	MainPython: "this install has no main Python env (entries that run in-process need --system-python)",
 }
 
-// Reserved reports whether name is a platform name or the Gradio host.
+// Reserved reports whether name is a platform name or the main env.
 func Reserved(name string) bool { _, ok := reserved[name]; return ok }
 
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -47,12 +49,12 @@ func Validate(names []string) error {
 
 // Derive is the requires of an entry that has none of its own: an own-venv
 // engine runs on uv; everything else (an in-process tab, a built-in tab, a
-// decorator) runs inside the Gradio host.
+// decorator) needs the main Python env.
 func Derive(ownVenv bool) []string {
 	if ownVenv {
 		return []string{"uv"}
 	}
-	return []string{"gradio-host"}
+	return []string{MainPython}
 }
 
 // Entry is one catalog entry, as far as requires is concerned.
@@ -86,7 +88,7 @@ type Req struct {
 }
 
 // Check says whether every name an entry requires exists: a platform name, the
-// Gradio host, or an entry of the catalog. It names the entry and the name.
+// main env, or an entry of the catalog. It names the entry and the name.
 func (g Graph) Check(entry string) error {
 	e, ok := g.Entries[entry]
 	if !ok {
@@ -112,11 +114,7 @@ func (g Graph) State(entry string) []Req {
 
 func (g Graph) one(n string) Req {
 	if via, ok := g.Provided[n]; ok {
-		kind := "platform"
-		if n == "gradio-host" {
-			kind = "entry"
-		}
-		return Req{Name: n, Kind: kind, State: "ready", Via: via}
+		return Req{Name: n, Kind: "platform", State: "ready", Via: via}
 	}
 	if what, ok := g.Installable[n]; ok {
 		return Req{Name: n, Kind: "platform", State: "missing", Would: what, Installable: true}
@@ -124,11 +122,7 @@ func (g Graph) one(n string) Req {
 	d, isEntry := g.Entries[n]
 	if !isEntry {
 		if why, ok := reserved[n]; ok {
-			kind := "platform"
-			if n == "gradio-host" {
-				kind = "entry"
-			}
-			return Req{Name: n, Kind: kind, State: "missing", Would: why}
+			return Req{Name: n, Kind: "platform", State: "missing", Would: why}
 		}
 		return Req{Name: n, Kind: "entry", State: "missing", Would: "not in the catalog"}
 	}
@@ -146,7 +140,7 @@ type Plan struct {
 	// Platforms are platforms to install before the first step, in order.
 	Platforms []string
 	// Blocked are requirements that cannot be satisfied by installing an entry:
-	// a platform or the Gradio host that is not there.
+	// a platform that is not there.
 	Blocked []Req
 }
 

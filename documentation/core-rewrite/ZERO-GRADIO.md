@@ -354,8 +354,8 @@ state: ask.
    (`core/internal/serverpy/extcatalog`, the uv platform); the shim harness needs `fastapi` and `uvicorn`.
 6. **Memory**: one process per engine by default now (the stage's), so the model is loaded twice only when someone starts
    the other variant by hand. `MaxRunning` covers that; a "one at a time" mode (switching stage restarts the engine)
-   would close it. Left: the Python autostart still starts Gradio (see Default stage), so an autostart `lite` engine
-   needs Gradio up.
+   would close it. (An autostart `lite` engine needs no Gradio: the Go core starts the engine's default, and there is no
+   Gradio host any more, see Default stage.)
 7. Loose ends: an uninstall with both variants running (Go test only), the Windows cleanup of the second process tree after
    a crash, the `(shim)` label in the GPU-memory list, and the integration install's frontend build.
 

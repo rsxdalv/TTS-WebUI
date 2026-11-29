@@ -46,7 +46,7 @@ type Entries struct {
 	// version). nil means none are known.
 	Packages func(ctx context.Context) (map[string]string, error)
 	// Constraints is a pip constraints file passed to every install when it
-	// exists (the Gradio host holds torch with it).
+	// exists.
 	Constraints string
 }
 

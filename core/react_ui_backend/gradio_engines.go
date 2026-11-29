@@ -8,10 +8,10 @@ package react_ui_backend
 // then makes the same Gradio call against the engine's address at the router
 // (http://127.0.0.1:<public port>/<pkg>/).
 //
-// A name that no engine owns, and a package that is not an own-venv engine
-// (not "proxy": "native" in extensions.json), is served by the Gradio host as
-// before. An engine that is native but not installed is an error: the host no
-// longer has its tab either.
+// A package that is not an own-venv engine (not "proxy": "native" in
+// extensions.json) is not served by anything: the Gradio host is gone, so the
+// call fails like a call to a backend that is down. An engine that is native but
+// not installed is an error of its own.
 
 import (
 	"context"

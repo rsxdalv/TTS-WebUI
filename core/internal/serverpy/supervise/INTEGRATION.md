@@ -1,5 +1,11 @@
 # supervise: wiring into the launcher
 
+> **2026-11-29: the Gradio host is gone.** The supervisor has the Go side (`GoSide`, started by `Config.StartGoSide`; it was `GradioSide`) and one
+> part, the React UI front (`NameReact`). There is no Gradio child, no `GradioEntry`, `GradioArgs`, `GradioPrefix`,
+> `GradioEnv` or `SkipReactTab`; the browser opens the front's URL once it is ready. `StopPart` is `Stop`.
+> With `NoReact` the Go side runs alone and counts as running. The text below describes the supervisor before this
+> change.
+
 New package `core/internal/serverpy/supervise`, written as a drop-in replacement
 for `launcher.Supervisor` as it was at the rings commit (52f85f7 = 9b6d3b5).
 Nothing existing was modified. The steps below are for Rob.

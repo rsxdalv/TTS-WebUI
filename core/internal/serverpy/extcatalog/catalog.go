@@ -22,8 +22,6 @@ import (
 	"sort"
 	"strings"
 	"sync"
-
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
 )
 
 const (
@@ -48,13 +46,6 @@ type Options struct {
 	// AudioCpp is the platform audio.cpp models run on. Nil means there is none: a
 	// model cannot be installed.
 	AudioCpp *audiocpp.Platform
-	// Host makes and removes the Gradio host (detect.Host). It is set only while
-	// the install folder runs on it; nil when the main env is the existing one
-	// (legacy-env, system), which this app does not install.
-	Host *gradiohost.Platform
-	// AppRunning says whether the app is running now: the Gradio host's venv
-	// cannot be removed under its own process (Windows locks the python).
-	AppRunning func() bool
 	// StopEngine stops the running process of an own-venv engine before its venv
 	// is removed (Windows will not delete a running python.exe). It returns true
 	// when it stopped one. Nil means nothing runs engines in this process.

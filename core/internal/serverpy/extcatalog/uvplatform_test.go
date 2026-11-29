@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
 )
 
@@ -229,14 +229,14 @@ func TestUVPlatformEndpoint(t *testing.T) {
 func TestNativeInstallWithoutAUVPlatformIsRefused(t *testing.T) {
 	root := t.TempDir()
 	pr, _ := paths.New(root)
-	s := New(Options{Root: root, Token: "tok", Platform: legacyenv.New(legacyenv.Options{Root: pr})})
+	s := New(Options{Root: root, Token: "tok", Platform: detect.Detect(detect.Options{Root: pr})})
 	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng", "Eng", `"proxy":"native"`)+`,`+entry("tab", "Tab")+`]}`)
 	code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"eng"}`, "tok")
 	if code != 400 || !strings.Contains(body, "eng requires uv (the uv platform is not installed)") {
 		t.Fatalf("native: %d %s", code, body)
 	}
 	code, body = call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"tab"}`, "tok")
-	if code != 400 || !strings.Contains(body, "tab requires gradio-host") {
+	if code != 400 || !strings.Contains(body, "tab requires main-python") {
 		t.Fatalf("tab: %d %s", code, body)
 	}
 	if _, err := os.Stat(filepath.Join(root, ".venvs")); err == nil {

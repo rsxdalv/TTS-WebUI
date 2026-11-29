@@ -1,9 +1,9 @@
 package react_ui_backend
 
-// Settings > Gradio proxy: the Gradio-only options of config.json that the
-// Server settings page leaves out (share, show_api, show_error, debug, quiet and
-// max_threads of config.json["gradio_interface_options"], merged into the
-// section), and how generated files reach the page (config.json["proxy"].file_mode).
+// Settings > Gradio proxy: how the files an engine's Gradio app generates reach
+// the page (config.json["proxy"].file_mode). The engines are still Gradio apps;
+// the Gradio host, and with it share, show_api, show_error, debug, quiet and
+// max_threads, is gone.
 //
 // Who may reach the app over the network is not here: it follows server_name and
 // proxy.allowed_hosts, which are Server settings (see launcher/proxy_config.go).
@@ -22,71 +22,29 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "core-gradio-proxy",
 		Patterns: []string{"GET /api/go-data/gradio-proxy", "PUT /api/go-data/gradio-proxy"},
-		Handler:  func(d Deps) http.Handler { return newGradioProxy(d.Core, gradioPrefix(d.GradioBackend), d.Files) },
+		Handler:  func(d Deps) http.Handler { return newGradioProxy(d.Core, d.Files) },
 	})
 }
 
 const proxySection = "proxy"
 
-// What Gradio does when config.json does not say (config.json's own defaults).
-const (
-	defShowAPI    = true
-	defQuiet      = true
-	defMaxThreads = 40
-	maxThreadsTop = 1000
-)
-
 type gradioProxyView struct {
-	GradioPrefix string `json:"gradio_prefix"`
-
-	Share      bool `json:"share"`
-	ShowAPI    bool `json:"show_api"`
-	ShowError  bool `json:"show_error"`
-	Debug      bool `json:"debug"`
-	Quiet      bool `json:"quiet"`
-	MaxThreads int  `json:"max_threads"`
-
 	// FileMode is what config.json says ("" is the default); FileModeEffective is
-	// what is in force; FileModeLocked: TTS_GO_FILE_MODE is set and wins. Unlike
-	// the options above, it applies at once.
+	// what is in force; FileModeLocked: TTS_GO_FILE_MODE is set and wins. It
+	// applies at once.
 	FileMode          string `json:"file_mode"`
 	FileModeEffective string `json:"file_mode_effective"`
 	FileModeLocked    bool   `json:"file_mode_locked"`
 }
 
 type gradioProxyPut struct {
-	FileMode   *string `json:"file_mode"`
-	Share      *bool   `json:"share"`
-	ShowAPI    *bool   `json:"show_api"`
-	ShowError  *bool   `json:"show_error"`
-	Debug      *bool   `json:"debug"`
-	Quiet      *bool   `json:"quiet"`
-	MaxThreads *int    `json:"max_threads"`
+	FileMode *string `json:"file_mode"`
 }
 
-func boolOr(m map[string]json.RawMessage, k string, def bool) bool {
-	var b bool
-	if json.Unmarshal(m[k], &b) == nil {
-		return b
-	}
-	return def
-}
-
-func gradioProxyViewOf(opts, proxy map[string]json.RawMessage, prefix string, files *fileModeSetting) gradioProxyView {
+func gradioProxyViewOf(proxy map[string]json.RawMessage, files *fileModeSetting) gradioProxyView {
 	v := gradioProxyView{
 		FileMode:       storedFileMode(proxy),
 		FileModeLocked: files.EnvLocked(),
-		GradioPrefix:   prefix,
-		Share:          boolOr(opts, "share", false),
-		ShowAPI:        boolOr(opts, "show_api", defShowAPI),
-		ShowError:      boolOr(opts, "show_error", false),
-		Debug:          boolOr(opts, "debug", false),
-		Quiet:          boolOr(opts, "quiet", defQuiet),
-		MaxThreads:     defMaxThreads,
-	}
-	var n int
-	if json.Unmarshal(opts["max_threads"], &n) == nil && n > 0 {
-		v.MaxThreads = n
 	}
 	v.FileModeEffective = files.effectiveFor(v.FileMode)
 	return v
@@ -132,20 +90,15 @@ func replaceNamed(core *Core, r *http.Request, name string, section map[string]j
 	return nil
 }
 
-func newGradioProxy(core *Core, prefix string, files *fileModeSetting) http.Handler {
+func newGradioProxy(core *Core, files *fileModeSetting) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
-			opts, err := loadNamed(core, r, settingsSection)
-			if err != nil {
-				coreError(w, err)
-				return
-			}
 			proxy, err := loadNamed(core, r, proxySection)
 			if err != nil {
 				coreError(w, err)
 				return
 			}
-			writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix, files))
+			writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(proxy, files))
 			return
 		}
 		if !loopbackHost(r.Host) {
@@ -166,10 +119,6 @@ func newGradioProxy(core *Core, prefix string, files *fileModeSetting) http.Hand
 			writeAPIError(w, http.StatusBadRequest, "body must be one JSON object with known fields")
 			return
 		}
-		if in.MaxThreads != nil && (*in.MaxThreads < 1 || *in.MaxThreads > maxThreadsTop) {
-			writeAPIError(w, http.StatusBadRequest, "max_threads must be between 1 and 1000")
-			return
-		}
 		fileMode := ""
 		if in.FileMode != nil && strings.TrimSpace(*in.FileMode) != "" {
 			m, err := parseFileMode(*in.FileMode)
@@ -179,51 +128,23 @@ func newGradioProxy(core *Core, prefix string, files *fileModeSetting) http.Hand
 			}
 			fileMode = m
 		}
-		opts, err := loadNamed(core, r, settingsSection)
-		if err != nil {
-			coreError(w, err)
-			return
-		}
 		proxy, err := loadNamed(core, r, proxySection)
 		if err != nil {
 			coreError(w, err)
 			return
 		}
-		set := func(m map[string]json.RawMessage, k string, v any) {
-			b, _ := json.Marshal(v)
-			m[k] = b
-		}
-		optsChanged, proxyChanged := false, false
-		for k, v := range map[string]*bool{"share": in.Share, "show_api": in.ShowAPI, "show_error": in.ShowError, "debug": in.Debug, "quiet": in.Quiet} {
-			if v != nil {
-				set(opts, k, *v)
-				optsChanged = true
-			}
-		}
-		if in.MaxThreads != nil {
-			set(opts, "max_threads", *in.MaxThreads)
-			optsChanged = true
-		}
 		if in.FileMode != nil {
 			if fileMode == "" {
 				delete(proxy, "file_mode") // back to the default
 			} else {
-				set(proxy, "file_mode", fileMode)
+				b, _ := json.Marshal(fileMode)
+				proxy["file_mode"] = b
 			}
-			proxyChanged = true
-		}
-		if optsChanged {
-			if err := replaceNamed(core, r, settingsSection, opts); err != nil {
-				coreError(w, err)
-				return
-			}
-		}
-		if proxyChanged {
 			if err := replaceNamed(core, r, proxySection, proxy); err != nil {
 				coreError(w, err)
 				return
 			}
 		}
-		writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(opts, proxy, prefix, files))
+		writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(proxy, files))
 	})
 }

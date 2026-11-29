@@ -79,8 +79,8 @@ func New(root paths.Root, opts ...Option) *Launcher {
 
 // StartApp starts the app, as the Start button does. It returns once the
 // children are started, not when they are ready. With echo set (a headless
-// start: Docker logs, a Colab cell) the output of the Gradio and React children
-// is copied to it; the copy ends with the children, so a Restart is not echoed.
+// start: Docker logs, a Colab cell) the output of the React front is copied to
+// it; the copy ends with the run, so a Restart is not echoed.
 func (l *Launcher) StartApp(ctx context.Context, echo io.Writer) error {
 	if err := l.sup.Start(ctx); err != nil {
 		return err
@@ -88,22 +88,16 @@ func (l *Launcher) StartApp(ctx context.Context, echo io.Writer) error {
 	if echo == nil {
 		return nil
 	}
-	for _, name := range []string{supervise.NameGradio, supervise.NameReact} {
-		lines, cancel, ok := l.sup.SubscribeLogs(name)
-		if !ok {
-			continue
-		}
-		go func(name string) {
-			defer cancel()
-			for line := range lines {
-				if name == supervise.NameGradio {
-					fmt.Fprintln(echo, line)
-				} else {
-					fmt.Fprintf(echo, "[%s] %s\n", name, line)
-				}
-			}
-		}(name)
+	lines, cancel, ok := l.sup.SubscribeLogs(supervise.NameReact)
+	if !ok {
+		return nil
 	}
+	go func() {
+		defer cancel()
+		for line := range lines {
+			fmt.Fprintf(echo, "[%s] %s\n", supervise.NameReact, line)
+		}
+	}()
 	return nil
 }
 
@@ -363,15 +357,15 @@ func (l *Launcher) handleProcStream(step string) http.Handler {
 
 func (l *Launcher) handleAppStart() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// ?part=gradio or ?part=react-ui starts that part alone; no part starts both.
+		// ?part=react-ui is the same as no part: the app has the one part.
 		var err error
 		switch part := r.URL.Query().Get("part"); part {
 		case "":
 			err = l.sup.Start(context.Background())
-		case "gradio", "react-ui":
+		case "react-ui":
 			err = l.sup.StartParts(context.Background(), part)
 		default:
-			http.Error(w, "unknown part "+part+" (gradio or react-ui)", http.StatusBadRequest)
+			http.Error(w, "unknown part "+part+" (react-ui)", http.StatusBadRequest)
 			return
 		}
 		if err != nil {
@@ -392,10 +386,10 @@ func (l *Launcher) handleAppStop() http.Handler {
 		switch part := r.URL.Query().Get("part"); part {
 		case "":
 			l.sup.Stop()
-		case "gradio", "react-ui":
+		case "react-ui":
 			l.sup.StopPart(part)
 		default:
-			http.Error(w, "unknown part "+part+" (gradio or react-ui)", http.StatusBadRequest)
+			http.Error(w, "unknown part "+part+" (react-ui)", http.StatusBadRequest)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -431,7 +425,7 @@ func (l *Launcher) handleAppStatusStream() http.Handler {
 	})
 }
 
-// handleAppLink returns the Gradio URL when reachable, or an empty url field.
+// handleAppLink returns the app URL when reachable, or an empty url field.
 func (l *Launcher) handleAppLink() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		url := l.sup.AppLink()

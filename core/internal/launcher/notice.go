@@ -34,9 +34,9 @@ func legacyNotice() Notice {
 	return Notice{
 		Legacy: true,
 		URL:    migrationURL,
-		Text: "This install still runs on the old shared Python environment. " +
-			"It keeps working and nothing was changed. New installs use uv, one venv per engine and an optional Gradio host; " +
-			"moving over is your choice, and the guide says how (documentation/core-rewrite/MIGRATION.md).",
+		Text: "This install still has the old shared Python environment. The app no longer uses it: " +
+			"the Gradio server is gone, and each engine runs in its own uv venv, installed from the Extensions page. " +
+			"Moving over keeps your outputs, voices, models and settings; the guide says how (documentation/core-rewrite/MIGRATION.md).",
 	}
 }
 

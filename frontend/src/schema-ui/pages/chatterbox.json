@@ -1,95 +1,207 @@
 {
   "schema": 1,
-  "page": {
-    "type": "EnginePage",
-    "props": {
-      "id": "chatterbox",
-      "title": "Chatterbox TTS",
-      "persist": "chatterboxParams.v3",
-      "history": "chatterbox",
-      "selfSendTo": ["sendToChatterbox"],
-      "resetBlank": ["text"],
-      "defaults": {
-        "text": "Chatterbox is an expressive text-to-speech model with reference audio support for voice cloning.",
-        "exaggeration": 0.5,
-        "cfg_weight": 0.5,
-        "temperature": 0.8,
-        "device": "auto",
-        "dtype": "bfloat16",
-        "model_name": "just_a_placeholder",
-        "seed": -1,
-        "use_random_seed": true,
-        "chunked": false,
-        "halve_first_chunk": false,
-        "desired_length": 200,
-        "max_length": 300,
-        "cpu_offload": false,
-        "initial_forward_pass_backend": "eager",
-        "generate_token_backend": "cudagraphs-manual",
-        "max_new_tokens": 1000,
-        "max_cache_len": 1500,
-        "language_id": "en"
-      },
-      "ext": {
-        "generate": { "url": "/api/gradio/chatterbox_tts", "method": "POST", "body": "state", "omit": ["use_random_seed"], "result": "history" },
-        "unload": { "url": "/api/gradio/chatterbox_unload_model", "method": "POST", "body": null, "result": "none" }
-      }
-    },
+  "id": "chatterbox",
+  "title": "Chatterbox TTS",
+  "state": {
+    "text": "Chatterbox is an expressive text-to-speech model with reference audio support for voice cloning.",
+    "exaggeration": 0.5,
+    "cfg_weight": 0.5,
+    "temperature": 0.8,
+    "audio_prompt_path": null,
+    "device": "auto",
+    "dtype": "bfloat16",
+    "model_name": "just_a_placeholder",
+    "seed": -1,
+    "use_random_seed": true,
+    "chunked": false,
+    "halve_first_chunk": false,
+    "desired_length": 200,
+    "max_length": 300,
+    "cpu_offload": false,
+    "initial_forward_pass_backend": "eager",
+    "generate_token_backend": "cudagraphs-manual",
+    "max_new_tokens": 1000,
+    "max_cache_len": 1500,
+    "language_id": "en"
+  },
+  "history": "chatterbox",
+  "data": {},
+  "calls": {
+    "ext": [
+      "unload_model"
+    ],
+    "host": [],
+    "logic": []
+  },
+  "root": {
+    "type": "div",
     "children": [
       {
         "type": "div",
-        "props": { "className": "grid grid-cols-2 gap-4 w-full justify-center" },
+        "props": {
+          "className": "grid w-full grid-cols-2 justify-center gap-4"
+        },
         "children": [
           {
             "type": "div",
-            "props": { "className": "flex flex-col gap-4" },
+            "props": {
+              "className": "flex flex-col gap-4"
+            },
             "children": [
               {
                 "type": "Card",
-                "props": { "title": "Text Input", "description": "Enter the text you want to convert to speech using Chatterbox TTS." },
-                "children": [{ "type": "TextArea", "props": { "bind": "text", "rows": 4, "placeholder": "Enter text to synthesize..." } }]
+                "props": {
+                  "title": "Text Input"
+                },
+                "children": [
+                  {
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm text-muted-foreground"
+                    },
+                    "children": [
+                      "Enter the text you want to convert to speech using Chatterbox TTS."
+                    ]
+                  },
+                  {
+                    "type": "TextArea",
+                    "props": {
+                      "bind": "text",
+                      "rows": 4,
+                      "placeholder": "Enter text to synthesize..."
+                    }
+                  }
+                ]
               },
               {
                 "type": "Card",
-                "props": { "title": "Voice Parameters", "description": "Adjust voice characteristics and generation settings." },
+                "props": {
+                  "title": "Voice Parameters"
+                },
                 "children": [
-                  { "type": "AudioInput", "props": { "bind": "audio_prompt_path", "label": "Reference Audio" } },
                   {
-                    "type": "div",
-                    "props": { "className": "grid grid-cols-3 gap-2 cell" },
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm text-muted-foreground"
+                    },
                     "children": [
-                      { "type": "Slider", "props": { "bind": "exaggeration", "label": "Exaggeration", "min": 0, "max": 2, "step": 0.05, "decimals": 2, "orientation": "vertical", "className": "h-40" } },
-                      { "type": "Slider", "props": { "bind": "cfg_weight", "label": "CFG Weight/Pace", "min": 0, "max": 1, "step": 0.05, "decimals": 2, "orientation": "vertical", "className": "h-40" } },
-                      { "type": "Slider", "props": { "bind": "temperature", "label": "Temperature", "min": 0.05, "max": 5, "step": 0.05, "decimals": 2, "orientation": "vertical", "className": "h-40" } }
+                      "Adjust voice characteristics and generation settings."
                     ]
                   },
-                  { "type": "Seed" }
+                  {
+                    "type": "FileInput",
+                    "props": {
+                      "bind": "audio_prompt_path",
+                      "label": "Reference Audio"
+                    }
+                  },
+                  {
+                    "type": "div",
+                    "props": {
+                      "className": "cell grid grid-cols-3 gap-2"
+                    },
+                    "children": [
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "exaggeration",
+                          "label": "Exaggeration",
+                          "min": 0,
+                          "max": 2,
+                          "step": 0.05
+                        }
+                      },
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "cfg_weight",
+                          "label": "CFG Weight/Pace",
+                          "min": 0,
+                          "max": 1,
+                          "step": 0.05
+                        }
+                      },
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "temperature",
+                          "label": "Temperature",
+                          "min": 0.05,
+                          "max": 5,
+                          "step": 0.05
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "SeedInput",
+                    "props": {
+                      "bind": "seed"
+                    }
+                  }
                 ]
               }
             ]
           },
           {
             "type": "div",
-            "props": { "className": "flex flex-col gap-4" },
+            "props": {
+              "className": "flex flex-col gap-4"
+            },
             "children": [
-              { "type": "AudioOutput", "props": { "label": "Generated Audio" } },
+              {
+                "type": "AudioOutput",
+                "props": {
+                  "label": "Generated Audio"
+                }
+              },
               {
                 "type": "div",
-                "props": { "className": "flex justify-start gap-4" },
+                "props": {
+                  "className": "flex justify-start gap-4"
+                },
                 "children": [
                   {
                     "type": "div",
-                    "props": { "className": "grid gap-4 cell w-full" },
+                    "props": {
+                      "className": "cell grid w-full gap-4"
+                    },
                     "children": [
                       {
                         "type": "div",
-                        "props": { "className": "flex justify-between" },
+                        "props": {
+                          "className": "flex justify-between"
+                        },
                         "children": [
                           {
                             "type": "Radio",
-                            "props": { "bind": "model_name", "label": "Model", "inline": true, "options": [{ "label": "English", "value": "just_a_placeholder" }, { "label": "Multilingual", "value": "multilingual" }] }
+                            "props": {
+                              "bind": "model_name",
+                              "label": "Model",
+                              "options": [
+                                {
+                                  "value": "just_a_placeholder",
+                                  "label": "English"
+                                },
+                                {
+                                  "value": "multilingual",
+                                  "label": "Multilingual"
+                                }
+                              ]
+                            }
                           },
-                          { "type": "Button", "props": { "variant": "ghost", "size": "icon", "icon": "server-off", "title": "Unload Model", "onClick": "ext:unload" } }
+                          {
+                            "type": "Button",
+                            "props": {
+                              "variant": "ghost",
+                              "onClick": {
+                                "call": "ext:unload_model"
+                              }
+                            },
+                            "children": [
+                              "Unload Model"
+                            ]
+                          }
                         ]
                       },
                       {
@@ -97,108 +209,303 @@
                         "props": {
                           "bind": "language_id",
                           "label": "Language",
-                          "options": {
-                            "ar": "Arabic 🇸🇦", "da": "Danish 🇩🇰", "de": "German 🇩🇪", "el": "Greek 🇬🇷", "en": "English 🇬🇧", "es": "Spanish 🇪🇸",
-                            "fi": "Finnish 🇫🇮", "fr": "French 🇫🇷", "he": "Hebrew 🇮🇱", "hi": "Hindi 🇮🇳", "it": "Italian 🇮🇹", "ja": "Japanese 🇯🇵",
-                            "ko": "Korean 🇰🇷", "ms": "Malay 🇲🇾", "nl": "Dutch 🇳🇱", "no": "Norwegian 🇳🇴", "pl": "Polish 🇵🇱", "pt": "Portuguese 🇧🇷",
-                            "ru": "Russian 🇷🇺", "sv": "Swedish 🇸🇪", "sw": "Swahili 🇰🇪", "tr": "Turkish 🇹🇷", "zh": "Chinese 🇨🇳"
-                          }
+                          "options": [
+                            {
+                              "value": "ar",
+                              "label": "Arabic 🇸🇦"
+                            },
+                            {
+                              "value": "da",
+                              "label": "Danish 🇩🇰"
+                            },
+                            {
+                              "value": "de",
+                              "label": "German 🇩🇪"
+                            },
+                            {
+                              "value": "el",
+                              "label": "Greek 🇬🇷"
+                            },
+                            {
+                              "value": "en",
+                              "label": "English 🇬🇧"
+                            },
+                            {
+                              "value": "es",
+                              "label": "Spanish 🇪🇸"
+                            },
+                            {
+                              "value": "fi",
+                              "label": "Finnish 🇫🇮"
+                            },
+                            {
+                              "value": "fr",
+                              "label": "French 🇫🇷"
+                            },
+                            {
+                              "value": "he",
+                              "label": "Hebrew 🇮🇱"
+                            },
+                            {
+                              "value": "hi",
+                              "label": "Hindi 🇮🇳"
+                            },
+                            {
+                              "value": "it",
+                              "label": "Italian 🇮🇹"
+                            },
+                            {
+                              "value": "ja",
+                              "label": "Japanese 🇯🇵"
+                            },
+                            {
+                              "value": "ko",
+                              "label": "Korean 🇰🇷"
+                            },
+                            {
+                              "value": "ms",
+                              "label": "Malay 🇲🇾"
+                            },
+                            {
+                              "value": "nl",
+                              "label": "Dutch 🇳🇱"
+                            },
+                            {
+                              "value": "no",
+                              "label": "Norwegian 🇳🇴"
+                            },
+                            {
+                              "value": "pl",
+                              "label": "Polish 🇵🇱"
+                            },
+                            {
+                              "value": "pt",
+                              "label": "Portuguese 🇧🇷"
+                            },
+                            {
+                              "value": "ru",
+                              "label": "Russian 🇷🇺"
+                            },
+                            {
+                              "value": "sv",
+                              "label": "Swedish 🇸🇪"
+                            },
+                            {
+                              "value": "sw",
+                              "label": "Swahili 🇰🇪"
+                            },
+                            {
+                              "value": "tr",
+                              "label": "Turkish 🇹🇷"
+                            },
+                            {
+                              "value": "zh",
+                              "label": "Chinese 🇨🇳"
+                            }
+                          ]
                         }
                       },
                       {
-                        "type": "div",
-                        "props": { "className": "flex items-center gap-4 pt-2" },
-                        "children": [
-                          {
-                            "type": "Radio",
-                            "props": {
-                              "bind": "device", "label": "Device", "inline": true,
-                              "options": [
-                                { "label": "Auto", "value": "auto", "icon": "cable" },
-                                { "label": "CPU", "value": "cpu", "icon": "microchip" },
-                                { "label": "CUDA", "value": "cuda", "icon": "memory-stick" },
-                                { "label": "MPS", "value": "mps", "icon": "cpu" }
-                              ]
+                        "type": "Radio",
+                        "props": {
+                          "bind": "device",
+                          "label": "Device",
+                          "options": [
+                            {
+                              "value": "auto",
+                              "label": "Auto"
+                            },
+                            {
+                              "value": "cpu",
+                              "label": "CPU"
+                            },
+                            {
+                              "value": "cuda",
+                              "label": "CUDA"
+                            },
+                            {
+                              "value": "mps",
+                              "label": "MPS"
                             }
-                          }
-                        ]
+                          ]
+                        }
                       },
                       {
-                        "type": "div",
-                        "props": { "className": "flex items-center gap-4" },
-                        "children": [
-                          {
-                            "type": "Radio",
-                            "props": {
-                              "bind": "dtype", "label": "Dtype", "inline": true,
-                              "options": [
-                                { "label": "Float32", "value": "float32", "icon": "ticket-x" },
-                                { "label": "Float16", "value": "float16", "icon": "ticket-slash" },
-                                { "label": "Bfloat16", "value": "bfloat16", "icon": "brain-cog" }
-                              ]
+                        "type": "Radio",
+                        "props": {
+                          "bind": "dtype",
+                          "label": "Dtype",
+                          "options": [
+                            {
+                              "value": "float32",
+                              "label": "Float32"
+                            },
+                            {
+                              "value": "float16",
+                              "label": "Float16"
+                            },
+                            {
+                              "value": "bfloat16",
+                              "label": "Bfloat16"
                             }
-                          }
-                        ]
+                          ]
+                        }
                       },
-                      { "type": "Toggle", "props": { "bind": "cpu_offload", "label": "CPU Offloading", "icon": "package-check" } }
+                      {
+                        "type": "Toggle",
+                        "props": {
+                          "bind": "cpu_offload",
+                          "label": "CPU Offloading"
+                        }
+                      }
                     ]
                   },
-                  { "type": "HyperParameters" }
+                  {
+                    "type": "HyperParameters"
+                  }
                 ]
               },
               {
                 "type": "Card",
-                "props": { "title": "Chunking", "description": "Settings for chunked generation for longer prompts.", "contentClassName": "flex justify-between items-end" },
+                "props": {
+                  "title": "Chunking"
+                },
                 "children": [
                   {
-                    "type": "div",
-                    "props": { "className": "space-y-2" },
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm text-muted-foreground"
+                    },
                     "children": [
-                      { "type": "Toggle", "props": { "bind": "chunked", "label": "Split prompt into chunks" } },
-                      { "type": "Toggle", "props": { "bind": "halve_first_chunk", "label": "Halve First Chunk size" } }
+                      "Settings for chunked generation for longer prompts."
                     ]
                   },
                   {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "chunked",
+                      "label": "Split prompt into chunks"
+                    }
+                  },
+                  {
+                    "type": "Toggle",
+                    "props": {
+                      "bind": "halve_first_chunk",
+                      "label": "Halve First Chunk size"
+                    }
+                  },
+                  {
                     "type": "div",
-                    "props": { "className": "grid grid-cols-2 gap-4" },
+                    "props": {
+                      "className": "grid grid-cols-2 gap-4"
+                    },
                     "children": [
-                      { "type": "Slider", "props": { "bind": "desired_length", "label": "Desired Length", "min": 10, "max": 1000, "step": 10 } },
-                      { "type": "Slider", "props": { "bind": "max_length", "label": "Max Length", "min": 10, "max": 1000, "step": 10 } }
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "desired_length",
+                          "label": "Desired Length",
+                          "min": 10,
+                          "max": 1000,
+                          "step": 10
+                        }
+                      },
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "max_length",
+                          "label": "Max Length",
+                          "min": 10,
+                          "max": 1000,
+                          "step": 10
+                        }
+                      }
                     ]
                   }
                 ]
               },
               {
                 "type": "Card",
-                "props": { "title": "Advanced Settings" },
+                "props": {
+                  "title": "Advanced Settings"
+                },
                 "children": [
                   {
                     "type": "Radio",
                     "props": {
-                      "bind": "initial_forward_pass_backend", "label": "Initial Forward Pass Backend", "inline": true,
-                      "options": [{ "label": "Eager", "value": "eager" }, { "label": "Cudagraphs", "value": "cudagraphs" }]
+                      "bind": "initial_forward_pass_backend",
+                      "label": "Initial Forward Pass Backend",
+                      "options": [
+                        {
+                          "value": "eager",
+                          "label": "Eager"
+                        },
+                        {
+                          "value": "cudagraphs",
+                          "label": "Cudagraphs"
+                        }
+                      ]
                     }
                   },
                   {
                     "type": "Radio",
                     "props": {
-                      "bind": "generate_token_backend", "label": "Generate Token Backend", "variant": "horizontal", "className": "gap-4",
+                      "bind": "generate_token_backend",
+                      "label": "Generate Token Backend",
                       "options": [
-                        { "label": "Cudagraphs Manual", "value": "cudagraphs-manual" },
-                        { "label": "Eager", "value": "eager" },
-                        { "label": "Cudagraphs", "value": "cudagraphs" },
-                        { "label": "Inductor", "value": "inductor" },
-                        { "label": "Cudagraphs Strided", "value": "cudagraphs-strided" },
-                        { "label": "Inductor Strided", "value": "inductor-strided" }
+                        {
+                          "value": "cudagraphs-manual",
+                          "label": "Cudagraphs Manual"
+                        },
+                        {
+                          "value": "eager",
+                          "label": "Eager"
+                        },
+                        {
+                          "value": "cudagraphs",
+                          "label": "Cudagraphs"
+                        },
+                        {
+                          "value": "inductor",
+                          "label": "Inductor"
+                        },
+                        {
+                          "value": "cudagraphs-strided",
+                          "label": "Cudagraphs Strided"
+                        },
+                        {
+                          "value": "inductor-strided",
+                          "label": "Inductor Strided"
+                        }
                       ]
                     }
                   },
                   {
                     "type": "div",
-                    "props": { "className": "grid grid-cols-2 gap-4" },
+                    "props": {
+                      "className": "grid grid-cols-2 gap-4"
+                    },
                     "children": [
-                      { "type": "Slider", "props": { "bind": "max_new_tokens", "label": "Max New Tokens", "min": 100, "max": 1000, "step": 10 } },
-                      { "type": "Slider", "props": { "bind": "max_cache_len", "label": "Max Cache Length", "min": 200, "max": 1500, "step": 100 } }
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "max_new_tokens",
+                          "label": "Max New Tokens",
+                          "min": 100,
+                          "max": 1000,
+                          "step": 10
+                        }
+                      },
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "max_cache_len",
+                          "label": "Max Cache Length",
+                          "min": 200,
+                          "max": 1500,
+                          "step": 100
+                        }
+                      }
                     ]
                   }
                 ]
@@ -207,7 +514,14 @@
           }
         ]
       },
-      { "type": "History", "props": { "name": "Chatterbox TTS" } }
+      {
+        "type": "History",
+        "props": {
+          "filter": [
+            "sendToChatterbox"
+          ]
+        }
+      }
     ]
   }
 }

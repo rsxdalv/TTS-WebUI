@@ -1,68 +1,67 @@
-# schema-ui: pages as data (lane A)
+# schema-ui: the renderer for schema pages (lane A)
 
-A page is JSON. The renderer draws it with the app's own components, so a page gets the same look, the history, the
-"send to" menu and the generation controls as a built-in page, without any code of its own.
+A page is JSON that an extension publishes. This folder draws it with the app's own components, so a page gets the
+look, the history, the "send to" menu and the generation controls of a built-in page without code of its own.
 
-Try it: `/react/schema/chatterbox` is the built-in Chatterbox page rebuilt as JSON (it shares the built-in page's
-settings and history, so the two stay in step), and `/react/schema/demo` shows the dynamic parts. Pages that ship with
-the app are `pages/*.json`; an extension's own pages come from its server later (not built yet).
+The **contract** (the page format, the tag vocabulary, the expression language, every check) is the
+`@tts-webui/ui-json` package in `frontend/packages/ui-json`; read its README first. This folder implements it:
 
-```json
-{ "schema": 1, "page": { "type": "EnginePage", "props": { ... }, "children": [ ...nodes ] } }
+| File | What |
+|---|---|
+| `contract.ts` | the one place the renderer imports the package from |
+| `host.ts` | what the host decides: the `host:` capability list, where `ext:` calls go (`ExtEndpoint`), `PageOptions` |
+| `eval.ts` | `ev` (expression) and `tpl` (`{{ }}` text), cached, never throwing |
+| `runtime.tsx` | state (localStorage), history, `makeActions` (ext calls, host capabilities, `then` chains, data) |
+| `Renderer.tsx` | the tags of `VOCABULARY` drawn with the app's components |
+| `SchemaView.tsx` | checks a page with `checkPageJson`, then draws it; a page that fails is not drawn at all |
+| `bundled.ts`, `SchemaPage.tsx` | the pages that ship with the app, at `/react/schema/<id>` |
+
+## Try it
+
+- `/react/schema/chatterbox` is the built-in Chatterbox page as a schema page. It shares the built-in page's settings
+  (`chatterboxParams.v3`) and history, so the two stay in step. Generate calls the same engine route.
+- `/react/schema/demo` shows what Chatterbox does not: `Match`, `Show`, `For`, `Tabs`, `Accordion`, `Markdown`, `Data`
+  from an endpoint, and actions that change the state.
+
+The pages are `.tsx` in `pages/`, compiled to the `.json` next to them (run from `frontend/`; commit both):
+
+```
+node packages/ui-json/bin/ui-json.mjs src/schema-ui/pages/chatterbox.tsx src/schema-ui/pages/demo.tsx --trust trusted
 ```
 
-A node is `{ "type", "props"?, "children"? }`; a string is text. Unknown tags draw a placeholder and the rest of the page
-still draws; a component that throws is caught on its own.
+## What the host decides
 
-## Values: templates and expressions
+**Capabilities** (`HOST_CAPABILITIES` in `host.ts`). A page that lists another `host:` name does not pass the check.
+Only four exist, all local: `history.add` (adds `args.item`, else what the call before it in the `then` chain returned,
+its `history` field if it has one), `history.clear`, `state.patch` (each arg is a declared field and an expression for
+its new value) and `state.reset`. They touch only the page's own state and history.
 
-- A string with `{expression}` holes is filled in: `"Voice {v.label}"`, `"label": "{n} items"`. A string that is exactly one
-  hole keeps its type (`"{temperature}"` is a number).
-- The props `when`, `each`, `on`, `disabled`, `hidden` and `options` are one whole expression, written without braces:
-  `"when": "advanced && mode != 'simple'"`.
-- Names are the page's state keys (`mode`), `$state.mode`, `$data.<id>`, `$run.<ext>.pending|error`, and loop variables.
-- The language is in `expr.ts` (its header lists it all): literals, `. []`, `! - * / % + < <= > >= in == != && || ?? ?:`, and
-  a fixed list of functions (`len includes startsWith endsWith lower upper has keys join str num round floor ceil abs min max`).
-  It never uses `eval`; a malformed expression is undefined and logged once.
+**`ext:<fn>`** goes where the host maps it (`PageOptions.resolveExt`); a page names a function, never a URL, and can
+call only the functions in its `calls.ext`. Without `args` the call sends the whole state (minus the endpoint's `omit`).
+The answer may be an envelope `{ state?, output?, history? }`: `state` patches declared fields, `output` sets the page's
+`output` field, `history` is what `host:history.add` adds. The app's own engines answer with the history item itself;
+mark them `legacy` and the answer is treated as `{ history: <answer> }` (and null fields are not sent).
 
-## Tags
+**`<HyperParameters>`** (iterations, Generate, Stop) calls `ext:generate` and adds the result to the history. The
+compiler lists no call for it, so the renderer allows `ext:generate` on a page that has the tag.
 
-| Tag | Props | |
-|---|---|---|
-| `EnginePage` | `id`, `title`, `defaults`, `persist`, `history`, `selfSendTo`, `ext`, `resetBlank` | the root: state (localStorage), history, endpoints |
-| html: `div span p h1-h4 small strong em code ul ol li hr br section header footer pre` | `className`, `title`, `id` | layout and text |
-| `Card` | `title`, `description`, `className`, `contentClassName` | |
-| `Show` / `Else` | `when` | children before `Else` when true, after it when not |
-| `For` | `each`, `as` (default `item`) | children once per item; `$index` too |
-| `Match` / `Case` / `Default` | `on` / `is` | the first `Case` whose `is` equals `on` |
-| `Data` | `id`, `ext`, `deps` (expressions) | loads `ext.<name>` into `$data.<id>` on open and when a dependency changes |
-| `Slider` | `bind`, `label`, `min`, `max`, `step`, `decimals`, `orientation`, `className`, `disabled` | |
-| `TextArea` | `bind`, `label`, `rows`, `placeholder` | |
-| `Radio`, `Select` | `bind`, `label`, `options`, (`inline`, `variant`) | options: strings, `{label,value,icon,disabled}`, a `{value: label}` map, or `<Option value label>` children (also from a `<For>`) |
-| `Toggle` | `bind`, `label`, `icon` | |
-| `Seed` | | the host's seed field; uses the keys `seed` and `use_random_seed` |
-| `AudioInput` | `bind`, `label` | stores a file reference |
-| `Button` | `label`, `icon`, `title`, `variant`, `size`, `disabled`, `onClick` | |
-| `Icon` | `name` | a small fixed set, see `ICONS` in `tags.tsx` |
-| `AudioOutput`, `History`, `HyperParameters` | | the host's page chrome: last result, history list with its menu, iterations and Generate. They use the page's history and its `ext.generate` |
+**`<Data>`** loads `ext:` sources when the page opens and when a field in `deps` changes (the deps are sent as the body).
+A `host:` data source has no provider yet and reports an error.
 
-`bind` is a state path (`"temperature"`, `"opts.on"`, `"items.1.v"`).
+**Persistence** is the host's: state lives in localStorage under `schema.<page id>`, or under `PageOptions.persist`.
 
-## Actions and endpoints
+## Run-time safety
 
-`onClick` is a string (`"ext:generate"`) or `{ "do": ..., "then": [...] }`:
+Besides the check on load: text is never HTML; `Markdown` drops raw HTML and every link or image that is not on this
+origin (`isSafeUrl`); `Image` checks its `src` again after the template; `className` is applied as written (the
+compiler refused `url(` and, for untrusted pages, `fixed` and `z-*`); calls and capabilities are checked against
+the page's own `calls` at run time too; state paths cannot reach prototypes.
 
-- `ext:<name>` calls the endpoint the page declares under `props.ext.<name>`;
-- `state:reset` restores `defaults` (keys in `resetBlank` become `""`);
-- `state:set` with `path` and `value` (a template); `state:merge` with an object `value`;
-- anything else is ignored with a console warning. A failing step stops its `then` chain; the failure is in `$run.<name>.error`.
+## Not drawn the way the contract says, or not at all yet
 
-An endpoint is `{ "url", "method"?, "body"?, "omit"?, "result"? }`. `url` and an object `body` are templates; `body: "state"`
-sends the whole state minus `omit`. `result` is `"history"` (the answer goes first in the history and AudioOutput shows it),
-`"data:<id>"`, or `"none"`. A page can only call the endpoints it declares, so a button never names a URL itself.
-
-## What is not here yet
-
-The JSX-to-JSON build, the permission and untrusted-page rules, the sandboxed logic lane (B) and extension-served pages
-are other lanes. This renderer is the part they all feed. `registerTag` in `registry.ts` is how the host, or later a
-trusted add-on, adds a tag.
+- `logic:` calls (the sandboxed lane) are refused with a message.
+- `disabled` is honoured by Slider, NumberInput, TextInput, Radio, Toggle and Button; the host's TextArea, Select and
+  SeedInput have no disabled state.
+- `FileInput` is the host's audio file input; `accept` is not used.
+- The vocabulary has no `orientation`, `decimals`, option icons or card descriptions, which the built-in Chatterbox page
+  uses: the schema version has horizontal sliders, text options and a `<p>` under the card title.

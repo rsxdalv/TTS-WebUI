@@ -2,41 +2,36 @@ import React from "react";
 import { useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { SchemaView } from "./SchemaView";
-import type { SchemaDoc } from "./types";
+import { bundledPage } from "./bundled";
 
-// Pages that ship with the app. An extension's own page will come from its server instead (lane A, step 2).
-const bundled = import.meta.glob<{ default: SchemaDoc }>("./pages/*.json");
-
-const key = (id: string) => `./pages/${id}.json`;
-
-/** /react/schema/:id draws the schema page `id` in the app's usual frame. */
+/** /react/schema/:id draws the bundled schema page `id` in the app's usual frame. */
 export default function SchemaPage() {
   const id = useParams().id ?? "";
-  const [doc, setDoc] = React.useState<SchemaDoc | null>(null);
+  const entry = React.useMemo(() => bundledPage(id), [id]);
+  const [json, setJson] = React.useState<unknown>(null);
   const [error, setError] = React.useState("");
 
   React.useEffect(() => {
     let live = true;
-    setDoc(null);
+    setJson(null);
     setError("");
-    const load = Object.prototype.hasOwnProperty.call(bundled, key(id)) ? bundled[key(id)] : undefined;
-    if (!load) {
+    if (!entry) {
       setError(`There is no schema page "${id}".`);
       return;
     }
-    load().then(
-      (m) => live && setDoc(m.default),
+    entry.load().then(
+      (j) => live && setJson(j),
       (e) => live && setError(String(e))
     );
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, entry]);
 
-  const title = doc && typeof doc.page === "object" && doc.page && typeof doc.page.props?.title === "string" ? doc.page.props.title : id;
+  const title = json && typeof json === "object" && typeof (json as { title?: unknown }).title === "string" ? (json as { title: string }).title : id;
   return (
     <Template title={title}>
-      {error ? <div className="p-4 text-destructive">{error}</div> : doc ? <SchemaView doc={doc} /> : <div className="p-4 text-muted-foreground">Loading…</div>}
+      {error ? <div className="p-4 text-destructive">{error}</div> : json && entry ? <SchemaView json={json} options={entry.options} /> : <div className="p-4 text-muted-foreground">Loading…</div>}
     </Template>
   );
 }

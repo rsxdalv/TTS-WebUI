@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { eventValue, getPath, makeActions, setPathIn, type ActionDeps } from "./runtime";
-import type { EnginePageProps } from "./types";
+import { compile, type Page, type PageNode } from "./contract";
+import { HOST_CAPABILITIES, type ExtEndpoint, type PageOptions } from "./host";
+import { eventValue, getPath, makeActions, normalizeActions, setPathIn, type ActionDeps } from "./runtime";
 
 describe("state paths", () => {
   it("sets a path without touching the original", () => {
@@ -41,19 +42,55 @@ describe("state paths", () => {
   });
 });
 
-// A page wired to plain variables.
-function harness(page: EnginePageProps, answer: (url: string, init: RequestInit) => { ok?: boolean; status?: number; body?: unknown } = () => ({ body: {} })) {
-  const defaults = (page.defaults ?? {}) as Record<string, any>;
-  const box = { state: { ...defaults } as Record<string, any>, history: [] as any[], data: {} as Record<string, unknown>, runs: {} as Record<string, any>, calls: [] as Array<{ url: string; init: RequestInit }> };
+describe("normalizeActions", () => {
+  it("turns every form into a list of { call }", () => {
+    expect(normalizeActions("ext:a")).toEqual([{ call: "ext:a" }]);
+    expect(normalizeActions({ call: "host:history.add" })).toEqual([{ call: "host:history.add" }]);
+    expect(normalizeActions(["ext:a", { call: "ext:b" }])).toEqual([{ call: "ext:a" }, { call: "ext:b" }]);
+    expect(normalizeActions(undefined)).toEqual([]);
+    expect(normalizeActions({ nope: 1 })).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------- a page wired to plain variables
+
+const btn = (onClick: unknown): PageNode => ({ type: "Button", props: { onClick: onClick as any }, children: ["go"] });
+
+/** A checked page whose calls are the ones its buttons make. */
+function pageOf(buttons: unknown[], data: PageNode[] = []): Page {
+  const r = compile(
+    {
+      type: "EnginePage",
+      props: { id: "t", title: "T", history: "h", output: "out", state: { text: "hi", seed: 5, use_random_seed: true, voice: "a", out: null } },
+      children: [...data, ...buttons.map(btn)],
+    },
+    { trust: "trusted", hostCapabilities: HOST_CAPABILITIES }
+  );
+  expect(r.ok, JSON.stringify(r.diagnostics)).toBe(true);
+  return r.page!;
+}
+
+type Answer = { ok?: boolean; status?: number; body?: unknown };
+
+function harness(page: Page, endpoints: Record<string, ExtEndpoint>, answer: (url: string, init: RequestInit) => Answer = () => ({ body: {} })) {
+  const box = {
+    state: { ...(page.state as Record<string, any>) },
+    history: [] as any[],
+    data: {} as Record<string, unknown>,
+    error: "",
+    calls: [] as Array<{ url: string; init: RequestInit }>,
+  };
+  const options: PageOptions = { trust: "trusted", resolveExt: (fn) => (Object.prototype.hasOwnProperty.call(endpoints, fn) ? endpoints[fn] : undefined) };
   const deps: ActionDeps = {
-    getPage: () => page,
+    page,
+    options,
     getState: () => box.state,
+    getData: () => box.data,
     setState: (u) => (box.state = u(box.state)),
     replaceState: (s) => (box.state = s),
-    defaults,
     setHistory: (u) => (box.history = u(box.history)),
     setData: (u) => (box.data = u(box.data)),
-    setRuns: (u) => (box.runs = u(box.runs)),
+    setError: (m) => (box.error = m),
     fetch: (async (url: string, init: RequestInit) => {
       box.calls.push({ url, init });
       const a = answer(url, init);
@@ -63,128 +100,173 @@ function harness(page: EnginePageProps, answer: (url: string, init: RequestInit)
   return { box, ...makeActions(deps) };
 }
 
-const page: EnginePageProps = {
-  id: "t",
-  defaults: { text: "hi", seed: 5, use_random_seed: true, voice: "a" },
-  resetBlank: ["text"],
-  ext: {
-    generate: { url: "/api/gen", method: "POST", body: "state", omit: ["use_random_seed"], result: "history" },
-    voices: { url: "/api/voices?model={model}", result: "data:voices" },
-    unload: { url: "/api/unload", method: "POST", body: null },
-    named: { url: "/api/named", body: { who: "{voice}", n: "{seed}", fixed: "x" } },
-  },
-};
+const body = (c: { init: RequestInit }) => JSON.parse(c.init.body as string);
 
 describe("ext calls", () => {
-  it("POST the state minus omit, and put the answer first in the history", async () => {
-    const h = harness(page, () => ({ body: { audio: { url: "u" } } }));
-    h.box.state.model = "m1";
-    const out = await h.callExt("generate", {});
-    expect(out).toEqual({ audio: { url: "u" } });
-    expect(h.box.history).toEqual([{ audio: { url: "u" } }]);
+  const page = pageOf(["ext:generate", "ext:unload", "ext:speakers"]);
+  const eps = { generate: { url: "/api/gen", omit: ["use_random_seed"] }, unload: { url: "/api/unload" }, speakers: { url: "/api/speakers", method: "GET" as const } };
+
+  it("POST the whole state minus omit, and return the answer", async () => {
+    const h = harness(page, eps, () => ({ body: { audio: "x" } }));
+    expect(await h.callExt("generate")).toEqual({ audio: "x" });
     expect(h.box.calls[0].url).toBe("/api/gen");
     expect(h.box.calls[0].init.method).toBe("POST");
-    const sent = JSON.parse(h.box.calls[0].init.body as string);
-    expect(sent).toEqual({ text: "hi", seed: 5, voice: "a", model: "m1" });
-    expect("use_random_seed" in sent).toBe(false);
-    await h.callExt("generate", {});
-    expect(h.box.history).toHaveLength(2);
+    expect(body(h.box.calls[0])).toEqual({ text: "hi", seed: 5, voice: "a", out: null });
   });
-  it("uses the state it is given (the batch runner's params) instead of the page's", async () => {
-    const h = harness(page);
-    await h.callExt("generate", {}, { state: { text: "line 2", seed: 6 } });
-    expect(JSON.parse(h.box.calls[0].init.body as string)).toEqual({ text: "line 2", seed: 6 });
+  it("sends the body it is given instead of the state (args, or the batch runner's params)", async () => {
+    const h = harness(page, eps);
+    await h.callExt("generate", { text: "line 2", seed: 6 });
+    expect(body(h.box.calls[0])).toEqual({ text: "line 2", seed: 6 });
   });
-  it("GETs without a body, fills the url from the state, and stores data:<id>", async () => {
-    const h = harness(page, () => ({ body: ["a", "b"] }));
-    h.box.state.model = "v2";
-    await h.callExt("voices", {});
-    expect(h.box.calls[0].url).toBe("/api/voices?model=v2");
+  it("sends no body on a GET", async () => {
+    const h = harness(page, eps, () => ({ body: ["a", "b"] }));
+    expect(await h.callExt("speakers")).toEqual(["a", "b"]);
     expect(h.box.calls[0].init.method).toBe("GET");
     expect(h.box.calls[0].init.body).toBeUndefined();
-    expect(h.box.data).toEqual({ voices: ["a", "b"] });
-    expect(h.box.history).toEqual([]);
   });
-  it("lets the caller choose where the answer goes", async () => {
-    const h = harness(page, () => ({ body: [1] }));
-    await h.callExt("voices", {}, { into: "data:other" });
-    expect(h.box.data).toEqual({ other: [1] });
+  it("applies an envelope: a state patch of declared fields only, and the output field", async () => {
+    const h = harness(page, eps, () => ({ body: { state: { voice: "z", sneaky: 1 }, output: { url: "/o.wav" } } }));
+    await h.callExt("generate");
+    expect(h.box.state.voice).toBe("z");
+    expect("sneaky" in h.box.state).toBe(false);
+    expect(h.box.state.out).toEqual({ url: "/o.wav" });
   });
-  it("POSTs with no body when the page says body null, and keeps an empty answer null", async () => {
-    const h = harness(page, () => ({}));
-    expect(await h.callExt("unload", {})).toBeNull();
-    expect(h.box.calls[0].init.method).toBe("POST");
-    expect(h.box.calls[0].init.body).toBeUndefined();
+  it("leaves an answer that is not an envelope alone", async () => {
+    const h = harness(page, eps, () => ({ body: { audio: "x", metadata: {} } }));
+    const before = JSON.stringify(h.box.state);
+    await h.callExt("generate");
+    expect(JSON.stringify(h.box.state)).toBe(before);
   });
-  it("fills a body template from the state, keeping types", async () => {
-    const h = harness(page);
-    await h.callExt("named", {});
-    expect(JSON.parse(h.box.calls[0].init.body as string)).toEqual({ who: "a", n: 5, fixed: "x" });
-    expect(h.box.calls[0].init.method).toBe("POST");
+  it("treats the app's own engines as returning the history item, and sends no nulls to them", async () => {
+    const h = harness(page, { generate: { url: "/api/gradio/x", legacy: true, omit: ["use_random_seed"] } }, () => ({ body: { audio: { url: "/a.wav" }, metadata: { seed: 1 } } }));
+    expect(await h.callExt("generate")).toEqual({ history: { audio: { url: "/a.wav" }, metadata: { seed: 1 } } });
+    expect(body(h.box.calls[0])).toEqual({ text: "hi", seed: 5, voice: "a" });
   });
-  it("reports pending and error in $run", async () => {
-    const h = harness(page, () => ({ ok: false, status: 500 }));
-    const p = h.callExt("generate", {});
-    expect(h.box.runs.generate).toEqual({ pending: true });
-    await expect(p).rejects.toThrow("generate: 500");
-    expect(h.box.runs.generate.pending).toBe(false);
-    expect(h.box.runs.generate.error).toContain("500");
+  it("fails on an error status", async () => {
+    const h = harness(page, eps, () => ({ ok: false, status: 500 }));
+    await expect(h.callExt("generate")).rejects.toThrow("ext:generate: 500");
   });
-  it("refuses a name the page did not declare, and never reaches prototype members", async () => {
-    const h = harness(page);
-    await expect(h.callExt("nope", {})).rejects.toThrow("declares no ext.nope");
-    await expect(h.callExt("constructor", {})).rejects.toThrow("declares no ext.constructor");
+  it("refuses a function the page does not list, and one the host has no endpoint for", async () => {
+    const h = harness(page, eps);
+    await expect(h.callExt("nope")).rejects.toThrow("does not list ext:nope");
+    await expect(h.callExt("constructor")).rejects.toThrow("does not list ext:constructor");
+    const h2 = harness(page, {});
+    await expect(h2.callExt("generate")).rejects.toThrow("no endpoint for ext:generate");
     expect(h.box.calls).toHaveLength(0);
+    expect(h2.box.calls).toHaveLength(0);
   });
 });
 
 describe("actions", () => {
-  it("run ext:<name>, and survive its failure", async () => {
-    const h = harness(page, () => ({ ok: false, status: 503 }));
-    await expect(h.runAction("ext:generate", {})).resolves.toBeUndefined();
-    expect(h.box.runs.generate.error).toBeDefined();
+  it("then: history.add puts what the call before it returned first in the history", async () => {
+    const page = pageOf([{ call: "ext:generate", then: [{ call: "host:history.add" }] }]);
+    const h = harness(page, { generate: { url: "/g", legacy: true } }, () => ({ body: { audio: "a1" } }));
+    await h.runAction({ call: "ext:generate", then: [{ call: "host:history.add" }] });
+    expect(h.box.history).toEqual([{ audio: "a1" }]);
+    await h.runAction({ call: "ext:generate", then: [{ call: "host:history.add" }] });
+    expect(h.box.history).toHaveLength(2);
   });
-  it("state:set takes a template and keeps the type of a lone hole", async () => {
-    const h = harness(page);
-    await h.runAction({ do: "state:set", path: "seed", value: "{seed + 1}" }, {});
-    expect(h.box.state.seed).toBe(6);
-    await h.runAction({ do: "state:set", path: "label", value: "v {seed}" }, {});
-    expect(h.box.state.label).toBe("v 6");
-    await h.runAction({ do: "state:set", path: "flag", value: true }, {});
-    expect(h.box.state.flag).toBe(true);
+  it("history.add takes the `history` field of an envelope, or args.item", async () => {
+    const page = pageOf([{ call: "ext:generate", then: [{ call: "host:history.add" }] }, { call: "host:history.add", args: { item: "seed" } }]);
+    const h = harness(page, { generate: { url: "/g" } }, () => ({ body: { history: { n: 1 }, output: null } }));
+    await h.runAction({ call: "ext:generate", then: [{ call: "host:history.add" }] });
+    expect(h.box.history).toEqual([{ n: 1 }]);
+    await h.runAction({ call: "host:history.add", args: { item: "seed" } });
+    expect(h.box.history[0]).toBe(5);
   });
-  it("state:set can use a loop variable", async () => {
-    const h = harness(page);
-    await h.runAction({ do: "state:set", path: "voice", value: "{v}" }, { vars: { v: "zed" } });
-    expect(h.box.state.voice).toBe("zed");
+  it("history.clear empties it", async () => {
+    const page = pageOf([{ call: "host:history.clear" }]);
+    const h = harness(page, {});
+    h.box.history = [1, 2];
+    await h.runAction("host:history.clear");
+    expect(h.box.history).toEqual([]);
   });
-  it("state:merge merges an object of templates", async () => {
-    const h = harness(page);
-    await h.runAction({ do: "state:merge", value: { seed: "{seed * 2}", extra: 1 } }, {});
-    expect(h.box.state).toMatchObject({ seed: 10, extra: 1, text: "hi" });
+  it("state.patch sets declared fields from expressions that see the state, and no others", async () => {
+    const page = pageOf([{ call: "host:state.patch", args: { seed: "seed + 1", voice: "'z'" } }]);
+    const h = harness(page, {});
+    await h.runAction({ call: "host:state.patch", args: { seed: "seed + 1", voice: "'z'", sneaky: "1" } });
+    expect(h.box.state).toMatchObject({ seed: 6, voice: "z" });
+    expect("sneaky" in h.box.state).toBe(false);
   });
-  it("state:reset restores the defaults and empties resetBlank keys", async () => {
-    const h = harness(page);
-    h.box.state = { text: "changed", seed: 99, junk: 1 };
-    await h.runAction("state:reset", {});
-    expect(h.box.state).toEqual({ text: "", seed: 5, use_random_seed: true, voice: "a" });
+  it("args can use the loop variables of where the button is", async () => {
+    const page = pageOf([{ call: "host:state.patch", args: { voice: "'z'" } }]);
+    const h = harness(page, {});
+    await h.runAction({ call: "host:state.patch", args: { voice: "v" } }, { v: "from-loop" });
+    expect(h.box.state.voice).toBe("from-loop");
   });
-  it("chains `then` in order, and stops the chain when a step fails", async () => {
-    const h = harness(page, (url) => (url === "/api/unload" ? { ok: false, status: 500 } : { body: {} }));
-    await h.runAction({ do: "state:set", path: "step", value: 1, then: [{ do: "state:set", path: "step", value: 2 }, "ext:generate"] }, {});
-    expect(h.box.state.step).toBe(2);
-    expect(h.box.history).toHaveLength(1);
-    await h.runAction({ do: "ext:unload", then: { do: "state:set", path: "after", value: 1 } }, {});
-    expect("after" in h.box.state).toBe(false);
+  it("state.reset puts the declared values back", async () => {
+    const page = pageOf(["host:state.reset"]);
+    const h = harness(page, {});
+    h.box.state = { text: "changed", seed: 99 };
+    await h.runAction("host:state.reset");
+    expect(h.box.state).toEqual({ text: "hi", seed: 5, use_random_seed: true, voice: "a", out: null });
   });
-  it("ignores an unknown action, a missing one and a prototype path", async () => {
-    const h = harness(page);
-    const before = JSON.stringify(h.box.state);
-    await h.runAction("host:deleteEverything", {});
-    await h.runAction(undefined, {});
-    await h.runAction({ do: "state:set", path: "__proto__.polluted", value: 1 }, {});
-    expect(JSON.stringify(h.box.state)).toBe(before);
-    expect(({} as any).polluted).toBeUndefined();
+  it("ext:<fn> with args sends only those, as values of the expressions", async () => {
+    const page = pageOf([{ call: "ext:generate", args: { prompt: "text", n: "seed * 2" } }]);
+    const h = harness(page, { generate: { url: "/g" } });
+    await h.runAction({ call: "ext:generate", args: { prompt: "text", n: "seed * 2" } });
+    expect(body(h.box.calls[0])).toEqual({ prompt: "hi", n: 10 });
+  });
+  it("a failing step stops its chain and is reported, not thrown", async () => {
+    const page = pageOf([{ call: "ext:generate", then: [{ call: "host:history.add" }] }, "ext:unload"]);
+    const h = harness(page, { generate: { url: "/g" }, unload: { url: "/u" } }, (url) => (url === "/g" ? { ok: false, status: 503 } : { body: {} }));
+    await expect(h.runAction({ call: "ext:generate", then: [{ call: "host:history.add" }] })).resolves.toBeUndefined();
+    expect(h.box.error).toContain("503");
+    expect(h.box.history).toEqual([]);
+    await h.runAction("ext:unload");
+    expect(h.box.error).toBe("");
+  });
+  it("refuses a capability the host lacks or the page did not list, and logic calls", async () => {
+    const page = pageOf([{ call: "host:history.clear" }]);
+    const h = harness(page, {});
+    for (const a of ["host:deleteEverything", "host:history.add", "logic:run", "ext:generate"]) {
+      await h.runAction(a);
+      expect(h.box.error, a).not.toBe("");
+    }
     expect(h.box.calls).toHaveLength(0);
+  });
+  it("ignores a missing action", async () => {
+    const h = harness(pageOf(["host:state.reset"]), {});
+    await h.runAction(undefined);
+    expect(h.box.error).toBe("");
+  });
+});
+
+describe("generate and data", () => {
+  it("generate calls ext:generate and puts the item first in the history", async () => {
+    const page = pageOf(["ext:generate"]);
+    const h = harness(page, { generate: { url: "/g", legacy: true } }, () => ({ body: { audio: "a", metadata: { seed: 1 } } }));
+    const item = await h.generate({ text: "line", seed: 2 });
+    expect(item).toEqual({ audio: "a", metadata: { seed: 1 } });
+    expect(h.box.history).toEqual([item]);
+    expect(body(h.box.calls[0])).toEqual({ text: "line", seed: 2 });
+  });
+  it("generate is allowed through <HyperParameters>, which the compiler lists no call for, and only then", async () => {
+    const r = compile({ type: "EnginePage", props: { id: "t", title: "T", state: { text: "hi", seed: 1 } }, children: [{ type: "HyperParameters" }] }, { trust: "trusted" });
+    expect(r.page!.calls.ext).toEqual([]);
+    const withHp = harness(r.page!, { generate: { url: "/g" } }, () => ({ body: { n: 1 } }));
+    expect(await withHp.generate()).toEqual({ n: 1 });
+    const without = harness(pageOf(["ext:unload"]), { generate: { url: "/g" }, unload: { url: "/u" } });
+    await expect(without.generate()).rejects.toThrow("does not list ext:generate");
+  });
+  const data: PageNode[] = [{ type: "Data", props: { id: "voices", source: "ext:voices", deps: ["voice"] } }];
+  it("loadData stores an ext source's answer, sending the fields it depends on", async () => {
+    const page = pageOf(["ext:generate"], data);
+    const h = harness(page, { voices: { url: "/v", method: "POST" }, generate: { url: "/g" } }, () => ({ body: ["x", "y"] }));
+    await h.loadData("voices");
+    expect(h.box.data).toEqual({ voices: ["x", "y"] });
+    expect(body(h.box.calls[0])).toEqual({ voice: "a" });
+  });
+  it("loadData reports a failure and a host source it has no provider for", async () => {
+    const page = pageOf(["ext:generate"], data);
+    const h = harness(page, { voices: { url: "/v" }, generate: { url: "/g" } }, () => ({ ok: false, status: 500 }));
+    await h.loadData("voices");
+    expect(h.box.error).toContain("500");
+    expect(h.box.data).toEqual({});
+    const hostData: PageNode[] = [{ type: "Data", props: { id: "m", source: "host:audiocpp.models" } }];
+    const r = compile({ type: "EnginePage", props: { id: "t", title: "T", state: {} }, children: [...hostData, btn("ext:generate")] }, { trust: "trusted" });
+    const h2 = harness(r.page!, {});
+    await h2.loadData("m");
+    expect(h2.box.error).toContain("no provider");
   });
 });

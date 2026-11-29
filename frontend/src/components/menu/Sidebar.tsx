@@ -78,7 +78,7 @@ const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: n
                 : "text-gray-600 dark:text-gray-400",
           )}
         >
-          <MenuLabel text={route.text} />
+          <MenuLabel text={route.text} tags={route.tags} />
         </Link>
         {has && (
           <button

@@ -176,7 +176,8 @@
             },
             {
                 "package_name": "tts_webui_extension.cosyvoice",
-                "name": "CosyVoice [Unstable]",
+                "name": "CosyVoice",
+                "tags": ["unstable"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cosyvoice@main",
                 "description": "CosyVoice: High-quality text-to-speech synthesis.",
                 "extension_type": "interface",
@@ -297,7 +298,8 @@
             },
             {
                 "package_name": "tts_webui_extension.higgs_v2",
-                "name": "Higgs V2 (Early Access)",
+                "name": "Higgs V2",
+                "tags": ["early-access"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.higgs_v2@main",
                 "description": "Higgs V2",
                 "extension_type": "interface",
@@ -314,7 +316,8 @@
             },
             {
                 "package_name": "tts_webui_extension.vibevoice",
-                "name": "VibeVoice (Early Access)",
+                "name": "VibeVoice",
+                "tags": ["early-access"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -769,7 +772,8 @@
     "planned": [
         {
             "package_name": "tts_webui_extension.rvc_training",
-            "name": "RVC Training (Not available yet)",
+            "name": "RVC Training",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
             "description": "RVC Training",
             "extension_type": "interface",
@@ -784,7 +788,8 @@
         },
         {
             "package_name": "tts_webui_extension.ebook2audiobook",
-            "name": "Ebook2Audiobook (Not available yet)",
+            "name": "Ebook2Audiobook",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
             "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
             "extension_type": "interface",
@@ -799,7 +804,8 @@
         },
         {
             "package_name": "tts_webui_extension.epub2tts",
-            "name": "EPub2TTS (Not available yet)",
+            "name": "EPub2TTS",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
             "description": "EPub2TTS allows converting ebooks to audiobooks",
             "extension_type": "interface",
@@ -814,7 +820,8 @@
         },
         {
             "package_name": "tts_webui_extension.audiobook_generator",
-            "name": "Audiobook Generator (Not available yet)",
+            "name": "Audiobook Generator",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
             "description": "Audiobook Generator allows converting ebooks to audiobooks",
             "extension_type": "interface",

@@ -117,10 +117,10 @@ export const CommandPalette = ({ routes }: { routes: Route[] }) => {
                 >
                   {parent && (
                     <span className="mr-1.5 text-muted-foreground">
-                      <MenuLabel text={parent.text} /> ›
+                      <MenuLabel text={parent.text} tags={parent.tags} /> ›
                     </span>
                   )}
-                  <MenuLabel text={route.text} />
+                  <MenuLabel text={route.text} tags={route.tags} />
                 </CommandItem>
               ))}
             </CommandGroup>

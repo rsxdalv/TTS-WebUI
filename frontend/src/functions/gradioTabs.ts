@@ -18,6 +18,8 @@ export type GradioTab = {
   children: GradioTab[];
   /** Set for an extension that runs in its own venv: its package name. */
   pkg?: string;
+  /** Status of the entry from the catalog: "unstable", "early-access", "planned". */
+  tags?: string[];
 };
 
 /** "💬 Text-to-Speech" -> "text-to-speech"; the same words Gradio's head script matches on. */
@@ -53,6 +55,7 @@ type CatalogEntry = {
   extension_class?: string;
   /** A React page replaces the entry's Gradio tab (extensions.json "react_page"). */
   react_page?: string;
+  tags?: string[];
 };
 
 const unique = (tabs: GradioTab[]): GradioTab[] => {
@@ -75,6 +78,7 @@ export const tabsFromCatalog = (catalog: CatalogEntry[]): GradioTab[] =>
           slug: tabSlug(e.name),
           children: [],
           ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
+          ...(e.tags?.length ? { tags: e.tags } : {}),
         }))
     );
     return children.length ? [{ label, slug: tabSlug(label), children }] : [];

@@ -3,15 +3,20 @@ import { cn } from "../../lib/utils";
 import type { Route } from "../Header";
 
 /**
- * Menu labels come straight from the extension catalog: "Bark",
- * "RVC Training (Not available yet)". The menu shows the name, with an
- * unavailable entry greyed and moved to the end.
+ * Menu labels are the catalog names as they are ("Bark"). What the catalog says
+ * about an entry besides its name is in its `tags` ("unstable", "early-access",
+ * "planned"): a tag shows as a small badge after the name, and a planned entry
+ * is greyed and moved to the end.
  */
-const SOON = /\s*\(not available yet\)/i;
+const TAG_LABELS: Record<string, string> = {
+  unstable: "Unstable",
+  "early-access": "Early Access",
+  planned: "Not available yet",
+};
 
-export const isSoon = (r: Route): boolean => typeof r.text === "string" && SOON.test(r.text);
+export const isSoon = (r: Route): boolean => !!r.tags?.includes("planned");
 
-/** Available entries first, the "not available yet" ones after them. */
+/** Available entries first, the planned ones after them. */
 export const splitSoon = (routes: Route[]): { ready: Route[]; soon: Route[] } => ({
   ready: routes.filter((r) => !isSoon(r)),
   soon: routes.filter(isSoon),
@@ -22,16 +27,23 @@ export const orderSoon = (routes: Route[]): Route[] => {
   return [...ready, ...soon];
 };
 
-export const MenuLabel = ({ text }: { text: Route["text"] }) => {
-  if (typeof text !== "string") return <>{text}</>;
-  const soon = SOON.test(text);
-  const clean = text.replace(SOON, "").trim();
+export const MenuLabel = ({ text, tags }: { text: Route["text"]; tags?: string[] }) => {
+  const soon = !!tags?.includes("planned");
+  const shown = (tags ?? []).filter((t) => t !== "planned" && TAG_LABELS[t]);
   return (
     <span
       className={cn(soon && "text-gray-400 dark:text-gray-500")}
-      title={soon ? "Not available yet" : undefined}
+      title={soon ? TAG_LABELS.planned : undefined}
     >
-      {clean}
+      {text}
+      {shown.map((t) => (
+        <span
+          key={t}
+          className="ml-1.5 rounded-sm border px-1 align-middle text-[10px] leading-4 text-gray-500 dark:text-gray-400"
+        >
+          {TAG_LABELS[t]}
+        </span>
+      ))}
     </span>
   );
 };

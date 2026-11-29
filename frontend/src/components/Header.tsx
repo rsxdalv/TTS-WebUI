@@ -5,6 +5,7 @@ import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
+import { mergedGroups } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
@@ -237,6 +238,11 @@ export const routes: Route[] = [
     })),
   },
   {
+    href: "/merged",
+    text: "Merged",
+    // The models of the original UI and the engines of the catalog in one list: added by useMenuRoutes (withMerged).
+  },
+  {
     href: "/folded",
     text: "Folded",
     // Demo: one entry per model family, and under it the ways to run it (variants)
@@ -342,6 +348,29 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
 };
 
 /**
+ * The Merged entry lists the models and the engines together, by group: a model
+ * opens its React page, an engine without one its engine page. Without the
+ * catalog it is just the models.
+ */
+const withMerged = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
+  routes.map((r) =>
+    r.href !== "/merged"
+      ? r
+      : {
+          ...r,
+          subroutes: mergedGroups(tabs).map((g) => ({
+            href: `/merged#${g.id}`,
+            text: g.title,
+            subroutes: g.entries.map((e) => ({
+              href: e.href,
+              text: e.title,
+              ...(e.tags ? { tags: e.tags } : {}),
+            })),
+          })),
+        }
+  );
+
+/**
  * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
  * The entry itself (/assistant) is a new chat.
  */
@@ -391,7 +420,7 @@ export const useMenuRoutes = () => {
   const audioCpp = useAudioCppModels();
   return {
     routes: withAudioCppModels(
-      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(routes, tabs), installed), chats), onnx),
+      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs), tabs), installed), chats), onnx),
       audioCpp
     ),
   };

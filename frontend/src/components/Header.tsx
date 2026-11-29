@@ -13,6 +13,12 @@ import {
 } from "../functions/hostStatus";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { useChats } from "./assistant/chats";
+import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
+import {
+  AudioCppModel,
+  audioCppModelHref,
+  useAudioCppModels,
+} from "../functions/audioCppModels";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { FAMILIES, familyHref } from "../data/families";
 
@@ -363,6 +369,34 @@ const withAssistantChats = (routes: Route[], chats: { id: string; title: string 
       );
 
 /**
+ * The ONNX entry lists its engines under it: /onnx/<package>, one per model the
+ * platform knows (installed or not; the page says what to do about the latter).
+ * The entry itself (/onnx) is the overview.
+ */
+const withOnnxEngines = (routes: Route[], engines: OnnxEngine[] | null): Route[] =>
+  !engines || engines.length === 0
+    ? routes
+    : routes.map((r) =>
+        r.href !== "/onnx"
+          ? r
+          : { ...r, subroutes: engines.map((e) => ({ href: onnxEngineHref(e.package), text: e.name })) }
+      );
+
+/**
+ * The audio.cpp entry lists its models under it: /audiocpp/<id>, one per model
+ * the platform knows (installed or not; the page says what to do about the
+ * latter). The entry itself (/audiocpp) is the page with the first installed one.
+ */
+const withAudioCppModels = (routes: Route[], models: AudioCppModel[] | null): Route[] =>
+  !models || models.length === 0
+    ? routes
+    : routes.map((r) =>
+        r.href !== "/audiocpp"
+          ? r
+          : { ...r, subroutes: models.map((m) => ({ href: audioCppModelHref(m.id), text: m.name })) }
+      );
+
+/**
  * The routes the menu and the command palette offer: all of them, except the
  * pages that call the Gradio host while it is known not to be installed.
  */
@@ -371,8 +405,17 @@ export const useMenuRoutes = () => {
   const noHost = host.kind === "known" && !host.status.installed;
   const tabs = useGradioTabs(!noHost);
   const chats = useChats();
+  const onnx = useOnnxEngines();
+  const audioCpp = useAudioCppModels();
   const base = noHost ? withoutGradioPages(routes) : routes;
-  return { host, noHost, routes: withAssistantChats(withGradioTabs(base, tabs), chats) };
+  return {
+    host,
+    noHost,
+    routes: withAudioCppModels(
+      withOnnxEngines(withAssistantChats(withGradioTabs(base, tabs), chats), onnx),
+      audioCpp
+    ),
+  };
 };
 
 /**

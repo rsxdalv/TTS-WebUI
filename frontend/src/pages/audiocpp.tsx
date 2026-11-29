@@ -1,5 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { launcherUrl, type HostStatus } from "../functions/hostStatus";
@@ -70,6 +70,9 @@ const AudioCppPage = () => {
   }, [load]);
 
   const installed = status?.models.filter((m) => m.installed) ?? [];
+  // /audiocpp/<id> (the sidebar's entries) opens with that model selected.
+  const { model: wantedId } = useParams();
+  const wanted = wantedId ? status?.models.find((m) => m.id === wantedId) : undefined;
 
   return (
     <Template title="audio.cpp">
@@ -106,8 +109,30 @@ const AudioCppPage = () => {
             )}
           </div>
         )}
+        {status && wantedId && !wanted && (
+          <div className="text-amber-700">
+            This version of the app has no audio.cpp model named {wantedId}.
+          </div>
+        )}
+        {status && wanted && !wanted.installed && status.ready && (
+          <div className="border rounded p-3">
+            {wanted.name} is not installed ({wanted.size_mb} MB, license{" "}
+            {wanted.license}).{" "}
+            {launcher && (
+              <a className="underline" href={launcher}>
+                Install it on the Extensions page
+              </a>
+            )}
+          </div>
+        )}
         {status && installed.length > 0 && (
-          <Generate models={installed} status={status} reload={load} />
+          <Generate
+            key={wanted?.installed ? wanted.id : ""}
+            models={installed}
+            initialId={wanted?.installed ? wanted.id : undefined}
+            status={status}
+            reload={load}
+          />
         )}
         {status && (
           <Details status={status} />
@@ -119,14 +144,16 @@ const AudioCppPage = () => {
 
 const Generate = ({
   models,
+  initialId,
   status,
   reload,
 }: {
   models: Model[];
+  initialId?: string;
   status: Status;
   reload: () => void;
 }) => {
-  const [id, setId] = React.useState(models[0].id);
+  const [id, setId] = React.useState(initialId ?? models[0].id);
   const model = models.find((m) => m.id === id) ?? models[0];
   const [voice, setVoice] = React.useState("");
   const [text, setText] = React.useState("");

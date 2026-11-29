@@ -199,7 +199,9 @@ export const AppRoutes = () => (
       <Route path="/tools/openai_tts_api" element={<ToolsOpenAITTSApi />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
+      <Route path="/audiocpp/:model" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />
+      <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/gradio" element={<GradioPage />} />
       <Route path="/gradio/kokoro" element={<GradioKokoroPage />} />
       <Route path="/zero-gradio" element={<ZeroGradioIndex />} />

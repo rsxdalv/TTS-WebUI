@@ -1,9 +1,8 @@
 import React from "react";
-import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
-import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
+import { SettingsSaveBar, useReportDirty } from "./SettingsForm";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 
 type FileMode = "disk" | "proxy" | "router";
@@ -30,49 +29,7 @@ type View = {
   file_mode: "" | FileMode;
   file_mode_effective: FileMode;
   file_mode_locked: boolean;
-  gradio_prefix: string;
-  share: boolean;
-  show_api: boolean;
-  show_error: boolean;
-  debug: boolean;
-  quiet: boolean;
-  max_threads: number;
 };
-
-type Flag = "show_api" | "show_error" | "debug" | "quiet";
-
-const FLAGS: { key: Flag; label: string; hint: string }[] = [
-  { key: "show_api", label: "Show the API link", hint: "The “Use via API” footer of the Gradio pages." },
-  { key: "show_error", label: "Show errors in the page", hint: "An error in a Gradio function appears as a message, not only in the log." },
-  { key: "debug", label: "Debug mode", hint: "Gradio prints more to the console." },
-  { key: "quiet", label: "Quiet", hint: "Gradio does not print its startup messages." },
-];
-
-const Check = ({
-  id,
-  checked,
-  onChange,
-  title,
-  configKey,
-  hint,
-}: {
-  id: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  title: string;
-  configKey?: string;
-  hint: React.ReactNode;
-}) => (
-  <div className="flex items-start gap-2">
-    <input id={id} type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-    <Label htmlFor={id} className="flex flex-col gap-0.5 font-normal">
-      <span className="font-medium">
-        {title} {configKey && <code className="text-xs font-normal text-muted-foreground">{configKey}</code>}
-      </span>
-      <span className="text-xs text-muted-foreground">{hint}</span>
-    </Label>
-  </div>
-);
 
 const Warning = ({ children }: { children: React.ReactNode }) => (
   <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
@@ -81,34 +38,20 @@ const Warning = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
- * Settings > Gradio proxy: the front door that serves the app and puts the
- * Gradio pages under a prefix: how generated files reach the page, and the
- * Gradio-only options of config.json that Server settings leaves out. Only what
- * changed is sent. The Gradio options apply when the app is restarted; the file
- * choice applies at once. Who may reach the app over the network is in Server
- * settings. The server refuses these changes over the network.
+ * Settings > Gradio proxy: how the files an engine's Gradio app generates reach
+ * the page. Only what changed is sent, and it applies at once. Who may reach
+ * the app over the network is in Server settings. The server refuses these
+ * changes over the network.
  */
 export const GradioProxySettings = () => {
   const [saved, setSaved] = React.useState<View | null>(null);
-  const [flags, setFlags] = React.useState<Record<Flag, boolean>>({
-    show_api: true,
-    show_error: false,
-    debug: false,
-    quiet: true,
-  });
-  const [share, setShare] = React.useState(false);
   const [fileMode, setFileMode] = React.useState<FileMode>("disk");
-  const [threads, setThreads] = React.useState("40");
   const [busy, setBusy] = React.useState(false);
-  const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
 
   const load = React.useCallback((v: View) => {
     setSaved(v);
-    setFlags({ show_api: v.show_api, show_error: v.show_error, debug: v.debug, quiet: v.quiet });
-    setShare(v.share);
     setFileMode(v.file_mode || "disk");
-    setThreads(String(v.max_threads));
   }, []);
 
   React.useEffect(() => {
@@ -117,21 +60,10 @@ export const GradioProxySettings = () => {
       .catch((e) => setError(errorText(e)));
   }, [load]);
 
-  const threadsNumber = Number(threads);
-  const problems: string[] = [];
-  if (!Number.isInteger(threadsNumber) || threadsNumber < 1 || threadsNumber > 1000) {
-    problems.push("Threads must be a whole number from 1 to 1000.");
-  }
-
   // Only what differs from what is stored.
   const body: Record<string, unknown> = {};
-  if (saved) {
-    for (const { key } of FLAGS) if (flags[key] !== saved[key]) body[key] = flags[key];
-    if (share !== saved.share) body.share = share;
-    // The default is stored as nothing, so it stays the default if that changes.
-    if (fileMode !== (saved.file_mode || "disk")) body.file_mode = fileMode === "disk" ? "" : fileMode;
-    if (Number.isInteger(threadsNumber) && threadsNumber !== saved.max_threads) body.max_threads = threadsNumber;
-  }
+  // The default is stored as nothing, so it stays the default if that changes.
+  if (saved && fileMode !== (saved.file_mode || "disk")) body.file_mode = fileMode === "disk" ? "" : fileMode;
   const changed = Object.keys(body).length > 0;
   useReportDirty(changed);
 
@@ -140,8 +72,6 @@ export const GradioProxySettings = () => {
     setError("");
     try {
       load(await goSendJson<View>("PUT", "/api/go-data/gradio-proxy", body));
-      // The file setting applies at once; the rest waits for a restart.
-      if (Object.keys(body).some((k) => k !== "file_mode")) setApplied(true);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -153,10 +83,9 @@ export const GradioProxySettings = () => {
     <div className="flex w-full max-w-2xl flex-col gap-4">
       <h2 className="text-lg font-semibold">Gradio proxy</h2>
       <p className="text-sm text-muted-foreground">
-        The app&rsquo;s front door serves the pages and puts the Gradio pages under{" "}
-        <code>{saved?.gradio_prefix || "/"}</code>. Stored in <code>config.json</code>; a change takes
-        effect when the app is restarted, except the choice for generated files. Who can reach the
-        app from other devices is chosen under Server settings &gt; Network.
+        The engines draw their pages with Gradio. This is how the audio and images they generate reach
+        this page. Stored in <code>config.json</code>. Who can reach the app from other devices is chosen
+        under Server settings &gt; Network.
       </p>
 
       {saved && (
@@ -199,61 +128,17 @@ export const GradioProxySettings = () => {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Gradio options</CardTitle>
-              <CardDescription>Options of the Gradio pages that Server settings does not cover.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {FLAGS.map(({ key, label, hint }) => (
-                <Check
-                  key={key}
-                  id={`gradio-${key}`}
-                  checked={flags[key]}
-                  onChange={(v) => setFlags({ ...flags, [key]: v })}
-                  title={label}
-                  configKey={key}
-                  hint={hint}
-                />
-              ))}
-              <Field
-                id="gradio-threads"
-                label="Threads"
-                configKey="max_threads"
-                hint="How many requests Gradio handles at once (40 is its default)."
-              >
-                <Input
-                  id="gradio-threads"
-                  className="w-32"
-                  inputMode="numeric"
-                  value={threads}
-                  onChange={(e) => setThreads(e.target.value.replace(/[^0-9]/g, ""))}
-                />
-              </Field>
-              <div className="border-t pt-4">
-                <Check
-                  id="gradio-share"
-                  checked={share}
-                  onChange={setShare}
-                  title="Public link"
-                  configKey="share"
-                  hint="Gradio opens a link on the internet to its pages. It goes around this app's own address checks, so anyone with the link can use the Gradio pages. Leave it off unless you need it."
-                />
-              </div>
-            </CardContent>
-          </Card>
         </>
       )}
 
       <SettingsSaveBar
         dirty={changed}
         busy={busy}
-        canSave={!!saved && problems.length === 0}
+        canSave={!!saved}
         onSave={save}
         onDiscard={() => saved && load(saved)}
-        problems={problems}
+        problems={[]}
         error={error}
-        restartNeeded={applied}
       />
     </div>
   );

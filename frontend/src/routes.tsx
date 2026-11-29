@@ -46,9 +46,7 @@ const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
-const GradioPage = lazy(() => import("./pages/gradio"));
-const GradioKokoroPage = lazy(() => import("./pages/gradio/kokoro"));
-const GradioTabPage = lazy(() => import("./pages/gradio/tab"));
+const LegacyGradioRedirect = lazy(() => import("./pages/legacy-gradio-redirect"));
 const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
 const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
@@ -204,8 +202,8 @@ export const AppRoutes = () => (
       <Route path="/audiocpp/:model" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
-      <Route path="/gradio" element={<GradioPage />} />
-      <Route path="/gradio/kokoro" element={<GradioKokoroPage />} />
+      {/* The old addresses of the Gradio UI: an engine's tab opens its engine page, anything else the home page. */}
+      <Route path="/gradio" element={<LegacyGradioRedirect />} />
       <Route path="/zero-gradio" element={<ZeroGradioIndex />} />
       <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
       <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
@@ -213,8 +211,8 @@ export const AppRoutes = () => (
       <Route path="/folded" element={<FoldedIndex />} />
       <Route path="/folded/:family" element={<FoldedFamily />} />
       <Route path="/folded/:family/about" element={<FoldedAbout />} />
-      <Route path="/gradio/:group" element={<GradioTabPage />} />
-      <Route path="/gradio/:group/:tab" element={<GradioTabPage />} />
+      <Route path="/gradio/:group" element={<LegacyGradioRedirect />} />
+      <Route path="/gradio/:group/:tab" element={<LegacyGradioRedirect />} />
       <Route path="/tools/engines" element={<EnginesIndex />} />
       <Route path="/tools/engine" element={<EnginePage />} />
       {/* The old addresses of the Engines pages. */}

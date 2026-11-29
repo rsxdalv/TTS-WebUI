@@ -2,7 +2,6 @@ import React from "react";
 import Link from "@/shims/link";
 import { ArrowRightIcon, GithubIcon } from "lucide-react";
 import { cn } from "../lib/utils";
-import { isGradioPath, useGradioAvailable } from "../functions/hostStatus";
 
 /** One model: what it is, whether it is installed, a button to open it and a GitHub icon. */
 export const ProjectCard = ({
@@ -23,8 +22,6 @@ export const ProjectCard = ({
   /** Whether the model's extension is installed; null when not known (no badge). */
   installed?: boolean | null;
 }) => {
-  const gradioAvailable = useGradioAvailable();
-  const needsHost = !gradioAvailable && isGradioPath(href);
   return (
     <div
       data-card
@@ -53,17 +50,13 @@ export const ProjectCard = ({
         </ul>
       )}
       <div className="flex items-center gap-2 pt-1">
-        {needsHost ? (
-          <span className="flex-1 py-2 text-sm text-muted-foreground">Needs the Gradio host</span>
-        ) : (
-          <Link
-            href={href}
-            target={target}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Open <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-        )}
+        <Link
+          href={href}
+          target={target}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+        >
+          Open <ArrowRightIcon className="h-4 w-4" />
+        </Link>
         {projectLink && (
           <a
             href={projectLink}

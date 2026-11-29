@@ -6,7 +6,7 @@ import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
-import { launcherUrl, type HostStatus } from "../functions/hostStatus";
+import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 
 type Model = {
   id: string;
@@ -98,7 +98,7 @@ const AudioCppPage = () => {
   );
   React.useEffect(() => {
     load();
-    goGetJson<HostStatus>("/api/go-data/host-status")
+    getLauncherInfo()
       .then((h) => setLauncher(launcherUrl(h)))
       .catch(() => undefined);
   }, [load]);

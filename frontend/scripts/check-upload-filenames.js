@@ -21,8 +21,8 @@ async function main() {
     await page.route("**/api/upload", (route) =>
       route.fulfill({ json: { name: current } })
     );
-    await page.route("**/api/go-data/host-status", (route) =>
-      route.fulfill({ json: { installed: false, installable: false } })
+    await page.route("**/api/go-data/launcher", (route) =>
+      route.fulfill({ json: {} })
     );
     await page.route("**/api/go-data/ffmpeg-metadata", (route) =>
       route.fulfill({ json: route.request().postDataJSON() })

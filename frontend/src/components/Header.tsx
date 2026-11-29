@@ -1,17 +1,9 @@
 import React from "react";
-import { useRouter } from "@/shims/router";
 import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
-import {
-  HostStatus,
-  isGradioPath,
-  launcherUrl,
-  useHostStatus,
-} from "../functions/hostStatus";
-import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
 import {
@@ -121,7 +113,7 @@ export const routes: Route[] = [
     text: "Speech-to-Text",
     subroutes: [
       {
-        href: "/gradio/speech-to-text/whisper",
+        href: "/tools/engine?pkg=tts_webui_extension.whisper",
         text: "Whisper",
       },
     ],
@@ -171,11 +163,11 @@ export const routes: Route[] = [
     text: "Conversational AI",
     subroutes: [
       {
-        href: "/gradio/conversational-ai/kimi-audio",
+        href: "/tools/engine?pkg=tts_webui_extension.kimi_audio",
         text: "Kimi Audio",
       },
       {
-        href: "/gradio/conversational-ai/mimo-audio",
+        href: "/tools/engine?pkg=tts_webui_extension.mimo_audio",
         text: "MiMo-Audio",
       },
     ],
@@ -221,11 +213,6 @@ export const routes: Route[] = [
   {
     href: "/audiocpp",
     text: "audio.cpp",
-  },
-  {
-    href: "/gradio",
-    text: "Gradio (legacy)",
-    // The tabs of the Gradio UI are added by useMenuRoutes (withGradioTabs).
   },
   {
     href: "/zero-gradio",
@@ -292,73 +279,6 @@ export const routes: Route[] = [
 ];
 
 /**
- * What the menu shows while the Gradio host is not installed: the pages that
- * call it are left out (a link to a page that cannot work is a dead link) and
- * one link points at the launcher, where the host is installed.
- */
-const withoutGradioPages = (routes: Route[]): Route[] =>
-  routes
-    .filter((r) => !isGradioPath(r.href))
-    .map((r) =>
-      r.subroutes ? { ...r, subroutes: withoutGradioPages(r.subroutes) } : r
-    );
-
-const HostNotice = ({
-  status,
-  onGradioPage,
-}: {
-  status: HostStatus;
-  onGradioPage: boolean;
-}) => {
-  const url = launcherUrl(status);
-  return (
-    <div className="w-full p-2 mt-1 bg-yellow-50 border border-yellow-300 rounded-sm text-sm">
-      {onGradioPage
-        ? "This page needs the Gradio host, which is not installed. "
-        : "The Gradio pages (text-to-speech, music, conversion, pipeline) need the Gradio host, which is not installed. "}
-      {status.installable ? (
-        url ? (
-          <>
-            Install it from the{" "}
-            <a className="underline" href={url}>
-              Extensions page of the launcher
-            </a>
-            .
-          </>
-        ) : (
-          "Install it from the Extensions page of the launcher."
-        )
-      ) : (
-        "It is managed outside this app."
-      )}
-    </div>
-  );
-};
-
-/**
- * The Gradio entry lists the tabs of the Gradio UI as links: /gradio/<group>
- * for a top-level tab and /gradio/<group>/<tab> for a tab inside it.
- */
-const withGradioTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
-  !tabs
-    ? routes
-    : routes.map((r) =>
-        r.href !== "/gradio"
-          ? r
-          : {
-              ...r,
-              subroutes: tabs.map((g) => ({
-                href: `/gradio/${g.slug}`,
-                text: g.label,
-                subroutes: g.children.map((t) => ({
-                  href: `/gradio/${g.slug}/${t.slug}`,
-                  text: t.label,
-                })),
-              })),
-            }
-      );
-
-/**
  * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
  * The entry itself (/assistant) is a new chat.
  */
@@ -399,25 +319,13 @@ const withAudioCppModels = (routes: Route[], models: AudioCppModel[] | null): Ro
           : { ...r, subroutes: models.map((m) => ({ href: audioCppModelHref(m.id), text: m.name })) }
       );
 
-/**
- * The routes the menu and the command palette offer: all of them, except the
- * pages that call the Gradio host while it is known not to be installed.
- */
+/** The routes the menu and the command palette offer: the static ones with the chats, ONNX engines and audio.cpp models filled in. */
 export const useMenuRoutes = () => {
-  const host = useHostStatus();
-  const noHost = host.kind === "known" && !host.status.installed;
-  const tabs = useGradioTabs(!noHost);
   const chats = useChats();
   const onnx = useOnnxEngines();
   const audioCpp = useAudioCppModels();
-  const base = noHost ? withoutGradioPages(routes) : routes;
   return {
-    host,
-    noHost,
-    routes: withAudioCppModels(
-      withOnnxEngines(withAssistantChats(withGradioTabs(base, tabs), chats), onnx),
-      audioCpp
-    ),
+    routes: withAudioCppModels(withOnnxEngines(withAssistantChats(routes, chats), onnx), audioCpp),
   };
 };
 
@@ -456,18 +364,4 @@ const SlimBar = () => (
   </div>
 );
 
-export const Header = ({}) => {
-  const { host, noHost } = useMenuRoutes();
-  const router = useRouter();
-  return (
-    <>
-      <SlimBar />
-      {noHost && host.kind === "known" && (
-        <HostNotice
-          status={host.status}
-          onGradioPage={isGradioPath(router.asPath.split("?")[0])}
-        />
-      )}
-    </>
-  );
-};
+export const Header = ({}) => <SlimBar />;

@@ -2,15 +2,15 @@ import React from "react";
 import { goGetJson } from "./goData";
 
 /**
- * The tabs of the Gradio UI, read from the same list Gradio builds them from
- * (the extension catalog the Go core serves), so the menu does not need a
- * running Gradio and lists exactly what the UI would: a group per top-level
- * tab ("💬 Text-to-Speech") with the extensions of that class inside it
- * ("Kokoro", "Bark (uv)", ...). Deeper tabs stay inside the frame.
+ * The tabs the Gradio UI used to have, read from the extension catalog the Go
+ * core serves: a group per top-level tab ("💬 Text-to-Speech") with the
+ * extensions of that class inside it ("Kokoro", "Bark (uv)", ...). The Gradio
+ * host is gone; what is left is the list of engines by package and name (the
+ * GPU memory list) and the old /gradio/<group>/<tab> addresses, which
+ * redirect to the engine page.
  *
  * An extension that runs as its own process ("proxy": "native", installed or
- * not) carries its package name, so the page opens it directly; the others
- * are tabs of the Gradio app itself and open in a frame.
+ * not) carries its package name.
  */
 export type GradioTab = {
   label: string;
@@ -30,7 +30,7 @@ export const tabSlug = (label: string): string =>
 
 /**
  * The top-level groups, in the order Gradio used to build its tabs (it builds
- * none any more; tts_webui/gradio/startup.py only autostarts engines): the
+ * none any more): the
  * extension_class of the catalog and the title the group had. A class that is
  * not here has no menu group: audiocpp, and "extensions" and "settings", whose
  * pages are React pages now (Tools menu).

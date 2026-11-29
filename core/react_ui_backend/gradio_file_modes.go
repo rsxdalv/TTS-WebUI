@@ -1,15 +1,14 @@
 package react_ui_backend
 
-// How the browser gets the files a Gradio call returns. Settings > Gradio proxy
+// How the browser gets the files a Gradio call returns. Settings > Generated files
 // picks one (config.json["proxy"]["file_mode"], applied at once); TTS_GO_FILE_MODE,
 // in the process environment or the react-ui env files, overrides it:
 //
 //	proxy   result URLs become /api/gradio-file-proxy/<path>; Go
 //	        fetches the file from Gradio and sends it on.
 //	router  result URLs become <backend path>/<path>, such as
-//	        /gradio-legacy/gradio_api/file=... or /<pkg>/gradio_api/file=...: the
-//	        browser asks the router, which already forwards that prefix to Gradio
-//	        or the engine. Nothing in this package touches the bytes. Used only
+//	        /<pkg>/gradio_api/file=...: the browser asks the router, which
+//	        already forwards that prefix to the engine. Nothing in this package touches the bytes. Used only
 //	        when the backend sits under a path prefix on this app's own port
 //	        (loopback host); otherwise the URL stays a proxy URL.
 //	disk    (default) result URLs stay proxy URLs, but the proxy route reads the
@@ -57,7 +56,7 @@ func parseFileMode(v string) (string, error) {
 
 // fileModeSetting is the mode in force. TTS_GO_FILE_MODE, when it is set,
 // wins and locks the setting (like TTS_GO_PROXY_LISTEN). Otherwise it is
-// config.json["proxy"]["file_mode"], which Settings > Gradio proxy writes and
+// config.json["proxy"]["file_mode"], which Settings > Generated files writes and
 // which is read again whenever the file changes, so a change applies at once.
 // Anything else is the default, disk. A nil setting is proxy (what tests that
 // build their own Deps get).
@@ -146,8 +145,7 @@ func isLoopbackBackend(backend string) bool {
 	return false
 }
 
-// routerFilePrefix is the path prefix the router gives the backend ("/gradio-legacy",
-// "/<pkg>"), or "" when router mode cannot be used: the backend is on another
+// routerFilePrefix is the path prefix the router gives the backend ("/<pkg>"), or "" when router mode cannot be used: the backend is on another
 // machine, or it is at the root of its own port, where a relative URL would
 // reach the React UI instead of Gradio.
 func routerFilePrefix(backend string) string {

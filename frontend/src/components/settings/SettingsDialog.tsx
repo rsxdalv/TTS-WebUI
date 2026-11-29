@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils";
 import { AboutSettings } from "./AboutSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { AssistantSettings } from "./AssistantSettings";
-import { GradioProxySettings } from "./GradioProxySettings";
+import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
 import { SettingsSectionContext } from "./SettingsForm";
@@ -20,7 +20,7 @@ import { SettingsSectionContext } from "./SettingsForm";
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
-  { id: "gradio-proxy", label: "Gradio proxy", icon: NetworkIcon, render: () => <GradioProxySettings /> },
+  { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
   { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
@@ -29,8 +29,11 @@ const SECTIONS = [
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
 /** The section a /settings/<id> path stands for, if there is one. */
-export const sectionOfPath = (href: string): SectionId | undefined =>
-  SECTIONS.find((s) => href === `/settings/${s.id}`)?.id;
+export const sectionOfPath = (href: string): SectionId | undefined => {
+  // The section that was called Gradio proxy before the host went away keeps its old address.
+  const path = href === "/settings/gradio-proxy" ? "/settings/generated-files" : href;
+  return SECTIONS.find((s) => path === `/settings/${s.id}`)?.id;
+};
 
 const EVENT = "tts-webui-settings";
 

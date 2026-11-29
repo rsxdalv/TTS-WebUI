@@ -48,7 +48,7 @@ type settingsView struct {
 }
 
 // gradioPrefix is the path of the Gradio backend URL without its slashes:
-// "http://127.0.0.1:7770/gradio-legacy/" gives "/gradio-legacy", the root gives "".
+// "http://127.0.0.1:7770/<pkg>/" gives "/<pkg>", the root gives "".
 func gradioPrefix(backend string) string {
 	u, err := url.Parse(strings.TrimSpace(backend))
 	if err != nil {

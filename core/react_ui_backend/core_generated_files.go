@@ -1,6 +1,6 @@
 package react_ui_backend
 
-// Settings > Gradio proxy: how the files an engine's Gradio app generates reach
+// Settings > Generated files: how the files an engine's Gradio app generates reach
 // the page (config.json["proxy"].file_mode). The engines are still Gradio apps;
 // the Gradio host, and with it share, show_api, show_error, debug, quiet and
 // max_threads, is gone.
@@ -20,15 +20,15 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "core-gradio-proxy",
-		Patterns: []string{"GET /api/go-data/gradio-proxy", "PUT /api/go-data/gradio-proxy"},
-		Handler:  func(d Deps) http.Handler { return newGradioProxy(d.Core, d.Files) },
+		Switch:   "core-generated-files",
+		Patterns: []string{"GET /api/go-data/generated-files", "PUT /api/go-data/generated-files"},
+		Handler:  func(d Deps) http.Handler { return newGeneratedFiles(d.Core, d.Files) },
 	})
 }
 
 const proxySection = "proxy"
 
-type gradioProxyView struct {
+type generatedFilesView struct {
 	// FileMode is what config.json says ("" is the default); FileModeEffective is
 	// what is in force; FileModeLocked: TTS_GO_FILE_MODE is set and wins. It
 	// applies at once.
@@ -37,12 +37,12 @@ type gradioProxyView struct {
 	FileModeLocked    bool   `json:"file_mode_locked"`
 }
 
-type gradioProxyPut struct {
+type generatedFilesPut struct {
 	FileMode *string `json:"file_mode"`
 }
 
-func gradioProxyViewOf(proxy map[string]json.RawMessage, files *fileModeSetting) gradioProxyView {
-	v := gradioProxyView{
+func generatedFilesViewOf(proxy map[string]json.RawMessage, files *fileModeSetting) generatedFilesView {
+	v := generatedFilesView{
 		FileMode:       storedFileMode(proxy),
 		FileModeLocked: files.EnvLocked(),
 	}
@@ -90,7 +90,7 @@ func replaceNamed(core *Core, r *http.Request, name string, section map[string]j
 	return nil
 }
 
-func newGradioProxy(core *Core, files *fileModeSetting) http.Handler {
+func newGeneratedFiles(core *Core, files *fileModeSetting) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			proxy, err := loadNamed(core, r, proxySection)
@@ -98,7 +98,7 @@ func newGradioProxy(core *Core, files *fileModeSetting) http.Handler {
 				coreError(w, err)
 				return
 			}
-			writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(proxy, files))
+			writeJSONStatus(w, http.StatusOK, generatedFilesViewOf(proxy, files))
 			return
 		}
 		if !loopbackHost(r.Host) {
@@ -112,7 +112,7 @@ func newGradioProxy(core *Core, files *fileModeSetting) http.Handler {
 		if !ok {
 			return
 		}
-		var in gradioProxyPut
+		var in generatedFilesPut
 		dec := json.NewDecoder(bytes.NewReader(body))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&in); err != nil || dec.More() {
@@ -145,6 +145,6 @@ func newGradioProxy(core *Core, files *fileModeSetting) http.Handler {
 				return
 			}
 		}
-		writeJSONStatus(w, http.StatusOK, gradioProxyViewOf(proxy, files))
+		writeJSONStatus(w, http.StatusOK, generatedFilesViewOf(proxy, files))
 	})
 }

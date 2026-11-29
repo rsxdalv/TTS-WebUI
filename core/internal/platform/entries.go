@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// GradioPin is installed with every in-process extension so pip cannot move
-// Gradio. The pin moves to the gradio-host entry in P3.
+// GradioPin is the Gradio version an entry that runs in the main Python env keeps
+// (the gradio-host entry that was to carry it is gone).
 const GradioPin = "gradio==5.49.1"
 
 var nonAlnum = regexp.MustCompile(`[-_.]+`)

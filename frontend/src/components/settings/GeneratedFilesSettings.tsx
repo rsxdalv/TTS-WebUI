@@ -11,17 +11,17 @@ const FILE_MODES: { value: FileMode; label: string; hint: string }[] = [
   {
     value: "disk",
     label: "Read from disk (default)",
-    hint: "The app reads the generated file straight from the folder Gradio saved it in, and asks Gradio for it only when it is somewhere else. Seeking in audio works.",
+    hint: "The app reads the generated file straight from the folder the engine saved it in, and asks the engine for it only when it is somewhere else. Seeking in audio works.",
   },
   {
     value: "proxy",
     label: "Fetch through the app",
-    hint: "The app always fetches the file from Gradio and sends it on. The oldest behaviour; use it if disk misbehaves.",
+    hint: "The app always fetches the file from the engine and sends it on. The oldest behaviour; use it if disk misbehaves.",
   },
   {
     value: "router",
-    label: "Straight from Gradio",
-    hint: "The page asks Gradio for the file itself, through the app's address. Works only when Gradio is under a path of this app on this computer; otherwise it falls back to fetching through the app.",
+    label: "Straight from the engine",
+    hint: "The page asks the engine for the file itself, through the app's address. Works only when the engine is on this computer; otherwise it falls back to fetching through the app.",
   },
 ];
 
@@ -38,12 +38,12 @@ const Warning = ({ children }: { children: React.ReactNode }) => (
 );
 
 /**
- * Settings > Gradio proxy: how the files an engine's Gradio app generates reach
+ * Settings > Generated files: how the files an engine generates reach
  * the page. Only what changed is sent, and it applies at once. Who may reach
  * the app over the network is in Server settings. The server refuses these
  * changes over the network.
  */
-export const GradioProxySettings = () => {
+export const GeneratedFilesSettings = () => {
   const [saved, setSaved] = React.useState<View | null>(null);
   const [fileMode, setFileMode] = React.useState<FileMode>("disk");
   const [busy, setBusy] = React.useState(false);
@@ -55,7 +55,7 @@ export const GradioProxySettings = () => {
   }, []);
 
   React.useEffect(() => {
-    goGetJson<View>("/api/go-data/gradio-proxy")
+    goGetJson<View>("/api/go-data/generated-files")
       .then(load)
       .catch((e) => setError(errorText(e)));
   }, [load]);
@@ -71,7 +71,7 @@ export const GradioProxySettings = () => {
     setBusy(true);
     setError("");
     try {
-      load(await goSendJson<View>("PUT", "/api/go-data/gradio-proxy", body));
+      load(await goSendJson<View>("PUT", "/api/go-data/generated-files", body));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -81,9 +81,9 @@ export const GradioProxySettings = () => {
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
-      <h2 className="text-lg font-semibold">Gradio proxy</h2>
+      <h2 className="text-lg font-semibold">Generated files</h2>
       <p className="text-sm text-muted-foreground">
-        The engines draw their pages with Gradio. This is how the audio and images they generate reach
+        Each engine runs on its own. This is how the audio and images it generates reach
         this page. Stored in <code>config.json</code>. Who can reach the app from other devices is chosen
         under Server settings &gt; Network.
       </p>

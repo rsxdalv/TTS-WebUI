@@ -16,7 +16,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/gpu"
 )
 
-// The versions. installer_scripts (the legacy-env installer) reads these too.
+// The versions.
 const (
 	TorchVersion    = "2.11.0"
 	CUDAVersion     = "12.8"

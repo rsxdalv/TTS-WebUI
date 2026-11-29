@@ -38,7 +38,7 @@ type Config struct {
 	// and uploads are still answered here.
 	DevURL string
 	// GradioBackend is where Gradio answers (a URL, a path allowed), such as
-	// http://127.0.0.1:7770/gradio-legacy/. The GRADIO_BACKEND and
+	// http://127.0.0.1:7770/<pkg>/. The GRADIO_BACKEND and
 	// GRADIO_BACKEND_AUTOMATIC settings win over it; "" is the old default.
 	GradioBackend string
 }

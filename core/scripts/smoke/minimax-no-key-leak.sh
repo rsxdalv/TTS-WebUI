@@ -27,7 +27,7 @@ call PUT $S/settings "{\"base_url\":\"ftp://x\",\"key\":\"$KEY\"}"
 call PUT $S/settings "{\"base_url\":\"http://example.com\",\"key\":\"$KEY\"}"
 call PUT $S/settings "{\"unknown\":1,\"key\":\"$KEY\"}"
 call GET /api/go-data/outputs/outputs
-call GET /api/go-data/host-status
+call GET /api/go-data/launcher
 call GET /minimax
 # Cleanup: remove the key and go back to the default host.
 call PUT $S/settings '{"key":""}'

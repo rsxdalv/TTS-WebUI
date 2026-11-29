@@ -322,27 +322,26 @@ const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
       );
 
 /**
- * The Engines entry shows the installed engines under their groups, and the
- * others behind "More…" (a flat list, opened with its arrow; the label opens the
- * Engines page). While it is not known what is installed, every engine shows
- * under its group, as the catalog has them.
+ * The Engines entry shows each group's installed engines, and the group's other
+ * engines behind its own "More…" (opened with its arrow; the label opens the
+ * Engines page). A group with nothing installed stays, with just "More…". While
+ * it is not known what is installed, every engine shows under its group, as the
+ * catalog has them.
  */
 const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> | null): Route[] => {
   if (!installed) return routes;
   const pkgOf = (r: Route) => new URL(r.href, "http://x").searchParams.get("pkg") ?? "";
   return routes.map((r) => {
     if (r.href !== "/tools/engines" || !r.subroutes) return r;
-    const shown: Route[] = [];
-    const more: Route[] = [];
-    for (const group of r.subroutes) {
-      const children = group.subroutes ?? [];
-      const here = children.filter((c) => installed[pkgOf(c)]);
-      more.push(...children.filter((c) => !installed[pkgOf(c)]));
-      if (here.length > 0) shown.push({ ...group, subroutes: here });
-    }
     return {
       ...r,
-      subroutes: more.length > 0 ? [...shown, { href: "/tools/engines#more", text: "More…", subroutes: more }] : shown,
+      subroutes: r.subroutes.map((group) => {
+        const children = group.subroutes ?? [];
+        const here = children.filter((c) => installed[pkgOf(c)]);
+        const rest = children.filter((c) => !installed[pkgOf(c)]);
+        const more = { href: `${group.href}-more`, text: "More…", subroutes: rest };
+        return { ...group, subroutes: rest.length > 0 ? [...here, more] : here };
+      }),
     };
   });
 };

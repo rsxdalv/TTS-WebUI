@@ -29,14 +29,8 @@ const shortcut = () =>
 
 type Entry = { route: Route; parent?: Route };
 
-const flatten = (routes: Route[]): Entry[] =>
-  routes.flatMap((r) => [
-    { route: r },
-    ...(r.subroutes ?? []).flatMap((s) => [
-      { route: s, parent: r },
-      ...(s.subroutes ?? []).map((t) => ({ route: t, parent: s })),
-    ]),
-  ]);
+const flatten = (routes: Route[], parent?: Route): Entry[] =>
+  routes.flatMap((r) => [{ route: r, parent }, ...flatten(r.subroutes ?? [], r)]);
 
 const textOf = (r: Route) => (typeof r.text === "string" ? r.text : r.href);
 

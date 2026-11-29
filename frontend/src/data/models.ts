@@ -61,6 +61,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         description: "Tortoise is a text-to-speech model that can generate speech from text.",
         href: "/text-to-speech/tortoise",
         projectLink: "https://github.com/neonbjb/tortoise-tts",
+        pkg: ext("tortoise_tts"),
         tags: ["Speech"],
       },
       {

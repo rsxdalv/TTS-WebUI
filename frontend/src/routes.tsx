@@ -51,6 +51,7 @@ const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
 const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
+const Merged = lazy(() => import("./pages/merged"));
 const FoldedIndex = lazy(() => import("./pages/folded"));
 const FoldedFamily = lazy(() => import("./pages/folded/family"));
 const FoldedAbout = lazy(() => import("./pages/folded/about"));
@@ -208,6 +209,7 @@ export const AppRoutes = () => (
       <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
       <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
+      <Route path="/merged" element={<Merged />} />
       <Route path="/folded" element={<FoldedIndex />} />
       <Route path="/folded/:family" element={<FoldedFamily />} />
       <Route path="/folded/:family/about" element={<FoldedAbout />} />

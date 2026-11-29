@@ -1,0 +1,94 @@
+import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
+import type { GradioTab } from "./gradioTabs";
+
+/**
+ * /merged: the models of the original UI (data/models.ts: a React page each) and
+ * the engines of the catalog (an engine page each) in one list. A model and an
+ * engine with the same package are one entry: it opens the React page and keeps
+ * a link to the engine page. An engine no model has is an entry of its own.
+ * Nothing else is mixed in (audio.cpp and ONNX have their own pages).
+ */
+export type MergedEntry = {
+  title: string;
+  description: string;
+  /** Where the entry opens: the React page, or the engine page for an engine-only entry. */
+  href: string;
+  /** The extension package, when an engine runs it. */
+  pkg?: string;
+  /** The engine page, when there is one and the entry opens something else. */
+  engineHref?: string;
+  /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
+  kind: "page" | "engine";
+  tags?: string[];
+};
+
+export type MergedGroup = { id: string; title: string; entries: MergedEntry[] };
+
+export const enginePageHref = (pkg: string): string => `/tools/engine?pkg=${encodeURIComponent(pkg)}`;
+
+/** The catalog's group (its label slug) -> the model group it belongs with. Others stay a group of their own. */
+const CATALOG_GROUP: Record<string, string> = {
+  "text-to-speech": "text-to-speech",
+  "speech-to-text": "speech-to-text",
+  "audio-music": "audio-music-generation",
+  transform: "audio-conversion",
+  "conversational-ai": "conversational-ai",
+};
+
+const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
+  title: m.title,
+  description: m.description,
+  href: m.href,
+  pkg: m.pkg,
+  ...(m.pkg && engines.has(m.pkg) ? { engineHref: enginePageHref(m.pkg) } : {}),
+  kind: "page",
+  ...(m.tags ? { tags: m.tags } : {}),
+});
+
+/**
+ * The merged list: a group per model group with its models first, then the
+ * engines no model covers; groups that only the catalog has (Tools) follow.
+ * `tabs` is null while the catalog is not known: then it is just the models.
+ */
+export const mergeModelsAndEngines = (
+  groups: ModelGroupData[],
+  tabs: GradioTab[] | null
+): MergedGroup[] => {
+  const catalog = (tabs ?? []).flatMap((g) =>
+    g.children.filter((t) => t.pkg).map((t) => ({ group: CATALOG_GROUP[g.slug] ?? g.slug, label: g.label, tab: t }))
+  );
+  const engines = new Set(catalog.map((c) => c.tab.pkg!));
+  const covered = new Set(groups.flatMap((g) => g.models.flatMap((m) => (m.pkg ? [m.pkg] : []))));
+
+  const out: MergedGroup[] = groups.map((g) => ({
+    id: g.id,
+    title: g.title,
+    entries: [
+      ...g.models.map((m) => entryOfModel(m, engines)),
+      ...catalog
+        .filter((c) => c.group === g.id && !covered.has(c.tab.pkg!))
+        .map(({ tab }) => engineEntry(tab)),
+    ],
+  }));
+  const own = new Map<string, MergedGroup>();
+  for (const c of catalog) {
+    if (groups.some((g) => g.id === c.group) || covered.has(c.tab.pkg!)) continue;
+    const g = own.get(c.group) ?? { id: c.group, title: c.label.replace(/^[^\p{L}\p{N}]+/u, ""), entries: [] };
+    g.entries.push(engineEntry(c.tab));
+    own.set(c.group, g);
+  }
+  return [...out, ...own.values()].filter((g) => g.entries.length > 0);
+};
+
+const engineEntry = (t: GradioTab): MergedEntry => ({
+  title: t.label,
+  description: "",
+  href: enginePageHref(t.pkg!),
+  pkg: t.pkg,
+  kind: "engine",
+  ...(t.tags ? { tags: t.tags } : {}),
+});
+
+/** The merged list for the real data. */
+export const mergedGroups = (tabs: GradioTab[] | null): MergedGroup[] =>
+  mergeModelsAndEngines(MODEL_GROUPS, tabs);

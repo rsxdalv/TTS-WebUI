@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import type { ModelGroupData } from "../data/models";
+import type { GradioTab } from "./gradioTabs";
+import { enginePageHref, mergeModelsAndEngines } from "./merged";
+
+const groups: ModelGroupData[] = [
+  {
+    id: "text-to-speech",
+    title: "Text-to-Speech",
+    models: [
+      { title: "Kokoro", description: "k", href: "/text-to-speech/kokoro", pkg: "p.kokoro" },
+      { title: "MiniMax", description: "m", href: "/text-to-speech/minimax-tts" },
+    ],
+  },
+  { id: "audio-conversion", title: "Audio Conversion", models: [] },
+];
+
+const tab = (label: string, pkg?: string): GradioTab => ({ label, slug: label.toLowerCase(), children: [], pkg });
+const tabs: GradioTab[] = [
+  { label: "💬 Text-to-Speech", slug: "text-to-speech", children: [tab("Kokoro", "p.kokoro"), tab("Piper", "p.piper")] },
+  { label: "🎙️ Transform", slug: "transform", children: [tab("Resemble Enhance", "p.enhance")] },
+  { label: "🔧 Tools", slug: "tools", children: [tab("XTTS Fine-tuning", "p.xtts-ft"), tab("No engine")] },
+];
+
+describe("mergeModelsAndEngines", () => {
+  it("is just the models while the catalog is unknown", () => {
+    const merged = mergeModelsAndEngines(groups, null);
+    expect(merged.map((g) => g.id)).toEqual(["text-to-speech"]);
+    expect(merged[0].entries.map((e) => e.engineHref)).toEqual([undefined, undefined]);
+  });
+
+  it("makes a model and its engine one entry that opens the React page", () => {
+    const [tts] = mergeModelsAndEngines(groups, tabs);
+    const kokoro = tts.entries.filter((e) => e.pkg === "p.kokoro");
+    expect(kokoro).toHaveLength(1);
+    expect(kokoro[0]).toMatchObject({ href: "/text-to-speech/kokoro", engineHref: enginePageHref("p.kokoro"), kind: "page" });
+  });
+
+  it("lists an engine no model has after the models, in the matching group", () => {
+    const merged = mergeModelsAndEngines(groups, tabs);
+    expect(merged[0].entries.map((e) => e.title)).toEqual(["Kokoro", "MiniMax", "Piper"]);
+    expect(merged[0].entries[2]).toMatchObject({ kind: "engine", href: enginePageHref("p.piper") });
+    expect(merged.find((g) => g.id === "audio-conversion")?.entries.map((e) => e.title)).toEqual(["Resemble Enhance"]);
+  });
+
+  it("keeps a catalog-only group of its own, without tabs that have no engine", () => {
+    const tools = mergeModelsAndEngines(groups, tabs).find((g) => g.id === "tools");
+    expect(tools?.title).toBe("Tools");
+    expect(tools?.entries.map((e) => e.title)).toEqual(["XTTS Fine-tuning"]);
+  });
+});

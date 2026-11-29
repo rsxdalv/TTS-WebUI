@@ -89,7 +89,8 @@ const AudioCppPage = () => {
     () =>
       goGetJson<Status>(STATUS)
         .then((s) => {
-          setStatus(s);
+          // Go sends null for a model with no named voices (voice-clone models, most of the generated list).
+          setStatus({ ...s, models: (s.models ?? []).map((m) => ({ ...m, voices: m.voices ?? [] })) });
           setError("");
         })
         .catch((e) => setError(errorText(e))),

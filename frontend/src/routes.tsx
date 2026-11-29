@@ -16,6 +16,7 @@ import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 const Home = lazy(() => import("./pages/index"));
 
 /** The model lists. */
+const MergedGroupPage = lazy(() => import("./pages/merged-group"));
 const TextToSpeech = lazy(() => import("./pages/text-to-speech"));
 const SpeechToText = lazy(() => import("./pages/speech-to-text"));
 const AudioMusicGeneration = lazy(() =>
@@ -162,8 +163,9 @@ export const AppRoutes = () => (
       <Route path="/placeholder" element={<Placeholder />} />
       <Route path="/test-gradio-proxy" element={<TestGradioProxy />} />
 
-      <Route path="/text-to-speech" element={<TextToSpeech />} />
-      <Route path="/speech-to-text" element={<SpeechToText />} />
+      {/* A group is the merged list of its models and engines; the original card lists are at /react/<group>. */}
+      <Route path="/text-to-speech" element={<MergedGroupPage group="text-to-speech" />} />
+      <Route path="/speech-to-text" element={<MergedGroupPage group="speech-to-text" />} />
       {/* The model lists of the original UI, and below them the model pages: /react/<group>/<page>. */}
       <Route path="/react/text-to-speech" element={<TextToSpeech />} />
       <Route path="/react/speech-to-text" element={<SpeechToText />} />
@@ -193,7 +195,7 @@ export const AppRoutes = () => (
       <Route path="/react/text-to-speech/tortoise" element={<Tortoise />} />
       <Route path="/react/text-to-speech/vallex" element={<Vallex />} />
 
-      <Route path="/audio-music-generation" element={<AudioMusicGeneration />} />
+      <Route path="/audio-music-generation" element={<MergedGroupPage group="audio-music-generation" />} />
       <Route path="/react/audio-music-generation/ace-step" element={<AceStep />} />
       <Route path="/react/audio-music-generation/magnet" element={<Magnet />} />
       <Route path="/react/audio-music-generation/musicgen" element={<Musicgen />} />
@@ -202,8 +204,8 @@ export const AppRoutes = () => (
         element={<StableAudio />}
       />
 
-      <Route path="/audio-conversion" element={<AudioConversion />} />
-      <Route path="/conversational-ai" element={<ConversationalAI />} />
+      <Route path="/audio-conversion" element={<MergedGroupPage group="audio-conversion" />} />
+      <Route path="/conversational-ai" element={<MergedGroupPage group="conversational-ai" />} />
       <Route path="/react/audio-conversion/demucs" element={<Demucs />} />
       <Route path="/react/audio-conversion/rvc" element={<Rvc />} />
       <Route path="/react/audio-conversion/vocos_wav" element={<VocosWav />} />

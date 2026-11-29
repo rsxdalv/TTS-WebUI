@@ -5,7 +5,7 @@ import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
-import { mergedGroups } from "../functions/merged";
+import { mergedGroups, splitInstalled } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
@@ -348,24 +348,36 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
 
 /**
  * The Merged entry lists the models and the engines together, by group: a model
- * opens its React page, an engine without one its engine page. Without the
- * catalog it is just the models.
+ * opens its React page, an engine without one its engine page. Each group shows
+ * what is installed (and what needs no engine) and the rest behind its own
+ * "More…", like the Engines entry. Without the catalog it is just the models.
  */
-const withMerged = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
+const withMerged = (
+  routes: Route[],
+  tabs: GradioTab[] | null,
+  installed: Record<string, boolean> | null
+): Route[] =>
   routes.map((r) =>
     r.href !== "/merged"
       ? r
       : {
           ...r,
-          subroutes: mergedGroups(tabs).map((g) => ({
-            href: `/merged#${g.id}`,
-            text: g.title,
-            subroutes: g.entries.map((e) => ({
+          subroutes: mergedGroups(tabs).map((g) => {
+            const link = (e: { href: string; title: string; tags?: string[] }): Route => ({
               href: e.href,
               text: e.title,
               ...(e.tags ? { tags: e.tags } : {}),
-            })),
-          })),
+            });
+            const { here, more } = splitInstalled(g.entries, installed);
+            return {
+              href: `/merged#${g.id}`,
+              text: g.title,
+              subroutes: [
+                ...here.map(link),
+                ...(more.length > 0 ? [{ href: `/merged#${g.id}-more`, text: "More…", subroutes: more.map(link) }] : []),
+              ],
+            };
+          }),
         }
   );
 
@@ -419,7 +431,7 @@ export const useMenuRoutes = () => {
   const audioCpp = useAudioCppModels();
   return {
     routes: withAudioCppModels(
-      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs), tabs), installed), chats), onnx),
+      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed), tabs), installed), chats), onnx),
       audioCpp
     ),
   };

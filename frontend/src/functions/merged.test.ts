@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
-import { enginePageHref, mergeModelsAndEngines } from "./merged";
+import { enginePageHref, mergeModelsAndEngines, splitInstalled } from "./merged";
 
 const groups: ModelGroupData[] = [
   {
@@ -21,6 +21,27 @@ const tabs: GradioTab[] = [
   { label: "🎙️ Transform", slug: "transform", children: [tab("Resemble Enhance", "p.enhance")] },
   { label: "🔧 Tools", slug: "tools", children: [tab("XTTS Fine-tuning", "p.xtts-ft"), tab("No engine")] },
 ];
+
+describe("splitInstalled", () => {
+  const entries = mergeModelsAndEngines(groups, tabs)[0].entries; // Kokoro, MiniMax (no engine), Piper
+  const titles = (es: { title: string }[]) => es.map((e) => e.title);
+
+  it("shows everything while the state is unknown", () => {
+    const s = splitInstalled(entries, null);
+    expect(titles(s.here)).toEqual(["Kokoro", "MiniMax", "Piper"]);
+    expect(s.more).toEqual([]);
+  });
+
+  it("puts what is not installed under More, and keeps an entry with no engine", () => {
+    const s = splitInstalled(entries, { "p.kokoro": true, "p.piper": false });
+    expect(titles(s.here)).toEqual(["Kokoro", "MiniMax"]);
+    expect(titles(s.more)).toEqual(["Piper"]);
+  });
+
+  it("keeps an engine whose state is not listed", () => {
+    expect(titles(splitInstalled(entries, { "p.kokoro": false }).here)).toEqual(["MiniMax", "Piper"]);
+  });
+});
 
 describe("mergeModelsAndEngines", () => {
   it("is just the models while the catalog is unknown", () => {

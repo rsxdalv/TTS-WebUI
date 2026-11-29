@@ -89,6 +89,20 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
   ...(t.tags ? { tags: t.tags } : {}),
 });
 
+/**
+ * An entry is "here" unless it needs an engine that is known not to be
+ * installed: an entry with no engine (a cloud model) and an engine whose state
+ * is not known both stay. `installed` is null while nothing is known: then
+ * everything is here and there is no More.
+ */
+export const splitInstalled = (
+  entries: MergedEntry[],
+  installed: Record<string, boolean> | null
+): { here: MergedEntry[]; more: MergedEntry[] } => {
+  const isHere = (e: MergedEntry) => !installed || !e.pkg || !(e.pkg in installed) || installed[e.pkg];
+  return { here: entries.filter(isHere), more: entries.filter((e) => !isHere(e)) };
+};
+
 /** The merged list for the real data. */
 export const mergedGroups = (tabs: GradioTab[] | null): MergedGroup[] =>
   mergeModelsAndEngines(MODEL_GROUPS, tabs);

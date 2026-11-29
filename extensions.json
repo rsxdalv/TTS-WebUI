@@ -75,6 +75,7 @@
                 "proxy": "native",
                 "skip_gradio_tab": true,
                 "openai_model": "mms",
+                "ui_stage": "custom",
                 "validation": "full"
             },
             {

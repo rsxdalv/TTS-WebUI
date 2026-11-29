@@ -37,6 +37,7 @@ export const ENGINES: Record<string, EngineDef> = {
     id: "mms",
     title: "MMS",
     pkg: "tts_webui_extension.mms",
+    generated: () => import("./generated/mms"),
   },
 };
 

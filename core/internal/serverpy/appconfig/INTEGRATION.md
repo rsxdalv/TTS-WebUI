@@ -1,8 +1,9 @@
 # appconfig: integration
 
 Package `core/internal/serverpy/appconfig`. Go is the only process that reads or
-writes `config.json`; Python goes through `tts_webui/core_config_bridge`. (The
-`TTS_GO_SERVERPY=0` rollback to `server.py` is gone since step 29.)
+writes `config.json`. (The `TTS_GO_SERVERPY=0` rollback to `server.py` is gone since step 29. 2026-11-29: the Python
+whole-document bridge `tts_webui/core_config_bridge` is deleted with the Gradio host: its only caller was `server_core.py`;
+the Go side uses `GET`/`PUT` itself, and Python's single-setting changes go through `bridge.config`.)
 
 ## API (loopback, header `X-TTS-Core-Token`, otherwise 403)
 
@@ -32,10 +33,8 @@ out of `LoadConfig`) says server.py would fail on the new document.
 ## Wiring
 
 `launcher/serverpy.go`: `mux.Handle(appconfig.Path, appconfig.New(...).Handler())`.
-`server_core.py`: `install_config()` runs **first**, because `core_router_bridge`
-imports `tts_webui.config.config`, which loads the config at import. The bridge
-replaces `load_config.load_config`, `_save_config._save_config` and
-`_save_config._save_json` (for `config.json`) before anything binds them.
+Historical: `server_core.py` ran `install_config()` first, so that `tts_webui.config.config` (which loads the config
+at import) read it through Go; both are deleted.
 
 ## Operations (single-setting changes)
 
@@ -94,8 +93,6 @@ name). Reading creates the default file when it is missing, like `GET`.
 
 ### Stays in Python
 
-- `core_config_bridge` (whole-document GET/PUT) stays for loading the config at
-  startup and for any caller of `_save_config` left.
 - `get_config_value` reads the in-memory dict.
 
 Dev server: `go run ./internal/serverpy/appconfig/cmd/configd -root <dir> -token dev`.

@@ -25,4 +25,11 @@ if __name__ == "__main__":
     ) as extension_blocks:
         main_tab()
 
+    # The engine's UI is built, so its package imports. With OPENAI_PROXY_HOST set (the
+    # core sets it) this serves the engine on the OpenAI API from the adapter in
+    # tts_webui/openai_adapters, unless the engine registers itself.
+    from tts_webui.openai_adapters.loader import maybe_register
+
+    maybe_register(package_name)
+
     extension_blocks.launch(share=False, inbrowser=False)

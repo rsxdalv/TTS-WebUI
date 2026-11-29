@@ -4,7 +4,7 @@ import { Switch } from "../../components/ui/switch";
 import type { ParamSpec, Params } from "../types";
 
 const field =
-  "nodrag nowheel w-full rounded border border-input bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "nodrag nowheel w-full rounded-sm border border-input bg-background px-2 py-1 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 
 /** The number box beside a slider: shows the value and takes typed values. */
 const NumberBox = ({
@@ -27,7 +27,7 @@ const NumberBox = ({
   <input
     type="number"
     aria-label={label}
-    className="nodrag nowheel w-24 shrink-0 rounded border border-input bg-background px-2 py-1 text-right text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+    className="nodrag nowheel w-24 shrink-0 rounded-sm border border-input bg-background px-2 py-1 text-right text-sm tabular-nums focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     value={Number.isFinite(value) ? value : 0}
     min={min}
     max={max}
@@ -147,7 +147,7 @@ export const ParamControl = ({
             />
           </div>
           <Slider
-            className="nodrag nowheel !my-2"
+            className="nodrag nowheel my-2!"
             aria-label={spec.label}
             min={spec.min}
             max={spec.max}

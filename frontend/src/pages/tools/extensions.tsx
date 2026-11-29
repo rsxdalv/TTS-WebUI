@@ -98,7 +98,7 @@ const ExtensionsPage = () => {
             Decorators
           </Button>
           <input
-            className="border rounded px-2 py-1 flex-1"
+            className="border rounded-sm px-2 py-1 flex-1"
             placeholder="Filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}

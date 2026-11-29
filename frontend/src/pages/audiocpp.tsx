@@ -41,7 +41,7 @@ type Clip = {
 const STATUS = "/api/go-data/audiocpp/status";
 
 const select =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 const notice = "rounded-md border p-3 text-sm";
 
 /** What the first letter of a voice id like "af_heart" says about its language. */
@@ -306,7 +306,7 @@ const Generate = ({
         )}
         {note && <span className="text-sm text-muted-foreground">{note}</span>}
       </div>
-      {error && <div className="break-words text-sm text-red-600">{error}</div>}
+      {error && <div className="wrap-break-word text-sm text-red-600">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
           <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />

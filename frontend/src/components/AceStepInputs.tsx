@@ -88,7 +88,7 @@ export const AceStepInputs: React.FC<AceStepInputsProps> = ({
               {aceStepParams.tags.split(",").map((tag) => (
                 <div
                   key={tag}
-                  className="bg-muted text-muted-foreground rounded px-2 py-1 text-xs flex items-center gap-2"
+                  className="bg-muted text-muted-foreground rounded-sm px-2 py-1 text-xs flex items-center gap-2"
                 >
                   {tag}
                   {/* delete icon */}

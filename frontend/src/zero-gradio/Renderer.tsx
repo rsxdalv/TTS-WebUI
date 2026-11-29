@@ -62,7 +62,7 @@ function Block({ node }: { node: Node }) {
 
   switch (c.type) {
     case "row":
-      return <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">{kids}</div>;
+      return <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">{kids}</div>;
     case "column":
       return <div className="flex flex-col gap-3 flex-1 min-w-[16rem]">{kids}</div>;
     case "group":
@@ -166,7 +166,7 @@ function Block({ node }: { node: Node }) {
     case "json":
       return val == null ? null : <pre className="text-xs overflow-auto max-h-40">{JSON.stringify(val, null, 1)}</pre>;
     default:
-      return <div className="rounded border border-amber-500 p-2 text-xs">unsupported component: {c.type}</div>;
+      return <div className="rounded-sm border border-amber-500 p-2 text-xs">unsupported component: {c.type}</div>;
   }
 }
 
@@ -192,7 +192,7 @@ export function StatusBar({ engine }: { engine: Engine }) {
         </div>
       ))}
       {engine.toasts.map((t) => (
-        <button key={t.id} className="text-left rounded bg-secondary px-2 py-1" onClick={() => engine.dismissToast(t.id)}>
+        <button key={t.id} className="text-left rounded-sm bg-secondary px-2 py-1" onClick={() => engine.dismissToast(t.id)}>
           {t.level}: {t.message}
         </button>
       ))}
@@ -203,7 +203,7 @@ export function StatusBar({ engine }: { engine: Engine }) {
 export function WireLog({ engine }: { engine: Engine }) {
   useSyncExternalStore(engine.subscribe, engine.snapshot);
   return (
-    <pre className="max-h-64 overflow-auto rounded bg-secondary p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">
+    <pre className="max-h-64 overflow-auto rounded-sm bg-secondary p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">
       {engine.wire.map((w) => `${w.kind} ${w.api} ${w.text}`).join("\n") || "(nothing sent yet)"}
     </pre>
   );

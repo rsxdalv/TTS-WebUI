@@ -54,7 +54,7 @@ const toVoice = (v: unknown): Voice | null => {
 
 const Snippet = ({ text }: { text: string }) => (
   <div className="relative">
-    <pre className="overflow-x-auto rounded border bg-muted p-3 text-xs">{text}</pre>
+    <pre className="overflow-x-auto rounded-sm border bg-muted p-3 text-xs">{text}</pre>
     <Button
       size="sm"
       variant="outline"
@@ -256,7 +256,7 @@ with client.audio.speech.with_streaming_response.create(
           <CardContent className="flex flex-col gap-3">
             {error && <Problem>{error}</Problem>}
             {status?.limited && status.exposed && (
-              <p className="rounded border border-yellow-300 bg-yellow-50 p-2 text-sm text-yellow-900">
+              <p className="rounded-sm border border-yellow-300 bg-yellow-50 p-2 text-sm text-yellow-900">
                 {status.running ? "It listens on this computer only" : "It will listen on this computer only"} (127.0.0.1)
                 {status.api_key_set || status.api_key_from_env
                   ? `. A key is set now: restart it to listen on ${status.host}.`
@@ -271,7 +271,7 @@ with client.audio.speech.with_streaming_response.create(
             )}
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span>Base URL</span>
-              <code className="rounded bg-muted px-2 py-1">{base}</code>
+              <code className="rounded-sm bg-muted px-2 py-1">{base}</code>
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(base)}>
                 Copy
               </Button>
@@ -435,7 +435,7 @@ with client.audio.speech.with_streaming_response.create(
                 ))}
                 <details>
                   <summary className="cursor-pointer text-sm">Raw answers</summary>
-                  <pre className="mt-2 max-h-80 overflow-auto rounded border bg-muted p-3 text-xs">
+                  <pre className="mt-2 max-h-80 overflow-auto rounded-sm border bg-muted p-3 text-xs">
                     {JSON.stringify({ models: backend.models, voices: backend.voices, proxies: backend.proxies }, null, 2)}
                   </pre>
                 </details>

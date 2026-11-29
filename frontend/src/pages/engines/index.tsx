@@ -32,7 +32,7 @@ const EnginesPage = () => {
         )}
         <ul className="flex flex-col gap-2">
           {(engines ?? []).map((e) => (
-            <li key={e.package} className="border rounded p-3">
+            <li key={e.package} className="border rounded-sm p-3">
               <Link
                 className="font-semibold underline"
                 to={`/tools/engine?pkg=${encodeURIComponent(e.package)}`}

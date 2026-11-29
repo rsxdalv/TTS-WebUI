@@ -17,11 +17,11 @@ const MAX_TEXT = 4000;
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 4;
 
-const field = "border rounded px-2 py-1 w-full bg-transparent";
+const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
 const button =
-  "border rounded px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
+  "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
 const primary =
-  "rounded px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
+  "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
 
 /**
  * The onnx platform: engines run by a native ONNX runtime that TTS WebUI
@@ -65,14 +65,14 @@ const OnnxPage = () => {
           </p>
         )}
         {chosen && !chosen.installed && (
-          <p className="border rounded p-3">
+          <p className="border rounded-sm p-3">
             <b>{chosen.name}</b> is not installed
             {chosen.detail ? ` (${chosen.detail})` : ""}. Install it on the{" "}
             {launcher}.
           </p>
         )}
         {engines && !pkg && ready.length === 0 && engines.length > 0 && (
-          <p className="border rounded p-3">
+          <p className="border rounded-sm p-3">
             No ONNX engine is installed
             {engines[0].detail ? ` (${engines[0].detail})` : ""}. Install{" "}
             <b>{engines[0].name}</b> on the {launcher}.
@@ -145,7 +145,7 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
   };
 
   return (
-    <section className="flex flex-col gap-4 border rounded p-4">
+    <section className="flex flex-col gap-4 border rounded-sm p-4">
       {engines.length > 1 && (
         <label className="flex flex-col gap-1">
           Engine
@@ -230,7 +230,7 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
         )}
         {problem && <span className="text-sm text-amber-700">{problem}</span>}
       </div>
-      {error && <div className="text-red-600 break-words">{error}</div>}
+      {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
           <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />

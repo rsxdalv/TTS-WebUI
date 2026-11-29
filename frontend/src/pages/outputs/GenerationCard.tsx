@@ -139,7 +139,7 @@ export const GenerationCard = ({
   return (
     <article
       className={cn(
-        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-shadow hover:shadow-md",
+        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-shadow hover:shadow-md",
         className
       )}
     >
@@ -149,7 +149,7 @@ export const GenerationCard = ({
           <Link
             to={source.href}
             title={`Open ${source.label}`}
-            className="max-w-[60%] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="max-w-[60%] rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Badge variant="secondary" className="gap-1 truncate font-medium capitalize hover:bg-accent hover:text-accent-foreground">
               <span className="truncate">{model.replace(/_/g, " ")}</span>
@@ -184,7 +184,7 @@ export const GenerationCard = ({
       <div className="min-w-0">
         <p
           className={cn(
-            "whitespace-pre-line break-words text-[15px] leading-relaxed",
+            "whitespace-pre-line wrap-break-word text-[15px] leading-relaxed",
             long && !expanded && "line-clamp-4"
           )}
         >
@@ -360,7 +360,7 @@ const MenuItem = ({
   <button
     type="button"
     onClick={onClick}
-    className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
+    className="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-left hover:bg-accent hover:text-accent-foreground"
   >
     <span className="text-muted-foreground">{icon}</span>
     <span className="min-w-0 truncate">{children}</span>

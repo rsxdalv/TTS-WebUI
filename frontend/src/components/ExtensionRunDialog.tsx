@@ -50,7 +50,7 @@ export const ExtensionRunDialog = ({
         </DialogHeader>
         <pre
           ref={logRef}
-          className="max-h-[50vh] overflow-auto rounded bg-gray-100 p-2 text-xs dark:bg-gray-900"
+          className="max-h-[50vh] overflow-auto rounded-sm bg-gray-100 p-2 text-xs dark:bg-gray-900"
         >
           {view?.lines.join("\n")}
         </pre>

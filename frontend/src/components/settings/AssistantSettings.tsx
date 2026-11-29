@@ -80,7 +80,7 @@ const KeyField = ({
 );
 
 const selectClass =
-  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "h-10 w-full rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 /**
  * The Assistant's endpoint: which API it speaks, where it is, which model, which

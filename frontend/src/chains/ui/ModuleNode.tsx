@@ -112,7 +112,7 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
 
   return (
     <div
-      className={`w-[300px] rounded-md border bg-background shadow-sm ${
+      className={`w-[300px] rounded-md border bg-background shadow-xs ${
         selected ? "ring-2 ring-ring" : ""
       } ${d.bypass ? "opacity-60" : ""}`}
       aria-label={def.label}
@@ -156,7 +156,7 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
           </button>
           <button
             type="button"
-            className="nodrag rounded border px-1.5 text-xs hover:bg-accent"
+            className="nodrag rounded-sm border px-1.5 text-xs hover:bg-accent"
             aria-label={`Remove ${def.label}`}
             disabled={chain.running}
             onClick={() => chain.removeNode(id)}
@@ -210,7 +210,7 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
                 return v == null ? null : (
                   <pre
                     key={port}
-                    className="nodrag nowheel max-h-32 overflow-auto whitespace-pre-wrap rounded bg-secondary p-1.5 text-xs"
+                    className="nodrag nowheel max-h-32 overflow-auto whitespace-pre-wrap rounded-sm bg-secondary p-1.5 text-xs"
                   >
                     {String(v)}
                   </pre>

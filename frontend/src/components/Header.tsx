@@ -312,7 +312,7 @@ const HostNotice = ({
 }) => {
   const url = launcherUrl(status);
   return (
-    <div className="w-full p-2 mt-1 bg-yellow-50 border border-yellow-300 rounded text-sm">
+    <div className="w-full p-2 mt-1 bg-yellow-50 border border-yellow-300 rounded-sm text-sm">
       {onGradioPage
         ? "This page needs the Gradio host, which is not installed. "
         : "The Gradio pages (text-to-speech, music, conversion, pipeline) need the Gradio host, which is not installed. "}
@@ -434,7 +434,7 @@ const SlimBar = () => (
       aria-label="Open menu"
       title="Menu"
       onClick={openSidebarDrawer}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
     >
       <MenuIcon className="h-4 w-4" />
     </button>
@@ -448,7 +448,7 @@ const SlimBar = () => (
         aria-label="Settings"
         title="Settings"
         onClick={() => openSettings()}
-        className="inline-flex h-8 w-8 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-sm border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
       >
         <SettingsIcon className="h-4 w-4" />
       </button>

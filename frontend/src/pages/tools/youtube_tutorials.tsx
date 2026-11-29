@@ -34,7 +34,7 @@ const YouTubeTutorialsPage = () => {
           key={video.id}
           width="100%"
           height="500"
-          className="rounded border-0"
+          className="rounded-sm border-0"
           src={`https://www.youtube-nocookie.com/embed/${video.id}`}
           title={video.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

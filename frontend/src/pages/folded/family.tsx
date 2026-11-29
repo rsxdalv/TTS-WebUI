@@ -53,7 +53,7 @@ const FoldedFamily = () => {
           <select
             value={variant.id}
             onChange={(e) => choose(e.target.value)}
-            className="w-full max-w-sm rounded border bg-background px-2 py-1"
+            className="w-full max-w-sm rounded-sm border bg-background px-2 py-1"
           >
             {family.variants.map((v) => (
               <option key={v.id} value={v.id}>
@@ -73,7 +73,7 @@ const FoldedFamily = () => {
           <div>
             <Link
               to={variant.href}
-              className="inline-block rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
+              className="inline-block rounded-sm bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
             >
               Open {variant.label}
             </Link>

@@ -49,7 +49,7 @@ export const SearchTrigger = ({ compact, className }: { compact?: boolean; class
       title={`Search (${shortcut()})`}
       onClick={openCommandPalette}
       className={cn(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200",
+        "flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200",
         className,
       )}
     >
@@ -66,7 +66,7 @@ export const SearchTrigger = ({ compact, className }: { compact?: boolean; class
     >
       <SearchIcon className="h-4 w-4 shrink-0" />
       <span className="flex-1 truncate text-left">Search…</span>
-      <kbd className="rounded border bg-white px-1.5 font-mono text-[10px] text-gray-500 dark:bg-gray-900">
+      <kbd className="rounded-sm border bg-white px-1.5 font-mono text-[10px] text-gray-500 dark:bg-gray-900">
         {shortcut()}
       </kbd>
     </button>
@@ -104,7 +104,7 @@ export const CommandPalette = ({ routes }: { routes: Route[] }) => {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="top-[16%] max-w-xl translate-y-0 gap-0 overflow-hidden p-0 data-[state=closed]:slide-out-to-top-[10%] data-[state=open]:slide-in-from-top-[10%]">
         <DialogTitle className="sr-only">Search the menu</DialogTitle>
-        <Command className="[&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-2.5">
+        <Command className="[&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-2.5">
           <CommandInput placeholder="Go to a page…" />
           <CommandList className="max-h-[60vh]">
             <CommandEmpty>No pages found.</CommandEmpty>

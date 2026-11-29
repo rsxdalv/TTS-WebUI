@@ -26,11 +26,11 @@ type Clip = {
 
 const EP = "/api/go-data/openai/endpoints";
 
-const field = "border rounded px-2 py-1 w-full";
+const field = "border rounded-sm px-2 py-1 w-full";
 const button =
-  "border rounded px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
+  "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
 const primary =
-  "rounded px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
+  "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
 
 /**
  * The openai platform: named endpoints that speak the OpenAI speech API, and a
@@ -108,7 +108,7 @@ const Generate = ({ endpoints }: { endpoints: Endpoint[] }) => {
   };
 
   return (
-    <section className="flex flex-col gap-3 border rounded p-4">
+    <section className="flex flex-col gap-3 border rounded-sm p-4">
       <h2 className="text-lg font-semibold">Generate</h2>
       <label className="flex flex-col gap-1">
         Endpoint
@@ -175,7 +175,7 @@ const Generate = ({ endpoints }: { endpoints: Endpoint[] }) => {
           {busy ? "Generating..." : "Generate"}
         </button>
       </div>
-      {error && <div className="text-red-600 break-words">{error}</div>}
+      {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2">
           <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
@@ -292,7 +292,7 @@ const Endpoints = ({
     });
 
   return (
-    <section className="flex flex-col gap-3 border rounded p-4">
+    <section className="flex flex-col gap-3 border rounded-sm p-4">
       <h2 className="text-lg font-semibold">Endpoints</h2>
       {endpoints.length === 0 && (
         <p>No endpoint yet. Add one below to generate with it.</p>
@@ -301,7 +301,7 @@ const Endpoints = ({
         {endpoints.map((e) => (
           <li
             key={e.name}
-            className="flex items-center justify-between gap-2 border rounded p-2"
+            className="flex items-center justify-between gap-2 border rounded-sm p-2"
           >
             <div className="min-w-0">
               <div className="font-semibold">{e.name}</div>
@@ -349,7 +349,7 @@ const Endpoints = ({
         <div
           className={`${
             message.ok ? "text-green-700" : "text-red-600"
-          } break-words`}
+          } wrap-break-word`}
         >
           {message.text}
         </div>

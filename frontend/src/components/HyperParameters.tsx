@@ -117,7 +117,7 @@ export const HyperParameters = ({
   return (
     <div
       className={cn(
-        "flex flex-col gap-y-2 cell flex-shrink-0",
+        "flex flex-col gap-y-2 cell shrink-0",
         className
       )}
     >
@@ -153,11 +153,11 @@ export const HyperParameters = ({
       <div className="flex gap-2">
         <Button className="p-2" variant="destructive" onClick={interrupt}>
           {interrupted.current ? "Interrupted..." : "Interrupt"}
-          <BanIcon className="ml-2 h-5 w-5 flex-shrink-0" />
+          <BanIcon className="ml-2 h-5 w-5 shrink-0" />
         </Button>
         <Button className="p-2" variant="default" onClick={generate}>
           Generate
-          <SendHorizontalIcon className="ml-2 h-5 w-5 flex-shrink-0" />
+          <SendHorizontalIcon className="ml-2 h-5 w-5 shrink-0" />
         </Button>
       </div>
     </div>

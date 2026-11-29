@@ -84,7 +84,7 @@ export const TemplatesMenu = ({
               key={t.name}
               type="button"
               role="menuitem"
-              className="flex w-full flex-col gap-1 rounded-md px-2.5 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+              className="flex w-full flex-col gap-1 rounded-md px-2.5 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-hidden"
               onClick={() => {
                 setOpen(false);
                 onPick(t);

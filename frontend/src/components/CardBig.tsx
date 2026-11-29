@@ -38,7 +38,7 @@ export const CardBig = ({
     setLocalVotes({ ...localVotes, [download]: newVote });
   };
   return (
-    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded shadow-lg">
+    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded-sm shadow-lg">
       <div className="flex flex-col gap-y-4 w-full h-full justify-between">
         <div className="flex items-center w-full gap-x-2">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{name}</h1>
@@ -50,7 +50,7 @@ export const CardBig = ({
         </div>
         <div className="flex w-full gap-x-4">
           <img
-            className="w-24 h-24 rounded select-none"
+            className="w-24 h-24 rounded-sm select-none"
             src={image}
             width={96}
             height={96}
@@ -92,7 +92,7 @@ export const CardGeneration = ({
   const maxLength = isJapanese ? 30 : 50;
   // const maxLength = 100000;
   return (
-    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded shadow-lg">
+    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded-sm shadow-lg">
       <div className="flex flex-col gap-y-4 w-full h-full justify-between">
         <div className="flex w-full">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
@@ -135,7 +135,7 @@ export const CardGeneration = ({
           </div>
         </div>
         {_type === "tortoise" ? (
-          <div className="text-xs text-gray-500 flex flex-col w-full break-words">
+          <div className="text-xs text-gray-500 flex flex-col w-full wrap-break-word">
             {/* render everything as rows */}
             <div className="flex flex-col">
               <Row label="Prompt" value={prompt} />
@@ -203,10 +203,10 @@ export const CardVoiceNpz = ({ generation }: { generation: NPZ }) => {
     .replaceAll("_", " ")
     .replaceAll("-", " ");
   return (
-    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded shadow-lg">
+    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded-sm shadow-lg">
       {image && (
         <img
-          className="w-24 h-24 rounded select-none"
+          className="w-24 h-24 rounded-sm select-none"
           src={image}
           width={96}
           height={96}
@@ -278,7 +278,7 @@ export const SectionVoice = ({
   const title = name || promptText;
   // const maxLength = 100000;
   return (
-    <div className="flex flex-col items-center justify-start w-full py-4 px-6 bg-white dark:bg-gray-800 rounded shadow-lg">
+    <div className="flex flex-col items-center justify-start w-full py-4 px-6 bg-white dark:bg-gray-800 rounded-sm shadow-lg">
       <div className="flex flex-col gap-y-4 w-full h-full justify-between">
         <div className="flex w-full">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
@@ -319,20 +319,20 @@ export const SectionVoice = ({
 
 export const CardEmpty = ({ title, link }: { title: string; link: string }) => {
   return (
-    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded shadow-lg">
+    <div className="flex flex-col items-center justify-start w-full max-w-md py-4 px-6 bg-white dark:bg-gray-800 rounded-sm shadow-lg">
       <div className="flex flex-col gap-y-4 w-full h-full justify-between">
         <div className="flex items-center w-full gap-x-2">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{title}</h1>
         </div>
         <div className="flex w-full justify-center">
           <button
-            className="w-24 h-24 rounded bg-gray-200 hover:bg-gray-300"
+            className="w-24 h-24 rounded-sm bg-gray-200 hover:bg-gray-300"
             onClick={() => window.open(link, "_blank")}
           >
             <MUIIcon
               icon={AddIcon}
               alt="Add a new voice"
-              className="w-24 h-24 rounded"
+              className="w-24 h-24 rounded-sm"
             />
           </button>
         </div>
@@ -503,7 +503,7 @@ const Tags = ({ tags }: Pick<Voice, "tags">) => (
     {tags.map((tag) => (
       <li
         key={tag}
-        className="px-2 py-1 text-sm font-medium text-gray-800 dark:text-gray-200 bg-gray-200 rounded"
+        className="px-2 py-1 text-sm font-medium text-gray-800 dark:text-gray-200 bg-gray-200 rounded-sm"
       >
         {tag}
       </li>

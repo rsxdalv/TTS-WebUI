@@ -23,7 +23,7 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
           type="button"
           aria-label="Engine and stage controls"
           title="Engine and stage controls"
-          className="flex items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur hover:text-foreground"
+          className="flex items-center gap-2 rounded-full border bg-background/90 px-3 py-1.5 text-xs text-muted-foreground shadow-md backdrop-blur-sm hover:text-foreground"
         >
           <SlidersHorizontalIcon className="h-3.5 w-3.5" />
           <span>
@@ -35,7 +35,7 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="flex w-[28rem] max-w-[calc(100vw-2rem)] flex-col gap-3">
+      <PopoverContent side="top" align="end" className="flex w-md max-w-[calc(100vw-2rem)] flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
           <Link to={engineHref(def.id)} className="font-semibold underline-offset-2 hover:underline">
             {def.title}

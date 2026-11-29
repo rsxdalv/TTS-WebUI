@@ -2,6 +2,7 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 const src = path.resolve(__dirname, "src");
 
@@ -38,7 +39,7 @@ const absolute = (...parts: string[]) =>
   path.resolve(src, ...parts).split(path.sep).join("/");
 
 export default defineConfig({
-  plugins: [svgAsAsset(), react()],
+  plugins: [svgAsAsset(), react(), tailwindcss()],
   resolve: {
     alias: [
       // The shared sources import `path`; Vite has no browser build of it.

@@ -103,11 +103,11 @@ export function KokoroTab({ base }: { base: string }) {
   return (
     <div className="flex flex-col gap-3">
       <SimpleMarkdown text={"# Kokoro TTS\n            \nFor certain tasks, might require espeak-ng: `sudo apt-get install espeak-ng` or `brew install espeak-ng` or `pacman -S espeak-ng`, more instructions:\n            \n[Installation instructions](https://github.com/espeak-ng/espeak-ng/blob/master/docs/guide.md#installation)\n\nFor Japanese, use download"} />
-      <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
+      <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">
         <div className="flex flex-col gap-3 flex-1 min-w-[16rem]">
           <Field label="Text to generate" info="Arbitrarily many characters supported"><Textarea rows={3} value={v4} onChange={(e) => set4(e.target.value)} /></Field>
           <Button className="w-full" variant="default" disabled={busy || p5.interactive === false} onClick={on5}>{p5.value ?? "Generate"}</Button>
-          <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
+          <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">
             <Field label="Voice" info="Quality and availability vary by language">
               <Choice options={OPTIONS_7} value={v7} onChange={set7} />
             </Field>
@@ -124,13 +124,13 @@ export function KokoroTab({ base }: { base: string }) {
           <Field label="Model" info="Select the Kokoro model to use">
             <Choice options={OPTIONS_10} value={v10} onChange={set10} />
           </Field>
-          <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
+          <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">
             <Accordion type="single" collapsible defaultValue="a" className="rounded-md border px-3">
               <AccordionItem value="a" className="border-b-0">
                 <AccordionTrigger>Seed</AccordionTrigger>
                 <AccordionContent className="flex flex-col gap-3">
               <div className="flex flex-col gap-3 rounded-md border p-3">
-                <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
+                <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">
                   <Field><Input value={v15} onChange={(e) => set15(e.target.value)} /></Field>
                   <div className="flex items-center gap-2">
                     <Switch checked={!!v16} onCheckedChange={set16} />
@@ -142,7 +142,7 @@ export function KokoroTab({ base }: { base: string }) {
               </AccordionItem>
             </Accordion>
           </div>
-          <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">
+          <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">
             <Button className="w-full" variant="destructive" disabled={busy || p18.interactive === false} onClick={on18}>{p18.value ?? "Unload Model"}</Button>
           </div>
         </div>

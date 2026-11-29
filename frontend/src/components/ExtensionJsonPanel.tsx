@@ -101,7 +101,7 @@ export const ExtensionJsonPanel = ({
   return (
     <div className="flex w-full flex-col gap-3">
       <textarea
-        className="border rounded p-2 font-mono text-sm min-h-[10rem]"
+        className="border rounded-sm p-2 font-mono text-sm min-h-40"
         placeholder="Paste JSON object or array of objects here"
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -146,7 +146,7 @@ export const ExtensionJsonPanel = ({
       {external && (
         <details>
           <summary className="cursor-pointer text-sm">Current extensions.external.json</summary>
-          <pre className="mt-2 max-h-[40vh] overflow-auto rounded bg-gray-100 p-2 text-xs dark:bg-gray-900">
+          <pre className="mt-2 max-h-[40vh] overflow-auto rounded-sm bg-gray-100 p-2 text-xs dark:bg-gray-900">
             {external}
           </pre>
         </details>

@@ -30,7 +30,7 @@ const VocosPage = () => {
   return (
     <Template title="Vocos">
       <div className="flex gap-x-4 p-4">
-        <div className="w-1/2 flex flex-col gap-y-2 flex-shrink-0">
+        <div className="w-1/2 flex flex-col gap-y-2 shrink-0">
           <AudioInput
             url={vocosParams?.audio?.path}
             callback={(file) => {

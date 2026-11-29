@@ -86,7 +86,7 @@ const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: n
             aria-label={`${open ? "Collapse" : "Expand"} ${typeof route.text === "string" ? route.text : route.href}`}
             aria-expanded={open}
             onClick={toggle}
-            className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+            className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-gray-400 hover:bg-gray-200 hover:text-gray-700 dark:hover:bg-gray-700 dark:hover:text-gray-200"
           >
             <ChevronRightIcon className={cn("h-4 w-4 transition-transform", open && "rotate-90")} />
           </button>
@@ -191,7 +191,7 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
             title={label}
             aria-expanded={desktop ? !collapsed : true}
             onClick={() => (desktop ? setSidebarCollapsed(!collapsed) : closeSidebarDrawer())}
-            className="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+            className="flex h-8 w-8 items-center justify-center rounded-sm text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:hover:bg-gray-800 dark:hover:text-gray-200"
           >
             <Icon className="h-5 w-5" />
           </button>

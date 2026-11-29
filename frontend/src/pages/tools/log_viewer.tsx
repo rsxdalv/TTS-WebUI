@@ -131,7 +131,7 @@ const LogViewerPage = () => {
           <div className="flex flex-col gap-2 w-full md:w-1/3">
             <SimpleMarkdown text={stats} />
             <select
-              className="border rounded px-2 py-1"
+              className="border rounded-sm px-2 py-1"
               value={selected}
               onChange={(e) => select(e.target.value)}
             >
@@ -162,19 +162,19 @@ const LogViewerPage = () => {
             {kind !== "all" && analysis && (
               <SimpleMarkdown
                 text={analysis}
-                className="border rounded p-2"
+                className="border rounded-sm p-2"
               />
             )}
             <div className="flex gap-2">
               <input
-                className="border rounded px-2 py-1 flex-1"
+                className="border rounded-sm px-2 py-1 flex-1"
                 placeholder="Search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && selected && readFile(selected)}
               />
               <input
-                className="border rounded px-2 py-1 w-28"
+                className="border rounded-sm px-2 py-1 w-28"
                 type="number"
                 min={100}
                 max={10000}
@@ -187,7 +187,7 @@ const LogViewerPage = () => {
               </Button>
             </div>
             <textarea
-              className="border rounded p-2 font-mono text-xs h-[32rem] w-full"
+              className="border rounded-sm p-2 font-mono text-xs h-128 w-full"
               readOnly
               value={content}
             />

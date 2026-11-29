@@ -1,35 +1,128 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  /* --background-start-rgb: 214, 219, 220; */
-  --background-start-rgb: 240, 239, 240;
-  --background-end-rgb: 255, 255, 255;
+@plugin 'tailwindcss-animate';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+  --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
+  --background-image-gradient-conic: conic-gradient(
+    from 180deg at 50% 50%,
+    var(--tw-gradient-stops)
+  );
+
+  --color-gray-50: #fafafa;
+  --color-gray-100: #f5f5f5;
+  --color-gray-200: #e5e5e5;
+  --color-gray-300: #d4d4d4;
+  --color-gray-400: #a3a3a3;
+  --color-gray-500: #737373;
+  --color-gray-600: #525252;
+  --color-gray-700: #404040;
+  --color-gray-800: #262626;
+  --color-gray-900: #171717;
+  --color-gray-950: #0f0f0f;
+
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
 }
 
-/* The theme toggle puts .dark on <html> (src/lib/theme.ts). */
-.dark {
-  --foreground-rgb: 245, 245, 245;
-  --background-start-rgb: 15, 15, 15;
-  --background-end-rgb: 15, 15, 15;
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+@utility cell {
+  @apply border border-gray-300 p-2 rounded-sm;
 }
 
-/* A page that frames Gradio or an extension (FullscreenFrame): the embedded page is flat in the start
+@layer utilities {
+  :root {
+    --foreground-rgb: 0, 0, 0;
+    /* --background-start-rgb: 214, 219, 220; */
+    --background-start-rgb: 240, 239, 240;
+    --background-end-rgb: 255, 255, 255;
+  }
+
+  /* The theme toggle puts .dark on <html> (src/lib/theme.ts). */
+  .dark {
+    --foreground-rgb: 245, 245, 245;
+    --background-start-rgb: 15, 15, 15;
+    --background-end-rgb: 15, 15, 15;
+  }
+
+  body {
+    color: rgb(var(--foreground-rgb));
+    background: linear-gradient(
+        to bottom,
+        transparent,
+        rgb(var(--background-end-rgb))
+      )
+      rgb(var(--background-start-rgb));
+  }
+
+  /* A page that frames Gradio or an extension (FullscreenFrame): the embedded page is flat in the start
    colour, so the page behind it is too, without the fade to white. */
-body.has-frame {
-  background: rgb(var(--background-start-rgb));
+  body.has-frame {
+    background: rgb(var(--background-start-rgb));
+  }
 }
 
 @layer base {
@@ -95,40 +188,6 @@ body.has-frame {
   }
 }
 
-@layer components {
-  /* Dark remap of the light-only utility classes the pages were written with
-     (the app had no dark mode). Greys follow Gradio's neutral scale: light
-     50/100/200 backgrounds become 900/800/700, text 500-900 becomes 400-100.
-     A `dark:` variant on the same element still wins (later layer). */
-  .dark .text-black, .dark .text-gray-900 { color: #f5f5f5; }
-  .dark .text-gray-800 { color: #e5e5e5; }
-  .dark .text-gray-700 { color: #d4d4d4; }
-  .dark .text-gray-600, .dark .text-gray-500 { color: #a3a3a3; }
-  .dark .bg-white, .dark .bg-gray-50 { background-color: #171717; }
-  .dark .bg-gray-100, .dark .hover\:bg-gray-100:hover { background-color: #262626; }
-  .dark .bg-gray-200, .dark .hover\:bg-gray-200:hover { background-color: #404040; }
-  .dark .bg-gray-300, .dark .hover\:bg-gray-300:hover { background-color: #525252; }
-  .dark .border-gray-200, .dark .border-gray-300 { border-color: #404040; }
-  /* Status colours: the 500-900 shades are too dark on #0f0f0f / #262626. */
-  .dark .text-red-500, .dark .text-red-600 { color: #f87171; }
-  .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: #fca5a5; }
-  .dark .text-green-500, .dark .text-green-600, .dark .text-green-700 { color: #4ade80; }
-  .dark .text-green-900 { color: #86efac; }
-  .dark .text-blue-500 { color: #60a5fa; }
-  .dark .text-amber-700 { color: #fbbf24; }
-  .dark .bg-red-50 { background-color: #3b1212; }
-  .dark .bg-yellow-50 { background-color: #3a2a08; }
-  .dark .text-yellow-800, .dark .text-yellow-900 { color: #fde68a; }
-  .dark .border-red-300 { border-color: #7f1d1d; }
-  .dark .border-yellow-300 { border-color: #854d0e; }
-}
-
-@layer components {
-  .cell {
-    @apply border border-gray-300 p-2 rounded;
-  }
-}
-
 @layer base {
   * {
     @apply border-border;
@@ -138,5 +197,42 @@ body.has-frame {
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
+  }
+}
+
+@layer utilities {
+  /* Dark remap of the light-only utility classes the pages were written with
+     (the app had no dark mode). Greys follow Gradio's neutral scale: light
+     50/100/200 backgrounds become 900/800/700, text 500-900 becomes 400-100.
+     A `dark:` variant on the same element still wins: :where() keeps the
+     specificity of a plain utility, which a `dark:` variant beats. */
+  :where(.dark) .text-black, :where(.dark) .text-gray-900 { color: #f5f5f5; }
+  :where(.dark) .text-gray-800 { color: #e5e5e5; }
+  :where(.dark) .text-gray-700 { color: #d4d4d4; }
+  :where(.dark) .text-gray-600, :where(.dark) .text-gray-500 { color: #a3a3a3; }
+  :where(.dark) .bg-white, :where(.dark) .bg-gray-50 { background-color: #171717; }
+  :where(.dark) .bg-gray-100, :where(.dark) .hover\:bg-gray-100:hover { background-color: #262626; }
+  :where(.dark) .bg-gray-200, :where(.dark) .hover\:bg-gray-200:hover { background-color: #404040; }
+  :where(.dark) .bg-gray-300, :where(.dark) .hover\:bg-gray-300:hover { background-color: #525252; }
+  :where(.dark) .border-gray-200, :where(.dark) .border-gray-300 { border-color: #404040; }
+  /* Status colours: the 500-900 shades are too dark on #0f0f0f / #262626. */
+  :where(.dark) .text-red-500, :where(.dark) .text-red-600 { color: #f87171; }
+  :where(.dark) .text-red-700, :where(.dark) .text-red-800, :where(.dark) .text-red-900 { color: #fca5a5; }
+  :where(.dark) .text-green-500, :where(.dark) .text-green-600, :where(.dark) .text-green-700 { color: #4ade80; }
+  :where(.dark) .text-green-900 { color: #86efac; }
+  :where(.dark) .text-blue-500 { color: #60a5fa; }
+  :where(.dark) .text-amber-700 { color: #fbbf24; }
+  :where(.dark) .bg-red-50 { background-color: #3b1212; }
+  :where(.dark) .bg-yellow-50 { background-color: #3a2a08; }
+  :where(.dark) .text-yellow-800, :where(.dark) .text-yellow-900 { color: #fde68a; }
+  :where(.dark) .border-red-300 { border-color: #7f1d1d; }
+  :where(.dark) .border-yellow-300 { border-color: #854d0e; }
+}
+
+/* Tailwind v4's preflight made buttons cursor: default; the pages were written with pointer. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
 }

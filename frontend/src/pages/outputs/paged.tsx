@@ -324,7 +324,7 @@ export default function PagedHistory() {
                       aria-pressed={selected === g.filename}
                       onClick={() => setSelected(g.filename)}
                       className={cn(
-                        "group relative aspect-square overflow-hidden rounded-lg border bg-muted text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        "group relative aspect-square overflow-hidden rounded-lg border bg-muted text-left outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                         selected === g.filename && "ring-2 ring-primary"
                       )}
                     >
@@ -336,7 +336,7 @@ export default function PagedHistory() {
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                       />
-                      <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-gradient-to-t from-black/70 to-transparent p-2 pt-6 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                      <span className="absolute inset-x-0 bottom-0 line-clamp-2 bg-linear-to-t from-black/70 to-transparent p-2 pt-6 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                         {title}
                       </span>
                     </button>
@@ -344,7 +344,7 @@ export default function PagedHistory() {
                 );
               })}
             </div>
-            <div className="order-first self-start lg:sticky lg:top-4 lg:order-none">
+            <div className="order-first self-start lg:sticky lg:top-4 lg:order-0">
               {selectedItem ? (
                 <GenerationCard
                   key={selectedItem.filename}
@@ -451,7 +451,7 @@ const ViewButton = ({
     onClick={onClick}
     className={cn(
       "flex items-center gap-1.5 rounded-md px-3 py-1 text-sm transition-colors",
-      active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+      active ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
     )}
   >
     {icon}

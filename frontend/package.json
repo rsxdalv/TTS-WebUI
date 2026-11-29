@@ -35,7 +35,6 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@xyflow/react": "^13.0.3",
-    "autoprefixer": "10.4.14",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -55,11 +54,12 @@
     "remark-gfm": "^4.0.1",
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.5.2",
-    "tailwindcss": "3.3.2",
+    "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
     "wavesurfer.js": "^7.3.9"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^4.17.20",
     "@types/path-browserify": "^1.0.3",
     "@vitejs/plugin-react": "^4.7.0",

@@ -28,7 +28,7 @@ export const ProjectCard = ({
   return (
     <div
       data-card
-      className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-shadow hover:shadow-md"
+      className="group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-shadow hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-lg font-semibold leading-tight">{title}</h3>

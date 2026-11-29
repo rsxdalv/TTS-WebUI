@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { type SpaceInfo, parseSpaceId, probeSpace, spacePageUrl } from "../../functions/hfSpace";
 
-const ext = "inline-flex items-center rounded border px-3 py-1 hover:bg-gray-100 dark:hover:bg-gray-800";
+const ext = "inline-flex items-center rounded-sm border px-3 py-1 hover:bg-gray-100 dark:hover:bg-gray-800";
 
 /**
  * /spaces/<owner>/<name>: a Hugging Face Space as a source of a model. The page
@@ -87,7 +87,7 @@ const SpacePage = () => {
             <button
               type="button"
               onClick={() => setFramed(true)}
-              className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
+              className="rounded-sm bg-blue-600 px-3 py-1 text-white hover:bg-blue-700"
             >
               Load the Space in a frame
             </button>

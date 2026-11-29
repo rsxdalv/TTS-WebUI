@@ -48,7 +48,7 @@ const ExtensionCatalogPage = () => {
           ref={frame}
           title="TTS WebUI Extension Catalog"
           src={`${CATALOG_URL}?iframe=true`}
-          className="w-full rounded border-0"
+          className="w-full rounded-sm border-0"
           style={{ height: "70vh" }}
           // The page's own scripts and storage (its origin is not this app's);
           // no top-level navigation of this app.

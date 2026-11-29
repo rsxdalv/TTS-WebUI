@@ -215,6 +215,8 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
 
   // ---- pass 2: everything else
   let nodeCount = 0;
+  // <HyperParameters> draws the host's Generate button, which calls the page's own ext:generate.
+  let usesHyperParameters = false;
   const nodeIsh = (n: unknown): n is Node => isObj(n) && typeof n.type === "string";
 
   const exprProblem = (src: string, scope: Scope): string => {
@@ -402,6 +404,7 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     }
     const type = n.type;
     if (type === "Data") return undefined; // hoisted in pass 1
+    if (type === "HyperParameters") usesHyperParameters = true;
     if (type === "EnginePage") {
       error(path, "<EnginePage> can only be the root");
       return undefined;
@@ -509,6 +512,8 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     const r = checkNode(c, cp, "EnginePage", baseScope, 1);
     if (r !== undefined) rootChildren.push(r);
   });
+
+  if (usesHyperParameters) calls.ext.add("generate");
 
   const page: Page = {
     schema: SCHEMA_VERSION,

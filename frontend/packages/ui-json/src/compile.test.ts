@@ -55,6 +55,17 @@ describe("compile: a good page", () => {
     expect(button.props.onClick).toEqual({ call: "ext:generate", then: [{ call: "host:history.add" }, { call: "logic:after" }] });
   });
 
+  it("lists ext:generate for <HyperParameters>, whose Generate button calls it", () => {
+    const without = compile(page([n("Text", { value: "text" })])).page!;
+    expect(without.calls.ext).toEqual([]);
+    const withTag = compile(page([n("div", undefined, n("HyperParameters"))])).page!;
+    expect(withTag.calls.ext).toEqual(["generate"]);
+    // listed once even when the page calls it too, and it survives the host-side re-check
+    const both = compile(page([n("HyperParameters"), n("Button", { onClick: "ext:generate" }, "Go"), n("Button", { onClick: "ext:unload_model" }, "U")])).page!;
+    expect(both.calls.ext).toEqual(["generate", "unload_model"]);
+    expect(checkPageJson(JSON.parse(serializePage(both))).page!.calls.ext).toEqual(["generate", "unload_model"]);
+  });
+
   it("scopes loop variables to the loop", () => {
     const ok = n("For", { each: "[1, 2]", as: "x", index: "i" }, n("Text", { value: "x + i" }), "{{x}}");
     expect(errors(page([ok]))).toEqual([]);

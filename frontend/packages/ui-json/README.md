@@ -35,7 +35,8 @@ Page = { schema: 1, id, title, state, history?, output?, data, calls, root }
   history  the history list the page's generations go to
   output   the state field <AudioOutput> shows when it has no value of its own
   data     { <id>: { source: "ext:fn" | "host:cap", deps?: [stateField] } }, read as $data.<id>
-  calls    { ext: [...], host: [...], logic: [...] } everything the page can call (host ones are the install prompt)
+  calls    { ext: [...], host: [...], logic: [...] } everything the page can call (host ones are the install prompt).
+           <HyperParameters> draws the host's Generate button, which calls ext:generate: the compiler adds "generate" to calls.ext whenever the tag is on the page.
   root     Node = { type, props?, children?: (Node | string)[] }
 ```
 

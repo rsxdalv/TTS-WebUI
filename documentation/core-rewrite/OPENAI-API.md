@@ -84,6 +84,24 @@ Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`
 entry has no `openai_model` yet, so a stopped Kokoro falls through to the Python server. The other engines
 have no adapter.
 
+## Transcriptions (`POST /v1/audio/transcriptions`)
+
+Served by Go when an installed catalog entry has `"openai_stt"` (today: Whisper, `tts_webui_extension.whisper`, own venv).
+Unlike speech, the engine is not a harness server: the listener calls the engine's own Gradio API.
+
+1. `Engine()` / `Backend()` of `launcher/openai_api.go` find the entry, start the engine (the default process of its
+   `ui_stage`) and return its loopback address; the request marks the engine busy (`extprocs.Activity`) so it is not stopped as idle.
+2. `openaiapi/transcriptions.go`: upload the file (`/gradio_api/upload`), call the endpoint named by `openai_stt`
+   (`whisper_transcribe_detailed`: file, model, language in; `{text, chunks, error}` out), read the event stream.
+3. The answer is built here: `json`, `text`, `verbose_json`, `srt`, `vtt`. `whisper-1` or no model means
+   `openai_stt_default` (`openai/whisper-tiny.en`); `whisper-small.en` means `openai/whisper-small.en`. A refusal of the
+   engine (unknown model, a language for an English-only model) comes back as `{"error": ...}` data and becomes a 400:
+   Gradio's call API sends a raised `gr.Error` as `event: error` with no text.
+4. No such engine (not in the catalog, not installed) or no `STT` option: the Python server answers as before, with the body unchanged.
+
+Limits: no translations route, no `timestamp_granularities=word`, no streaming; segments are Whisper's chunks (about 30 s,
+the last end is estimated when the model gives none); audio at most 25 MB.
+
 ## Settings and exposure
 
 Config section `extension_openai_tts_api` of `config.json`: `host` (default `0.0.0.0`), `port` (7778),

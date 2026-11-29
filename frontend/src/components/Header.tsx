@@ -48,35 +48,35 @@ export const routes: Route[] = [
     text: "Text-to-Speech",
     subroutes: [
       {
-        href: "/text-to-speech/kokoro",
+        href: "/react/text-to-speech/kokoro",
         text: "Kokoro",
       },
       {
-        href: "/text-to-speech/chatterbox",
+        href: "/react/text-to-speech/chatterbox",
         text: "Chatterbox",
       },
       {
-        href: "/text-to-speech/bark",
+        href: "/react/text-to-speech/bark",
         text: "Bark",
         subroutes: [
           {
-            href: "/text-to-speech/bark/generation",
+            href: "/react/text-to-speech/bark/generation",
             text: "Generation",
           },
           {
-            href: "/text-to-speech/bark/bark_voice_generation",
+            href: "/react/text-to-speech/bark/bark_voice_generation",
             text: "Voice Generation",
           },
           {
-            href: "/text-to-speech/bark/voices",
+            href: "/react/text-to-speech/bark/voices",
             text: "Voices",
           },
           {
-            href: "/text-to-speech/bark/bark_settings",
+            href: "/react/text-to-speech/bark/bark_settings",
             text: "Settings",
           },
           {
-            href: "/text-to-speech/bark/vocos_npz",
+            href: "/react/text-to-speech/bark/vocos_npz",
             text: "Vocos NPZ",
           },
           {
@@ -92,23 +92,23 @@ export const routes: Route[] = [
         ],
       },
       {
-        href: "/text-to-speech/tortoise",
+        href: "/react/text-to-speech/tortoise",
         text: "Tortoise",
       },
       {
-        href: "/text-to-speech/maha-tts",
+        href: "/react/text-to-speech/maha-tts",
         text: "Maha TTS",
       },
       {
-        href: "/text-to-speech/mms",
+        href: "/react/text-to-speech/mms",
         text: "MMS",
       },
       {
-        href: "/text-to-speech/vallex",
+        href: "/react/text-to-speech/vallex",
         text: "Vall-E-X",
       },
       {
-        href: "/text-to-speech/minimax-tts",
+        href: "/react/text-to-speech/minimax-tts",
         text: "MiniMax Cloud TTS",
       },
     ],
@@ -128,19 +128,19 @@ export const routes: Route[] = [
     text: "Audio/Music Generation",
     subroutes: [
       {
-        href: "/audio-music-generation/ace-step",
+        href: "/react/audio-music-generation/ace-step",
         text: "ACE-Step",
       },
       {
-        href: "/audio-music-generation/musicgen",
+        href: "/react/audio-music-generation/musicgen",
         text: "MusicGen",
       },
       {
-        href: "/audio-music-generation/magnet",
+        href: "/react/audio-music-generation/magnet",
         text: "MAGNeT",
       },
       {
-        href: "/audio-music-generation/stable-audio",
+        href: "/react/audio-music-generation/stable-audio",
         text: "Stable Audio",
       },
     ],
@@ -150,15 +150,15 @@ export const routes: Route[] = [
     text: "Audio Conversion",
     subroutes: [
       {
-        href: "/audio-conversion/rvc",
+        href: "/react/audio-conversion/rvc",
         text: "RVC",
       },
       {
-        href: "/audio-conversion/demucs",
+        href: "/react/audio-conversion/demucs",
         text: "Demucs",
       },
       {
-        href: "/audio-conversion/vocos_wav",
+        href: "/react/audio-conversion/vocos_wav",
         text: "Vocos Wav",
       },
     ],

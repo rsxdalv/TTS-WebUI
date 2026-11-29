@@ -38,7 +38,7 @@ func pageOf(label string) string {
 	case label == "assistant":
 		return "/assistant"
 	case label == "minimax":
-		return "/text-to-speech/minimax-tts"
+		return "/react/text-to-speech/minimax-tts"
 	case strings.HasPrefix(label, "openai_"):
 		return "/openai"
 	case strings.HasPrefix(label, "onnx_"):

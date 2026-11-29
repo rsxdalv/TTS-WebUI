@@ -13,7 +13,7 @@ export const sendToAceStep = (audio?: string) => {
   if (!audio) return;
   // For ACE-Step, we don't have a direct audio input parameter
   // Just navigate to the page
-  router.push("/audio-music-generation/ace-step");
+  router.push("/react/audio-music-generation/ace-step");
 };
 
 export type AceStepParams = Seeded & {

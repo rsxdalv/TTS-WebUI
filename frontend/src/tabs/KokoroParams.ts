@@ -14,7 +14,7 @@ export const sendToKokoro = (audio?: string) => {
   if (!audio) return;
   // For Kokoro, we don't have a direct audio input parameter
   // Just navigate to the page
-  router.push("/text-to-speech/kokoro");
+  router.push("/react/text-to-speech/kokoro");
 };
 
 export type KokoroParams = Seeded & {

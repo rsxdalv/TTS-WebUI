@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 
 /**
@@ -134,6 +134,24 @@ const RedirectKeepingSearch = ({ to }: { to: string }) => {
   return <Navigate to={to + search} replace />;
 };
 
+/**
+ * The model pages moved under /react/<group>/…: an old /<group>/<page> address (a
+ * bookmark, a link saved in a generation's metadata) goes to the new one. The
+ * group's own page (/<group>) is not redirected.
+ */
+const LegacyReactPath = ({ group }: { group: string }) => {
+  const rest = useParams()["*"] ?? "";
+  const { search, hash } = useLocation();
+  return <Navigate to={`/react/${group}/${rest}${search}${hash}`} replace />;
+};
+const LEGACY_GROUPS = [
+  "text-to-speech",
+  "speech-to-text",
+  "audio-music-generation",
+  "audio-conversion",
+  "conversational-ai",
+];
+
 export const AppRoutes = () => (
   <Suspense fallback={<Loading />}>
     <Routes>
@@ -146,43 +164,53 @@ export const AppRoutes = () => (
 
       <Route path="/text-to-speech" element={<TextToSpeech />} />
       <Route path="/speech-to-text" element={<SpeechToText />} />
-      <Route path="/text-to-speech/bark" element={<Bark />} />
+      {/* The model lists of the original UI, and below them the model pages: /react/<group>/<page>. */}
+      <Route path="/react/text-to-speech" element={<TextToSpeech />} />
+      <Route path="/react/speech-to-text" element={<SpeechToText />} />
+      <Route path="/react/audio-music-generation" element={<AudioMusicGeneration />} />
+      <Route path="/react/audio-conversion" element={<AudioConversion />} />
+      <Route path="/react/conversational-ai" element={<ConversationalAI />} />
+      <Route path="/react/text-to-speech/bark" element={<Bark />} />
       <Route
-        path="/text-to-speech/bark/generation"
+        path="/react/text-to-speech/bark/generation"
         element={<BarkGeneration />}
       />
       <Route
-        path="/text-to-speech/bark/bark_voice_generation"
+        path="/react/text-to-speech/bark/bark_voice_generation"
         element={<BarkVoiceGeneration />}
       />
-      <Route path="/text-to-speech/bark/voices" element={<BarkVoices />} />
+      <Route path="/react/text-to-speech/bark/voices" element={<BarkVoices />} />
       <Route
-        path="/text-to-speech/bark/bark_settings"
+        path="/react/text-to-speech/bark/bark_settings"
         element={<BarkSettings />}
       />
-      <Route path="/text-to-speech/bark/vocos_npz" element={<BarkVocosNpz />} />
-      <Route path="/text-to-speech/chatterbox" element={<Chatterbox />} />
-      <Route path="/text-to-speech/kokoro" element={<Kokoro />} />
-      <Route path="/text-to-speech/maha-tts" element={<MahaTts />} />
-      <Route path="/text-to-speech/minimax-tts" element={<MinimaxTts />} />
-      <Route path="/text-to-speech/mms" element={<Mms />} />
-      <Route path="/text-to-speech/tortoise" element={<Tortoise />} />
-      <Route path="/text-to-speech/vallex" element={<Vallex />} />
+      <Route path="/react/text-to-speech/bark/vocos_npz" element={<BarkVocosNpz />} />
+      <Route path="/react/text-to-speech/chatterbox" element={<Chatterbox />} />
+      <Route path="/react/text-to-speech/kokoro" element={<Kokoro />} />
+      <Route path="/react/text-to-speech/maha-tts" element={<MahaTts />} />
+      <Route path="/react/text-to-speech/minimax-tts" element={<MinimaxTts />} />
+      <Route path="/react/text-to-speech/mms" element={<Mms />} />
+      <Route path="/react/text-to-speech/tortoise" element={<Tortoise />} />
+      <Route path="/react/text-to-speech/vallex" element={<Vallex />} />
 
       <Route path="/audio-music-generation" element={<AudioMusicGeneration />} />
-      <Route path="/audio-music-generation/ace-step" element={<AceStep />} />
-      <Route path="/audio-music-generation/magnet" element={<Magnet />} />
-      <Route path="/audio-music-generation/musicgen" element={<Musicgen />} />
+      <Route path="/react/audio-music-generation/ace-step" element={<AceStep />} />
+      <Route path="/react/audio-music-generation/magnet" element={<Magnet />} />
+      <Route path="/react/audio-music-generation/musicgen" element={<Musicgen />} />
       <Route
-        path="/audio-music-generation/stable-audio"
+        path="/react/audio-music-generation/stable-audio"
         element={<StableAudio />}
       />
 
       <Route path="/audio-conversion" element={<AudioConversion />} />
       <Route path="/conversational-ai" element={<ConversationalAI />} />
-      <Route path="/audio-conversion/demucs" element={<Demucs />} />
-      <Route path="/audio-conversion/rvc" element={<Rvc />} />
-      <Route path="/audio-conversion/vocos_wav" element={<VocosWav />} />
+      <Route path="/react/audio-conversion/demucs" element={<Demucs />} />
+      <Route path="/react/audio-conversion/rvc" element={<Rvc />} />
+      <Route path="/react/audio-conversion/vocos_wav" element={<VocosWav />} />
+
+      {LEGACY_GROUPS.map((g) => (
+        <Route key={g} path={`/${g}/*`} element={<LegacyReactPath group={g} />} />
+      ))}
 
       <Route path="/outputs" element={<Outputs />} />
       <Route

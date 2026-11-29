@@ -75,6 +75,13 @@ describe("generationView", () => {
         href: "/text-to-speech/kokoro",
         label: "Kokoro",
       });
+      // The model pages moved under /react; a generation saved with either path gets the same label.
+      expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/kokoro" } }))).toEqual({
+        href: "/react/text-to-speech/kokoro",
+        label: "Kokoro",
+      });
+      expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/minimax-tts" } }))?.label).toBe("MiniMax TTS");
+      expect(sourceOf(gen({ _source: { page: "/text-to-speech/minimax-tts" } }))?.label).toBe("MiniMax TTS");
     });
 
     it("only follows a plain path inside the app", () => {
@@ -85,11 +92,11 @@ describe("generationView", () => {
 
     it("uses the extension package, and the model name to pick among its pages", () => {
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.kokoro" }, _type: "kokoro" }))?.href).toBe(
-        "/text-to-speech/kokoro"
+        "/react/text-to-speech/kokoro"
       );
       // audiocraft runs Musicgen and MAGNeT.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "magnet" }))?.href).toBe(
-        "/audio-music-generation/magnet"
+        "/react/audio-music-generation/magnet"
       );
       // An engine with no page of its own gets its engine page.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.some_new_engine" } }))).toEqual({
@@ -101,12 +108,12 @@ describe("generationView", () => {
 
     it("works out older generations from the model name or the folder", () => {
       expect(sourceOf(gen({ folder_root: "outputs\\2026-04-07_20-08-20__chatterbox__For_better" }))).toEqual({
-        href: "/text-to-speech/chatterbox",
+        href: "/react/text-to-speech/chatterbox",
         label: "Chatterbox",
       });
-      expect(sourceOf(gen({ _type: "maha_tts" }))?.href).toBe("/text-to-speech/maha-tts");
-      expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/text-to-speech/tortoise");
-      expect(sourceOf(gen({ _type: "minimax_cloud_tts" }))?.href).toBe("/text-to-speech/minimax-tts");
+      expect(sourceOf(gen({ _type: "maha_tts" }))?.href).toBe("/react/text-to-speech/maha-tts");
+      expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/react/text-to-speech/tortoise");
+      expect(sourceOf(gen({ _type: "minimax_cloud_tts" }))?.href).toBe("/react/text-to-speech/minimax-tts");
       expect(sourceOf(gen({ _type: "onnx_kokoro" }))?.href).toBe("/onnx");
       expect(sourceOf(gen({ _type: "mystery" }))).toBeNull();
       expect(sourceOf(gen({}))).toBeNull();

@@ -86,7 +86,7 @@ export default function Home() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
-              href="/text-to-speech/kokoro"
+              href="/react/text-to-speech/kokoro"
               className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90"
             >
               Start with Kokoro <ArrowRightIcon className="h-4 w-4" />

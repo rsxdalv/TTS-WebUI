@@ -34,7 +34,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Kokoro",
         description:
           "Kokoro is a fast and lightweight TTS model with 82 million parameters. Small but comparable in quality to larger models.",
-        href: "/text-to-speech/kokoro",
+        href: "/react/text-to-speech/kokoro",
         projectLink: "https://github.com/hexgrad/kokoro",
         pkg: ext("kokoro"),
         tags: ["Fast", "82M parameters"],
@@ -43,7 +43,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Chatterbox",
         description:
           "Expressive text-to-speech model with reference audio support for voice cloning.",
-        href: "/text-to-speech/chatterbox",
+        href: "/react/text-to-speech/chatterbox",
         projectLink: "https://github.com/resemble-ai/chatterbox",
         pkg: ext("chatterbox"),
         tags: ["Voice cloning", "Expressive"],
@@ -51,7 +51,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Bark",
         description: "Bark is a text-to-speech model that can generate speech from text.",
-        href: "/text-to-speech/bark/generation",
+        href: "/react/text-to-speech/bark/generation",
         projectLink: "https://github.com/suno-ai/bark",
         pkg: ext("bark"),
         tags: ["Speech", "Voices"],
@@ -59,7 +59,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Tortoise",
         description: "Tortoise is a text-to-speech model that can generate speech from text.",
-        href: "/text-to-speech/tortoise",
+        href: "/react/text-to-speech/tortoise",
         projectLink: "https://github.com/neonbjb/tortoise-tts",
         pkg: ext("tortoise_tts"),
         tags: ["Speech"],
@@ -68,7 +68,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Maha TTS",
         description:
           "Maha TTS is a text-to-speech model that can generate speech from text, supports many Indian languages.",
-        href: "/text-to-speech/maha-tts",
+        href: "/react/text-to-speech/maha-tts",
         projectLink: "https://github.com/dubverse-ai/MahaTTS",
         pkg: ext("maha_tts"),
         tags: ["Indian languages"],
@@ -76,7 +76,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "MMS",
         description: "Fairseq based text-to-speech model that supports 1000+ languages",
-        href: "/text-to-speech/mms",
+        href: "/react/text-to-speech/mms",
         projectLink: "https://github.com/facebookresearch/fairseq/blob/main/examples/mms/README.md",
         pkg: ext("mms"),
         tags: ["1000+ languages"],
@@ -85,7 +85,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "VALL-E X",
         description:
           "Multilingual TTS: Speak in three languages - English, Chinese, and Japanese - with natural and expressive speech synthesis.",
-        href: "/text-to-speech/vallex",
+        href: "/react/text-to-speech/vallex",
         projectLink: "https://github.com/Plachtaa/VALL-E-X",
         pkg: ext("vall_e_x"),
         tags: ["English", "Chinese", "Japanese"],
@@ -113,7 +113,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Musicgen",
         description: "MusicGen is a state-of-the-art controllable text-to-music model.",
-        href: "/audio-music-generation/musicgen",
+        href: "/react/audio-music-generation/musicgen",
         projectLink: "https://github.com/facebookresearch/audiocraft",
         pkg: ext("audiocraft"),
         tags: ["Text-to-music"],
@@ -122,7 +122,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "MAGNeT",
         description:
           "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
-        href: "/audio-music-generation/magnet",
+        href: "/react/audio-music-generation/magnet",
         projectLink: "https://github.com/facebookresearch/audiocraft",
         pkg: ext("audiocraft"),
         tags: ["Text-to-music", "Text-to-sound"],
@@ -131,7 +131,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Stable Audio",
         description:
           "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
-        href: "/audio-music-generation/stable-audio",
+        href: "/react/audio-music-generation/stable-audio",
         projectLink: "https://github.com/facebookresearch/audiocraft",
         pkg: ext("stable_audio"),
         tags: ["Text-to-music", "Text-to-sound"],
@@ -139,7 +139,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "ACE-Step",
         description: "ACE-Step: A Step Towards Music Generation Foundation Model.",
-        href: "/audio-music-generation/ace-step",
+        href: "/react/audio-music-generation/ace-step",
         projectLink: "https://github.com/ACE-Step/ACE-Step",
         pkg: ext("ace_step"),
         tags: ["Music"],
@@ -153,7 +153,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "RVC",
         description: "An easy-to-use voice conversion framework based on VITS.",
-        href: "/audio-conversion/rvc",
+        href: "/react/audio-conversion/rvc",
         projectLink: "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
         pkg: ext("rvc"),
         tags: ["Voice conversion"],
@@ -161,7 +161,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Demucs",
         description: "Demucs is a post-processing model for Music Source Separation.",
-        href: "/audio-conversion/demucs",
+        href: "/react/audio-conversion/demucs",
         projectLink: "https://github.com/facebookresearch/demucs",
         pkg: ext("demucs"),
         tags: ["Source separation"],
@@ -170,7 +170,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Vocos Wav",
         description:
           "Vocos Wav is a post-processing model that can refine the output of a text-to-speech model.",
-        href: "/audio-conversion/vocos_wav",
+        href: "/react/audio-conversion/vocos_wav",
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing"],
@@ -178,7 +178,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Vocos NPZ",
         description: "Vocos NPZ is a post-processing model that can refine the output of a Bark.",
-        href: "/text-to-speech/bark/vocos_npz",
+        href: "/react/text-to-speech/bark/vocos_npz",
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing", "Bark"],

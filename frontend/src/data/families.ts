@@ -110,7 +110,7 @@ export const FAMILIES: Family[] = [
         label: "Python · React page",
         runtime: "Python engine (own venv)",
         blurb: "The engine process of the Kokoro extension, driven by this app's own page.",
-        href: "/text-to-speech/kokoro",
+        href: "/react/text-to-speech/kokoro",
         pkg: ext("kokoro"),
       },
       {
@@ -269,7 +269,7 @@ export const FAMILIES: Family[] = [
         label: "Python · React page",
         runtime: "Python engine (own venv)",
         blurb: "The engine process of the Chatterbox extension, driven by this app's own page: expressive speech with reference-audio voice cloning.",
-        href: "/text-to-speech/chatterbox",
+        href: "/react/text-to-speech/chatterbox",
         pkg: ext("chatterbox"),
       },
       {

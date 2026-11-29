@@ -14,7 +14,7 @@ func TestSavedClipNamesItsPage(t *testing.T) {
 	root := t.TempDir()
 	for label, want := range map[string]string{
 		"assistant":      "/assistant",
-		"minimax":        "/text-to-speech/minimax-tts",
+		"minimax":        "/react/text-to-speech/minimax-tts",
 		"openai_local":   "/openai",
 		"onnx_kokoro":    "/onnx",
 		"audiocpp_vibe":  "/audiocpp",

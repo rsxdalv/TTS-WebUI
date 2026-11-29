@@ -7,48 +7,48 @@ export const AudioConversionModelList = () => (
     <ProjectCard
       title="RVC"
       description="An easy-to-use voice conversion framework based on VITS."
-      href="/audio-conversion/rvc"
+      href="/react/audio-conversion/rvc"
     />
     <ProjectCard
       title="Demucs"
       description="Demucs is a post-processing model for Music Source Separation."
-      href="/audio-conversion/demucs"
+      href="/react/audio-conversion/demucs"
     />
     <ProjectCard
       title="Vocos Wav"
       description="Vocos Wav is a post-processing model that can refine the output of a text-to-speech model."
-      href="/audio-conversion/vocos_wav"
+      href="/react/audio-conversion/vocos_wav"
     />
     <ProjectCard
       title="Vocos NPZ"
       description="Vocos NPZ is a post-processing model that can refine the output of a Bark."
-      href="/text-to-speech/bark/vocos_npz"
+      href="/react/text-to-speech/bark/vocos_npz"
     /> */}
     <h3 className="text-xl font-bold">Bark:</h3>
     <ProjectCard
       title="Generation"
       description="Generate audio from text."
-      href="/text-to-speech/bark/generation"
+      href="/react/text-to-speech/bark/generation"
     />
     <ProjectCard
       title="Voice Generation"
       description="Generate a voice from audio."
-      href="/text-to-speech/bark/bark_voice_generation"
+      href="/react/text-to-speech/bark/bark_voice_generation"
     />
     <ProjectCard
       title="Voices"
       description="Manage your Bark voices."
-      href="/text-to-speech/bark/voices"
+      href="/react/text-to-speech/bark/voices"
     />
     <ProjectCard
       title="Settings"
       description="Configure Bark settings."
-      href="/text-to-speech/bark/bark_settings"
+      href="/react/text-to-speech/bark/bark_settings"
     />
     <ProjectCard
       title="Vocos NPZ"
       description="Vocos NPZ is a post-processing model that can refine the output of a Bark."
-      href="/text-to-speech/bark/vocos_npz"
+      href="/react/text-to-speech/bark/vocos_npz"
     />
     <h3 className="text-xl font-bold">More Voices:</h3>
     <ProjectCard

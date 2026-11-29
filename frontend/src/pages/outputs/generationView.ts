@@ -154,7 +154,14 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 const ALL_MODELS: Model[] = MODEL_GROUPS.flatMap((g) => g.models);
 
-/** Pages that are not a model's page, by their path. */
+/**
+ * The model pages moved under /react (/text-to-speech/kokoro is now
+ * /react/text-to-speech/kokoro). Generations saved before that name the old path,
+ * and newer ones the new: both are one page, so paths are compared without the prefix.
+ */
+const canon = (path: string): string => path.replace(/^\/react(?=\/)/, "");
+
+/** Pages that are not a model's page, by their path (without the /react prefix). */
 const OTHER_PAGES: Record<string, string> = {
   "/assistant": "Assistant",
   "/openai": "OpenAI",
@@ -166,7 +173,7 @@ const OTHER_PAGES: Record<string, string> = {
 /** The model name in the metadata (or the folder) of clips made before `_source`. */
 const typeAlias = (type: string): string | null => {
   if (type === "assistant") return "/assistant";
-  if (type === "minimax_cloud_tts" || type === "minimax") return "/text-to-speech/minimax-tts";
+  if (type === "minimax_cloud_tts" || type === "minimax") return "/react/text-to-speech/minimax-tts";
   if (type.startsWith("openai_")) return "/openai";
   if (type.startsWith("onnx_")) return "/onnx";
   if (type.startsWith("audiocpp_")) return "/audiocpp";
@@ -175,7 +182,7 @@ const typeAlias = (type: string): string | null => {
 
 /** The words a model is known by: its title, its package, the parts of its path. */
 const keysOf = (m: Model): string[] =>
-  [m.title, m.pkg?.split(".").pop() ?? "", ...m.href.split("/").slice(2)].map(norm).filter(Boolean);
+  [m.title, m.pkg?.split(".").pop() ?? "", ...canon(m.href).split("/").slice(2)].map(norm).filter(Boolean);
 
 const modelOfType = (type: string, pool: Model[]): Model | undefined => {
   const t = norm(type);
@@ -192,9 +199,9 @@ const SAFE_PACKAGE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 
 const labelOfPage = (page: string): string => {
   const path = page.split("?")[0];
-  const m = ALL_MODELS.find((x) => x.href === path);
+  const m = ALL_MODELS.find((x) => canon(x.href) === canon(path));
   if (m) return m.title;
-  if (OTHER_PAGES[path]) return OTHER_PAGES[path];
+  if (OTHER_PAGES[canon(path)]) return OTHER_PAGES[canon(path)];
   const last = path.split("/").filter(Boolean).pop() ?? "page";
   return last.replace(/[-_]/g, " ");
 };

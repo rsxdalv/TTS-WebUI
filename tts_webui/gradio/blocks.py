@@ -4,7 +4,7 @@ import os
 import gradio as gr
 
 from tts_webui.gradio.css import full_css
-from tts_webui.gradio.get_theme import get_theme
+from tts_webui.extensions_loader.get_theme import get_theme
 
 # The React UI shows the Gradio page in a frame: ?embed=1 hides the page header
 # and tightens the layout (.tts-embed in tts_webui.css).

@@ -29,10 +29,11 @@ export const tabSlug = (label: string): string =>
     .replace(/ /g, "-");
 
 /**
- * The top-level tabs, in the order of tts_webui/gradio/all_tabs.py: the
- * extension_class of the catalog and the title Gradio shows. A class that is
- * not here has no Gradio tab: audiocpp, and "extensions" and "settings", whose
- * pages are React pages now (Tools menu). Keep in step with all_tabs().
+ * The top-level groups, in the order Gradio used to build its tabs (it builds
+ * none any more; tts_webui/gradio/startup.py only autostarts engines): the
+ * extension_class of the catalog and the title the group had. A class that is
+ * not here has no menu group: audiocpp, and "extensions" and "settings", whose
+ * pages are React pages now (Tools menu).
  */
 const GROUPS: { cls: string; label: string }[] = [
   { cls: "text-to-speech", label: "💬 Text-to-Speech" },

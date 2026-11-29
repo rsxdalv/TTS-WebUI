@@ -116,6 +116,14 @@ When the application loads extensions, it will:
 3. For lists (like `tabs` and `decorators`), extensions from the external file will be added to the main list. For dict-of-lists like `tabsInGroups`, groups are merged per key and items are de-duplicated by `package_name`.
 4. If an extension with the same `package_name` exists in both files, the one from the main file will be used (duplicates are avoided)
 
+### The Gradio host builds no tabs
+
+Since 2026-11-29 the Gradio host draws no extension tabs at all (`tts_webui/gradio/startup.py`): the React UI lists every
+interface entry of the catalog, external file included, and opens an own-venv engine (`"proxy": "native"`) through its
+engine page. What the host still does for entries is start the own-venv ones that are enabled, installed and set to
+autostart. An external entry that runs inside the Gradio host (no `"proxy": "native"`) therefore has no UI any more: make it
+an own-venv extension. The two keys below no longer change what Python does; the React menu still reads `react_page`.
+
 ### Entries that have a React page, and planned entries
 
 Two keys of the main `extensions.json` keep the Gradio UI small while the React UI takes over:

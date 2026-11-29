@@ -463,29 +463,6 @@ class ConfigTest(unittest.TestCase):
         with self.assertRaises(AttributeError):
             c.save_everything
 
-    def test_extension_handlers(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        with mock.patch.object(ie.gr, "Info") as info:
-            self.assertEqual(ie.toggle_extension_state("ext.a")(), "Enable")
-            ie.enable_extension("ext.a")()
-            ie.disable_extension("ext.a")()
-            ie.toggle_autostart("ext.a")(False)
-        self.assertEqual(info.call_count, 3)
-        info.assert_any_call("Disabled extension. Restart.")
-        self.assertEqual(
-            [r[1] for r in self.stub.requests],
-            [
-                "extension-toggle",
-                "extension-enable",
-                "extension-disable",
-                "extension-autostart",
-            ],
-        )
-        self.assertEqual(
-            self.stub.requests[3][3], {"package_name": "ext.a", "enabled": False}
-        )
-
     def test_set_config_value_and_gradio_settings(self):
         from tts_webui.config.config import config
         from tts_webui.config.config_utils import get_config_value, set_config_value
@@ -538,104 +515,59 @@ class ExtensionLoadingTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def _tab_labels(self, import_module):
+    def test_autostart_starts_only_enabled_installed_own_venv_engines(self):
         from tts_webui.extensions_loader import interface_extensions as ie
 
-        with (
-            mock.patch.object(ie.importlib, "import_module", import_module),
-            gr.Blocks() as demo,
-            gr.Tabs(),
-        ):
-            ie.handle_extension_class("text-to-speech")
-        return [b.label for b in demo.blocks.values() if isinstance(b, gr.Tab)]
-
-    def test_tabs_follow_go_order_and_state(self):
-        ran = []
-        fake = mock.Mock(extension__tts_generation_webui=lambda: ran.append(1))
-        import_module = mock.Mock(return_value=fake)
-        labels = self._tab_labels(import_module)
-        self.assertEqual(labels, ["Alpha", "[Disabled] Beta", "Gamma"])
+        exts = [
+            X("ext.on", "On", proxy="native", autostart=True),
+            X("ext.off", "Off", proxy="native", autostart=True, enabled=False),
+            X("ext.missing", "Missing", proxy="native", autostart=True, installed=False),
+            X("ext.manual", "Manual", proxy="native"),
+            X("ext.inhost", "In host", autostart=True),
+        ]
+        with mock.patch.object(ie, "bridge") as b:
+            ie.autostart_extension_class("tools", exts)
         self.assertEqual(
-            [c.args[0] for c in import_module.call_args_list],
-            [
-                "x.builtin.alpha.main",
-                "x.builtin.gamma.main",
-            ],  # a disabled one is never imported
+            [c.args[0] for c in b.extensions.start.call_args_list], ["ext.on"]
         )
-        self.assertEqual(len(ran), 2)
-        self.assertEqual(
-            self.stub.requests[0][:3],
-            (
-                "GET",
-                "resolve",
-                {"kind": "interface", "extension_class": "text-to-speech"},
-            ),
-        )
+        self.assertTrue(b.extensions.start.call_args.args[1].startswith("http://"))
 
-    def test_a_failing_import_leaves_an_error_tab(self):
-        def boom(name):
-            raise ImportError("no module " + name)
+    def test_autostart_asks_go_for_the_class_and_survives_a_failed_start(self):
+        from tts_webui.extensions_loader import interface_extensions as ie
 
-        labels = self._tab_labels(boom)
-        self.assertEqual(
-            labels, ["Alpha", "Alpha (!)", "[Disabled] Beta", "Gamma", "Gamma (!)"]
-        )
+        resolved = {"extensions": [X("ext.a", "A", proxy="native", autostart=True)]}
+        with mock.patch.object(ie, "bridge") as b:
+            b.extcatalog.resolve.return_value = resolved
+            b.extensions.start.side_effect = CoreBridgeError("no venv")
+            ie.autostart_extension_class("tools")  # prints, does not raise
+        b.extcatalog.resolve.assert_called_once_with("interface", "tools")
 
-    def test_a_class_with_no_extensions_is_not_a_tab_group(self):
-        # "tutorials" lost its only extension; the group must not be a page
-        # that says "select a tab" with nothing to select.
-        from tts_webui.gradio import all_tabs as at
-
-        handled = []
-        with (
-            mock.patch.object(
-                at,
-                "resolve_extension_class",
-                side_effect=lambda cls: [] if cls == "tutorials" else [{"name": cls}],
-            ),
-            mock.patch.object(
-                at,
-                "handle_extension_class",
-                side_effect=lambda cls, exts: handled.append(cls),
-            ),
-            mock.patch.object(at, "prestart_openai_api_server"),
-            gr.Blocks() as demo,
-        ):
-            at.all_tabs({})
-        labels = [b.label for b in demo.blocks.values() if isinstance(b, gr.Tab)]
-        self.assertNotIn("📚 Tutorials", labels)
-        self.assertIn("🔧 Tools", labels)
-        self.assertNotIn("tutorials", handled)
-        self.assertIn("tools", handled)
-
-    def test_installed_and_version_come_from_go(self):
+    def test_the_host_builds_no_tabs(self):
         import inspect
 
         from tts_webui.extensions_loader import interface_extensions as ie
+        from tts_webui.gradio import startup
 
-        label = ie._version_label
-        self.assertEqual(label(X("a.one", "A", version="1.2")), "v1.2")
-        self.assertEqual(label(X("a.one", "A")), "Unknown")
-        self.assertEqual(label(X("a.one", "A", proxy="native")), "")
-        self.assertEqual(label(X("x.builtin.a", "A")), "")
-        # a built-in tab is part of the host; a built-in entry that is native
-        # runs in its own venv and gets the management UI like any native one
-        self.assertTrue(ie._is_builtin_tab(X("x.builtin.a", "A")))
-        self.assertFalse(ie._is_builtin_tab(X("x.builtin.a", "A", proxy="native")))
-        self.assertFalse(ie._is_builtin_tab(X("a.one", "A")))
-        src = inspect.getsource(ie)
-        for gone in ("find_spec", "importlib.metadata", "os.path.exists", ".venvs"):
-            self.assertNotIn(gone, src)
+        for mod in (ie, startup):
+            src = inspect.getsource(mod)
+            for gone in ("gr.Tab", "gr.Tabs", "importlib.import_module(f"):
+                self.assertNotIn(gone, src, mod.__name__)
+        for name in ("handle_extension_class", "has_gradio_tab", "_handle_package"):
+            self.assertFalse(hasattr(ie, name), name)
 
-    def test_the_loader_keeps_no_copy_of_the_config_lists(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
+    def test_startup_runs_the_legacy_server_and_autostart_for_every_class(self):
+        from tts_webui.gradio import startup
 
-        for gone in (
-            "disabled_extensions",
-            "autostart_extensions",
-            "extension_list_json",
+        with (
+            mock.patch.object(startup, "prestart_openai_api_server") as pre,
+            mock.patch.object(startup, "autostart_extension_class") as auto,
         ):
-            self.assertFalse(hasattr(ie, gone), gone)
+            startup.start({})
+        pre.assert_called_once_with()
+        self.assertEqual(
+            [c.args[0] for c in auto.call_args_list], startup.EXTENSION_CLASSES
+        )
+        self.assertIn("tools", startup.EXTENSION_CLASSES)
 
     def _decorators(self):
         import importlib
@@ -711,7 +643,7 @@ class ExtensionLoadingTest(unittest.TestCase):
             from tts_webui.extensions_loader import interface_extensions as ie
 
             with self.assertRaises(CoreBridgeError):
-                ie.handle_extension_class("tools")
+                ie.autostart_extension_class("tools")
 
 
 class ExtensionsBridgeTest(unittest.TestCase):
@@ -786,94 +718,8 @@ class ExtensionsBridgeTest(unittest.TestCase):
             self.assertIn("TTS_CORE_URL", str(cm.exception))
 
 
-class SetupProxyExtensionTest(unittest.TestCase):
-    """The proxy-extension tab starts and stops its process through Go."""
-
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-        poll = mock.patch("tts_webui.core_bridge.extensions.POLL_SECONDS", 0)
-        poll.start()
-        self.addCleanup(poll.stop)
-        from tts_webui.extensions_loader import setup_proxy_extension as spe
-
-        self.spe = spe
-        with gr.Blocks() as self.demo:
-            with gr.Tab("T") as tab:
-                trigger = gr.Textbox()
-                spe.setup_proxy_extension(
-                    "ext.one", "Ext", tab, install_trigger=trigger, is_installed=True
-                )
-        self.handlers = {b.fn.__name__: b.fn for b in self.demo.fns.values() if b.fn}
-
-    def _run(self):
-        return [
-            [getattr(c, "value", c) for c in step]
-            for step in self.handlers["run_extension"]()
-        ]
-
-    def test_start_shows_the_iframe_once_go_says_ready(self):
-        self.stub.ext_polls = [STARTING, READY]
-        steps = self._run()
-        self.assertEqual(steps[0][0], "Starting extension, please wait...")
-        self.assertIn('src="/ext.one/"', steps[-1][0])
-        self.assertEqual(
-            [r[1] for r in self.stub.requests], ["start", "extensions", "extensions"]
-        )
-        # Go picks the port and builds the process environment
-        self.assertEqual(set(self.stub.requests[0][3]), {"openai_proxy_host"})
-
-    def test_a_failed_start_says_why_and_keeps_start_enabled(self):
-        self.stub.ext_polls = [
-            [
-                {
-                    "package": "ext.one",
-                    "port": 1,
-                    "pid": 9,
-                    "state": "failed",
-                    "error": "boom",
-                }
-            ]
-        ]
-        steps = self._run()
-        self.assertEqual(len(steps), 2)
-        self.assertIn("boom", steps[-1][0])
-        self.assertNotIn("iframe", steps[-1][0])
-        # the process Go still holds is stopped, so Start can be pressed again
-        self.assertEqual(self.stub.requests[-1][:2], ("POST", "stop"))
-
-    def test_a_failed_stop_is_shown_not_swallowed(self):
-        self.stub.ext_stop = (500, {"error": "did not exit"})
-        with mock.patch.object(self.spe.gr, "Warning") as warn:
-            self.handlers["shutdown_extension"]()
-        self.assertIn("did not exit", warn.call_args.args[0])
-
-    def test_shutdown_stops_the_extension_in_go(self):
-        out = self.handlers["shutdown_extension"]()
-        self.assertEqual(out[0].value, "Extension stopped.")
-        self.assertEqual(self.stub.requests[-1][:2], ("POST", "stop"))
-
-    def test_no_process_code_is_left_in_python(self):
-        with open(self.spe.__file__, encoding="utf-8") as f:
-            src = f.read()
-        for gone in (
-            "subprocess",
-            "Popen",
-            "wait_for_server",
-            ".venvs",
-            "PORT_ROUTER",
-            "os.environ",
-        ):
-            self.assertNotIn(gone, src)
-
-
 class InstallCallersTest(unittest.TestCase):
-    """The extension tabs install, update, uninstall and check through Go."""
+    """Install, update, uninstall and check go through Go, by package name."""
 
     def setUp(self):
         self.stub = Stub()
@@ -884,17 +730,14 @@ class InstallCallersTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_stream_handler_sends_only_the_package_name(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        run = ie._stream(bridge.extcatalog.install, "a.one")
-        self.assertEqual(list(run()), ["Collecting x", "Collecting x<br />Installed x"])
+    def test_install_handlers_send_only_the_package_name(self):
         self.assertEqual(
-            list(ie._stream(bridge.extcatalog.uninstall, "a.one")()), ["Removed x"]
+            list(bridge.extcatalog.install("a.one")),
+            ["Collecting x", "Collecting x<br />Installed x"],
         )
+        self.assertEqual(list(bridge.extcatalog.uninstall("a.one")), ["Removed x"])
         self.assertEqual(
-            list(ie._stream(bridge.extcatalog.check_dependencies, "a.one")()),
-            ["Would install y"],
+            list(bridge.extcatalog.check_dependencies("a.one")), ["Would install y"]
         )
         self.assertEqual(
             [(r[1], r[3]) for r in self.stub.requests],
@@ -906,88 +749,28 @@ class InstallCallersTest(unittest.TestCase):
         )
 
     def test_update_check(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        self.assertEqual(ie.get_latest_version("a.one")(), "1.2.3")
+        self.assertEqual(bridge.extcatalog.latest_version("a.one"), "1.2.3")
         self.assertEqual(
             self.stub.requests[0][1:4],
             ("latest-version", {}, {"package_name": "a.one"}),
         )
 
-    def test_management_ui_builds_for_both_kinds(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-
-        def buttons(proxy):
-            with gr.Blocks() as demo:
-                ie._extension_management_ui(
-                    "a.one", "A One", "v1", proxy=proxy, is_installed=True
-                )
-            return [b.value for b in demo.blocks.values() if isinstance(b, gr.Button)]
-
-        self.assertEqual(
-            buttons(None),
-            [
-                "Check for updates",
-                "Update",
-                "Uninstall",
-                "Disable",
-                "Check Dependencies",
-            ],
-        )
-        self.assertEqual(buttons("native"), ["Update (uv venv)", "Disable"])
-
-    def test_available_tab_and_error_tab_install_by_name(self):
-        from tts_webui.extensions_loader import interface_extensions as ie
-        from tts_webui.utils.generic_error_tab_advanced import (
-            generic_error_tab_advanced,
-        )
-
-        with (
-            gr.Blocks() as demo,
-            gr.Tabs(),
-        ):
-            ie._handle_package(
-                {
-                    "package_name": "a.one",
-                    "name": "A One",
-                    "requirements": "x",
-                    "proxy": "",
-                    "enabled": True,
-                    "autostart": False,
-                    "installed": False,
-                    "version": "",
-                }
-            )
-        self.assertIn(
-            "[Available] A One",
-            [b.label for b in demo.blocks.values() if isinstance(b, gr.Tab)],
-        )
-        with gr.Blocks() as demo:
-            generic_error_tab_advanced(
-                ValueError("boom"), name="A One", requirements="x", package_name="a.one"
-            )
-        self.assertIn(
-            "Install A One",
-            [b.value for b in demo.blocks.values() if isinstance(b, gr.Button)],
-        )
-        self.assertEqual(
-            len(self.stub.requests), 0
-        )  # nothing runs until a button is pressed
-
     def test_no_install_logic_is_left_in_the_loader(self):
         import tts_webui.extensions_loader.interface_extensions as ie
-        import tts_webui.utils.generic_error_tab_advanced as err
 
-        for mod in (ie, err):
-            with open(mod.__file__, encoding="utf-8") as f:
-                src = f.read()
-            for gone in (
-                "pip_install",
-                "venv_setup",
-                "get_torch_command",
-                "subprocess",
-            ):
-                self.assertNotIn(gone, src, mod.__name__)
+        with open(ie.__file__, encoding="utf-8") as f:
+            src = f.read()
+        for gone in (
+            "pip_install",
+            "venv_setup",
+            "get_torch_command",
+            "subprocess",
+            "find_spec",
+            "importlib.metadata",
+            "os.path.exists",
+            ".venvs",
+        ):
+            self.assertNotIn(gone, src)
         self.assertFalse(
             os.path.exists(os.path.join("tts_webui", "utils", "get_torch_command.py"))
         )

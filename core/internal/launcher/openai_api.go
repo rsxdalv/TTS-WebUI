@@ -24,7 +24,7 @@ import (
 )
 
 // legacyPortEnv tells the Gradio host where to start the extension's Python
-// server (tts_webui/gradio/all_tabs.py); without it Python uses the public port.
+// server (tts_webui/gradio/startup.py); without it Python uses the public port.
 const legacyPortEnv = "TTS_OPENAI_API_LEGACY_PORT"
 
 // envValue reads a variable from an environment list ("K=V"). Names are

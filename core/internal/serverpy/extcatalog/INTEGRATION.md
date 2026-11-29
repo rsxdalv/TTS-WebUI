@@ -300,6 +300,11 @@ for the iframe address.
 
 ## Stays in Python
 
+**Update 2026-11-29:** the tab building described below is gone. `interface_extensions.py` keeps `resolve_extension_class`
+and the autostart of own-venv engines (`autostart_extension_class`, called from `tts_webui/gradio/startup.py`);
+`setup_proxy_extension.py`, `LoadingIndicator.py`, `generic_error_tab_advanced.py`, `all_tabs.py` and `fix_gradio_tabs.py`
+are deleted. The text below is the history of the port.
+
 The extension loader's interpreter work (`interface_extensions.py`,
 `decorator_extensions.py`: building the tabs, importing extension modules,
 matching decorator function names, the per-extension management accordion,

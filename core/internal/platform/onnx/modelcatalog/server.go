@@ -36,7 +36,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /models/{name}/pin", s.pin)
 	mux.HandleFunc("GET /facets", s.facets)
 	mux.HandleFunc("POST /refresh", s.refresh)
-	return mux
+	// The app's page (another origin: its own port) reads this server from the
+	// browser. The list is public release data, so reading is open to any page;
+	// writing (POST /refresh) is not, and gets no CORS header.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 
 type meta struct {

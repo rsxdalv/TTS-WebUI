@@ -250,6 +250,11 @@ export const routes: Route[] = [
     text: "ONNX",
   },
   {
+    // Live search of the sherpa-onnx model release, on the standalone catalog server (core/cmd/onnx-models).
+    href: "/onnx-search",
+    text: "Onnx searcher",
+  },
+  {
     href: "/audiocpp",
     text: "audio.cpp",
   },

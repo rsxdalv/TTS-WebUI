@@ -215,10 +215,16 @@ func TestServer(t *testing.T) {
 	if code, body = get("/facets"); code != 200 || !strings.Contains(body, `"piper": 3`) {
 		t.Errorf("facets: %d %s", code, body)
 	}
+	if resp, err := http.Get(srv.URL + "/facets"); err != nil || resp.Header.Get("Access-Control-Allow-Origin") != "*" {
+		t.Errorf("a GET must be readable from the app's page: %v", err)
+	}
 	if code, body = get("/"); code != 200 || !strings.Contains(body, "ONNX model catalog") {
 		t.Errorf("index: %d", code)
 	}
 	resp, err := http.Post(srv.URL+"/refresh", "", nil)
+	if err == nil && resp.Header.Get("Access-Control-Allow-Origin") != "" {
+		t.Error("POST /refresh must not be open to other origins")
+	}
 	if err != nil || resp.StatusCode != 200 {
 		t.Errorf("refresh: %v %v", err, resp)
 	}

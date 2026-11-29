@@ -97,7 +97,9 @@ Unlike speech, the engine is not a harness server: the listener calls the engine
    `openai_stt_default` (`openai/whisper-tiny.en`); `whisper-small.en` means `openai/whisper-small.en`. A refusal of the
    engine (unknown model, a language for an English-only model) comes back as `{"error": ...}` data and becomes a 400:
    Gradio's call API sends a raised `gr.Error` as `event: error` with no text.
-4. No such engine (not in the catalog, not installed) or no `STT` option: the Python server answers as before, with the body unchanged.
+4. No such engine (not in the catalog, not installed) or no `STT` option: the request goes to the Python server with the body
+   unchanged. The in-process Whisper it used (`extensions/builtin/extension_whisper`) was deleted with the Gradio tabs, so there
+   the answer is an error until the Whisper engine is installed.
 
 Limits: no translations route, no `timestamp_granularities=word`, no streaming; segments are Whisper's chunks (about 30 s,
 the last end is estimated when the model gives none); audio at most 25 MB.

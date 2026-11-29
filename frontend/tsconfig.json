@@ -20,7 +20,8 @@
     "incremental": true,
     "noImplicitAny": false,
     "paths": {
-      "@/*": [
+      "@tts-webui/host": ["./src/ext-host/sdk.ts"],
+        "@/*": [
         "./src/*"
       ],
       "@tts-webui/ui-json": [

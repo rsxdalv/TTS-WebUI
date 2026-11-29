@@ -16,6 +16,8 @@ import {
 } from "../functions/audioCppModels";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { FAMILIES, familyAboutHref, familyHref } from "../data/families";
+import { useExtState } from "../ext-host/registry";
+import { withExtPages } from "../ext-host/menu";
 
 export type Route = {
   href: string;
@@ -312,6 +314,7 @@ export const routes: Route[] = [
       { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
+      { href: "/tools/add-ons", text: "Add-ons" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
@@ -495,10 +498,14 @@ export const useMenuRoutes = () => {
   const chats = useChats();
   const onnx = useOnnxEngines();
   const audioCpp = useAudioCppModels();
+  const { pages } = useExtState();
   return {
-    routes: withAudioCppModels(
-      withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp, onnx), tabs), installed), chats), onnx),
-      audioCpp
+    routes: withExtPages(
+      withAudioCppModels(
+        withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp, onnx), tabs), installed), chats), onnx),
+        audioCpp
+      ),
+      pages
     ),
   };
 };

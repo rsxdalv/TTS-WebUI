@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
+import { RegisteredPage } from "./ext-host/RegisteredPage";
 
 /**
  * The routes of the app.
@@ -40,6 +41,7 @@ const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
 const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
 const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
+const ToolsAddOns = lazy(() => import("./pages/tools/add_ons"));
 const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
@@ -254,6 +256,7 @@ export const AppRoutes = () => (
       <Route path="/engines" element={<RedirectKeepingSearch to="/tools/engines" />} />
       <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
+      <Route path="/tools/add-ons" element={<ToolsAddOns />} />
       <Route path="/tools/custom-extensions" element={<ToolsCustomExtensions />} />
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
@@ -278,6 +281,8 @@ export const AppRoutes = () => (
       {/* The History pages take the collection from the address: outputs,
           favorites, or collections/<name>. The fixed /outputs/... pages above win. */}
       <Route path="/outputs/:name/:sub?" element={<OutputsHistory />} />
+      {/* Last: a path no page above answers belongs to an add-on module, if one registered it. */}
+      <Route path="*" element={<RegisteredPage />} />
     </Routes>
   </Suspense>
 );

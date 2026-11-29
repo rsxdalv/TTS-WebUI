@@ -3,6 +3,7 @@ import path from "path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { ttsHostShared } from "./vite-host-shared.mjs";
 
 const src = path.resolve(__dirname, "src");
 
@@ -39,7 +40,7 @@ const absolute = (...parts: string[]) =>
   path.resolve(src, ...parts).split(path.sep).join("/");
 
 export default defineConfig({
-  plugins: [svgAsAsset(), react(), tailwindcss()],
+  plugins: [svgAsAsset(), react(), tailwindcss(), ttsHostShared()],
   resolve: {
     alias: [
       // The shared sources import `path`; Vite has no browser build of it.
@@ -76,6 +77,11 @@ export default defineConfig({
             }
           });
         },
+      },
+      // Add-on modules (the manifest and their files) are served by the Go server too.
+      "/ext-ui": {
+        target: process.env.VITE_API_PROXY || "http://127.0.0.1:7770",
+        changeOrigin: true,
       },
     },
   },

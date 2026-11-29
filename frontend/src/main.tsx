@@ -8,6 +8,7 @@ import "@/app/globals.css";
 
 import { AppRoutes } from "./routes";
 import { NavigatorRegistration } from "./shims/NavigatorRegistration";
+import { loadExtensionModules } from "./ext-host/loader";
 
 /**
  * The entry point: the router around the pages listed in src/routes.tsx.
@@ -38,3 +39,6 @@ ReactDOM.createRoot(container).render(
     <App />
   </React.StrictMode>
 );
+
+// Add-on modules (trusted ES modules, EXTENSION-MODULES.md) load after the first paint.
+void loadExtensionModules();

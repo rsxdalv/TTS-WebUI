@@ -38,7 +38,6 @@ func init() {
 		Patterns: []string{"/api/gradio/{name}"},
 		Handler: func(d Deps) http.Handler {
 			return &gradioRoute{
-				backend:   d.GradioBackend,
 				core:      d.Core,
 				auth:      d.GradioAuth,
 				files:     d.Files,
@@ -50,7 +49,7 @@ func init() {
 }
 
 type gradioRoute struct {
-	backend   string
+	backend   string // set on a per-call copy: the engine's address
 	engine    string // set on a per-call copy: the package whose process answers
 	core      *Core  // for engines that own an api name (gradio_engines.go)
 	auth      string
@@ -93,20 +92,18 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := g
 	if pkg, owned := engineOwners[name]; owned {
 		backend, err := engineBackend(context.WithoutCancel(r.Context()), g.core, pkg, true)
-		switch {
-		case err == nil:
-			cp := *g
-			cp.backend, cp.engine = backend, pkg
-			route = &cp
-		case errors.Is(err, errNotEngine), errors.Is(err, errNoCore):
-			// Not an engine (or no core API, as in the tests): the call goes to the
-			// default backend. There is no Gradio host behind it any more, so in a
-			// run it fails like any call to a backend that is down.
-		default:
+		if err != nil {
+			// There is no Gradio host to fall back to: an api name is answered by its engine or not at all.
+			if errors.Is(err, errNotEngine) {
+				err = fmt.Errorf("%s is not installed as an engine", pkg)
+			}
 			slog.Warn("gradio route: engine", "name", name, "pkg", pkg, "err", err)
 			writeNextJSON(w, r, http.StatusBadGateway, obj("data", obj("error", err.Error())))
 			return
 		}
+		cp := *g
+		cp.backend, cp.engine = backend, pkg
+		route = &cp
 	}
 	call := &gradioCall{route: route, ctx: context.WithoutCancel(r.Context()), selfHost: r.Host}
 	result, err := fn(call, parsed)

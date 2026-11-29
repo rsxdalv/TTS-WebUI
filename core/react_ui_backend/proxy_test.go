@@ -292,7 +292,7 @@ func TestGradioSettingsOrder(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, name := range []string{"GRADIO_BACKEND", "GRADIO_BACKEND_AUTOMATIC", "GRADIO_AUTH"} {
+	for _, name := range []string{"GRADIO_AUTH"} {
 		if v, ok := os.LookupEnv(name); ok {
 			t.Setenv(name, v) // restore after the test
 			if err := os.Unsetenv(name); err != nil {
@@ -301,32 +301,16 @@ func TestGradioSettingsOrder(t *testing.T) {
 		}
 	}
 
-	if got := newDeps(root).GradioBackend; got != "http://127.0.0.1:7770/" {
-		t.Fatalf("default = %q", got)
+	write(".env", "# comment\nGRADIO_AUTH=\"user:pass\"\n")
+	if got := newDeps(root).GradioAuth; got != "user:pass" {
+		t.Fatalf(".env ignored: %q", got)
 	}
-
-	write(".env", "# comment\nGRADIO_BACKEND=http://from-env/\nGRADIO_AUTH=\"user:pass\"\n")
-	write(".env.production", "export GRADIO_BACKEND=http://from-production/ # note\n")
-	deps := newDeps(root)
-	if deps.GradioBackend != "http://from-production/" || deps.GradioAuth != "user:pass" {
-		t.Fatalf("deps = %+v", deps)
-	}
-
-	write(".env.local", "GRADIO_BACKEND=http://from-local/\n")
-	if got := newDeps(root).GradioBackend; got != "http://from-local/" {
+	write(".env.local", "GRADIO_AUTH=from-local\n")
+	if got := newDeps(root).GradioAuth; got != "from-local" {
 		t.Fatalf(".env.local ignored: %q", got)
 	}
-
-	t.Setenv("GRADIO_BACKEND_AUTOMATIC", "http://automatic/")
-	if got := newDeps(root).GradioBackend; got != "http://from-local/" {
-		t.Fatalf("GRADIO_BACKEND must win over the automatic value: %q", got)
-	}
-	t.Setenv("GRADIO_BACKEND", "")
-	if got := newDeps(root).GradioBackend; got != "http://automatic/" {
-		t.Fatalf("an empty GRADIO_BACKEND must fall through: %q", got)
-	}
-	t.Setenv("GRADIO_BACKEND", "http://process/")
-	if got := newDeps(root).GradioBackend; got != "http://process/" {
+	t.Setenv("GRADIO_AUTH", "from-process")
+	if got := newDeps(root).GradioAuth; got != "from-process" {
 		t.Fatalf("the process environment must win: %q", got)
 	}
 }

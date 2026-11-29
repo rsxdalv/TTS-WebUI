@@ -52,21 +52,20 @@ func newGradioFileProxy(deps Deps) http.Handler {
 			writeJSONError(w, http.StatusBadRequest, "Invalid path")
 			return
 		}
-		// Both branches of the original build the same string.
-		backend := deps.GradioBackend
-		if rest, ok := strings.CutPrefix(path, engineFilePrefix); ok {
-			pkg, tail, _ := strings.Cut(rest, "/")
-			if _, owned := engineOwnerPkgs()[pkg]; !owned || tail == "" {
-				writeJSONError(w, http.StatusBadRequest, "Invalid path")
-				return
-			}
-			b, err := engineBackend(r.Context(), deps.Core, pkg, false)
-			if err != nil {
-				writeJSONError(w, http.StatusBadGateway, "Failed to fetch file from the engine: "+err.Error())
-				return
-			}
-			backend, path = b, tail
+		// Only an engine's files are served: the path names the engine, and there is no
+		// Gradio host any more whose files would sit under a path of their own.
+		rest, ok := strings.CutPrefix(path, engineFilePrefix)
+		pkg, tail, _ := strings.Cut(rest, "/")
+		if _, owned := engineOwnerPkgs()[pkg]; !ok || !owned || tail == "" {
+			writeJSONError(w, http.StatusBadRequest, "Invalid path")
+			return
 		}
+		backend, err := engineBackend(r.Context(), deps.Core, pkg, false)
+		if err != nil {
+			writeJSONError(w, http.StatusBadGateway, "Failed to fetch file from the engine: "+err.Error())
+			return
+		}
+		path = tail
 		// Disk mode: read the file from this machine when it is in a known
 		// folder; anything else goes the usual way below. The folders are
 		// looked up each time: Gradio makes its temp folder when it first

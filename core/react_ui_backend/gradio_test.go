@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -154,11 +155,76 @@ func newStubGradio(t *testing.T) *stubGradio {
 		}
 		send(`{"msg":"close_stream","event_id":null}`)
 	})
-	s.srv = httptest.NewServer(mux)
+	s.srv = httptest.NewServer(stripEnginePrefix(mux))
 	t.Cleanup(s.srv.Close)
-	t.Setenv("GRADIO_BACKEND", s.srv.URL+"/")
 	t.Setenv("GRADIO_AUTH", "")
+	stubEngine = s
+	t.Cleanup(func() {
+		if stubEngine == s {
+			stubEngine = nil
+		}
+	})
 	return s
+}
+
+// stripEnginePrefix lets the stub answer under /<pkg>/ (an engine package, as the router
+// serves it) as well as at its root.
+func stripEnginePrefix(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if rest, ok := strings.CutPrefix(r.URL.Path, "/tts_webui_extension."); ok {
+			_, tail, _ := strings.Cut(rest, "/")
+			r2 := r.Clone(r.Context())
+			r2.URL.Path = "/" + tail
+			r2.RequestURI = ""
+			h.ServeHTTP(w, r2)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
+// stubEngine is the stub the latest newStubGradio made. gradioFront answers every
+// engine an api name asks for with it: the control API says the engine is ready, and
+// the router forwards /<pkg>/ to the stub.
+var stubEngine *stubGradio
+
+// stubEngineCore is a Core whose launcher reports any package as a ready engine that
+// the router serves from the stub.
+func stubEngineCore(t *testing.T, s *stubGradio) *Core {
+	t.Helper()
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(s.srv.URL, "http://"))
+	return readyEngineCore(t, port)
+}
+
+// engineCoreFor is a Core whose launcher reports any package as a ready engine; the
+// router at /<pkg>/ forwards to h with the package taken off the path.
+func engineCoreFor(t *testing.T, h http.Handler) *Core {
+	t.Helper()
+	router := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, rest, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
+		r2 := r.Clone(r.Context())
+		r2.URL.Path = "/" + rest
+		r2.RequestURI = ""
+		h.ServeHTTP(w, r2)
+	}))
+	t.Cleanup(router.Close)
+	_, port, _ := net.SplitHostPort(strings.TrimPrefix(router.URL, "http://"))
+	return readyEngineCore(t, port)
+}
+
+// downEngineCore reports a ready engine that nothing listens for.
+func downEngineCore(t *testing.T) *Core { return readyEngineCore(t, "1") }
+
+func readyEngineCore(t *testing.T, port string) *Core {
+	t.Helper()
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"state":"ready","public_port":`+port+`}`)
+	}))
+	t.Cleanup(ctl.Close)
+	c := &Core{}
+	c.Set(ctl.URL, "tok")
+	return c
 }
 
 func (s *stubGradio) completed(data string) string {
@@ -177,7 +243,11 @@ func (s *stubGradio) lastJoin() string {
 // gradioFront serves the route with the gradio claim on, rooted at root.
 func gradioFront(t *testing.T, root string) string {
 	t.Helper()
-	h, err := NewHandler(Config{Root: root, Port: testPort, Routes: routes(t, "gradio")})
+	cfg := Config{Root: root, Port: testPort, Routes: routes(t, "gradio")}
+	if stubEngine != nil {
+		cfg.Core = stubEngineCore(t, stubEngine)
+	}
+	h, err := NewHandler(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,13 +275,13 @@ func post(t *testing.T, url, contentType, body string) (int, string, http.Header
 func TestGradioPredictMapsTheResult(t *testing.T) {
 	stub := newStubGradio(t)
 	stub.script[1] = []string{stub.completed(
-		`[{"path":"C:\\tmp\\a.wav","url":"` + stub.srv.URL + `/gradio_api/file=C:/tmp/a.wav","meta":{"_type":"gradio.FileData"}},` +
+		`[{"path":"C:\\tmp\\a.wav","url":"` + stub.srv.URL + `/tts_webui_extension.mms/gradio_api/file=C:/tmp/a.wav","meta":{"_type":"gradio.FileData"}},` +
 			`{"rate":1.0,"name":"caf\u00e9"},"outputs/x",null]`)}
 	front := gradioFront(t, t.TempDir())
 
 	// The browser sends text/plain, which Next leaves as a string.
 	status, body, header := post(t, front+"/api/gradio/mms", "text/plain;charset=UTF-8", `{"text":"hi"}`)
-	want := `{"audio":{"path":"C:\\tmp\\a.wav","url":"/api/gradio-file-proxy/gradio_api/file=C:/tmp/a.wav","meta":{"_type":"gradio.FileData"}},"metadata":{"rate":1,"name":"café"},"folder_root":"outputs/x"}`
+	want := `{"audio":{"path":"C:\\tmp\\a.wav","url":"/api/gradio-file-proxy/engine/tts_webui_extension.mms/gradio_api/file=C:/tmp/a.wav","meta":{"_type":"gradio.FileData"}},"metadata":{"rate":1,"name":"café"},"folder_root":"outputs/x"}`
 	if status != 200 || body != want {
 		t.Fatalf("got %d %s\nwant %s", status, body, want)
 	}
@@ -314,15 +384,15 @@ func TestGradioGeneratorAppliesDiffsAndDropsTheLast(t *testing.T) {
 		return `{"msg":"process_generating","event_id":"ev1","output":{"data":` + data + `,"is_generating":true},"success":true}`
 	}
 	stub.script[3] = []string{
-		gen(`[{"url":"` + stub.srv.URL + `/gradio_api/file=1.wav"},"b1",{"n":1}]`),
-		gen(`[[["replace",["url"],"` + stub.srv.URL + `/gradio_api/file=2.wav"]],[["append",[],"x"]],[["replace",["n"],2]]]`),
+		gen(`[{"url":"` + stub.srv.URL + `/tts_webui_extension.tortoise_tts/gradio_api/file=1.wav"},"b1",{"n":1}]`),
+		gen(`[[["replace",["url"],"` + stub.srv.URL + `/tts_webui_extension.tortoise_tts/gradio_api/file=2.wav"]],[["append",[],"x"]],[["replace",["n"],2]]]`),
 		// Gradio's closing event repeats the last yielded value; it is dropped.
-		stub.completed(`[{"url":"` + stub.srv.URL + `/gradio_api/file=2.wav"},"b1x",{"n":2}]`),
+		stub.completed(`[{"url":"` + stub.srv.URL + `/tts_webui_extension.tortoise_tts/gradio_api/file=2.wav"},"b1x",{"n":2}]`),
 	}
 	front := gradioFront(t, t.TempDir())
 	status, body, _ := post(t, front+"/api/gradio/tortoise", "", `{"text":"hi","speaker":"random","seed":7,"samples":4,"kv_cache":true}`)
-	want := `[{"audio":{"url":"/api/gradio-file-proxy/gradio_api/file=1.wav"},"seed":7,"bundle_name":"b1","metadata":{"n":1}},` +
-		`{"audio":{"url":"/api/gradio-file-proxy/gradio_api/file=2.wav"},"seed":7,"bundle_name":"b1x","metadata":{"n":2}}]`
+	want := `[{"audio":{"url":"/api/gradio-file-proxy/engine/tts_webui_extension.tortoise_tts/gradio_api/file=1.wav"},"seed":7,"bundle_name":"b1","metadata":{"n":1}},` +
+		`{"audio":{"url":"/api/gradio-file-proxy/engine/tts_webui_extension.tortoise_tts/gradio_api/file=2.wav"},"seed":7,"bundle_name":"b1x","metadata":{"n":2}}]`
 	if status != 200 || body != want {
 		t.Fatalf("got %d %s\nwant %s", status, body, want)
 	}
@@ -374,10 +444,9 @@ func TestGradioUploadsLocalCacheFiles(t *testing.T) {
 	}
 }
 
-func TestGradioBackendDownIs500(t *testing.T) {
-	t.Setenv("GRADIO_BACKEND", "http://127.0.0.1:1/")
-	front := gradioFront(t, t.TempDir())
-	if status, _, _ := post(t, front+"/api/gradio/tortoise_unload_model", "", ""); status != 500 {
+func TestNoEngineIsAnError(t *testing.T) {
+	front := gradioFront(t, t.TempDir()) // no stub, no launcher: nothing answers the api name
+	if status, _, _ := post(t, front+"/api/gradio/tortoise_unload_model", "", ""); status != http.StatusBadGateway {
 		t.Fatalf("status %d", status)
 	}
 }

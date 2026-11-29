@@ -19,9 +19,6 @@ import (
 type Deps struct {
 	// Root is the absolute install root.
 	Root string
-	// GradioBackend is the Gradio address: the process environment, then the
-	// react-ui env files.
-	GradioBackend string
 	// GradioAuth is user:password for Gradio, or empty.
 	GradioAuth string
 	// Core reaches the launcher control API; may be nil or not set yet.
@@ -89,29 +86,10 @@ func claimNames() []string {
 func newDeps(root string) Deps {
 	lookup := envLookup(root)
 	return Deps{
-		Root:          root,
-		GradioBackend: gradioBackend(lookup),
-		GradioAuth:    lookup("GRADIO_AUTH"),
-		Lookup:        lookup,
+		Root:       root,
+		GradioAuth: lookup("GRADIO_AUTH"),
+		Lookup:     lookup,
 	}
-}
-
-// backendSet reports whether GRADIO_BACKEND or GRADIO_BACKEND_AUTOMATIC is set
-// (the process environment or the env files): the user's choice wins over
-// Config.GradioBackend.
-func backendSet(root string) bool {
-	lookup := envLookup(root)
-	return lookup("GRADIO_BACKEND") != "" || lookup("GRADIO_BACKEND_AUTOMATIC") != ""
-}
-
-// gradioBackend matches frontend/src/backend-utils/defaultBackend.tsx.
-func gradioBackend(lookup func(string) string) string {
-	for _, name := range []string{"GRADIO_BACKEND", "GRADIO_BACKEND_AUTOMATIC"} {
-		if v := lookup(name); v != "" {
-			return v
-		}
-	}
-	return "http://127.0.0.1:7770/"
 }
 
 // envLookup reads a setting from the process environment first, then from the

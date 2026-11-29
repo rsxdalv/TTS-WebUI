@@ -61,7 +61,7 @@ describe("mergeModelsAndEngines", () => {
     ]);
   });
 
-  it("adds the Zero-Gradio stages as variants for an engine the registry has, named as in Folded", () => {
+  it("adds the Zero-Gradio stages as variants for an engine the registry has, named Python · Zero · stage", () => {
     const kokoroGroups: ModelGroupData[] = [
       {
         id: "text-to-speech",
@@ -76,10 +76,10 @@ describe("mergeModelsAndEngines", () => {
     expect(tts.entries[0].variants.map((v) => v.label)).toEqual([
       PYTHON_REACT,
       PYTHON_GRADIO,
-      "Zero-Gradio · Classic",
-      "Zero-Gradio · Mirror",
-      "Zero-Gradio · Lite",
-      "Zero-Gradio · Custom",
+      "Python · Zero · Classic",
+      "Python · Zero · Mirror",
+      "Python · Zero · Lite",
+      "Python · Zero · Custom",
     ]);
     expect(tts.entries[0].variants[3].href).toBe("/zero-gradio/kokoro/mirror");
     // an engine the registry does not have gets none

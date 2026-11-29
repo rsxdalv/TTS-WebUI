@@ -1,7 +1,6 @@
 import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
-import { zeroGradioVariants } from "../data/families";
-import { registered } from "../zero-gradio/registry";
+import { STAGES, registered, stageHref } from "../zero-gradio/registry";
 
 /**
  * /merged: the models of the original UI (data/models.ts: a React page each) and
@@ -50,12 +49,17 @@ export const PYTHON_REACT = "Python · React page";
 export const PYTHON_GRADIO = "Python · Gradio tab";
 
 /**
- * The Zero-Gradio stages of an engine (Classic, Mirror, Lite, Custom) as variants, named as in Folded, for an engine
- * the Zero-Gradio registry has; none for the others. A new registry entry adds its stages here without an edit.
+ * The Zero-Gradio stages of an engine (Classic, Mirror, Lite, Custom) as variants, for an engine the Zero-Gradio
+ * registry has; none for the others. Named like the other variants, runtime first: "Python · Zero · Classic".
+ * A new registry entry (or stage) adds its variants here without an edit.
  */
+export const zeroLabel = (stageName: string) => `Python · Zero · ${stageName}`;
+
 const zeroGradio = (pkg?: string): MergedVariant[] => {
   const def = pkg ? registered(pkg) : undefined;
-  return def ? zeroGradioVariants(def.id, def.pkg).map(({ id, label, href }) => ({ id, label, href })) : [];
+  return def
+    ? STAGES.map((s) => ({ id: `zero-gradio-${s.id}`, label: zeroLabel(s.name), href: stageHref(def.id, s.id) }))
+    : [];
 };
 
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({

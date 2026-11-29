@@ -72,7 +72,7 @@ const STAGE_RUNTIME: Record<StageId, string> = {
  * one each, so the menu lists them beside the other builds instead of behind one
  * entry. Taken from STAGES, so a new stage shows up here without an edit.
  */
-export const zeroGradioVariants = (engine: string, pkg: string): Variant[] =>
+const zeroGradioVariants = (engine: string, pkg: string): Variant[] =>
   STAGES.map((s) => ({
     id: `zero-gradio-${s.id}`,
     label: `Zero-Gradio · ${s.name}`,

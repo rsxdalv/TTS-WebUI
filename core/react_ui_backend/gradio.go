@@ -43,6 +43,7 @@ func init() {
 				auth:      d.GradioAuth,
 				files:     d.Files,
 				publicDir: filepath.Join(d.Root, "frontend", "public"),
+				root:      d.Root,
 			}
 		},
 	})
@@ -55,6 +56,7 @@ type gradioRoute struct {
 	auth      string
 	files     *fileModeSetting // how result file URLs are written (gradio_file_modes.go)
 	publicDir string
+	root      string // the install folder (gradio_open_folders.go)
 }
 
 // bodyLimit is Next's default API body limit, "1mb".
@@ -1079,7 +1081,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"tortoise_refresh_models": resolvedPassThrough("/tortoise_refresh_models", getChoices),
 	"tortoise_refresh_voices": resolvedPassThrough("/tortoise_refresh_voices", getChoices),
 	"tortoise_open_models":    passThrough("/tortoise_open_models"),
-	"tortoise_open_voices":    passThrough("/tortoise_open_voices"),
+	"tortoise_open_voices":    openRootFolder("voices", "tortoise"),
 
 	"rvc":              rvc,
 	"rvc_model_reload": resolvedPassThrough("/rvc_model_reload", getChoices),

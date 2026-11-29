@@ -515,26 +515,23 @@ class ExtensionLoadingTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_the_host_builds_no_tabs_and_starts_no_engines(self):
+    def test_the_host_builds_no_tabs_starts_no_engines_and_serves_no_api(self):
         import importlib.util
         import inspect
 
-        from tts_webui.gradio import startup
+        from tts_webui.gradio import blocks
 
-        src = inspect.getsource(startup)
-        for gone in ("gr.Tab", "gr.Tabs", "importlib.import_module(f", "bridge"):
+        src = inspect.getsource(blocks)
+        for gone in ("gr.Tab", "gr.Tabs", "gr.api", "bridge"):
             self.assertNotIn(gone, src)
-        # the autostart of engines is the Go core's (core/internal/launcher/autostart.go)
-        self.assertIsNone(
-            importlib.util.find_spec("tts_webui.extensions_loader.interface_extensions")
-        )
-
-    def test_startup_runs_only_the_legacy_openai_server(self):
-        from tts_webui.gradio import startup
-
-        with mock.patch.object(startup, "prestart_openai_api_server") as pre:
-            startup.start({})
-        pre.assert_called_once_with()
+        # the autostart of engines is the Go core's (core/internal/launcher/autostart.go),
+        # the OpenAI TTS API is the Go listener's (core/internal/openaiapi)
+        for gone in (
+            "tts_webui.extensions_loader.interface_extensions",
+            "tts_webui.gradio.startup",
+            "tts_webui.gradio.openai_api_endpoints",
+        ):
+            self.assertIsNone(importlib.util.find_spec(gone), gone)
 
     def _decorators(self):
         import importlib
@@ -718,10 +715,10 @@ class InstallCallersTest(unittest.TestCase):
             ("latest-version", {}, {"package_name": "a.one"}),
         )
 
-    def test_no_install_logic_is_left_in_the_loader(self):
-        from tts_webui.gradio import startup
+    def test_no_install_logic_is_left_in_the_host(self):
+        from tts_webui.gradio import blocks
 
-        with open(startup.__file__, encoding="utf-8") as f:
+        with open(blocks.__file__, encoding="utf-8") as f:
             src = f.read()
         for gone in (
             "pip_install",

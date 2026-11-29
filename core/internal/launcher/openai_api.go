@@ -1,9 +1,8 @@
 package launcher
 
 // The OpenAI TTS API front door (internal/openaiapi): a listener of the launcher
-// process on the configured host and port. The extension's Python server still
-// answers the models that have not moved to their own engines; it listens on an
-// internal loopback port that this file picks and hands to Gradio.
+// process on the configured host and port. Every model is served by an engine
+// process that registers with it; there is no Python server behind it.
 
 import (
 	"context"
@@ -23,10 +22,6 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/extprocs"
 )
 
-// legacyPortEnv tells the Gradio host where to start the extension's Python
-// server (tts_webui/gradio/startup.py); without it Python uses the public port.
-const legacyPortEnv = "TTS_OPENAI_API_LEGACY_PORT"
-
 // envValue reads a variable from an environment list ("K=V"). Names are
 // compared without regard to case, as Windows does.
 func envValue(env []string, key string) string {
@@ -38,25 +33,19 @@ func envValue(env []string, key string) string {
 	return ""
 }
 
-// mountOpenAIAPI makes the listener (not started), mounts its control API on mux
-// and returns the Gradio environment entry that names the internal port.
-func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager, ffmpeg func() string) (*openaiapi.Server, string, error) {
-	port, err := freePort()
-	if err != nil {
-		return nil, "", fmt.Errorf("allocating the OpenAI API legacy port: %w", err)
-	}
+// mountOpenAIAPI makes the listener (not started) and mounts its control API on mux.
+func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager, ffmpeg func() string) *openaiapi.Server {
 	env := commandEnv(p)
 	srv := openaiapi.New(openaiapi.Options{
-		Config:     cfg,
-		LegacyAddr: net.JoinHostPort("127.0.0.1", strconv.Itoa(port)),
-		Engines:    engineAPI{cat: cat, procs: procs},
-		STT:        engineAPI{cat: cat, procs: procs},
-		FFmpeg:     ffmpeg,
-		Lookup:     func(k string) string { return envValue(env, k) },
-		Logf:       func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
+		Config:  cfg,
+		Engines: engineAPI{cat: cat, procs: procs},
+		STT:     engineAPI{cat: cat, procs: procs},
+		FFmpeg:  ffmpeg,
+		Lookup:  func(k string) string { return envValue(env, k) },
+		Logf:    func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})
 	mux.Handle(openaiapi.Prefix, srv.Handler(token))
-	return srv, legacyPortEnv + "=" + strconv.Itoa(port), nil
+	return srv
 }
 
 // startOpenAIAPIIfWanted starts the listener when auto_start or

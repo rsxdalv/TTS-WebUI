@@ -2,6 +2,13 @@
 
 How it works now: [OPENAI-API.md](OPENAI-API.md). This file is the plan and its log.
 
+**Update 2026-11-29: phase 5 is done.** The Python server behind the listener, its two Gradio endpoints
+(`activate_api`, `open_ai_api_reload_presets`), `TTS_OPENAI_API_LEGACY_PORT` and `tts_webui/gradio/startup.py`
+are gone; the Gradio host is one header page. A model no engine serves is a 404, transcriptions without the Whisper engine
+a 503. **Phase 4 (presets in Go) is not done**: the `global_preset` model was served only by the Python server, so
+presets saved on `/tools/api_config` are written to `data/api/presets/global.json` and nothing reads them yet.
+Everything below is the plan as written on 2026-11-28.
+
 Written 2026-11-28 after the Gradio tab of the extension was removed (the React page
 `/tools/openai_tts_api` and the Go routes `core-openai-api` replace it). This is a plan, not a
 decision: the choices that are Rob's are in "Decisions needed".

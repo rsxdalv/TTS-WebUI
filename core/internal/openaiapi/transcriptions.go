@@ -88,7 +88,7 @@ func (s *Server) transcriptions(w http.ResponseWriter, r *http.Request) {
 	}
 	eng, ok := s.sttEngine()
 	if !ok {
-		s.bodyToLegacy(w, r, body)
+		apiError(w, http.StatusServiceUnavailable, "server_error", "no transcription engine is installed: install the Whisper engine")
 		return
 	}
 	form, err := parseTranscription(r.Header.Get("Content-Type"), body)
@@ -131,13 +131,6 @@ func (s *Server) transcriptions(w http.ResponseWriter, r *http.Request) {
 	ct, out := renderTranscript(res, form)
 	w.Header().Set("Content-Type", ct)
 	_, _ = w.Write(out)
-}
-
-// bodyToLegacy hands a request whose body was read to the Python server.
-func (s *Server) bodyToLegacy(w http.ResponseWriter, r *http.Request, body []byte) {
-	r.Body = io.NopCloser(bytes.NewReader(body))
-	r.ContentLength = int64(len(body))
-	s.toLegacy(w, r)
 }
 
 func parseTranscription(contentType string, body []byte) (transcriptionForm, error) {

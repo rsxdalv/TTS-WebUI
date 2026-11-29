@@ -185,7 +185,7 @@ func TestOpenAIAPIPresetsKeepTheFileShapeAndNeedThisMachine(t *testing.T) {
 	}
 	good := `{"_version":"1.0.0","global_preset":{"af_heart":{"model":"kokoro"}}}`
 	resp := request(t, "PUT", front+"/api/go-data/openai-api/presets", strings.NewReader(good), jsonHdr)
-	if body := readAll(t, resp); resp.StatusCode != 200 || !strings.Contains(body, `"saved":true`) || !strings.Contains(body, `"reloaded":false`) {
+	if body := readAll(t, resp); resp.StatusCode != 200 || !strings.Contains(body, `"saved":true`) {
 		t.Fatalf("save: %d %s", resp.StatusCode, body)
 	}
 	saved, err := os.ReadFile(file)

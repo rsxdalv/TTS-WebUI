@@ -12,14 +12,13 @@ State of 2026-11-28 on `epic/ui-fusion`. The plan that got here, and what is sti
 | Control API | `/api/openai-api/{status,start,stop,restart}` (loopback, token) | Starts and stops the listener. The React routes `/api/go-data/openai-api/*` call it. |
 | The page | `/tools/openai_tts_api`, routes in `core/react_ui_backend/core_openai_api.go` | Settings, start, stop, try it, what the API offers. Presets are on `/tools/api_config`. |
 | Engines | an own-venv process per extension (`proxy: native`) | Run the model. Started by the core, registered with the listener. |
-| Python server (legacy) | inside Gradio, on an internal loopback port (`TTS_OPENAI_API_LEGACY_PORT`) | Answers every model no engine claims, with the old in-process adapters. Needs Gradio. |
 
 ## Routes of the listener
 
-`GET /` (public, the page's probe) · `GET /docs`, `/openapi.json` (public, the Python server's) ·
+`GET /` (public, the page's probe) ·
 `POST /v1/audio/speech` · `GET /v1/audio/models` · `GET /v1/models`, `/v1/models/{id}` ·
 `GET /v1/audio/voices/{model}` · `POST|GET|DELETE /tts_webui/proxy/register[/{model}]`.
-Every other path goes to the Python server (502 with an explanation when Gradio is not running).
+Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 
 ## A request, with Kokoro as the example
 
@@ -38,8 +37,8 @@ Every other path goes to the Python server (502 with an explanation when Gradio 
      `"openai_model": "kokoro"` (see below). The core starts the engine with `OPENAI_PROXY_HOST` set to the
      listener, waits until the process is ready, then waits up to 90 seconds for the model to register,
      and forwards as above.
-   - **Anything else:** the Python server behind the listener, which imports the engine into the Gradio
-     process (it cannot, for an engine that lives in its own venv).
+   - **Anything else:** a 404 (`The model "x" does not exist`), and 400 when the request names no model. There is no
+     Python server behind the listener any more (it was removed on 2026-11-29 with the Gradio tabs).
    An engine whose `ui_stage` is `lite` or `custom` (ZERO-GRADIO.md, "Default stage") is started as its shim process,
    which serves the API the same way; if the shim fails to start the Gradio process serves it instead.
 3. **Reply.** The engine answers WAV. If `response_format` is not `wav` and the client did not ask for a
@@ -50,7 +49,8 @@ Every other path goes to the Python server (502 with an explanation when Gradio 
 |---|---|
 | 401 | no or wrong key |
 | 503 | the engine is not installed, did not start, or did not register in time (the message says which) |
-| 502 | the engine did not answer (its registration is dropped, the next request starts it again), or the Python server is not running |
+| 502 | the engine did not answer (its registration is dropped, the next request starts it again) |
+| 404 / 400 | no engine serves the model / the request names no model |
 
 ## Three things that decide which engine serves a model
 
@@ -81,7 +81,7 @@ They are easy to confuse:
    cannot register would be started on request and the request would wait 90 seconds and fail.
 
 Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`1ad5f35`) but its catalog
-entry has no `openai_model` yet, so a stopped Kokoro falls through to the Python server. The other engines
+entry has no `openai_model` yet, so a stopped Kokoro is a 404 until it is started. The other engines
 have no adapter.
 
 ## Transcriptions (`POST /v1/audio/transcriptions`)
@@ -97,9 +97,8 @@ Unlike speech, the engine is not a harness server: the listener calls the engine
    `openai_stt_default` (`openai/whisper-tiny.en`); `whisper-small.en` means `openai/whisper-small.en`. A refusal of the
    engine (unknown model, a language for an English-only model) comes back as `{"error": ...}` data and becomes a 400:
    Gradio's call API sends a raised `gr.Error` as `event: error` with no text.
-4. No such engine (not in the catalog, not installed) or no `STT` option: the request goes to the Python server with the body
-   unchanged. The in-process Whisper it used (`extensions/builtin/extension_whisper`) was deleted with the Gradio tabs, so there
-   the answer is an error until the Whisper engine is installed.
+4. No such engine (not in the catalog, not installed) or no `STT` option: 503 "no transcription engine is installed". The
+   in-process Whisper of the old Python server (`extensions/builtin/extension_whisper`) is gone.
 
 Limits: no translations route, no `timestamp_granularities=word`, no streaming; segments are Whisper's chunks (about 30 s,
 the last end is estimated when the model gives none); audio at most 25 MB.

@@ -269,12 +269,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf:   func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
-	oai, oaiEnv, err := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) })
-	if err != nil {
-		_ = pub.Close()
-		_ = ctlLn.Close()
-		return nil, err
-	}
+	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) })
 	// The keyword arguments of Gradio's launch(): Python only passes them on.
 	mux.Handle(launchopts.Path, launchopts.New(launchopts.Options{
 		Config: cfg, Token: token, GradioHost: gradioHost, GradioPort: gradioPort, Root: root.Dir(), Blocked: []string{root.InstallerFiles()}, Flags: flags,
@@ -336,7 +331,6 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		gradioEnv: append(commandEnv(p),
 			"TTS_CORE_URL=http://"+ctlLn.Addr().String(),
 			"TTS_CORE_TOKEN="+token,
-			oaiEnv,
 		),
 		coreURL:    "http://" + ctlLn.Addr().String(),
 		coreToken:  token,

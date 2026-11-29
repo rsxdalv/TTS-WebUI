@@ -45,6 +45,29 @@ var engineOwners = map[string]string{
 	"stable_audio_generate": "tts_webui_extension.stable_audio",
 
 	"ace_step_infer": "tts_webui_extension.ace_step",
+
+	"bark":                           "tts_webui_extension.bark",
+	"bark_voice_tokenizer_load":      "tts_webui_extension.bark",
+	"bark_voice_generate":            "tts_webui_extension.bark",
+	"reload_old_generation_dropdown": "tts_webui_extension.bark",
+	"bark_favorite":                  "tts_webui_extension.bark",
+	"save_config_bark":               "tts_webui_extension.bark",
+	"get_config_bark":                "tts_webui_extension.bark",
+	"encodec_decode":                 "tts_webui_extension.bark",
+
+	"maha":                    "tts_webui_extension.maha_tts",
+	"maha_tts_refresh_voices": "tts_webui_extension.maha_tts",
+
+	"rvc":              "tts_webui_extension.rvc",
+	"rvc_model_reload": "tts_webui_extension.rvc",
+	"rvc_index_reload": "tts_webui_extension.rvc",
+	"rvc_model_open":   "tts_webui_extension.rvc",
+	"rvc_index_open":   "tts_webui_extension.rvc",
+
+	"demucs": "tts_webui_extension.demucs",
+
+	"vocos_wav": "tts_webui_extension.vocos",
+	"vocos_npz": "tts_webui_extension.vocos",
 }
 
 var (

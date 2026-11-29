@@ -22,8 +22,6 @@ type Status = {
   /** It listens (or, started now, would) on this computer only, because no key is set. */
   limited: boolean;
   bound: string;
-  /** The Python server behind the API answers: the models that run in Gradio need it. */
-  legacy_up: boolean;
 };
 
 type Backend = {
@@ -261,12 +259,6 @@ with client.audio.speech.with_streaming_response.create(
                 {status.api_key_set || status.api_key_from_env
                   ? `. A key is set now: restart it to listen on ${status.host}.`
                   : `, because no key is set. Set a key to listen on ${status.host}, then restart it.`}
-              </p>
-            )}
-            {status?.running && !status.legacy_up && (
-              <p className="text-sm text-muted-foreground">
-                The models that run inside Gradio answer only while Gradio runs. Models that run in their own engine do not
-                need it.
               </p>
             )}
             <div className="flex flex-wrap items-center gap-2 text-sm">

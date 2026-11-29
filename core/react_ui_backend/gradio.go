@@ -1039,22 +1039,6 @@ func getConfigBark(c *gradioCall, _ any) (any, error) {
 	), nil
 }
 
-func scanHuggingfaceCacheAPI(c *gradioCall, _ any) (any, error) {
-	result, err := c.gradioPredict("/scan_huggingface_cache_api", undefined)
-	if err != nil {
-		return nil, err
-	}
-	return optFirst(result), nil
-}
-
-func deleteHuggingfaceCacheRevisions(c *gradioCall, params any) (any, error) {
-	commitHash, err := field(params, "commit_hash")
-	if err != nil {
-		return nil, err
-	}
-	return c.gradioPredict("/delete_huggingface_cache_revisions", []any{commitHash})
-}
-
 func objectOf(kv ...any) mapFn {
 	return func(result any) (any, error) {
 		out := newObject()
@@ -1103,20 +1087,15 @@ var gradioEndpoints = map[string]endpointFn{
 	"rvc_index_reload": resolvedPassThrough("/rvc_index_reload", getChoices),
 	"rvc_model_open":   passThrough("/rvc_model_open"),
 	"rvc_index_open":   passThrough("/rvc_index_open"),
-	"rvc_model_unload": passThrough("/rvc_model_unload"),
 
-	"save_env_variables_bark": resolvedPassThrough("/save_env_variables_bark", dataOf),
-	"save_config_bark":        resolvedPassThrough("/save_config_bark", firstOf),
-	"get_config_bark":         getConfigBark,
+	"save_config_bark": resolvedPassThrough("/save_config_bark", firstOf),
+	"get_config_bark":  getConfigBark,
 
 	"mms": simpleEndpoint("/mms"),
 
 	"vall_e_x_generate":                  simpleEndpoint("/vall_e_x_generate"),
 	"vall_e_x_split_text_into_sentences": resolvedPassThrough("/vall_e_x_split_text_into_sentences", objectOf("split_text", optDataAt(0))),
 	"vall_e_x_tokenize":                  resolvedPassThrough("/vall_e_x_tokenize", objectOf("tokens", optDataAt(0))),
-
-	"scan_huggingface_cache_api":         scanHuggingfaceCacheAPI,
-	"delete_huggingface_cache_revisions": deleteHuggingfaceCacheRevisions,
 
 	"tortoise_unload_model": passThrough("/tortoise_unload_model"),
 
@@ -1128,20 +1107,6 @@ var gradioEndpoints = map[string]endpointFn{
 		"audio", optDataAt(0), "tokens", optDataAt(1), "metadata", optDataAt(2), "folder_root", optDataAt(3))),
 	"chatterbox_tts": resolvedPassThroughWithParamsLoopback("/chatterbox_tts", objectOf(
 		"audio", optDataAt(0), "metadata", optDataAt(1), "folder_root", optDataAt(2))),
-	"minimax_cloud_tts": resolvedPassThroughWithParamsLoopback("/minimax_cloud_tts", objectOf(
-		"audio", optDataAt(0), "metadata", optDataAt(1), "folder_root", optDataAt(2))),
 
-	"open_ai_api_load_presets":      resolvedPassThrough("/open_ai_api_load_presets", firstOf),
-	"open_ai_api_save_presets":      passThrough("/open_ai_api_save_presets"),
-	"get_chatterbox_voices":         resolvedPassThrough("/get_chatterbox_voices", firstOf),
-	"open_ai_api_test_voice_preset": resolvedPassThrough("/open_ai_api_test_voice_preset", firstURL),
-}
-
-// firstURL is result?.data[0].url.
-func firstURL(result any) (any, error) {
-	v, err := first(result)
-	if err != nil {
-		return nil, err
-	}
-	return prop(v, "url")
+	"get_chatterbox_voices": resolvedPassThrough("/get_chatterbox_voices", firstOf),
 }

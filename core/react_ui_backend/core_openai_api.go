@@ -28,10 +28,8 @@ package react_ui_backend
 // generate (same rule as core_openai.go): a LAN device can read the status.
 //
 // The listener itself is the Go core's (internal/openaiapi, started and stopped
-// through the control API). The models that still run in the Gradio host are
-// answered by the extension's Python server behind it, on an internal port. The
-// host keeps the presets in memory, so a save is followed by its endpoint
-// open_ai_api_reload_presets (tts_webui/gradio/openai_api_endpoints.py).
+// through the control API); every model is served by an engine process that
+// registers with it. There is no Python server behind it any more.
 
 import (
 	"bytes"
@@ -147,18 +145,13 @@ type apiView struct {
 	Exposed bool   `json:"exposed"`
 	Limited bool   `json:"limited"`
 	Bound   string `json:"bound"`
-	// LegacyUp: the Python server behind the listener answers (models that have
-	// not moved to their own engine need it, and so Gradio).
-	LegacyUp bool `json:"legacy_up"`
 }
 
 type openAIAPI struct {
-	root    string
-	core    *Core
-	backend string // the Gradio address, for activate
-	auth    string
-	lookup  func(string) string
-	client  *http.Client
+	root   string
+	core   *Core
+	lookup func(string) string
+	client *http.Client
 }
 
 func newOpenAIAPI(d Deps) http.Handler {
@@ -166,7 +159,7 @@ func newOpenAIAPI(d Deps) http.Handler {
 	if lookup == nil {
 		lookup = func(string) string { return "" }
 	}
-	return &openAIAPI{root: d.Root, core: d.Core, backend: d.GradioBackend, auth: d.GradioAuth, lookup: lookup, client: &http.Client{Timeout: 10 * time.Minute}}
+	return &openAIAPI{root: d.Root, core: d.Core, lookup: lookup, client: &http.Client{Timeout: 10 * time.Minute}}
 }
 
 func loadNamedSection(ctx context.Context, core *Core, name string) (map[string]json.RawMessage, error) {
@@ -212,10 +205,9 @@ func (a *openAIAPI) probe(ctx context.Context, c apiConfig) bool {
 
 // listenerStatus is the Go listener's own state, from the control API.
 type listenerStatus struct {
-	Running  bool   `json:"running"`
-	Bound    string `json:"bound"`
-	Limited  bool   `json:"limited"`
-	LegacyUp bool   `json:"legacy_up"`
+	Running bool   `json:"running"`
+	Bound   string `json:"bound"`
+	Limited bool   `json:"limited"`
 }
 
 func (a *openAIAPI) listener(ctx context.Context) (listenerStatus, bool) {
@@ -233,7 +225,7 @@ func (a *openAIAPI) view(ctx context.Context, c apiConfig) apiView {
 		Exposed: exposed, Limited: exposed && key == "",
 	}
 	if st, ok := a.listener(ctx); ok {
-		v.Running, v.Bound, v.LegacyUp = st.Running, st.Bound, st.LegacyUp
+		v.Running, v.Bound = st.Running, st.Bound
 		if st.Running {
 			v.Limited = st.Limited
 		}
@@ -568,17 +560,7 @@ func (a *openAIAPI) putPresets(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "the presets cannot be saved")
 		return
 	}
-	writeJSONStatus(w, http.StatusOK, map[string]bool{"saved": true, "reloaded": a.reloadPresets(r)})
-}
-
-// reloadPresets tells a running Gradio host to read the file again, because it
-// keeps the presets in memory. Without Gradio there is nothing running to tell.
-func (a *openAIAPI) reloadPresets(r *http.Request) bool {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 8*time.Second)
-	defer cancel()
-	call := &gradioCall{route: &gradioRoute{backend: a.backend, auth: a.auth, core: a.core}, ctx: ctx, selfHost: r.Host}
-	_, err := call.gradioPredict("/open_ai_api_reload_presets", []any{})
-	return err == nil
+	writeJSONStatus(w, http.StatusOK, map[string]bool{"saved": true})
 }
 
 // chatterboxVoices lists the reference voices the Chatterbox presets can name.

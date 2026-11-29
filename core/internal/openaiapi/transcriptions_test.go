@@ -235,27 +235,13 @@ func TestTranscriptionBadRequests(t *testing.T) {
 	}
 }
 
-// Without an engine the Python server answers, with the body as it came.
-func TestTranscriptionWithoutAnEngineGoesToThePythonServer(t *testing.T) {
-	var got []byte
-	var gotCT string
-	py := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		got, _ = io.ReadAll(r.Body)
-		gotCT = r.Header.Get("Content-Type")
-		_, _ = io.WriteString(w, `{"text":"from python"}`)
-	}))
-	defer py.Close()
+// Without an engine there is nothing to transcribe with: a 503 that says what to install.
+func TestTranscriptionWithoutAnEngineIsUnavailable(t *testing.T) {
 	for name, stt := range map[string]STT{"no STT option": nil, "no engine in the catalog": &fakeSTT{none: true}} {
-		got = nil
-		s := New(Options{STT: stt, LegacyAddr: strings.TrimPrefix(py.URL, "http://")})
-		ct, body := form(t, map[string]string{"model": "whisper-1"}, "clip.wav")
-		want := body.String()
-		req := httptest.NewRequest(http.MethodPost, "/v1/audio/transcriptions", body)
-		req.Header.Set("Content-Type", ct)
-		rec := httptest.NewRecorder()
-		s.handler().ServeHTTP(rec, req)
-		if rec.Code != 200 || rec.Body.String() != `{"text":"from python"}` || string(got) != want || gotCT != ct {
-			t.Errorf("%s: %d %q (body kept: %v)", name, rec.Code, rec.Body.String(), string(got) == want)
+		s := New(Options{STT: stt})
+		rec := transcribe(t, s, map[string]string{"model": "whisper-1"}, "clip.wav")
+		if rec.Code != 503 || !strings.Contains(rec.Body.String(), "Whisper") {
+			t.Errorf("%s: %d %q", name, rec.Code, rec.Body.String())
 		}
 	}
 }

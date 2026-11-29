@@ -73,7 +73,7 @@ func speak(t *testing.T, base, body string) (int, http.Header, []byte) {
 func TestAFormatIsMadeHereAndTheEngineIsAskedForWAV(t *testing.T) {
 	eng := newWAVEngine(t)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 
 	for format, want := range map[string]struct{ magic, ctype string }{
@@ -104,7 +104,7 @@ func TestAFormatIsMadeHereAndTheEngineIsAskedForWAV(t *testing.T) {
 func TestMP3AndAACNeedAnFFmpegElseTheAnswerIsWAV(t *testing.T) {
 	eng := newWAVEngine(t)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 	for _, format := range []string{"mp3", "aac"} {
 		code, h, b := speak(t, base, `{"model":"mms","input":"hi","response_format":"`+format+`"}`)
@@ -140,7 +140,7 @@ func TestMP3AndAACNeedAnFFmpegElseTheAnswerIsWAV(t *testing.T) {
 func TestStreamingAndWAVAreNotTouched(t *testing.T) {
 	eng := newWAVEngine(t)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 	for _, body := range []string{
 		`{"model":"mms","input":"hi","response_format":"flac","stream":true}`,
@@ -164,7 +164,7 @@ func TestStreamingAndWAVAreNotTouched(t *testing.T) {
 func TestAnEnginesErrorIsPassedOnWhateverFormatWasAsked(t *testing.T) {
 	eng := newWAVEngine(t)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 	code, h, b := speak(t, base, `{"model":"mms","input":"boom","response_format":"flac"}`)
 	if code != 500 || h.Get("Content-Type") != "application/json" || string(b) != `{"detail":"the engine broke"}` {
@@ -175,7 +175,7 @@ func TestAnEnginesErrorIsPassedOnWhateverFormatWasAsked(t *testing.T) {
 func TestV1ModelsIsTheOpenAIList(t *testing.T) {
 	fe := &fakeEngines{models: []string{"mms", "kokoro"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "k")}
-	_, base := startWith(t, c, "", fe, 0)
+	_, base := startWith(t, c, fe, 0)
 	register(t, base, "extra", newEngine(t, "", nil).srv.URL, "") // a live engine: a dead one is not listed
 	auth := map[string]string{"Authorization": "Bearer k"}
 

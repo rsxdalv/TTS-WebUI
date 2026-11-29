@@ -302,8 +302,9 @@ for the iframe address.
 
 **Update 2026-11-29:** the tab building described below is gone. `interface_extensions.py`, `setup_proxy_extension.py`, `LoadingIndicator.py`,
 `generic_error_tab_advanced.py`, `all_tabs.py` and `fix_gradio_tabs.py` are deleted; the autostart of own-venv engines
-is the Go core's (`core/internal/launcher/autostart.go`) and `tts_webui/gradio/startup.py` only starts the legacy
-OpenAI server. The text below is the history of the port.
+is the Go core's (`core/internal/launcher/autostart.go`), the OpenAI TTS API is the Go listener's, and
+`tts_webui/gradio/blocks.py` is one header page (`startup.py` and `openai_api_endpoints.py` are deleted too). The text
+below is the history of the port.
 
 The extension loader's interpreter work (`interface_extensions.py`,
 `decorator_extensions.py`: building the tabs, importing extension modules,

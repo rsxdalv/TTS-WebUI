@@ -4,11 +4,10 @@
 // the same host, port, key and routes, and the API can be started, stopped and
 // restarted without Gradio.
 //
-// Phase 1 of documentation/core-rewrite/OPENAI-API-OUT-OF-GRADIO.md: this
-// listener does the lifecycle, the key, CORS and the lists, and forwards every
-// other request to the extension's Python server, which now listens on an
-// internal loopback port (LegacyAddr) instead of the public one. Models that
-// have moved to their own engine processes will be answered here (phase 2).
+// See documentation/core-rewrite/OPENAI-API.md: this listener does the
+// lifecycle, the key, CORS and the lists, and forwards speech and voices to the
+// engine process that registered the model (started on demand). There is no
+// Python server behind it any more: a model no engine serves is a 404.
 //
 // Settings are the section extension_openai_tts_api of config.json: host
 // (default 0.0.0.0), port (7778), api_key, auto_start. OPENAI_API_KEY in the
@@ -29,8 +28,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/http/httputil"
-	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -100,14 +97,11 @@ func loopback(h string) bool {
 // Options configure a Server.
 type Options struct {
 	Config ConfigSource
-	// LegacyAddr is host:port of the Python server that still answers the models
-	// that have not moved. Empty: there is none.
-	LegacyAddr string
 	// Engines starts the engine processes that serve a model themselves. Nil: no
 	// model is served that way.
 	Engines Engines
-	// STT is the engine that serves /v1/audio/transcriptions. Nil: the Python server
-	// does.
+	// STT is the engine that serves /v1/audio/transcriptions. Nil: none does and
+	// the route answers 503.
 	STT STT
 	// RegisterWait is how long a request waits for a started engine to register
 	// its model. Zero is 90 seconds.
@@ -128,16 +122,13 @@ type Status struct {
 	// Bound is the address it listens on while running.
 	Bound string `json:"bound"`
 	// Limited: it listens on this machine only because no key is set.
-	Limited    bool `json:"limited"`
-	LegacyPort int  `json:"legacy_port"`
-	LegacyUp   bool `json:"legacy_up"`
+	Limited bool `json:"limited"`
 }
 
 // Server is the listener and its lifecycle.
 type Server struct {
-	opts  Options
-	proxy *httputil.ReverseProxy
-	reg   *Registry
+	opts Options
+	reg  *Registry
 
 	mu      sync.Mutex
 	srv     *http.Server
@@ -158,16 +149,7 @@ func New(o Options) *Server {
 	if o.Lookup == nil {
 		o.Lookup = func(string) string { return "" }
 	}
-	s := &Server{opts: o, reg: newRegistry()}
-	if o.LegacyAddr != "" {
-		target := &url.URL{Scheme: "http", Host: o.LegacyAddr}
-		s.proxy = &httputil.ReverseProxy{
-			Rewrite:       func(r *httputil.ProxyRequest) { r.SetURL(target); r.Out.Host = target.Host },
-			FlushInterval: -1, // streamed audio goes through as it comes
-			ErrorHandler:  s.legacyDown,
-		}
-	}
-	return s
+	return &Server{opts: o, reg: newRegistry()}
 }
 
 func (s *Server) settings() Settings {
@@ -206,14 +188,6 @@ func (s *Server) Status() Status {
 	s.mu.Lock()
 	st.Running, st.Bound, st.Limited = s.srv != nil, s.bound, s.limited
 	s.mu.Unlock()
-	if host, port, err := net.SplitHostPort(s.opts.LegacyAddr); err == nil && host != "" {
-		st.LegacyPort, _ = strconv.Atoi(port)
-		c, err := net.DialTimeout("tcp", s.opts.LegacyAddr, 300*time.Millisecond)
-		if err == nil {
-			_ = c.Close()
-			st.LegacyUp = true
-		}
-	}
 	return st
 }
 
@@ -330,7 +304,7 @@ func (s *Server) handler() http.Handler {
 		}
 		path := r.URL.Path
 		if r.Method == http.MethodGet && path == "/" {
-			writeJSON(w, http.StatusOK, map[string]any{"info": InfoText, "documentation": "/docs", "backend": "tts-webui"})
+			writeJSON(w, http.StatusOK, map[string]any{"info": InfoText, "backend": "tts-webui"})
 			return
 		}
 		// Engines register here; they send no key, so a local program may (see registerAPI).
@@ -338,9 +312,7 @@ func (s *Server) handler() http.Handler {
 			s.registerAPI(w, r)
 			return
 		}
-		// The extension served its API docs without a key.
-		public := path == "/docs" || path == "/openapi.json"
-		if !public && !s.authorized(r) {
+		if !s.authorized(r) {
 			w.Header().Set("WWW-Authenticate", "Bearer")
 			apiError(w, http.StatusUnauthorized, "invalid_request_error", "invalid API key")
 			return
@@ -359,24 +331,7 @@ func (s *Server) handler() http.Handler {
 		case r.Method == http.MethodGet && strings.HasPrefix(path, voicesPrefix):
 			s.voices(w, r)
 		default:
-			s.toLegacy(w, r)
+			apiError(w, http.StatusNotFound, "invalid_request_error", "unknown route")
 		}
 	})
-}
-
-// legacyDown answers when the Python server cannot be reached. The lists stay
-// valid (empty, so a client sees "no models yet"); anything else is a 502 that
-// says what to start.
-func (s *Server) legacyDown(w http.ResponseWriter, r *http.Request, _ error) {
-	p := r.URL.Path
-	if r.Method == http.MethodGet && p == "/v1/audio/models" {
-		writeJSON(w, http.StatusOK, map[string]any{"models": []any{}})
-		return
-	}
-	if r.Method == http.MethodGet && (p == "/v1/audio/voices" || strings.HasPrefix(p, "/v1/audio/voices/")) {
-		writeJSON(w, http.StatusOK, map[string]any{"voices": []any{}})
-		return
-	}
-	apiError(w, http.StatusBadGateway, "server_error",
-		"this model is served by the Gradio host, which is not running: start Gradio, or use a model that runs in its own engine")
 }

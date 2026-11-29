@@ -153,7 +153,7 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 }
 
 // speech serves POST /v1/audio/speech: to the engine that registered the model,
-// started on demand, and otherwise to the Python server. For flac, opus, pcm, mp3
+// started on demand, and otherwise a 404. For flac, opus, pcm, mp3
 // and aac (and no streaming) the answer is made here: the engine is asked for WAV
 // and the WAV that comes back is converted (see convert.go).
 func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +168,7 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 		Stream bool   `json:"stream"`
 	}
 	if json.Unmarshal(body, &req) != nil {
-		req.Model, req.Format, req.Stream = "", "", false // not JSON: the Python server refuses it
+		req.Model, req.Format, req.Stream = "", "", false // not JSON: no model, so noModel refuses it
 	}
 	if f, ok := formatToConvert(req.Format, req.Stream); ok {
 		if wavBody, ok := withWAVFormat(body); ok {
@@ -179,8 +179,7 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 	s.dispatchSpeech(w, r, req.Model, body)
 }
 
-// dispatchSpeech sends a speech request to the engine of the model, or to the
-// Python server when no engine serves it.
+// dispatchSpeech sends a speech request to the engine of the model.
 func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model string, body []byte) {
 	if model != "" {
 		reg, ok, handled := s.registered(w, r, model)
@@ -192,9 +191,18 @@ func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model st
 			return
 		}
 	}
-	r.Body = io.NopCloser(bytes.NewReader(body))
-	r.ContentLength = int64(len(body))
-	s.toLegacy(w, r)
+	s.noModel(w, model)
+}
+
+// noModel answers a request for a model no engine serves: nothing registered it
+// and no installed engine's catalog entry names it (openai_model).
+func (s *Server) noModel(w http.ResponseWriter, model string) {
+	if model == "" {
+		apiError(w, http.StatusBadRequest, "invalid_request_error", "the model is required")
+		return
+	}
+	apiError(w, http.StatusNotFound, "invalid_request_error",
+		fmt.Sprintf("The model %q does not exist: GET /v1/audio/models lists the models this server can serve", model))
 }
 
 // voices serves GET /v1/audio/voices/{model} the same way.
@@ -210,11 +218,11 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.toLegacy(w, r)
+	s.noModel(w, model)
 }
 
-// models serves GET /v1/audio/models: what the Python server lists, the models
-// of the engines that can be started, and the registered ones, once each.
+// models serves GET /v1/audio/models: the models of the engines that can be
+// started, and the registered ones, once each.
 func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	items := []map[string]string{}
 	for _, id := range s.modelIDs(r) {
@@ -223,8 +231,8 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"models": items})
 }
 
-// modelIDs is every model once: the Python server's, the engines that can be
-// started, and the registered ones.
+// modelIDs is every model once: the engines that can be started, and the
+// registered ones.
 func (s *Server) modelIDs(r *http.Request) []string {
 	seen := map[string]bool{}
 	var ids []string
@@ -233,9 +241,6 @@ func (s *Server) modelIDs(r *http.Request) []string {
 			seen[id] = true
 			ids = append(ids, id)
 		}
-	}
-	for _, id := range s.legacyModels(r) {
-		add(id)
 	}
 	if s.opts.Engines != nil {
 		for _, id := range s.opts.Engines.Models() {
@@ -275,59 +280,6 @@ func (s *Server) openAIModelByID(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	apiError(w, http.StatusNotFound, "invalid_request_error", fmt.Sprintf("The model %q does not exist", id))
-}
-
-// legacyModels asks the Python server for its models. It gets the client's key,
-// which it checks like this listener does. Nothing listening is no models.
-func (s *Server) legacyModels(r *http.Request) []string {
-	if s.opts.LegacyAddr == "" {
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+s.opts.LegacyAddr+"/v1/audio/models", nil)
-	if err != nil {
-		return nil
-	}
-	if h := r.Header.Get("Authorization"); h != "" {
-		req.Header.Set("Authorization", h)
-	}
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return nil
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil
-	}
-	var doc struct {
-		Models []json.RawMessage `json:"models"`
-	}
-	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&doc) != nil {
-		return nil
-	}
-	var ids []string
-	for _, m := range doc.Models {
-		var str string
-		var obj struct {
-			ID string `json:"id"`
-		}
-		if json.Unmarshal(m, &str) == nil {
-			ids = append(ids, str)
-		} else if json.Unmarshal(m, &obj) == nil {
-			ids = append(ids, obj.ID)
-		}
-	}
-	return ids
-}
-
-// toLegacy hands a request to the Python server.
-func (s *Server) toLegacy(w http.ResponseWriter, r *http.Request) {
-	if s.proxy == nil {
-		s.legacyDown(w, r, nil)
-		return
-	}
-	s.proxy.ServeHTTP(w, r)
 }
 
 // alive says whether something accepts connections at a registration's address.

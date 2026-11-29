@@ -3,10 +3,8 @@ import os
 
 import gradio as gr
 
-from tts_webui.gradio import startup
 from tts_webui.gradio.css import full_css
 from tts_webui.gradio.get_theme import get_theme
-from tts_webui.gradio.openai_api_endpoints import register_openai_api_endpoints
 
 # The React UI shows the Gradio page in a frame: ?embed=1 hides the page header
 # and tightens the layout (.tts-embed in tts_webui.css).
@@ -22,6 +20,9 @@ embed_head = r"""
 
 
 def main_block(config):
+    """The Gradio host has one page: a header that points to the React UI. The
+    extensions are shown and started by the React UI and the Go core, and the
+    OpenAI TTS API is served by the Go core (engines register with it)."""
     with gr.Blocks(
         css=full_css,
         title="TTS WebUI - Gradio",
@@ -46,13 +47,6 @@ def main_block(config):
         """,
             elem_id="tts-header",
         )
-
-        # No tabs: the host starts the legacy OpenAI TTS API server and the
-        # autostart engines (startup.py).
-        startup.start(config)
-
-        # No tab: the endpoints the Go core calls for the OpenAI TTS API page.
-        register_openai_api_endpoints()
 
     print("\nGradio UI loaded")
 

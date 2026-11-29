@@ -30,8 +30,9 @@ const Speaker = ({
   };
 
   const openVoices = async () => {
-    await fetch("/api/gradio/tortoise_open_voices", {
+    await fetch("/api/gradio/open_folder", {
       method: "POST",
+      body: JSON.stringify({ path: "voices/tortoise" }),
     });
   };
 

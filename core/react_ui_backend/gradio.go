@@ -1080,8 +1080,8 @@ var gradioEndpoints = map[string]endpointFn{
 	"tortoise":                tortoise,
 	"tortoise_refresh_models": resolvedPassThrough("/tortoise_refresh_models", getChoices),
 	"tortoise_refresh_voices": resolvedPassThrough("/tortoise_refresh_voices", getChoices),
-	"tortoise_open_models":    passThrough("/tortoise_open_models"),
-	"tortoise_open_voices":    openRootFolder("voices", "tortoise"),
+
+	"open_folder": openFolder,
 
 	"rvc":              rvc,
 	"rvc_model_reload": resolvedPassThrough("/rvc_model_reload", getChoices),

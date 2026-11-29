@@ -45,20 +45,13 @@ type PortPlan struct {
 	GradioInBrowser bool
 	// BrowserURLs are the pages python opens when InBrowser is set.
 	BrowserURLs []string
-	// ReactBackend is GRADIO_BACKEND_AUTOMATIC for react-ui. Legacy quirk:
-	// server_hypervisor() runs before ports are reassigned, so this is the
-	// config port (the public port, except under --docker with another port).
-	ReactBackend string
-	Auth         Auth
+	Auth        Auth
 
 	env []string
 }
 
 // Env is the environment python expects in this mode, as NAME=value.
 func (p PortPlan) Env() []string { return append([]string(nil), p.env...) }
-
-// ReactEnv is the extra environment for the react-ui child.
-func (p PortPlan) ReactEnv() []string { return []string{"GRADIO_BACKEND_AUTOMATIC=" + p.ReactBackend} }
 
 // String is safe to log (the auth password is redacted).
 func (p PortPlan) String() string {
@@ -88,7 +81,6 @@ func PlanFor(cfg Config, env []string, f Flags) (PortPlan, error) {
 		PublicPort:      cfg.Port,
 		GradioInBrowser: cfg.InBrowser,
 		Auth:            cfg.Auth,
-		ReactBackend:    fmt.Sprintf("http://127.0.0.1:%d/", cfg.Port),
 		TreeProxy:       !f.NoTreeProxy || f.Docker,
 	}
 

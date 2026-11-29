@@ -33,7 +33,7 @@ plan, err := appenv.Plan(root, rep.Env, appenv.ParseFlags(args))
 Then:
 
 1. **Children's environment** = `rep.Env` + `plan.Env()` for the gradio child
-   (`server_core.py` / `server.py`), and `rep.Env` + `plan.ReactEnv()` for
+   (`server_core.py` / `server.py`), and `rep.Env` for
    react-ui. The launcher's env must not be replaced by `plan.Env()` alone.
    `plan.Env()` is `GRADIO_TREE_PORT`, `GRADIO_TREE_URL=` (empty, deliberately),
    `TTS_GRADIO_PORT`, `TTS_GRADIO_HOST`; the tree vars are present only when
@@ -43,7 +43,7 @@ Then:
    (plus `--share/--docker/--no-tree-proxy` forwarded as given: Python still
    reads them, and Python re-derives the same ports, so Go and Python agree).
    Start react-ui only if `!plan.NoReact`, on `plan.ReactPort`
-   (`npm --prefix frontend start -- -p <ReactPort>`), env `plan.ReactEnv()`.
+   (`npm --prefix frontend start -- -p <ReactPort>`).
 3. **Stage 3 router**: listen on `plan.Host:plan.PublicPort` (docker: 0.0.0.0:7770)
    and proxy `/` to `http://plan.Host:plan.GradioPort`. With `plan.TreeProxy ==
    false` (`--no-tree-proxy`) gradio itself is on `PublicPort`; there is nothing
@@ -140,10 +140,9 @@ and `FindDotenv(root)` reproduces that (tested). `.env.user` is cwd-relative:
     port, and also with `--no-tree-proxy` (then `TreeProxy` is still true).
     Browser URL under docker + no-tree-proxy is `localhost:7767`.
   - `--share` forces share; `inbrowser` is forced off for gradio in tree mode.
-- **Legacy ordering**: `server_hypervisor()` runs before ports change, so React's
-  `GRADIO_BACKEND_AUTOMATIC` is `http://127.0.0.1:<config port>/` (`ReactBackend`):
-  the public port normally, but under `--docker` with a non-7770 config port
-  it points at the wrong port, as today.
+- **Legacy ordering** (gone 2026-11-29): `server_hypervisor()` ran before ports changed, so React's
+  `GRADIO_BACKEND_AUTOMATIC` was the config port. Nothing reads that variable any more: `ReactBackend` and
+  `PortPlan.ReactEnv()` are deleted (the golden still records it).
 - `REACT_UI_PORT` comes from the merged env (default 3000); invalid values are
   an error unless `--no-react`.
 

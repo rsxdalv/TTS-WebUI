@@ -1,7 +1,59 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  ArrowLeftIcon,
+  BoxIcon,
+  FileTextIcon,
+  GithubIcon,
+  LanguagesIcon,
+  PlayCircleIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { Template } from "../../components/Template";
-import { FAMILIES, familyHref } from "../../data/families";
+import { type AboutKind, type AboutLink, FAMILIES, familyHref } from "../../data/families";
+import { cn } from "../../lib/utils";
+
+/** Icon and colour of each kind of link; the section it belongs to follows from the kind. */
+const KINDS: Record<AboutKind, { icon: LucideIcon; label: string; tile: string }> = {
+  demo: { icon: PlayCircleIcon, label: "Live demo", tile: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300" },
+  code: { icon: GithubIcon, label: "Source code", tile: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200" },
+  weights: { icon: BoxIcon, label: "Model", tile: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300" },
+  library: { icon: LanguagesIcon, label: "Library", tile: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
+  paper: { icon: FileTextIcon, label: "Paper", tile: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
+};
+
+const SECTIONS: { title: string; kinds: AboutKind[] }[] = [
+  { title: "Try it", kinds: ["demo"] },
+  { title: "Code and weights", kinds: ["code", "weights", "library"] },
+  { title: "Papers", kinds: ["paper"] },
+];
+
+const LinkCard = ({ link }: { link: AboutLink }) => {
+  const k = KINDS[link.kind];
+  const Icon = k.icon;
+  return (
+    <a
+      href={link.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      referrerPolicy="no-referrer"
+      className="group flex items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-shadow hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", k.tile)}>
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="font-semibold leading-tight group-hover:underline">{link.label}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{k.label}</span>
+        </span>
+        <span className="text-sm text-muted-foreground">{link.note}</span>
+        <span className="truncate text-xs text-muted-foreground/80">{new URL(link.href).host} ↗</span>
+      </span>
+    </a>
+  );
+};
 
 /** /folded/<family>/about: what the model is and where to read more (links open on other sites). */
 const FoldedAbout = () => {
@@ -16,40 +68,56 @@ const FoldedAbout = () => {
       </Template>
     );
   }
-  const { summary, links, caution } = family.about;
+  const { tagline, summary, facts, links, caution } = family.about;
   return (
     <Template title={`About ${family.title}`}>
-      <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
-        <div>
-          <h1 className="text-xl font-bold">About {family.title}</h1>
-          <Link to={familyHref(family.id)} className="text-sm underline-offset-2 hover:underline">
-            ← Ways to run it
-          </Link>
-        </div>
-        <p className="text-sm">{summary}</p>
+      <div className="flex w-full max-w-4xl flex-col gap-8 p-4 pb-10">
+        <Link
+          to={familyHref(family.id)}
+          className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeftIcon className="h-4 w-4" aria-hidden /> Ways to run {family.title}
+        </Link>
 
-        <ul className="flex flex-col gap-2">
-          {links.map((l) => (
-            <li key={l.href} className="flex flex-col rounded-md border p-3">
-              <a
-                href={l.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                referrerPolicy="no-referrer"
-                className="font-medium underline-offset-2 hover:underline"
-              >
-                {l.label} ↗
-              </a>
-              <span className="text-sm text-muted-foreground">{l.note}</span>
-              <span className="text-xs text-muted-foreground">{new URL(l.href).host}</span>
-            </li>
-          ))}
-        </ul>
+        <header className="flex flex-col gap-4 rounded-2xl border bg-gradient-to-br from-violet-50 via-card to-card p-6 dark:from-violet-950/40">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-muted-foreground">About</p>
+            <h1 className="text-3xl font-bold tracking-tight">{family.title}</h1>
+            <p className="text-lg text-muted-foreground">{tagline}</p>
+          </div>
+          <ul className="flex flex-wrap gap-2">
+            {facts.map((f) => (
+              <li key={f} className="rounded-full border bg-background/70 px-3 py-1 text-xs font-medium">
+                {f}
+              </li>
+            ))}
+          </ul>
+          <p className="max-w-2xl text-sm leading-relaxed">{summary}</p>
+        </header>
+
+        {SECTIONS.map((s) => {
+          const inSection = links.filter((l) => s.kinds.includes(l.kind));
+          if (!inSection.length) return null;
+          return (
+            <section key={s.title} className="flex flex-col gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{s.title}</h2>
+              <div className={cn("grid gap-3", inSection.length > 1 && "sm:grid-cols-2")}>
+                {inSection.map((l) => (
+                  <LinkCard key={l.href} link={l} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
 
         {caution && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-            {caution}
-          </div>
+          <aside
+            role="note"
+            className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            <TriangleAlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+            <p>{caution}</p>
+          </aside>
         )}
       </div>
     </Template>

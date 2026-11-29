@@ -26,8 +26,12 @@ export type Variant = {
   pkg?: string;
 };
 
+/** What a link on the About page is: it decides the section, the icon and the colour. */
+export type AboutKind = "demo" | "code" | "weights" | "library" | "paper";
+
 /** A link on a family's About page: where to read more about the model. */
 export type AboutLink = {
+  kind: AboutKind;
   label: string;
   /** https only (the page opens it in a new tab, no referrer). */
   href: string;
@@ -42,7 +46,11 @@ export type Family = {
   variants: Variant[];
   /** The About page: what the model is, where it comes from, and a warning when one is due. */
   about?: {
+    /** One line under the title. */
+    tagline: string;
     summary: string;
+    /** Short facts shown as chips under the title. */
+    facts: string[];
     links: AboutLink[];
     caution?: string;
   };
@@ -124,42 +132,50 @@ export const FAMILIES: Family[] = [
     ],
     // Links taken from the model card at huggingface.co/hexgrad/Kokoro-82M (read 2026-11-29).
     about: {
+      tagline: "A small, fast, open-weight text-to-speech model.",
       summary:
-        "Kokoro is an open-weight text-to-speech model with 82 million parameters, made by hexgrad. It is built on the StyleTTS 2 architecture with an ISTFTNet decoder, and it is small and fast enough to run on a laptop GPU or a CPU.",
+        "Kokoro has 82 million parameters and is made by hexgrad. It is built on the StyleTTS 2 architecture with an ISTFTNet decoder. The model card is its home page: there is no separate website, and no paper of Kokoro's own.",
+      facts: ["82M parameters", "StyleTTS 2", "ISTFTNet decoder", "by hexgrad"],
       links: [
         {
-          label: "Official demo (Hugging Face Space)",
+          kind: "demo",
+          label: "Official demo",
           href: "https://huggingface.co/spaces/hexgrad/Kokoro-TTS",
-          note: "The author's own Space. It cannot be shown inside this app (it refuses framing), so it opens on huggingface.co.",
+          note: "The author's own Hugging Face Space. It refuses to be shown inside other sites, so it opens on huggingface.co.",
         },
         {
-          label: "GitHub: hexgrad/kokoro",
+          kind: "code",
+          label: "kokoro on GitHub",
           href: "https://github.com/hexgrad/kokoro",
-          note: "The kokoro Python package, usage and advanced options.",
+          note: "The Python package, with usage and advanced options.",
         },
         {
-          label: "Model card: hexgrad/Kokoro-82M",
+          kind: "weights",
+          label: "Model card",
           href: "https://huggingface.co/hexgrad/Kokoro-82M",
-          note: "The weights, the voice list, samples, evaluation and the license. This is the project's home page.",
+          note: "The weights, voices, samples, evaluation and license.",
         },
         {
-          label: "Paper: StyleTTS 2",
+          kind: "library",
+          label: "Misaki on GitHub",
+          href: "https://github.com/hexgrad/misaki",
+          note: "The grapheme-to-phoneme library that turns text into phonemes for Kokoro.",
+        },
+        {
+          kind: "paper",
+          label: "StyleTTS 2",
           href: "https://arxiv.org/abs/2306.07691",
-          note: "Li et al. 2023, the architecture Kokoro is built on. Kokoro has no paper of its own.",
+          note: "Li et al., 2023. The architecture Kokoro is built on.",
         },
         {
-          label: "Paper: ISTFTNet",
+          kind: "paper",
+          label: "ISTFTNet",
           href: "https://arxiv.org/abs/2203.02395",
           note: "The decoder design the model card cites.",
         },
-        {
-          label: "GitHub: hexgrad/misaki",
-          href: "https://github.com/hexgrad/misaki",
-          note: "The grapheme-to-phoneme library Kokoro uses to turn text into phonemes.",
-        },
       ],
       caution:
-        "Kokoro has no official website. Its model card warns that sites with \"kokoro\" in the domain name (such as kokorottsai and kokorotts) are not owned by or affiliated with the author, and are likely scams.",
+        "Beware of look-alike sites. Kokoro's model card says that websites with \"kokoro\" in the domain name (such as kokorottsai and kokorotts) are not owned by or affiliated with the author, and are likely scams.",
     },
   },
 ];

@@ -1,11 +1,12 @@
 import React from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { Button } from "../../components/ui/button";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { ExtensionManager, ExtensionActions } from "../../components/ExtensionManager";
 import { goPostStream } from "../../functions/goStream";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import { registered, stagePageFor, stageHref } from "../../zero-gradio/registry";
 
 type Answer = {
   package: string;
@@ -14,6 +15,12 @@ type Answer = {
   error?: string;
   public_port: number;
   path: string;
+  /** The process this answer is about: "" the Gradio engine, "shim" the Gradio-free one. */
+  variant?: string;
+  /** The stage the engine starts on (classic, mirror, lite or custom). */
+  ui_stage?: string;
+  /** Why the shim failed when the engine runs on Gradio in its place. */
+  fallback?: string;
 };
 
 /**
@@ -38,6 +45,7 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
   const [error, setError] = React.useState("");
   const [attempt, setAttempt] = React.useState(0);
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
+  const navigate = useNavigate();
   const [info, setInfo] = React.useState<ExtState | null>(null);
   // Errors wait until the install state is known: opening an engine that is not
   // installed fails first, and that must not flash as a red error.
@@ -90,7 +98,8 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
       setAttempt((a) => a + 1);
     },
     shutdown: async (log) => {
-      await goSendJson("POST", `${base}/stop`, {});
+      // the process this page is showing: no variant would be the Gradio engine, which may not be the one that runs
+      await goSendJson("POST", `${base}/stop?variant=${answer?.variant === "shim" ? "shim" : "gradio"}`, {});
       setStoppedByUser(true);
       setAnswer(await goGetJson<Answer>(base));
       log("Stopped.");
@@ -131,8 +140,14 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
     };
   }, [base, attempt]);
 
+  // An engine whose stage is above Classic opens on that stage's page once it is ready.
+  const target = answer?.state === "ready" ? stagePageFor(answer, registered(pkg)) : null;
+  React.useEffect(() => {
+    if (target) navigate(stageHref(registered(pkg)?.id ?? pkg, target), { replace: true });
+  }, [target, pkg, navigate]);
+
   const src =
-    answer?.state === "ready"
+    answer?.state === "ready" && !target
       ? `${window.location.protocol}//${window.location.hostname}:${answer.public_port}${answer.path}`
       : "";
 
@@ -148,6 +163,11 @@ const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: s
         {!hideProblems && answer?.state === "starting" && (
           <div className="px-1 text-sm text-muted-foreground">
             Starting the extension. The first start can take a minute.
+          </div>
+        )}
+        {!hideProblems && answer?.fallback && (
+          <div className="px-1 text-sm text-amber-600" data-testid="fallback">
+            The Gradio-free shim failed to start, so the engine runs on Gradio: {answer.fallback}
           </div>
         )}
         {!hideProblems && failed && (

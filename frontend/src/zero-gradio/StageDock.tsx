@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
-import type { EngineDef, StageDef } from "./registry";
+import { engineHref, type EngineDef, type StageDef } from "./registry";
 import type { StageState } from "./stageState";
 import type { BackendState } from "./useBackend";
 import { BackendAddresses, BackendStatus, StageLinks } from "./StageView";
@@ -37,7 +37,7 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="flex w-[28rem] max-w-[calc(100vw-2rem)] flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <Link to={`/zero-gradio/${def.id}`} className="font-semibold underline-offset-2 hover:underline">
+          <Link to={engineHref(def.id)} className="font-semibold underline-offset-2 hover:underline">
             {def.title}
           </Link>
           <Link to="/tools/engines" className="text-xs underline">

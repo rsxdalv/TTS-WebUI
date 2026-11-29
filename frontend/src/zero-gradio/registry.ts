@@ -35,6 +35,39 @@ export const ENGINES: Record<string, EngineDef> = {
   },
 };
 
+const own = (id: string) => Object.prototype.hasOwnProperty.call(ENGINES, id);
+
+/** An engine of the registry by its short id or its package name. */
+export const registered = (idOrPkg: string): EngineDef | undefined =>
+  own(idOrPkg) ? ENGINES[idOrPkg] : Object.values(ENGINES).find((e) => e.pkg === idOrPkg);
+
+/**
+ * The stage page an engine opens on, from the ui_stage Go resolved for it (catalog record, or the local override).
+ * Custom needs a generated tab: without one the engine shows Lite, which is the same process. Anything else is Classic.
+ */
+export const landingStage = (uiStage: string | undefined, def: EngineDef): StageId => {
+  switch (uiStage) {
+    case "mirror":
+    case "lite":
+      return uiStage;
+    case "custom":
+      return def.generated ? "custom" : "lite";
+    default:
+      return "classic";
+  }
+};
+
+/**
+ * The stage page an engine that is ready should be shown on, or null when the engine page's own frame is the right
+ * view. The shim has no page of its own (it only serves the tab's description), so it always goes to a renderer
+ * stage; the Gradio engine goes to Mirror when that is the stage, else stays (Classic, or a fall back from the shim).
+ */
+export const stagePageFor = (a: { variant?: string; ui_stage?: string }, def?: EngineDef): StageId | null => {
+  const stage = landingStage(a.ui_stage, def ?? { id: "", title: "", pkg: "" });
+  if (a.variant === "shim") return stage === "lite" || stage === "custom" ? stage : "lite";
+  return stage === "mirror" ? "mirror" : null;
+};
+
 /**
  * Where the two backends answer. Defaults are the router's: the Gradio engine at
  * /<pkg>, the shim (a second process of the same package, started with the
@@ -81,3 +114,9 @@ export const cleanBase = (value: string): string | null => {
 
 /** Each stage of an engine is a page of its own: /zero-gradio/<engine>/<stage>. */
 export const stageHref = (engine: string, stage: StageId) => `/zero-gradio/${engine}/${stage}`;
+
+/**
+ * The overview of an engine. An engine that is not in ENGINES has its package name (with dots) as its id, and the
+ * static server takes a last path segment with a dot for a missing file: the slash after it keeps the page loadable.
+ */
+export const engineHref = (engine: string) => `/zero-gradio/${engine}${engine.includes(".") ? "/" : ""}`;

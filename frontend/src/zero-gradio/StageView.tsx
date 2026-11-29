@@ -27,7 +27,8 @@ const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Ba
   }, [state.kind]);
   if (base !== defaultBase(def.pkg, which)) return null;
   const root = `/api/go-data/engines/${encodeURIComponent(def.pkg)}`;
-  const q = which === "shim" ? "?variant=shim" : "";
+  // No variant would mean the engine's default process: name the one this row is about.
+  const q = `?variant=${which}`;
   const run = async (what: "open" | "stop") => {
     setError("");
     setPending(true);
@@ -68,6 +69,11 @@ export const BackendStatus = ({ def, st }: { def: EngineDef; st: StageState }) =
       Gradio-free shim: {word(st.shim)} <code className="text-muted-foreground">{st.shimBase}</code>
       <BackendControl def={def} which="shim" state={st.shim} base={st.shimBase} />
     </span>
+    {st.fallback && (
+      <span className="text-amber-600" data-testid="fallback">
+        The shim failed to start, so the engine runs on Gradio: {st.fallback}
+      </span>
+    )}
   </div>
 );
 
@@ -87,6 +93,11 @@ export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageStat
           }`}
         >
           {s.name}
+          {s.id === st.defaultStage && (
+            <span className="ml-1 text-[10px] align-middle" title="The engine starts on this stage" aria-label="starts here">
+              ●
+            </span>
+          )}
         </Link>
       );
     })}

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { ENGINES, STAGES } from "../../zero-gradio/registry";
+import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useStageState } from "../../zero-gradio/stageState";
 import { Custom, Rendered } from "../../zero-gradio/StageView";
 import { StageDock } from "../../zero-gradio/StageDock";
@@ -10,7 +11,7 @@ import { StageDock } from "../../zero-gradio/StageDock";
 /** /zero-gradio/<engine>/<stage>: one engine's tab drawn in one stage. */
 const ZeroGradioStagePage = () => {
   const { engine: engineId = "", stage: stageId = "" } = useParams();
-  const def = ENGINES[engineId];
+  const { def, loading } = useEngineDef(engineId);
   const stage = STAGES.find((s) => s.id === stageId);
   const st = useStageState(def ?? Object.values(ENGINES)[0]);
 
@@ -18,7 +19,7 @@ const ZeroGradioStagePage = () => {
     return (
       <Template title="Zero-Gradio">
         <div className="p-4">
-          No such page. <Link to="/zero-gradio" className="underline">Zero-Gradio</Link>
+          {loading ? "Looking for the engine…" : "No such page."} <Link to="/zero-gradio" className="underline">Zero-Gradio</Link>
         </div>
       </Template>
     );

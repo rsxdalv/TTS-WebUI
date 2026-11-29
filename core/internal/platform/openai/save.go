@@ -29,6 +29,26 @@ func promptToTitle(s string) string {
 	return s
 }
 
+// pageOf is the page of the app that makes clips under this label, for the
+// metadata's "_source": the History card links back to it. A label no page
+// owns gets no "_source" (the History then works the page out from the model
+// name, as it does for clips made before the field existed).
+func pageOf(label string) string {
+	switch {
+	case label == "assistant":
+		return "/assistant"
+	case label == "minimax":
+		return "/text-to-speech/minimax-tts"
+	case strings.HasPrefix(label, "openai_"):
+		return "/openai"
+	case strings.HasPrefix(label, "onnx_"):
+		return "/onnx"
+	case strings.HasPrefix(label, "audiocpp_"):
+		return "/audiocpp"
+	}
+	return ""
+}
+
 // saved is where a clip went, relative to the install folder (with /).
 type saved struct {
 	Folder string // outputs/<name>
@@ -97,6 +117,11 @@ func saveGeneration(root string, now time.Time, m meta, wavBytes []byte, w wavIn
 	}
 	doc := orderedJSON{{"_version", version}, {"_hash_version", "0.0.2"}, {"text", m.Text}}
 	doc = append(doc, fields...)
+	if page := pageOf(label); page != "" {
+		// Where the clip was made, for the History's link back (frontend
+		// pages/outputs/generationView.ts, sourceOf). Added after the legacy fields.
+		doc = append(doc, kv{"_source", map[string]any{"page": page}})
+	}
 	doc = append(doc,
 		kv{"outputs", nil},
 		kv{"date", now.Format("2006-01-02 15:04:05.000000")},

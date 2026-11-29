@@ -1,4 +1,5 @@
 import {
+  ArrowUpRight,
   ChevronDown,
   Copy,
   Download,
@@ -10,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import React from "react";
+import { Link } from "react-router-dom";
 
 import { Badge } from "../../components/ui/badge";
 import { Button, ButtonProps } from "../../components/ui/button";
@@ -25,7 +27,7 @@ import {
 import { sendToBarkAsVoice } from "../../tabs/BarkGenerationParams";
 import { GenerationRaw } from "../../types/Generation";
 import { ClipPlayer } from "./ClipPlayer";
-import { chipsOf, dateOf, detailsOf, modelOf, titleOf } from "./generationView";
+import { chipsOf, dateOf, detailsOf, modelOf, sourceOf, titleOf } from "./generationView";
 
 /** A text longer than this is cut to a few lines until "Show more" is pressed. */
 const LONG_TEXT = 220;
@@ -81,6 +83,7 @@ export const GenerationCard = ({
   const folder = generation.folder_root;
   const title = titleOf(generation);
   const model = modelOf(generation);
+  const source = sourceOf(generation);
   const chips = chipsOf(generation);
   const details = detailsOf(generation);
   const isFavorites = collection === "favorites";
@@ -141,9 +144,24 @@ export const GenerationCard = ({
       )}
     >
       <header className="flex items-center gap-2">
-        <Badge variant="secondary" className="max-w-[60%] truncate font-medium capitalize">
-          {model.replace(/_/g, " ")}
-        </Badge>
+        {source ? (
+          // The page the generation was made on (or the engine's page): open it to make another.
+          <Link
+            to={source.href}
+            title={`Open ${source.label}`}
+            className="max-w-[60%] rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Badge variant="secondary" className="gap-1 truncate font-medium capitalize hover:bg-accent hover:text-accent-foreground">
+              <span className="truncate">{model.replace(/_/g, " ")}</span>
+              <ArrowUpRight className="h-3 w-3 shrink-0 opacity-60" aria-hidden />
+              <span className="sr-only">Open {source.label}</span>
+            </Badge>
+          </Link>
+        ) : (
+          <Badge variant="secondary" className="max-w-[60%] truncate font-medium capitalize">
+            {model.replace(/_/g, " ")}
+          </Badge>
+        )}
         {(isFavorites || starred) && (
           <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-label="Favorite" />
         )}

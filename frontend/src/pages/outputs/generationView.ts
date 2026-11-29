@@ -1,3 +1,4 @@
+import { MODEL_GROUPS, Model } from "../../data/models";
 import { GenerationRaw } from "../../types/Generation";
 
 /**
@@ -13,6 +14,7 @@ const HIDDEN_KEYS = new Set([
   "_type",
   "_version",
   "_hash_version",
+  "_source",
   "text",
   "prompt",
   "date",
@@ -132,4 +134,91 @@ export const clock = (seconds: number): string => {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+/**
+ * The page a generation was made on, for the link back on its card.
+ *
+ * New generations say where: the metadata has `_source` with `page` (written by
+ * the Go side, which knows its pages: the Assistant, OpenAI client, ONNX,
+ * audio.cpp, MiniMax) and / or `package` (written by the Python save-metadata
+ * decorator, which knows the extension). Older ones are worked out from the model
+ * name in the metadata or the folder name, which finds the engine pages and the
+ * Go ones but not which of several pages of an engine was used. The file can come
+ * from anywhere (a copied folder), so `page` is only followed when it is a plain
+ * path inside this app.
+ */
+export type SourceLink = { href: string; label: string };
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+const ALL_MODELS: Model[] = MODEL_GROUPS.flatMap((g) => g.models);
+
+/** Pages that are not a model's page, by their path. */
+const OTHER_PAGES: Record<string, string> = {
+  "/assistant": "Assistant",
+  "/openai": "OpenAI",
+  "/onnx": "ONNX",
+  "/audiocpp": "audio.cpp",
+  "/text-to-speech/minimax-tts": "MiniMax TTS",
+};
+
+/** The model name in the metadata (or the folder) of clips made before `_source`. */
+const typeAlias = (type: string): string | null => {
+  if (type === "assistant") return "/assistant";
+  if (type === "minimax_cloud_tts" || type === "minimax") return "/text-to-speech/minimax-tts";
+  if (type.startsWith("openai_")) return "/openai";
+  if (type.startsWith("onnx_")) return "/onnx";
+  if (type.startsWith("audiocpp_")) return "/audiocpp";
+  return null;
+};
+
+/** The words a model is known by: its title, its package, the parts of its path. */
+const keysOf = (m: Model): string[] =>
+  [m.title, m.pkg?.split(".").pop() ?? "", ...m.href.split("/").slice(2)].map(norm).filter(Boolean);
+
+const modelOfType = (type: string, pool: Model[]): Model | undefined => {
+  const t = norm(type);
+  if (!t) return undefined;
+  return (
+    pool.find((m) => keysOf(m).includes(t)) ??
+    // "tortoise.v3" is Tortoise; short names ("mms") only match whole.
+    pool.find((m) => keysOf(m).some((k) => k.length >= 4 && t.startsWith(k)))
+  );
+};
+
+const SAFE_PAGE = /^\/(?!\/)[A-Za-z0-9_\-./]*(\?[A-Za-z0-9_\-.=&%]*)?$/;
+const SAFE_PACKAGE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
+
+const labelOfPage = (page: string): string => {
+  const path = page.split("?")[0];
+  const m = ALL_MODELS.find((x) => x.href === path);
+  if (m) return m.title;
+  if (OTHER_PAGES[path]) return OTHER_PAGES[path];
+  const last = path.split("/").filter(Boolean).pop() ?? "page";
+  return last.replace(/[-_]/g, " ");
+};
+
+export const sourceOf = (g: GenerationRaw): SourceLink | null => {
+  const src = (g as unknown as { _source?: { page?: unknown; package?: unknown } })._source;
+  const page = typeof src?.page === "string" ? src.page : "";
+  const pkg = typeof src?.package === "string" ? src.package : "";
+  const type = modelOf(g);
+
+  if (page && SAFE_PAGE.test(page)) return { href: page, label: labelOfPage(page) };
+
+  if (pkg && SAFE_PACKAGE.test(pkg)) {
+    const pool = ALL_MODELS.filter((m) => m.pkg === pkg);
+    const m = modelOfType(type, pool) ?? pool[0];
+    if (m) return { href: m.href, label: m.title };
+    return {
+      href: `/tools/engine?pkg=${encodeURIComponent(pkg)}`,
+      label: pkg.replace(/^tts_webui_extension\./, "").replace(/_/g, " "),
+    };
+  }
+
+  const alias = typeAlias(type);
+  if (alias) return { href: alias, label: labelOfPage(alias) };
+  const m = modelOfType(type, ALL_MODELS);
+  return m ? { href: m.href, label: m.title } : null;
 };

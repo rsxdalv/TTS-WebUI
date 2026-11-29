@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { GenerationRaw } from "../../types/Generation";
-import { chipsOf, clock, dateOf, dayLabel, detailsOf, groupByDay, modelOf, titleOf } from "./generationView";
+import { chipsOf, clock, dateOf, dayLabel, detailsOf, groupByDay, modelOf, sourceOf, titleOf } from "./generationView";
 
 const gen = (o: Record<string, unknown>) => o as unknown as GenerationRaw;
 
@@ -66,5 +66,50 @@ describe("generationView", () => {
     expect(clock(0)).toBe("0:00");
     expect(clock(65.9)).toBe("1:05");
     expect(clock(NaN)).toBe("0:00");
+  });
+
+  describe("sourceOf", () => {
+    it("follows the page a new generation names", () => {
+      expect(sourceOf(gen({ _source: { page: "/assistant" } }))).toEqual({ href: "/assistant", label: "Assistant" });
+      expect(sourceOf(gen({ _source: { page: "/text-to-speech/kokoro" } }))).toEqual({
+        href: "/text-to-speech/kokoro",
+        label: "Kokoro",
+      });
+    });
+
+    it("only follows a plain path inside the app", () => {
+      for (const page of ["//evil.example/x", "https://evil.example", "javascript:alert(1)", "/a b", "/x\\y"]) {
+        expect(sourceOf(gen({ _source: { page }, _type: "nothing_known" }))).toBeNull();
+      }
+    });
+
+    it("uses the extension package, and the model name to pick among its pages", () => {
+      expect(sourceOf(gen({ _source: { package: "tts_webui_extension.kokoro" }, _type: "kokoro" }))?.href).toBe(
+        "/text-to-speech/kokoro"
+      );
+      // audiocraft runs Musicgen and MAGNeT.
+      expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "magnet" }))?.href).toBe(
+        "/audio-music-generation/magnet"
+      );
+      // An engine with no page of its own gets its engine page.
+      expect(sourceOf(gen({ _source: { package: "tts_webui_extension.some_new_engine" } }))).toEqual({
+        href: "/tools/engine?pkg=tts_webui_extension.some_new_engine",
+        label: "some new engine",
+      });
+      expect(sourceOf(gen({ _source: { package: "bad package!" }, _type: "zzz" }))).toBeNull();
+    });
+
+    it("works out older generations from the model name or the folder", () => {
+      expect(sourceOf(gen({ folder_root: "outputs\\2026-04-07_20-08-20__chatterbox__For_better" }))).toEqual({
+        href: "/text-to-speech/chatterbox",
+        label: "Chatterbox",
+      });
+      expect(sourceOf(gen({ _type: "maha_tts" }))?.href).toBe("/text-to-speech/maha-tts");
+      expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/text-to-speech/tortoise");
+      expect(sourceOf(gen({ _type: "minimax_cloud_tts" }))?.href).toBe("/text-to-speech/minimax-tts");
+      expect(sourceOf(gen({ _type: "onnx_kokoro" }))?.href).toBe("/onnx");
+      expect(sourceOf(gen({ _type: "mystery" }))).toBeNull();
+      expect(sourceOf(gen({}))).toBeNull();
+    });
   });
 });

@@ -8,6 +8,15 @@ import type { GradioTab } from "./gradioTabs";
  * a link to the engine page. An engine no model has is an entry of its own.
  * Nothing else is mixed in (audio.cpp and ONNX have their own pages).
  */
+/**
+ * One way to open an entry, named like the variants of /folded: what runs the
+ * model first ("Python"), then how it is drawn ("React page" is this app's own
+ * page, "Gradio tab" the engine's Gradio page). More builds (Zero-Gradio stages,
+ * audio.cpp, ...) are more variants of the same entry; an entry with more than one
+ * is a submenu in the menu.
+ */
+export type MergedVariant = { id: string; label: string; href: string };
+
 export type MergedEntry = {
   title: string;
   description: string;
@@ -15,8 +24,8 @@ export type MergedEntry = {
   href: string;
   /** The extension package, when an engine runs it. */
   pkg?: string;
-  /** The engine's own Gradio page ("on Gradio"), when there is one and the entry has a React page too. */
-  engineHref?: string;
+  /** The ways to open it, first the one `href` is. */
+  variants: MergedVariant[];
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
   tags?: string[];
@@ -35,12 +44,21 @@ const CATALOG_GROUP: Record<string, string> = {
   "conversational-ai": "conversational-ai",
 };
 
+export const PYTHON_REACT = "Python · React page";
+export const PYTHON_GRADIO = "Python · Gradio tab";
+
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   title: m.title,
   description: m.description,
   href: m.href,
   pkg: m.pkg,
-  ...(m.pkg && engines.has(m.pkg) ? { engineHref: enginePageHref(m.pkg) } : {}),
+  // The model's own page is the React page of its engine; the engine's Gradio page is the second variant.
+  variants: [
+    { id: "python-react", label: PYTHON_REACT, href: m.href },
+    ...(m.pkg && engines.has(m.pkg)
+      ? [{ id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(m.pkg) }]
+      : []),
+  ],
   kind: "page",
   ...(m.tags ? { tags: m.tags } : {}),
 });
@@ -85,6 +103,7 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
   description: "",
   href: enginePageHref(t.pkg!),
   pkg: t.pkg,
+  variants: [{ id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(t.pkg!) }],
   kind: "engine",
   ...(t.tags ? { tags: t.tags } : {}),
 });

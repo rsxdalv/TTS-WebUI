@@ -8,8 +8,8 @@ import { mergedGroups, splitInstalled, type MergedEntry } from "../functions/mer
 /**
  * /merged: the models of the original UI and the engines of the catalog in one
  * list (an intermediate step towards /folded). A model that an engine runs is one
- * line with two links, the React page ("on Vite") and the engine page ("on
- * Gradio"); an engine that no model page has opens its engine page. Each group shows what is installed
+ * line with a link per variant ("Python · React page", "Python · Gradio tab",
+ * named as in /folded); an engine that no model page has opens its Gradio tab. Each group shows what is installed
  * and, behind "More…", the rest.
  */
 const Merged = () => {
@@ -23,7 +23,7 @@ const Merged = () => {
     return (
       <li key={e.href + e.title} className="flex flex-col gap-0.5 rounded-md border p-3">
         <div className="flex flex-wrap items-baseline gap-2">
-          {e.engineHref ? (
+          {e.variants.length > 1 ? (
             <span className="font-medium">{e.title}</span>
           ) : (
             <Link to={e.href} className="font-medium underline-offset-2 hover:underline">
@@ -40,14 +40,13 @@ const Merged = () => {
               {t}
             </span>
           ))}
-          {e.engineHref && (
-            <span className="ml-auto flex gap-3 text-sm">
-              <Link to={e.href} className="underline-offset-2 hover:underline">
-                {e.title} on Vite
-              </Link>
-              <Link to={e.engineHref} className="underline-offset-2 hover:underline">
-                {e.title} on Gradio
-              </Link>
+          {e.variants.length > 1 && (
+            <span className="ml-auto flex flex-wrap gap-x-3 text-sm">
+              {e.variants.map((v) => (
+                <Link key={v.id} to={v.href} className="underline-offset-2 hover:underline">
+                  {v.label}
+                </Link>
+              ))}
             </span>
           )}
         </div>
@@ -62,8 +61,8 @@ const Merged = () => {
         <header className="flex flex-col gap-1">
           <h1 className="text-xl font-bold">Merged</h1>
           <p className="text-sm text-muted-foreground">
-            The models and the engines in one list. A model that has a page of its own has two: on Vite (this
-            app's page) and on Gradio (the engine's own page). Engines without a model page open their engine page.
+            The models and the engines in one list. A model that has a page of its own has two variants: the
+            React page (this app's) and the Gradio tab (the engine's own). Engines without a model page open their engine page.
           </p>
         </header>
         {groups.map((g) => (

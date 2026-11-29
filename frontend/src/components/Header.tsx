@@ -5,7 +5,7 @@ import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
-import { mergedGroups, splitInstalled } from "../functions/merged";
+import { mergedGroups, splitInstalled, type MergedEntry } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
@@ -348,8 +348,9 @@ const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> 
 
 /**
  * The Merged entry lists the models and the engines together, by group: a model
- * has a submenu with its Vite page and its Gradio (engine) page; an engine with
- * no React page opens its engine page directly. Each group shows
+ * with more than one way to open it is a submenu of variants ("Python · React
+ * page", "Python · Gradio tab", as in Folded); an engine with only its Gradio
+ * tab opens it directly. Each group shows
  * what is installed (and what needs no engine) and the rest behind its own
  * "More…", like the Engines entry. Without the catalog it is just the models.
  */
@@ -364,18 +365,13 @@ const withMerged = (
       : {
           ...r,
           subroutes: mergedGroups(tabs).map((g) => {
-            // A model that has both pages is a submenu of its own, like in Folded: the Vite page and the Gradio page.
-            const link = (e: { href: string; title: string; tags?: string[]; engineHref?: string }): Route => ({
+            // An entry with more than one way to open it is a submenu of its own, like in Folded: the variants, named as there.
+            const link = (e: MergedEntry): Route => ({
               href: e.href,
               text: e.title,
               ...(e.tags ? { tags: e.tags } : {}),
-              ...(e.engineHref
-                ? {
-                    subroutes: [
-                      { href: e.href, text: `${e.title} on Vite` },
-                      { href: e.engineHref, text: `${e.title} on Gradio` },
-                    ],
-                  }
+              ...(e.variants.length > 1
+                ? { subroutes: e.variants.map((v) => ({ href: v.href, text: v.label })) }
                 : {}),
             });
             const { here, more } = splitInstalled(g.entries, installed);

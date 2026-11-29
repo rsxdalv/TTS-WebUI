@@ -137,6 +137,32 @@ class ShimConfig(unittest.TestCase):
         )
         self.assertEqual(out["v"], "# Title\n\ntext [link](http://x)")
 
+    def test_tabs_are_tabs_and_tabitems_like_gradios_config(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b3:
+                with gr.Tabs(selected="two"):
+                    with gr.Tab("One"):
+                        gr.Textbox(label="a")
+                    with gr.TabItem("Two", id="two", visible=True):
+                        gr.Textbox(label="b")
+            c = b3.config()
+            kinds = {x["id"]: x["type"] for x in c["components"]}
+            tabs = c["layout"]["children"][0]
+            print(json.dumps({
+                "kinds": [kinds[tabs["id"]]] + [kinds[t["id"]] for t in tabs["children"]],
+                "labels": [next(x for x in c["components"] if x["id"] == t["id"])["props"]["label"] for t in tabs["children"]],
+                "selected": next(x for x in c["components"] if x["id"] == tabs["id"])["props"]["selected"],
+                "inner": [len(t["children"]) for t in tabs["children"]],
+            }))
+            """
+        )
+        # Gradio 5 calls gr.Tab "tabitem" in /config, and gr.TabItem is the same class
+        self.assertEqual(out["kinds"], ["tabs", "tabitem", "tabitem"])
+        self.assertEqual(out["labels"], ["One", "Two"])
+        self.assertEqual(out["selected"], "two")
+        self.assertEqual(out["inner"], [1, 1])
+
     def test_something_the_shim_lacks_is_named(self):
         out = run_shim(
             """

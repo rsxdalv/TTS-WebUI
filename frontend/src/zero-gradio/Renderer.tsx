@@ -10,12 +10,13 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
 import type { Engine, Node } from "./engine";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
-  "row", "column", "group", "form", "accordion", "markdown", "textbox", "number",
+  "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
   "slider", "checkbox", "dropdown", "radio", "button", "audio", "json",
 ]);
 export const unsupportedTypes = (config: { components: { type: string }[] }): string[] =>
@@ -29,9 +30,7 @@ export function Page({ engine }: { engine: Engine }) {
   return (
     <Ctx.Provider value={engine}>
       <div className="flex flex-col gap-3">
-        {engine.config.layout.children?.map((n) => (
-          <Block key={n.id} node={n} />
-        ))}
+        <Kids nodes={engine.config.layout.children} />
       </div>
     </Ctx.Provider>
   );
@@ -51,12 +50,64 @@ function Field({ id, children, inline }: { id: number; children: React.ReactNode
   );
 }
 
+/**
+ * The children of a container. A run of `tabitem` siblings is one tab bar: under a `tabs` node that is all of its children,
+ * and a `gr.Tab` (Gradio calls it `tabitem`) that has no `gr.Tabs` around it (Gradio allows it) gets one made here.
+ */
+function Kids({ nodes, selected }: { nodes?: Node[]; selected?: unknown }) {
+  const e = useEngine();
+  const out: React.ReactNode[] = [];
+  let run: Node[] = [];
+  const flush = () => {
+    if (run.length) out.push(<TabGroup key={`tabs${run[0].id}`} nodes={run} selected={selected} />);
+    run = [];
+  };
+  for (const n of nodes ?? []) {
+    if (e.comp(n.id)?.type === "tabitem") run.push(n);
+    else {
+      flush();
+      out.push(<Block key={n.id} node={n} />);
+    }
+  }
+  flush();
+  return <>{out}</>;
+}
+
+/** Tab contents stay mounted (hidden when inactive): an audio player or a value is not reset by switching tabs. */
+function TabGroup({ nodes, selected }: { nodes: Node[]; selected?: unknown }) {
+  const e = useEngine();
+  const tabs = nodes.filter((n) => e.prop(n.id, "visible") !== false);
+  if (!tabs.length) return null;
+  const first =
+    tabs.find((n) => selected != null && String(e.prop(n.id, "id")) === String(selected)) ??
+    (typeof selected === "number" ? tabs[selected] : undefined) ??
+    tabs[0];
+  return (
+    <Tabs defaultValue={String(first.id)} className="w-full">
+      <TabsList className="h-auto flex-wrap justify-start">
+        {tabs.map((n) => (
+          <TabsTrigger key={n.id} value={String(n.id)} disabled={e.prop(n.id, "interactive") === false}>
+            {String(e.prop(n.id, "label") ?? "Tab")}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabs.map((n) => (
+        <TabsContent key={n.id} value={String(n.id)} forceMount className="data-[state=inactive]:hidden">
+          <div className="flex flex-col gap-3">
+            <Kids nodes={n.children} />
+          </div>
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
 function Block({ node }: { node: Node }) {
   const e = useEngine();
   const c = e.comp(node.id);
   if (!c) return null;
   if (e.prop(c.id, "visible") === false) return null;
-  const kids = node.children?.map((n) => <Block key={n.id} node={n} />);
+  const kids = <Kids nodes={node.children} />;
   const val = e.values.get(c.id);
   const interactive = e.prop(c.id, "interactive");
 
@@ -68,6 +119,8 @@ function Block({ node }: { node: Node }) {
     case "group":
     case "form":
       return <div className={c.type === "group" ? "flex flex-col gap-3 rounded-md border p-3" : "flex flex-col gap-3"}>{kids}</div>;
+    case "tabs":
+      return <Kids nodes={node.children} selected={e.prop(c.id, "selected")} />;
     case "accordion":
       return (
         <Accordion type="single" collapsible defaultValue={e.prop(c.id, "open") === false ? undefined : "a"} className="rounded-md border px-3">

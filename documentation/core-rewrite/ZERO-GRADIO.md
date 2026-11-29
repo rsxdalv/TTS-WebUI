@@ -180,9 +180,15 @@ is acted on was not checked. Generator handlers (the shim keeps the last `yield`
 
 **The gaps, biggest first.**
 
-1. **Tab / Tabs / TabItem: 25 engines.** The shim records `Tab` and `Tabs`, but `SUPPORTED_TYPES` has neither, so every one of
-   these engines shows as unsupported. 23 of them have real nested tabs, three (audiocraft, rvc, xtts_ft_demo) only wrap the
-   page in one. `TabItem` is missing from the shim (mimo_audio, openvoice_v2).
+1. **Tab / Tabs / TabItem: 25 engines. Done (2026-11-29).** The shim recorded `Tab` and `Tabs`, but `SUPPORTED_TYPES` had
+   neither, so every one of these engines showed as unsupported. 23 of them have real nested tabs, three (audiocraft, rvc,
+   xtts_ft_demo) only wrap the page in one. Now: Gradio 5 names `gr.Tab` `tabitem` in `/config`, and the shim emits that (with
+   `TabItem` as the same class); the renderer draws `tabs` / `tabitem` (`Kids` and `TabGroup` in `Renderer.tsx`: a run of
+   `tabitem` siblings is one tab bar, so a `gr.Tab` with no `gr.Tabs` around it works too; a tab's `visible`, `interactive`,
+   `label` and the tabs' `selected` are read; contents stay mounted, so values and players survive switching) and the
+   Custom generator writes a `Tabs` for them. Checked in the browser on a fake extension through the shim (nested tabs, hidden
+   and locked tabs, orphan tabs, a value typed in one tab used by a handler run from another). Not checked: a real engine,
+   and a handler that changes `selected` or a tab's props.
 2. **Audio as an input: at least 22 engines.** The renderer's `audio` case is a player (`src` only); there is no upload or
    microphone in `Renderer.tsx` and no upload route in the shim harness or in `engine.ts`. Voice cloning, conversion, separation
    and enhancement all take a reference or input clip (`type="filepath"` in 23 engines, `type="numpy"` in 13, `sources=` in 8).
@@ -337,9 +343,9 @@ state: ask.
 1. **Inventory: done statically (2026-11-29, see "Inventory of the 40 engines").** Still to do: run Mirror and the shim over
    the engines that can be installed, to check the scan (it read code, nothing ran), starting with the seven it says need
    nothing.
-2. **Cover the gaps, in the order the inventory gives** (it differs from "smallest first"): `Tab` / `Tabs` / `TabItem` in the
-   renderer and shim, then audio and file inputs (an upload route in the shim harness, `filepath` and `numpy` values,
-   microphone), then the small components, then streaming yields. `gr.HTML` goes in a sandboxed iframe with an opaque origin,
+2. **Cover the gaps, in the order the inventory gives** (it differs from "smallest first"): `Tab` / `Tabs` / `TabItem` are done;
+   next audio and file inputs (an upload route in the shim harness, `filepath` and `numpy` values, microphone), then the
+   small components, then streaming yields. `gr.HTML` goes in a sandboxed iframe with an opaque origin,
    never into the page.
 3. **A second engine in `ENGINES`** (one registry entry; the menu follows), and its stages.
 4. **Automatic gates** for promoting an engine: no unsupported types, the shim's `/config` equals Gradio's (type, props,

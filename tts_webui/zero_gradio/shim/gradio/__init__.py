@@ -241,6 +241,8 @@ Column = _component("Column", container=True)
 Group = _component("Group", container=True)
 Accordion = _component("Accordion", container=True)
 Tab = _component("Tab", container=True)
+Tab._type = "tabitem"  # what Gradio 5 calls it in /config
+TabItem = Tab  # gradio's old name for Tab
 Tabs = _component("Tabs", container=True)
 
 

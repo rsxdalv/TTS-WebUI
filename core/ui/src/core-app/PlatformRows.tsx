@@ -30,13 +30,20 @@ function human(n: number): string {
   return `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
+// What the filter box of the page matches for each row (besides the row's own name).
+const UV_WORDS = "disk storage uv platform python git ffmpeg";
+const CACHE_WORDS = "disk storage wheel cache packages torch";
+
 export function PlatformRows({
   installing,
   onChanged,
+  filter = "",
 }: {
   // installing is true while this page runs an install or uninstall.
   installing: boolean;
   onChanged: () => void;
+  // filter is the page's search text: rows that do not match it are not drawn.
+  filter?: string;
 }) {
   const [st, setSt] = useState<Storage | null>(null);
   const [confirm, setConfirm] = useState<Action | null>(null);
@@ -76,7 +83,11 @@ export function PlatformRows({
   };
 
   if (!st) return null;
-  if (!st.uv.exists && !st.cache.exists && !message) return null;
+  const q = filter.trim().toLowerCase();
+  const shows = (words: string) => !q || words.includes(q);
+  const showUv = st.uv.exists && shows(UV_WORDS);
+  const showCache = st.cache.exists && shows(CACHE_WORDS);
+  if (!showUv && !showCache && !message) return null;
 
   const uvBlock = st.app_running
     ? "Stop the app first: its Python lives here."
@@ -90,10 +101,11 @@ export function PlatformRows({
     name: string,
     what: string,
     r: Row,
+    show: boolean,
     blocked: string,
     verb: string,
   ) =>
-    r.exists && (
+    show && (
       <div className="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -142,6 +154,7 @@ export function PlatformRows({
         "uv platform",
         "uv, Python 3.10, git and ffmpeg that the engines run on. Installed again by the next engine install.",
         st.uv,
+        showUv,
         uvBlock,
         "Uninstall",
       )}
@@ -150,6 +163,7 @@ export function PlatformRows({
         "Wheel cache",
         "Downloaded packages (torch and the rest), shared by every engine. Clearing it makes the next install download them again.",
         st.cache,
+        showCache,
         "",
         "Clear cache",
       )}

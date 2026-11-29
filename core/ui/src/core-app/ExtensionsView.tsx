@@ -295,8 +295,11 @@ export function ExtensionsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-sm">
-        Runs on: <strong>{data.platform}</strong>
+      <div
+        className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-sm"
+        title="Extensions that add a tab to Gradio are pip packages and are installed into this environment. Engines with their own venv, ONNX and audio.cpp models do not use it."
+      >
+        Gradio extensions install into: <strong>{data.platform}</strong>
         {data.platform_ready ? "" : ` — not available: ${data.platform_detail ?? ""}`}
       </div>
       {data.requires_error && (
@@ -322,8 +325,8 @@ export function ExtensionsView() {
         placeholder="Filter extensions"
         className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-gray-700 bg-transparent"
       />
-      <SystemChecks />
-      <PlatformRows installing={!!busy} onChanged={load} />
+      <SystemChecks filter={filter} />
+      <PlatformRows installing={!!busy} onChanged={load} filter={filter} />
       {groups.map(([group, list]) => (
         <section key={group} className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">

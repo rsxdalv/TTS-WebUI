@@ -31,6 +31,9 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
   const [ok, setOk] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fixMessages, setFixMessages] = useState<Record<string, string>>({});
+  // The panel is folded while everything passes and open when something needs a look;
+  // a click on its title overrides that.
+  const [open, setOpen] = useState<boolean | null>(null);
 
   async function runChecks() {
     setLoading(true);
@@ -90,24 +93,52 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
   const readableId = (id: string) =>
     LABELS[id] ?? id.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase()).trim();
 
+  const allPass = checks.length > 0 && checks.every((c) => c.status === "pass");
+  const attention = checks.filter((c) => c.status !== "pass").length;
+  const expanded = !panel || (open ?? !allPass);
+  const summary =
+    checks.length === 0
+      ? loading
+        ? "checking…"
+        : ""
+      : allPass
+        ? "all passed"
+        : `${attention} to look at`;
+
   return (
     <div
-      className={`rounded-xl border bg-white dark:bg-gray-900 p-4 ${
+      className={`rounded-xl border bg-white dark:bg-gray-900 ${expanded ? "p-4" : "px-4 py-2"} ${
         panel ? "border-gray-200 dark:border-gray-800" : "border-blue-400 dark:border-blue-600"
       }`}
     >
-      <div className="font-medium text-sm mb-1">{panel ? "System checks" : "System Pre-flight Checks"}</div>
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
-        {panel
-          ? "Things on this machine that can make an install or a build fail. They only inform: nothing is blocked."
-          : "Verify system requirements before installation."}
-      </p>
+      {panel ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setOpen(!expanded)}
+          className="font-medium text-sm mb-1 text-left cursor-pointer"
+        >
+          {expanded ? "▾" : "▸"} System checks
+          {summary && (
+            <span className="font-normal text-xs text-gray-500 dark:text-gray-400"> · {summary}</span>
+          )}
+        </button>
+      ) : (
+        <div className="font-medium text-sm mb-1">System Pre-flight Checks</div>
+      )}
+      {expanded && (
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+          {panel
+            ? "Things on this machine that can make an install or a build fail. They only inform: nothing is blocked."
+            : "Verify system requirements before installation."}
+        </p>
+      )}
 
-      {loading && checks.length === 0 && (
+      {expanded && loading && checks.length === 0 && (
         <p className="text-xs text-gray-500 dark:text-gray-400">Running checks…</p>
       )}
 
-      {checks.length > 0 && (
+      {expanded && checks.length > 0 && (
         <div className="flex flex-col gap-3 mb-4">
           {checks.map((c) => (
             <div key={c.id}>
@@ -136,7 +167,7 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
         </div>
       )}
 
-      {panel && ok && checks.length > 0 && checks.every((c) => c.status === "pass") && (
+      {expanded && panel && ok && allPass && (
         <p className="text-xs text-green-600 dark:text-green-400 mb-3">All checks passed.</p>
       )}
 
@@ -146,13 +177,15 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
         </p>
       )}
 
-      <button
-        onClick={() => void runChecks()}
-        disabled={loading}
-        className="py-1.5 px-3 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 disabled:bg-gray-400 text-white transition-colors cursor-pointer"
-      >
-        {loading ? "Checking…" : panel ? "Run again" : "Retry"}
-      </button>
+      {expanded && (
+        <button
+          onClick={() => void runChecks()}
+          disabled={loading}
+          className="py-1.5 px-3 rounded-lg text-sm font-medium bg-blue-600 hover:bg-blue-500 disabled:bg-gray-400 text-white transition-colors cursor-pointer"
+        >
+          {loading ? "Checking…" : panel ? "Run again" : "Retry"}
+        </button>
+      )}
     </div>
   );
 }

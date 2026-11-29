@@ -272,21 +272,12 @@ func newServerSettings(core *Core) http.Handler {
 			}
 		}
 		if in.Auth != nil {
-			if string(in.Auth) == "null" {
-				delete(section, "auth")
-			} else {
-				var a struct {
-					User     string `json:"user"`
-					Password string `json:"password"`
-				}
-				d := json.NewDecoder(bytes.NewReader(in.Auth))
-				d.DisallowUnknownFields()
-				if d.Decode(&a) != nil || a.User == "" || a.Password == "" || badText(a.User) || badText(a.Password) {
-					writeAPIError(w, http.StatusBadRequest, "auth must be null or {user, password}, both not empty")
-					return
-				}
-				set("auth", []string{a.User, a.Password})
+			// Nothing checks a login any more (it was Gradio's): only a stored one can be removed.
+			if string(in.Auth) != "null" {
+				writeAPIError(w, http.StatusBadRequest, "there is no login: auth can only be null, to remove an old one")
+				return
 			}
+			delete(section, "auth")
 		}
 		proxy, err := loadNamed(core, r, proxySection)
 		if err != nil {

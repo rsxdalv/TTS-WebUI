@@ -209,9 +209,9 @@ func TestServerSettingsHideSecretsAndMerge(t *testing.T) {
 		}
 	}
 
-	// null removes the password; a pair sets it; bad input is refused before the core.
+	// null removes the password; a login cannot be set any more; bad input is refused before the core.
 	n := len(f.requests())
-	for _, bad := range []string{`{"server_port":0}`, `{"server_port":70000}`, `{"nope":1}`, `{"auth":{"user":"a"}}`, `{"server_name":"a\nb"}`, `[1]`, `{"server_port":"1"}`} {
+	for _, bad := range []string{`{"server_port":0}`, `{"server_port":70000}`, `{"nope":1}`, `{"auth":{"user":"a"}}`, `{"auth":{"user":"a","password":"b"}}`, `{"server_name":"a\nb"}`, `[1]`, `{"server_port":"1"}`} {
 		if r := request(t, "PUT", front+"/api/go-data/server-settings", strings.NewReader(bad), jsonHdr); r.StatusCode != 400 {
 			t.Errorf("%s: %d", bad, r.StatusCode)
 		}

@@ -59,8 +59,6 @@ export const ServerSettings = () => {
   const [verify, setVerify] = React.useState(false);
   const [hosts, setHosts] = React.useState("");
   const [keyPassword, setKeyPassword] = React.useState("");
-  const [authUser, setAuthUser] = React.useState("");
-  const [authPassword, setAuthPassword] = React.useState("");
   const [removeAuth, setRemoveAuth] = React.useState(false);
   const [removeKeyPassword, setRemoveKeyPassword] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -78,8 +76,6 @@ export const ServerSettings = () => {
     setVerify(s.ssl_verify ?? false);
     setHosts(s.allowed_hosts.join(", "));
     setKeyPassword("");
-    setAuthUser("");
-    setAuthPassword("");
     setRemoveAuth(false);
     setRemoveKeyPassword(false);
   }, []);
@@ -105,15 +101,12 @@ export const ServerSettings = () => {
   if (portNumber !== null && (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535)) {
     problems.push("The port must be a whole number from 1 to 65535.");
   }
-  if ([name, keyfile, certfile, keyPassword, authUser, authPassword].some(badLine)) {
+  if ([name, keyfile, certfile, keyPassword].some(badLine)) {
     problems.push("Values must be single lines of at most 1024 characters.");
   }
   if (access === "custom" && !name.trim()) problems.push("Enter the address to listen on.");
   if (!!keyfile.trim() !== !!certfile.trim()) {
     problems.push("HTTPS needs both the key file and the certificate file, or neither.");
-  }
-  if (!!authUser !== !!authPassword) {
-    problems.push("A login needs both a user name and a password.");
   }
   if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
     problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
@@ -131,7 +124,6 @@ export const ServerSettings = () => {
     if (removeKeyPassword) body.ssl_keyfile_password = null;
     else if (keyPassword) body.ssl_keyfile_password = keyPassword;
     if (removeAuth) body.auth = null;
-    else if (authUser && authPassword) body.auth = { user: authUser, password: authPassword };
   }
   const changed = Object.keys(body).length > 0;
   useReportDirty(changed);
@@ -213,8 +205,7 @@ export const ServerSettings = () => {
                     <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
                       The app&rsquo;s own pages have no password. Anyone who can reach this computer on the
                       network can generate audio and use the app; installing extensions and the launcher
-                      stay on this computer only. The login below is Gradio&rsquo;s: it protects the Gradio
-                      pages. Turn this on only on a network you trust.
+                      stay on this computer only. There is no login. Turn this on only on a network you trust.
                     </p>
                     <Field
                       id="allowed-hosts"
@@ -249,56 +240,26 @@ export const ServerSettings = () => {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Login</CardTitle>
-                <CardDescription>
-                  {saved.auth_users.length
-                    ? `A login is set for ${saved.auth_users.join(", ")}.`
-                    : "No login: the app opens without asking."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="auth-user" label="User name" configKey="auth">
-                    <Input
-                      id="auth-user"
-                      value={authUser}
-                      disabled={removeAuth}
-                      onChange={(e) => setAuthUser(e.target.value)}
-                      autoComplete="off"
-                    />
-                  </Field>
-                  <Field id="auth-password" label="Password">
-                    <Input
-                      id="auth-password"
-                      type="password"
-                      value={authPassword}
-                      disabled={removeAuth}
-                      placeholder={saved.auth_users.length ? "Unchanged" : ""}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      autoComplete="new-password"
-                    />
-                  </Field>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {saved.auth_users.length
-                    ? "Fill in both to replace the login."
-                    : "Fill in both to turn the login on."}
-                </p>
-                {saved.auth_users.length > 0 && (
-                  <div>
-                    <Button
-                      variant={removeAuth ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setRemoveAuth(!removeAuth)}
-                    >
-                      {removeAuth ? "Keep the login" : "Turn the login off"}
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {saved.auth_users.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>An old login</CardTitle>
+                  <CardDescription>
+                    A login for {saved.auth_users.join(", ")} is still stored in <code>config.json</code>. It was
+                    Gradio&rsquo;s, and nothing checks it any more: the app opens without asking.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    variant={removeAuth ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setRemoveAuth(!removeAuth)}
+                  >
+                    {removeAuth ? "Keep it" : "Remove it"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>

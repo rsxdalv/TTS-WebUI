@@ -1,7 +1,9 @@
 // Package router is the Go replacement for the Python "Gradio proxy tree"
 // (tts_webui/gradio_proxy_tree). It is a path-prefix reverse proxy: the public
-// port serves Gradio at "/" and every proxied extension at "/<pkg>", each one
-// forwarded to a local upstream with the prefix stripped.
+// port serves the app's own pages at "/" (an in-process handler, see AddHandler) and
+// every proxied engine or extension at "/<pkg>", each one forwarded to a local upstream
+// with the prefix stripped. Nothing here is specific to Gradio's own server: an engine
+// is a Gradio app only because that is what it runs.
 //
 // Behaviour follows proxy_tree.py + handlers.py:
 //

@@ -14,10 +14,9 @@ import (
 const DefaultHost = "127.0.0.1"
 
 // BindHost returns the interface the public router must bind for a given
-// Gradio server_name. The router is the real front door once it is enabled, so
-// it must never be more exposed than the Gradio server the user configured
-// (see gradio_proxy_tree/main.py): an empty server_name falls back to loopback,
-// never to all interfaces.
+// server_name (config.json). The router is the front door, so it must never be
+// more exposed than the user configured: an empty server_name falls back to
+// loopback, never to all interfaces.
 func BindHost(serverName string) string {
 	if serverName == "" {
 		return DefaultHost

@@ -14,7 +14,7 @@ RUN npm install && npm run build:static
 FROM nvidia/cuda:12.8.0-devel-ubuntu22.04 AS env_base
 
 # Install Pre-reqs. python-is-python3: the system platform starts "python" from PATH, and Ubuntu 22.04 only has
-# python3 (without it the launcher says "python was not found on PATH" and Gradio never starts).
+# python3 (without it the launcher says "python was not found on PATH" and the engines' venvs cannot be made).
 RUN apt-get update && apt-get install --no-install-recommends -y \
     git vim nano build-essential python3-dev python3-venv python3-pip python-is-python3 gcc g++ ffmpeg
 
@@ -23,12 +23,10 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
 # platform runs entries with the image's Python and this uv, from PATH.
 RUN pip install --no-cache-dir uv==0.13.6
 
-# Define PyTorch version
-ENV TORCH_VERSION=2.11.0
-
+# No torch and no requirements.txt here: there is no Gradio host to run in this Python. Each engine
+# gets its own venv (and its own torch) when it is installed from the Extensions page.
 ENV PATH="/root/.cargo/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip setuptools wheel
-RUN pip install --no-cache-dir setuptools torch==$TORCH_VERSION torchvision torchaudio==$TORCH_VERSION xformers==0.0.35 --index-url https://download.pytorch.org/whl/cu128
 
 # The app runs as this user, not as root (docker/entrypoint.sh drops root at start).
 # The container publishes network services and runs model code, and docker-compose
@@ -42,12 +40,6 @@ RUN mkdir -p /app/tts-webui && chown appuser:appuser /app/tts-webui
 # The sources of the commit being built (the archive of D32 is the same files), not a fresh clone of main.
 COPY --chown=appuser:appuser . /app/tts-webui
 WORKDIR /app/tts-webui
-
-# Install all requirements
-RUN pip3 install --no-cache-dir torch==$TORCH_VERSION -r requirements.txt
-# RUN pip install --no-cache-dir --verbose torch==$TORCH_VERSION -r requirements.txt
-RUN pip install "tts-webui-extension.rvc>=0.0.6" --extra-index-url https://tts-webui.github.io/extensions-index/
-RUN pip install "tts-webui-extension.styletts2>=0.1.0" --extra-index-url https://tts-webui.github.io/extensions-index/
 
 
 # The React UI export built above

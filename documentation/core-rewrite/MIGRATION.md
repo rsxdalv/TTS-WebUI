@@ -9,7 +9,7 @@ show a notice that points here. This page says what moving means, and what it co
 | Old install | New install |
 |---|---|
 | One shared Python env (`installer_files/env`) with Python 3.10.11, git, Node, ffmpeg and every extension | `uv` installed on demand into `platforms/uv/`; Python 3.10.11 downloaded by uv; one venv per engine in `.venvs/<entry>/`; git and ffmpeg fetched into `platforms/uv/tools/` |
-| The Gradio UI and its 46 in-process tabs always installed | The Gradio host is an optional entry (`gradio-host`), installed from the launcher's Extensions page |
+| The Gradio UI and its 46 in-process tabs always installed | No Gradio host: the React UI shows every engine, each engine is an entry with its own venv (2026-11-29: the host entry `gradio-host` is gone) |
 | Setup tab: download, pre-flight, mamba, GPU, install, update | Setup tab: download, pre-flight, update. The GPU is chosen when uv is installed, from the Extensions page |
 | Update is `git pull` and a reinstall | Update downloads the installer archive and replaces the launcher, the UI and the sources (`archive.json` says which version a folder is) |
 
@@ -20,8 +20,8 @@ show a notice that points here. This page says what moving means, and what it co
   them.
 - **Reinstalling engines.** Each engine is installed again from the Extensions page. Models in `data/` and the
   Hugging Face cache are not in the env and are reused.
-- **Tabs that ran inside the Gradio host** need the host installed first (the page does it for you). A tab's own
-  requirements may still conflict with another tab's there; that ends only when each tab runs in its own venv.
+- **Tabs that ran inside the Gradio host** are engines with their own venv now (the host and its in-process tabs are
+  gone), so they do not share requirements with each other any more.
 
 ## How to move
 
@@ -37,7 +37,7 @@ show a notice that points here. This page says what moving means, and what it co
 
 On the setup page an install on the old env shows **Migrate with backup**. Stop the app first (Stop all). It moves
 `installer_files/` and the old markers (`.gpu`, `.git_version`, `.python_version`, `.pip_packages`) into `legacy-backup/`
-(a rename, so it is instant), and the folder then runs on the new layout: install the Gradio host and the engines you use
+(a rename, so it is instant), and the folder then runs on the new layout: install the engines you use
 from the Extensions page. `outputs/`, `voices/`, `favorites/`, `data/`, `config.json`, `.env` and the Hugging Face cache stay
 where they are, and are used as before. The old env itself is not reused: its packages are installed again.
 

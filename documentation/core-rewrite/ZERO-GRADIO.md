@@ -352,6 +352,11 @@ state: ask.
    wiring; ignoring Gradio's `form` wrappers), a golden call on both returns the same shape.
 5. **Dropping Gradio from an engine's venv**: look at how engine venvs get their dependencies first
    (`core/internal/serverpy/extcatalog`, the uv platform); the shim harness needs `fastapi` and `uvicorn`.
+   **State on 2026-11-29: there is no Gradio host.** The launcher starts no Gradio child (5fe1450) and the host's Python is
+   deleted (`tts_webui/gradio`, `core_server.py`, `server_core.py`, `bridge.launch`); the Docker image installs no
+   `requirements.txt` and no torch (not built or run after this change). Gradio is left only inside the engine venvs, where
+   each engine's `proxy_harness` runs it, so this item is what removes the last of it. `tts_webui` stays as the library the
+   harnesses import (`config`, `decorators`, `utils`, `core_bridge`, `extensions_loader`, `zero_gradio`).
 6. **Memory**: one process per engine by default now (the stage's), so the model is loaded twice only when someone starts
    the other variant by hand. `MaxRunning` covers that; a "one at a time" mode (switching stage restarts the engine)
    would close it. (An autostart `lite` engine needs no Gradio: the Go core starts the engine's default, and there is no

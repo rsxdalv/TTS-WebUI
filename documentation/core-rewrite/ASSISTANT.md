@@ -143,7 +143,7 @@ the saved type was left on Demo, so check Settings before using a real model.)
 **Check it.** From `core/`, with a Go new enough for `go.mod` (the old `C:\Go` breaks the build; see the dev loop notes
 in `core/README.md`): `go vet ./internal/assistant/ ./react_ui_backend/`, `go test ./internal/assistant/
 ./internal/mcp/ ./react_ui_backend/`. From `frontend/`: `npx tsc --noEmit -p tsconfig.json`. A Go save makes air restart
-the launcher, which stops the Gradio host and with it the OpenAI TTS API (port 7778), so `speech_running` goes false
+the launcher, which stops the OpenAI TTS API listener (port 7778), so `speech_running` goes false
 until it is started again.
 
 **Browser checks without a real model or engine.** Two throwaway servers were enough, and they are not in the repo:

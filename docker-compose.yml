@@ -6,7 +6,7 @@ services:
     # default, so binding them to every host interface exposes them to the
     # local network. Override BIND_HOST=0.0.0.0 if you intend that.
     ports:
-      # One port: the React UI is at / and the Gradio pages are under /gradio-legacy/
+      # One port: the React UI is at /, engine pages are under /<package>/
       - ${BIND_HOST:-127.0.0.1}:${TTS_PORT:-7770}:7770
       - ${BIND_HOST:-127.0.0.1}:${OPENAI_API_PORT:-7778}:7778
     container_name: tts-webui

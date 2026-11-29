@@ -1,0 +1,38 @@
+== Tab usage: with gr.Tab as the outermost container (the extension's own tab) | nested under another container (real tabs)
+  ace_step           outer=0 nested=5
+  audiocraft         outer=2 nested=0
+  bark               outer=3 nested=2
+  chatterbox         outer=0 nested=2
+  cosyvoice          outer=0 nested=6
+  demucs             outer=0 nested=1
+  fireredtts2        outer=0 nested=3
+  gpt_sovits         outer=1 nested=7
+  index_tts          outer=1 nested=1
+  kimi_audio         outer=1 nested=5
+  kitten_tts         outer=0 nested=1
+  megatts3           outer=0 nested=1
+  mimo_audio         outer=0 nested=7
+  mms                outer=0 nested=1
+  openvoice_v2       outer=0 nested=2
+  piper_tts          outer=0 nested=3
+  pyrnnoise          outer=0 nested=1
+  rvc                outer=1 nested=0
+  seamless_m4t       outer=0 nested=3
+  songbloom          outer=0 nested=1
+  stable_audio       outer=0 nested=4
+  styletts2          outer=0 nested=4
+  vibevoice          outer=0 nested=3
+  vocos              outer=0 nested=1
+  vox_cpm            outer=0 nested=1
+  xtts_ft_demo       outer=3 nested=0
+  engines with nested tabs: 23  engines with only an outer Tab: 3
+
+== tts_webui modules imported by engines (engine count), and the gradio names each uses (transitive: 2 levels)
+  tts_webui.utils.manage_model_state                           28  gradio: 1 names; shim lacks: -
+  tts_webui.utils.list_dir_models                              24  gradio: 7 names; shim lacks: -
+  tts_webui.utils.randomize_seed                               18  gradio: 5 names; shim lacks: -
+  tts_webui.history_tab.save_to_favorites                       3  (not in this repo)
+  tts_webui.utils                                               1  (not in this repo)
+  tts_webui.history_tab.generate_relative_date                  1  (not in this repo)
+
+(modules without gradio use in them or their 2-level imports are not listed)

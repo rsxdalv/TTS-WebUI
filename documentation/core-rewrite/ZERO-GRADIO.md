@@ -162,6 +162,62 @@ measure the dev server (unbundled modules). The scratch tooling is in `explore/g
 A generator handler keeps only its last `yield`; there is no queue, cancel or concurrency limit. `gr.HTML` content must
 never go into the page (see below). The roughly 40 external uv extensions were not looked at.
 
+## Inventory of the 40 engines (static scan, 2026-11-29; nothing was run)
+
+Method: the Python sources of every `proxy: native` engine of `extensions.json` (default branch on GitHub, tests/examples/docs
+folders left out) were read with an AST scan and compared with the shim and `SUPPORTED_TYPES`. Scripts, outputs and how to
+repeat it: [zero-gradio-inventory/](zero-gradio-inventory/README.md). Counts are per whole file, so they are an upper bound (they
+include standalone `__main__` demos); the audio-input count is a lower bound (see 2).
+
+**What engines use.** Audio and Button 40 engines, Row/Column 39, Markdown 36, Textbox 35, Dropdown 27, Slider 26, **Tab 25**,
+JSON 17, Accordion 15, Checkbox 14, Radio 13, **Tabs 12**, Group 6, Number 5, **HTML 5**; then `File` 4, `Image` 3, `Examples` 3,
+`State` 2, `Dataframe` 2, `Gallery` 2, `TabItem` 2, and one each of `Files`, `CheckboxGroup`, `TextArea`, `Label`,
+`DownloadButton`, `gr.themes`. Events: `click` (40), `.then` (20), `change` (11), and one each of `select`, `upload`, `blur`,
+`submit`: the shim has every one that is used. Event options used: `show_progress` (megatts3, vox_cpm), `preprocess` (bark),
+`concurrency_limit` (index_tts), `js` (mimo_audio), `queue` (vibevoice); the shim passes them on as `**kw`, and whether any
+is acted on was not checked. Generator handlers (the shim keeps the last `yield`): demucs 1, gpt_sovits 3, vibevoice 2.
+`Audio(streaming=True)`: chatterbox, gpt_sovits, vibevoice.
+
+**The gaps, biggest first.**
+
+1. **Tab / Tabs / TabItem: 25 engines.** The shim records `Tab` and `Tabs`, but `SUPPORTED_TYPES` has neither, so every one of
+   these engines shows as unsupported. 23 of them have real nested tabs, three (audiocraft, rvc, xtts_ft_demo) only wrap the
+   page in one. `TabItem` is missing from the shim (mimo_audio, openvoice_v2).
+2. **Audio as an input: at least 22 engines.** The renderer's `audio` case is a player (`src` only); there is no upload or
+   microphone in `Renderer.tsx` and no upload route in the shim harness or in `engine.ts`. Voice cloning, conversion, separation
+   and enhancement all take a reference or input clip (`type="filepath"` in 23 engines, `type="numpy"` in 13, `sources=` in 8).
+   The count only sees `gr.Audio` assigned to a name and listed in `inputs=`; resemble_enhance builds it inline and is not in it.
+3. Smaller, each 1 to 5 engines: `File` (bark, higgs_v2, megatts3, xtts_ft_demo), `HTML` (chatterbox, gpt_sovits, index_tts,
+   riffusion, vibevoice; it needs the sandboxed iframe), `Image` / `Gallery`, `Examples`, `State`, `Dataframe`, the
+   single-use inputs, and generator handlers.
+4. **The helpers the engines import from `tts_webui` need nothing new.** `manage_model_state` (28 engines), `list_dir_models` (24),
+   `decorator_extensions` (20), `randomize_seed` (18) and the decorators (12 to 13) use only `Button`, `Column`, `Dropdown`,
+   `Markdown`, `Radio`, `Row`, `Accordion`, `Checkbox`, `Group`, `Textbox` and `gr.Info`, plus `gradio_iconbutton` (the shim
+   has it).
+
+**Which engines each step unlocks** (cumulative, `tiers.py`; an engine counts once everything it needs is in):
+
+| After | Engines fully covered | New |
+|---|---|---|
+| nothing new | 7 | audio_separator, kokoro, maha_tts, parler_tts, resemble_enhance (probably needs audio input, see 2), vall_e_x, xtts_simple |
+| Tab / Tabs / TabItem | 14 | kimi_audio, kitten_tts, mms, piper_tts, rvc, seamless_m4t, styletts2 |
+| audio input | 25 | ace_step, ap_bwe, audiocraft, fireredtts2, mars5, openvoice, openvoice_v2, pyrnnoise, songbloom, vocos, vox_cpm |
+| simple inputs (TextArea, CheckboxGroup, Label, DownloadButton) | 26 | cosyvoice |
+| File uploads | 29 | higgs_v2, megatts3, xtts_ft_demo |
+| Image, Gallery | 31 | audiocraft_mac, stable_audio |
+| Dataframe | 32 | bark |
+| Examples | 34 | dia, mimo_audio |
+| HTML (sandboxed iframe) | 37 | chatterbox, index_tts, riffusion |
+| streaming generators | 40 | demucs, gpt_sovits, vibevoice |
+
+The first row counts the seven engines that have no gap in the scan; two of them (audio_separator, resemble_enhance) probably
+do take an audio input the scan missed. Tabs and audio input together cover 25 of 40, which is the case for doing them first.
+
+**Found on the way, not Zero-Gradio:** `tts_webui/history_tab/` was deleted with the History tabs (#796), but audiocraft
+(two files), audiocraft_mac and bark still do `from tts_webui.history_tab.save_to_favorites import save_to_favorites`, and bark
+also imports `history_tab.generate_relative_date`, which was already missing before #796. Each engine process puts this
+repo's `tts_webui` first on its path, so by reading, these three fail at import in every variant, Gradio or shim. Not run.
+
 ## Security (see SECURITY-NOTES.md)
 
 - The renderer never inserts HTML. Markdown goes through `SimpleMarkdown`, which builds elements. An extension's
@@ -278,11 +334,13 @@ state: ask.
 
 ## Next, in this order
 
-1. **Inventory.** Run Mirror and the shim over the other installed or local engines and list which component types and
-   Gradio features each one uses that `SUPPORTED_TYPES` / the shim lack (the local scan above is the start; the external
-   uv extensions were not looked at). This sizes everything below.
-2. **Cover the gaps the inventory finds**, smallest first: `State`, file/image inputs, streaming yields (the shim keeps only
-   the last), then `Dataframe` / `Gallery`. `gr.HTML` goes in a sandboxed iframe with an opaque origin, never into the page.
+1. **Inventory: done statically (2026-11-29, see "Inventory of the 40 engines").** Still to do: run Mirror and the shim over
+   the engines that can be installed, to check the scan (it read code, nothing ran), starting with the seven it says need
+   nothing.
+2. **Cover the gaps, in the order the inventory gives** (it differs from "smallest first"): `Tab` / `Tabs` / `TabItem` in the
+   renderer and shim, then audio and file inputs (an upload route in the shim harness, `filepath` and `numpy` values,
+   microphone), then the small components, then streaming yields. `gr.HTML` goes in a sandboxed iframe with an opaque origin,
+   never into the page.
 3. **A second engine in `ENGINES`** (one registry entry; the menu follows), and its stages.
 4. **Automatic gates** for promoting an engine: no unsupported types, the shim's `/config` equals Gradio's (type, props,
    wiring; ignoring Gradio's `form` wrappers), a golden call on both returns the same shape.

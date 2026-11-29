@@ -1,3 +1,7 @@
+/* React Flow's stylesheet goes below Tailwind's layers, as it effectively did in v3, where the
+   preflight resets beat it (its unlayered rules would otherwise beat every utility in v4). */
+@layer xyflow, theme, base, components, utilities;
+@import '@xyflow/react/dist/style.css' layer(xyflow);
 @import 'tailwindcss';
 
 @plugin 'tailwindcss-animate';
@@ -5,6 +9,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
+  /* Tailwind v3's sans stack: v4.3 dropped ui-sans-serif and system-ui, which put the
+     operating system's own UI font first (it matters off Windows and macOS). */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
   --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
   --background-image-gradient-conic: conic-gradient(
     from 180deg at 50% 50%,
@@ -214,7 +225,7 @@
   :where(.dark) .bg-gray-100, :where(.dark) .hover\:bg-gray-100:hover { background-color: #262626; }
   :where(.dark) .bg-gray-200, :where(.dark) .hover\:bg-gray-200:hover { background-color: #404040; }
   :where(.dark) .bg-gray-300, :where(.dark) .hover\:bg-gray-300:hover { background-color: #525252; }
-  :where(.dark) .border-gray-200, :where(.dark) .border-gray-300 { border-color: #404040; }
+  :where(.dark) .border-gray-200, :where(.dark) .border-gray-300, :where(.dark) .cell { border-color: #404040; }
   /* Status colours: the 500-900 shades are too dark on #0f0f0f / #262626. */
   :where(.dark) .text-red-500, :where(.dark) .text-red-600 { color: #f87171; }
   :where(.dark) .text-red-700, :where(.dark) .text-red-800, :where(.dark) .text-red-900 { color: #fca5a5; }
@@ -234,5 +245,24 @@
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+/* v4's preflight sets padding: 0 on every element; v3 left the browser's 1px on table cells,
+   and React Flow's attribution box lost its own padding to that reset. */
+@layer base {
+  th,
+  td {
+    padding: 1px;
+  }
+  /* v3's space-y put the gap on the top of the next child; v4 puts it under the previous one,
+     and an inline <label> ignores a vertical margin. inline-block keeps it in its line. */
+  [class*="space-y-"] > label {
+    display: inline-block;
+  }
+}
+@layer components {
+  .react-flow__attribution {
+    padding: 2px 3px;
   }
 }

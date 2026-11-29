@@ -14,7 +14,6 @@ import {
   type Edge as FlowEdge,
   type FitViewOptions,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
 import {
   CircleHelpIcon,
   DownloadIcon,

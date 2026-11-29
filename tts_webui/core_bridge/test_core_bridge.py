@@ -515,21 +515,16 @@ class ExtensionLoadingTest(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def test_the_host_builds_no_tabs_starts_no_engines_and_serves_no_api(self):
+    def test_the_gradio_host_is_gone(self):
         import importlib.util
-        import inspect
 
-        from tts_webui.gradio import blocks
-
-        src = inspect.getsource(blocks)
-        for gone in ("gr.Tab", "gr.Tabs", "gr.api", "bridge"):
-            self.assertNotIn(gone, src)
-        # the autostart of engines is the Go core's (core/internal/launcher/autostart.go),
-        # the OpenAI TTS API is the Go listener's (core/internal/openaiapi)
+        # the host's Python is deleted: the Go core starts no Gradio child. The autostart of
+        # engines is the Go core's (core/internal/launcher/autostart.go), the OpenAI TTS API
+        # is the Go listener's (core/internal/openaiapi).
         for gone in (
+            "tts_webui.gradio",
+            "tts_webui.core_server",
             "tts_webui.extensions_loader.interface_extensions",
-            "tts_webui.gradio.startup",
-            "tts_webui.gradio.openai_api_endpoints",
         ):
             self.assertIsNone(importlib.util.find_spec(gone), gone)
 
@@ -715,22 +710,7 @@ class InstallCallersTest(unittest.TestCase):
             ("latest-version", {}, {"package_name": "a.one"}),
         )
 
-    def test_no_install_logic_is_left_in_the_host(self):
-        from tts_webui.gradio import blocks
-
-        with open(blocks.__file__, encoding="utf-8") as f:
-            src = f.read()
-        for gone in (
-            "pip_install",
-            "venv_setup",
-            "get_torch_command",
-            "subprocess",
-            "find_spec",
-            "importlib.metadata",
-            "os.path.exists",
-            ".venvs",
-        ):
-            self.assertNotIn(gone, src)
+    def test_no_install_logic_is_left_in_python(self):
         self.assertFalse(
             os.path.exists(os.path.join("tts_webui", "utils", "get_torch_command.py"))
         )
@@ -742,33 +722,6 @@ class InstallCallersTest(unittest.TestCase):
                 list(bridge.extcatalog.check_dependencies("a.one"))
             with self.assertRaises(CoreBridgeError):
                 bridge.extcatalog.latest_version("a.one")
-
-
-class LaunchTest(unittest.TestCase):
-    def setUp(self):
-        self.stub = Stub()
-        self.addCleanup(self.stub.close)
-        env = mock.patch.dict(
-            os.environ, {"TTS_CORE_URL": self.stub.url, "TTS_CORE_TOKEN": "tok"}
-        )
-        env.start()
-        self.addCleanup(env.stop)
-
-    def test_options_come_from_go(self):
-        got = bridge.launch.options()
-        self.assertEqual(got["options"]["server_port"], 27700)
-        self.assertEqual(
-            got["lines"], ["Starting Gradio server: http://127.0.0.1:27700"]
-        )
-        self.assertEqual(self.stub.requests[0][:4], ("GET", "options", {}, None))
-        with self.assertRaises(TypeError):
-            bridge.launch.options("x")
-
-    def test_core_off_raises(self):
-        env = {k: v for k, v in os.environ.items() if k != "TTS_CORE_URL"}
-        with mock.patch.dict(os.environ, env, clear=True):
-            with self.assertRaises(CoreBridgeError):
-                bridge.launch.options()
 
 
 if __name__ == "__main__":

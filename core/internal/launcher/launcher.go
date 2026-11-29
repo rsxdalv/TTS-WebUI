@@ -111,6 +111,9 @@ func (l *Launcher) StartFrontend(ctx context.Context) error {
 	return err
 }
 
+// Downloaded is whether this folder holds the downloaded install (the first step of the launcher page).
+func (l *Launcher) Downloaded() bool { return downloadDone(l.root) }
+
 // RestartRequested is closed when the page has asked the launcher to restart.
 func (l *Launcher) RestartRequested() <-chan struct{} { return l.restartCh }
 

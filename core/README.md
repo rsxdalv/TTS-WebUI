@@ -56,7 +56,7 @@ pwsh -NoProfile -File core/scripts/dev.ps1                    # finds a Go new e
 cd core/ui && npm run dev                    # open http://127.0.0.1:5173/
 ```
 
-The launcher starts the React UI by itself, so `frontend/`'s dev server has an API right away. `--no-autostart` turns that off, `--start` starts the app without opening the launcher page, `--no-react` leaves the React UI out (the router, engines and the OpenAI API still run). There is no Gradio server of the app's own any more; `--share` is accepted and ignored.
+A downloaded install starts the app with the launcher, as `--start` does (the launcher page stays closed; `--no-autostart` keeps the app for the launcher page, and a folder that is not downloaded yet opens the launcher page). With `--dev` (air) the launcher starts only the React UI, so `frontend/`'s dev server has an API right away. `--start` starts the whole app in any case, `--no-react` leaves the React UI out (the router, engines and the OpenAI API still run). There is no Gradio server of the app's own any more; `--share` is accepted and ignored.
 
 The React UI is served by the router on the public port (`server_port` of `config.json`, 7770): `/` is the UI and its API, engines and extension pages stay at `/<package>`. The two-port layout, the React UI on its own port 3000 (`REACT_UI_PORT`) and a page that points at it at `/`, is still there with `TTS_FRONT_IN_ROUTER=0`.
 

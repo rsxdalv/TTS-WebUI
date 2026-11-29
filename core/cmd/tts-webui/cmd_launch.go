@@ -24,11 +24,11 @@ func runLaunch(ctx context.Context, args []string) error {
 	noBrowser := fs.Bool("no-browser", false, "do not open the browser automatically")
 	share := fs.Bool("share", false, "ignored: there is no Gradio to share (kept so old start scripts still run)")
 	docker := fs.Bool("docker", false, "listen on 0.0.0.0:7770 for a container (router on 0.0.0.0:7770)")
-	start := fs.Bool("start", false, "start the app as soon as the launcher is up, without opening the launcher page (Docker, Colab, start scripts)")
+	start := fs.Bool("start", false, "start the app as soon as the launcher is up, without opening the launcher page (the default for a downloaded install; this also starts it in a folder that is not downloaded yet)")
 	systemPython := fs.Bool("system-python", false, "run python, npm and uv from PATH (Docker, Colab)")
 	noReact := fs.Bool("no-react", false, "leave the React UI out (no build, no front on port 3000)")
 	dev := fs.Bool("dev", false, "development: the React UI's pages come from a Vite dev server (TTS_FRONTEND_DEV_URL, default http://127.0.0.1:3002; npm run dev in frontend/) instead of frontend/out")
-	noAutostart := fs.Bool("no-autostart", false, "do not start the React UI when the launcher starts (for development; start it from the launcher page)")
+	noAutostart := fs.Bool("no-autostart", false, "do not start the app when the launcher starts: only the launcher page opens, and the app starts from it (a downloaded install starts the app by itself otherwise)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -79,6 +79,7 @@ func runLaunch(ctx context.Context, args []string) error {
 	l := launcher.New(root, opts...)
 	l.CleanupOrphans()
 	l.Register(srv)
+	startApp := autoStartApp(*start, *noAutostart, *dev, l.Downloaded())
 
 	ln, err := srv.Listen()
 	if err != nil {
@@ -90,15 +91,15 @@ func runLaunch(ctx context.Context, args []string) error {
 	slog.Info("launcher started", "url", launchURL, "root", root.Dir())
 	fmt.Println(launchURL)
 
-	// With --start the app is the point: it opens its own tab (config.json
-	// inbrowser), so the launcher page stays closed.
-	if !*noBrowser && !*start {
+	// When the app starts with the launcher it is the point: it opens its own tab
+	// (config.json inbrowser), so the launcher page stays closed.
+	if !*noBrowser && !startApp {
 		if err := launcher.OpenBrowser(launchURL); err != nil {
 			slog.Warn("could not open browser", "err", err)
 		}
 	}
 
-	if *start {
+	if startApp {
 		go func() {
 			if err := l.StartApp(ctx, os.Stdout); err != nil {
 				slog.Error("starting the app failed", "err", err)
@@ -106,9 +107,9 @@ func runLaunch(ctx context.Context, args []string) error {
 		}()
 	}
 
-	// The frontend starts with the launcher. --start has already started it, and
-	// --no-react has no frontend.
-	if !*start && !*noReact && !*noAutostart {
+	// The frontend starts with the launcher. Starting the app has already started it,
+	// and --no-react has no frontend.
+	if !startApp && !*noReact && !*noAutostart {
 		go func() {
 			if err := l.StartFrontend(ctx); err != nil {
 				slog.Error("starting the frontend failed (use Launch frontend on the launcher page to see why)", "err", err)
@@ -142,4 +143,17 @@ func runLaunch(ctx context.Context, args []string) error {
 		l.Shutdown()
 		return err
 	}
+}
+
+// autoStartApp is whether the launcher starts the whole app (router, engines marked
+// to autostart, the OpenAI API) as soon as it is up. --start says so. Otherwise a
+// downloaded install does it by itself, so running tts-webui.exe is enough; an
+// install that is not downloaded yet opens the launcher page, where the download
+// is. --no-autostart keeps the app for the launcher page, and --dev (air, the
+// frontend's dev server) keeps the development loop to the frontend alone.
+func autoStartApp(start, noAutostart, dev, downloaded bool) bool {
+	if start {
+		return true
+	}
+	return !noAutostart && !dev && downloaded
 }

@@ -26,12 +26,26 @@ export type Variant = {
   pkg?: string;
 };
 
+/** A link on a family's About page: where to read more about the model. */
+export type AboutLink = {
+  label: string;
+  /** https only (the page opens it in a new tab, no referrer). */
+  href: string;
+  note: string;
+};
+
 export type Family = {
   id: string;
   title: string;
   group: ModelGroupId;
   blurb: string;
   variants: Variant[];
+  /** The About page: what the model is, where it comes from, and a warning when one is due. */
+  about?: {
+    summary: string;
+    links: AboutLink[];
+    caution?: string;
+  };
 };
 
 const ext = (name: string) => `tts_webui_extension.${name}`;
@@ -108,10 +122,50 @@ export const FAMILIES: Family[] = [
       },
       ...spaceVariants("kokoro"),
     ],
+    // Links taken from the model card at huggingface.co/hexgrad/Kokoro-82M (read 2026-11-29).
+    about: {
+      summary:
+        "Kokoro is an open-weight text-to-speech model with 82 million parameters, made by hexgrad. It is built on the StyleTTS 2 architecture with an ISTFTNet decoder, and it is small and fast enough to run on a laptop GPU or a CPU.",
+      links: [
+        {
+          label: "Official demo (Hugging Face Space)",
+          href: "https://huggingface.co/spaces/hexgrad/Kokoro-TTS",
+          note: "The author's own Space. It cannot be shown inside this app (it refuses framing), so it opens on huggingface.co.",
+        },
+        {
+          label: "GitHub: hexgrad/kokoro",
+          href: "https://github.com/hexgrad/kokoro",
+          note: "The kokoro Python package, usage and advanced options.",
+        },
+        {
+          label: "Model card: hexgrad/Kokoro-82M",
+          href: "https://huggingface.co/hexgrad/Kokoro-82M",
+          note: "The weights, the voice list, samples, evaluation and the license. This is the project's home page.",
+        },
+        {
+          label: "Paper: StyleTTS 2",
+          href: "https://arxiv.org/abs/2306.07691",
+          note: "Li et al. 2023, the architecture Kokoro is built on. Kokoro has no paper of its own.",
+        },
+        {
+          label: "Paper: ISTFTNet",
+          href: "https://arxiv.org/abs/2203.02395",
+          note: "The decoder design the model card cites.",
+        },
+        {
+          label: "GitHub: hexgrad/misaki",
+          href: "https://github.com/hexgrad/misaki",
+          note: "The grapheme-to-phoneme library Kokoro uses to turn text into phonemes.",
+        },
+      ],
+      caution:
+        "Kokoro has no official website. Its model card warns that sites with \"kokoro\" in the domain name (such as kokorottsai and kokorotts) are not owned by or affiliated with the author, and are likely scams.",
+    },
   },
 ];
 
 export const familyHref = (id: string) => `/folded/${id}`;
+export const familyAboutHref = (id: string) => `/folded/${id}/about`;
 
 const key = (family: string) => `folded:${family}`;
 

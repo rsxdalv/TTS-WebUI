@@ -20,7 +20,7 @@ import {
   useAudioCppModels,
 } from "../functions/audioCppModels";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
-import { FAMILIES, familyHref } from "../data/families";
+import { FAMILIES, familyAboutHref, familyHref } from "../data/families";
 
 export type Route = {
   href: string;
@@ -247,7 +247,10 @@ export const routes: Route[] = [
     subroutes: FAMILIES.map((f) => ({
       href: familyHref(f.id),
       text: f.title,
-      subroutes: f.variants.map((v) => ({ href: v.href, text: v.label })),
+      subroutes: [
+        ...(f.about ? [{ href: familyAboutHref(f.id), text: `About ${f.title}` }] : []),
+        ...f.variants.map((v) => ({ href: v.href, text: v.label })),
+      ],
     })),
   },
   {

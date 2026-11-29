@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Template } from "../../components/Template";
-import { FAMILIES, saveVariant, savedVariant } from "../../data/families";
+import { FAMILIES, familyAboutHref, saveVariant, savedVariant } from "../../data/families";
 import { useInstalledEngines } from "../../functions/engineState";
 
 const badge = (installed: boolean | null) =>
@@ -42,6 +42,11 @@ const FoldedFamily = () => {
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
         <h1 className="text-xl font-bold">{family.title}</h1>
         <p className="text-sm text-muted-foreground">{family.blurb}</p>
+        {family.about && (
+          <Link to={familyAboutHref(family.id)} className="text-sm underline-offset-2 hover:underline">
+            About {family.title}: demo, GitHub, papers →
+          </Link>
+        )}
 
         <label className="flex flex-col gap-1 text-sm">
           <span className="font-medium">Variant</span>

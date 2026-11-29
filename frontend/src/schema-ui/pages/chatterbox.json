@@ -28,6 +28,7 @@
   "data": {},
   "calls": {
     "ext": [
+      "generate",
       "unload_model"
     ],
     "host": [],

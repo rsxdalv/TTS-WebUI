@@ -211,7 +211,7 @@ describe("the Chatterbox page", () => {
   it("passes the check", () => {
     const r = checkPageJson(chatterbox, { trust: "trusted", hostCapabilities: HOST_CAPABILITIES });
     expect(r.ok, JSON.stringify(r.diagnostics)).toBe(true);
-    expect(r.page?.calls.ext).toEqual(["unload_model"]); // generate is implied by <HyperParameters>
+    expect(r.page?.calls.ext).toEqual(["generate", "unload_model"]); // generate comes from <HyperParameters>
     expect(r.page?.calls.host).toEqual([]);
   });
   it("draws every part of the built-in page, with its defaults", () => {

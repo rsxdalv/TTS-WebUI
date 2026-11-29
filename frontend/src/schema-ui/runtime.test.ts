@@ -241,9 +241,9 @@ describe("generate and data", () => {
     expect(h.box.history).toEqual([item]);
     expect(body(h.box.calls[0])).toEqual({ text: "line", seed: 2 });
   });
-  it("generate is allowed through <HyperParameters>, which the compiler lists no call for, and only then", async () => {
+  it("generate needs the page to list ext:generate, which the compiler does for <HyperParameters>", async () => {
     const r = compile({ type: "EnginePage", props: { id: "t", title: "T", state: { text: "hi", seed: 1 } }, children: [{ type: "HyperParameters" }] }, { trust: "trusted" });
-    expect(r.page!.calls.ext).toEqual([]);
+    expect(r.page!.calls.ext).toEqual(["generate"]);
     const withHp = harness(r.page!, { generate: { url: "/g" } }, () => ({ body: { n: 1 } }));
     expect(await withHp.generate()).toEqual({ n: 1 });
     const without = harness(pageOf(["ext:unload"]), { generate: { url: "/g" }, unload: { url: "/u" } });

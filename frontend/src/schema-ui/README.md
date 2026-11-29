@@ -42,8 +42,8 @@ The answer may be an envelope `{ state?, output?, history? }`: `state` patches d
 `output` field, `history` is what `host:history.add` adds. The app's own engines answer with the history item itself;
 mark them `legacy` and the answer is treated as `{ history: <answer> }` (and null fields are not sent).
 
-**`<HyperParameters>`** (iterations, Generate, Stop) calls `ext:generate` and adds the result to the history. The
-compiler lists no call for it, so the renderer allows `ext:generate` on a page that has the tag.
+**`<HyperParameters>`** (iterations, Generate, Stop) calls `ext:generate` and adds the result to the history; the
+compiler lists `generate` in the page's `calls.ext` for it.
 
 **`<Data>`** loads `ext:` sources when the page opens and when a field in `deps` changes (the deps are sent as the body).
 A `host:` data source has no provider yet and reports an error.

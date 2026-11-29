@@ -95,15 +95,13 @@ export const normalizeActions = (a: unknown): Action[] =>
 export function makeActions(d: ActionDeps) {
   const { page, options } = d;
   const declared = new Set(Object.keys(page.state ?? {}));
-  // <HyperParameters> has a Generate button that calls `ext:generate`, which no action in the tree names.
-  const implicitGenerate = hasTag(page.root, "HyperParameters");
   const ctxOf = (locals?: Record<string, unknown>): EvalContext => ({ state: d.getState(), data: d.getData(), locals });
 
   const setPath = (path: string, value: unknown) => d.setState((s) => setPathIn(s, path, value));
 
   /** Calls `ext:<fn>` on the endpoint the host maps it to, and applies what comes back. Returns the answer. */
   const callExt = async (fn: string, body?: Record<string, unknown>): Promise<unknown> => {
-    if (!page.calls.ext.includes(fn) && !(fn === "generate" && implicitGenerate)) throw new Error(`the page does not list ext:${fn}`);
+    if (!page.calls.ext.includes(fn)) throw new Error(`the page does not list ext:${fn}`);
     const ep = options.resolveExt(fn);
     if (!ep) throw new Error(`no endpoint for ext:${fn}`);
     const method = ep.method ?? "POST";
@@ -264,9 +262,6 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const runtime: Runtime = { page, options, state, data, history, setHistory, funcs, error, sendToFilter, setPath: actions.setPath, runAction: actions.runAction, generate: actions.generate, loadData: actions.loadData };
   return runtime;
 }
-
-const hasTag = (node: unknown, type: string): boolean =>
-  isObj(node) && (node.type === type || (Array.isArray(node.children) && node.children.some((c) => hasTag(c, type))));
 
 /** The `filter` of the first <History> in the tree: the page's own "send to" entries. */
 function findHistoryFilter(node: unknown): string[] {

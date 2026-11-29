@@ -1,20 +1,9 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
-
-/** An engine of the onnx platform as the Go core lists it. */
-type Engine = {
-  package: string;
-  name: string;
-  installed: boolean;
-  voices: number;
-  language: string;
-  license: string;
-  platform_ready: boolean;
-  detail?: string;
-};
+import type { OnnxEngine as Engine } from "../functions/onnxEngines";
 
 type Clip = {
   folder: string;
@@ -44,6 +33,9 @@ const OnnxPage = () => {
       .catch((e) => setError(errorText(e)));
   }, []);
   const ready = (engines ?? []).filter((e) => e.installed);
+  // /onnx/<package> opens one engine; /onnx is the overview with every installed one to pick from.
+  const { pkg } = useParams();
+  const chosen = pkg ? (engines ?? []).find((e) => e.package === pkg) : undefined;
 
   return (
     <Template title="ONNX engines">
@@ -57,7 +49,19 @@ const OnnxPage = () => {
         </p>
         {error && <div className="text-red-600">{error}</div>}
         {engines && engines.length === 0 && <p>No ONNX engine is known.</p>}
-        {engines && ready.length === 0 && engines.length > 0 && (
+        {engines && pkg && !chosen && (
+          <p>
+            No ONNX engine is called <code>{pkg}</code>. <Link className="underline" to="/onnx">Show all</Link>.
+          </p>
+        )}
+        {chosen && !chosen.installed && (
+          <p>
+            <b>{chosen.name}</b> is not installed
+            {chosen.detail ? ` (${chosen.detail})` : ""}. Open the{" "}
+            <LauncherExtensionsLink text="launcher's Extensions page" /> and install it.
+          </p>
+        )}
+        {engines && !pkg && ready.length === 0 && engines.length > 0 && (
           <p>
             No ONNX engine is installed
             {engines[0].detail ? ` (${engines[0].detail})` : ""}. Open the{" "}
@@ -66,14 +70,16 @@ const OnnxPage = () => {
             <b>{engines[0].name}</b>.
           </p>
         )}
-        {ready.length > 0 && <Generate engines={ready} />}
+        {ready.length > 0 && (!pkg || chosen?.installed) && (
+          <Generate key={pkg ?? ""} engines={ready} initial={chosen?.package} />
+        )}
       </div>
     </Template>
   );
 };
 
-const Generate = ({ engines }: { engines: Engine[] }) => {
-  const [pkg, setPkg] = React.useState(engines[0].package);
+const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string }) => {
+  const [pkg, setPkg] = React.useState(initial ?? engines[0].package);
   const [text, setText] = React.useState("");
   const [voice, setVoice] = React.useState(0);
   const [speed, setSpeed] = React.useState("");

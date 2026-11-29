@@ -1,0 +1,44 @@
+import React from "react";
+import { goGetJson } from "./goData";
+
+/** An engine of the onnx platform as the Go core lists it. */
+export type OnnxEngine = {
+  package: string;
+  name: string;
+  installed: boolean;
+  voices: number;
+  language: string;
+  license: string;
+  platform_ready: boolean;
+  detail?: string;
+};
+
+/** The page of one engine: /onnx/<package>. */
+export const onnxEngineHref = (pkg: string) => `/onnx/${encodeURIComponent(pkg)}`;
+
+/** One request per page load; a failure is asked again by the next page. */
+let pending: Promise<OnnxEngine[]> | null = null;
+const askOnce = (): Promise<OnnxEngine[]> => {
+  if (!pending) {
+    pending = goGetJson<OnnxEngine[]>("/api/go-data/onnx/engines");
+    pending.catch(() => {
+      pending = null;
+    });
+  }
+  return pending;
+};
+
+/** The engines the menu lists under ONNX, or null while unknown (loading, or the Go server did not answer). */
+export const useOnnxEngines = (): OnnxEngine[] | null => {
+  const [engines, setEngines] = React.useState<OnnxEngine[] | null>(null);
+  React.useEffect(() => {
+    let live = true;
+    askOnce()
+      .then((e) => live && setEngines(e))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return engines;
+};

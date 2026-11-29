@@ -31,7 +31,7 @@ def extension__tts_generation_webui():
 
 @manage_model_state("whisper")
 def get_model(
-    model_name="openai/whisper-large-v3",
+    model_name="openai/whisper-small.en",
     torch_dtype=torch.float16,
     device="cuda:0",
     compile=False,
@@ -95,7 +95,7 @@ def get_pipe(model_name, device="cuda:0") -> "Pipeline":
     )
 
 
-def transcribe(inputs, model_name="openai/whisper-large-v3"):
+def transcribe(inputs, model_name="openai/whisper-small.en"):
     if inputs is None:
         raise gr.Error(
             "No audio file submitted! Please record an audio before submitting your request."
@@ -119,7 +119,7 @@ def transcribe(inputs, model_name="openai/whisper-large-v3"):
 def transcribe_ui():
     gr.Markdown(
         "Transcribe long-form microphone or audio inputs with the click of a button! Demo uses the"
-        " checkpoint [openai/whisper-large-v3](https://huggingface.co/openai/whisper-large-v3) and 🤗 Transformers to transcribe audio files"
+        " checkpoint [openai/whisper-small.en](https://huggingface.co/openai/whisper-small.en) by default and 🤗 Transformers to transcribe audio files"
         " of arbitrary length."
     )
 
@@ -129,7 +129,7 @@ def transcribe_ui():
             model_dropdown = gr.Dropdown(
                 choices=ALLOWED_MODELS,
                 label="Model",
-                value="openai/whisper-large-v3",
+                value="openai/whisper-small.en",
             )
         with gr.Column():
             text = gr.Textbox(label="Transcription", interactive=False)

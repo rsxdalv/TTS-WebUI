@@ -38,6 +38,13 @@ var engineOwners = map[string]string{
 	"vall_e_x_generate":                  "tts_webui_extension.vall_e_x",
 	"vall_e_x_split_text_into_sentences": "tts_webui_extension.vall_e_x",
 	"vall_e_x_tokenize":                  "tts_webui_extension.vall_e_x",
+
+	"musicgen": "tts_webui_extension.audiocraft",
+	"magnet":   "tts_webui_extension.audiocraft",
+
+	"stable_audio_generate": "tts_webui_extension.stable_audio",
+
+	"ace_step_infer": "tts_webui_extension.ace_step",
 }
 
 var (

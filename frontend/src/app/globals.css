@@ -4,6 +4,12 @@
 @import '@xyflow/react/dist/style.css' layer(xyflow);
 @import 'tailwindcss';
 
+/* Tailwind scans every source file for class names. A test that names a bad class on purpose
+   (for example "content-['@import']" in packages/ui-json) would be emitted as a rule of its own
+   and, being an at-rule in the middle of the sheet, make the browser drop the whole stylesheet. */
+@source not "../**/*.test.{ts,tsx}";
+@source not "../../packages/**/*.test.{ts,tsx}";
+
 @plugin 'tailwindcss-animate';
 
 @custom-variant dark (&:is(.dark *));

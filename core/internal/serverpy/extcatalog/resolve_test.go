@@ -177,24 +177,20 @@ func TestResolveCarriesReactPageAndIgnoresPlanned(t *testing.T) {
 	cls := `"extension_class":"tools"`
 	writeFile(t, root, "extensions.json", `{"tabs":[`+
 		entry("has.page", "Has Page", cls, `"react_page":"/tools/x"`)+`,`+
-		entry("plain", "Plain", cls)+`,`+
-		entry("own.page", "Own Page", cls, `"proxy":"native"`, `"skip_gradio_tab":true`)+`],"planned":[`+
+		entry("plain", "Plain", cls)+`],"planned":[`+
 		entry("not.yet", "Not Yet", cls)+`]}`)
 	r, err := s.Resolve("interface", "tools")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := loadables(r); got != "has.page,plain,own.page" {
+	if got := loadables(r); got != "has.page,plain" {
 		t.Fatalf("planned entries must not be listed: %s", got)
 	}
 	if r.Extensions[0].ReactPage != "/tools/x" || r.Extensions[1].ReactPage != "" {
 		t.Fatalf("react_page: %+v", r.Extensions)
 	}
 	b, _ := json.Marshal(r.Extensions[1])
-	if strings.Contains(string(b), "react_page") || strings.Contains(string(b), "skip_gradio_tab") {
-		t.Errorf("an entry without the keys must not carry them: %s", b)
-	}
-	if !r.Extensions[2].SkipGradioTab || r.Extensions[0].SkipGradioTab {
-		t.Errorf("skip_gradio_tab: %+v", r.Extensions)
+	if strings.Contains(string(b), "react_page") {
+		t.Errorf("an entry without the key must not carry it: %s", b)
 	}
 }

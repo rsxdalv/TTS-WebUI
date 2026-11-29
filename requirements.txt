@@ -46,8 +46,6 @@ tts_webui_extension.log_viewer>=0.1.0
 # tts-webui-extension.audiocraft>=0.0.4
 tts-webui-extension.vall_e_x>=0.1.0
 
-gradio-goodtabs>=0.0.5
-gradio-goodtab>=0.0.5
 gradio-iconbutton>=0.0.1
 
 uv>=0.11.0

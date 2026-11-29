@@ -33,8 +33,8 @@ func TestExtractKeepsZipPermissionBits(t *testing.T) {
 		}
 		_, _ = w.Write([]byte("x"))
 	}
-	add("start_tts_webui.sh", 0o755, true)
-	add("installer_scripts/init_app.sh", 0o755, true)
+	add("start_tts_webui.command", 0o755, true)
+	add("tts-webui", 0o755, true)
 	add("README.md", 0o644, true)
 	add("suid.sh", os.ModeSetuid|0o755, true)
 	add("windows-made.txt", 0, false)
@@ -48,7 +48,7 @@ func TestExtractKeepsZipPermissionBits(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]os.FileMode{
-		"start_tts_webui.sh": 0o755, "installer_scripts/init_app.sh": 0o755, "README.md": 0o644,
+		"start_tts_webui.command": 0o755, "tts-webui": 0o755, "README.md": 0o644,
 		"suid.sh": 0o755, "windows-made.txt": 0o644,
 	} {
 		info, err := os.Stat(filepath.Join(dest, filepath.FromSlash(name)))

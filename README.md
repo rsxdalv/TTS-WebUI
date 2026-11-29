@@ -109,7 +109,7 @@ For other platforms, download the latest release from the [releases page](https:
 ### Using the zip
 
 * Download the [latest version](https://github.com/rsxdalv/TTS-WebUI/releases/download/v0.0.0/tts-webui-installer.zip) and extract it.
-* Run start_tts_webui.bat or start_tts_webui.sh. It starts the Go launcher and the app, and opens the React UI at http://localhost:7770.
+* Start the launcher: run `tts-webui.exe` on Windows, `./tts-webui launch --start` on Linux (`tts-webui-linux-<amd64|arm64>` if the binary has that name), or double-click `start_tts_webui.command` on macOS. It starts the app and opens the React UI at http://localhost:7770.
 * There is no base environment to install. Each engine is installed from the launcher's Extensions page into its own venv: it asks for the GPU/Chip you are using, then fetches uv and the engine. Each model needs 2-8 GB on top of that.
 * A folder from the old installer (micromamba, `installer_files/`) is not used any more.
 

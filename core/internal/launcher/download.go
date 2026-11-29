@@ -206,7 +206,7 @@ func extractFile(f *zip.File, target string) error {
 }
 
 // applyZipMode gives target the permission bits the zip entry stores, so
-// start_tts_webui.sh and installer_scripts/*.sh keep 0755 on Linux and macOS
+// start_tts_webui.command and the launcher binaries keep 0755 on Linux and macOS
 // (R2-2). Only the 0777 bits are used: never setuid, setgid or sticky. Only an
 // entry made on Unix carries such bits; any other (a zip made on Windows, which
 // Go reports as 0666) keeps the default 0644. On Windows, chmod only toggles

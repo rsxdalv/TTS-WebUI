@@ -37,6 +37,7 @@ const Assistant = lazy(() => import("./pages/assistant"));
 /** The tools pages. */
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
+const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
 const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
@@ -229,6 +230,7 @@ export const AppRoutes = () => (
 
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
+      <Route path="/tools/frame-demo" element={<FrameDemo />} />
       <Route path="/tools/api_config" element={<ToolsApiConfig />} />
       <Route path="/tools/pip_list" element={<ToolsPipList />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />

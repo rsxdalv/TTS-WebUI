@@ -182,11 +182,14 @@ def transcribe_ui():
     )
 
     # Hidden: the API of the core's /v1/audio/transcriptions (timed chunks, a language).
+    # The model is a text field, not the dropdown: a value outside the dropdown is refused
+    # by Gradio before the function runs, with no message; transcribe_detailed has its own check.
+    api_model = gr.Textbox(visible=False, value="openai/whisper-tiny.en")
     api_language = gr.Textbox(visible=False, value="")
     api_result = gr.JSON(visible=False)
     gr.Button(visible=False).click(
         fn=transcribe_detailed,
-        inputs=[audio, model_dropdown, api_language],
+        inputs=[audio, api_model, api_language],
         outputs=[api_result],
         api_name="whisper_transcribe_detailed",
     )

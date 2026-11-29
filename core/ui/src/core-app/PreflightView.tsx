@@ -95,7 +95,8 @@ export function PreflightView({ onComplete, variant = "step" }: PreflightViewPro
 
   const allPass = checks.length > 0 && checks.every((c) => c.status === "pass");
   const attention = checks.filter((c) => c.status !== "pass").length;
-  const expanded = !panel || (open ?? !allPass);
+  // Folded until the first answer, then open only if something needs a look.
+  const expanded = !panel || (open ?? (checks.length > 0 && !allPass));
   const summary =
     checks.length === 0
       ? loading

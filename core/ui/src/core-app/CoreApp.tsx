@@ -5,7 +5,7 @@ import { StepList } from "./StepList";
 import { DarkThemeProvider, ThemeToggle } from "../DarkThemeProvider";
 import { client } from "./client";
 import { ExtensionsView } from "./ExtensionsView";
-import { Notice } from "./Notice";
+import { NoticeBell } from "./NoticeBell";
 
 type Page = "setup" | "extensions";
 
@@ -74,10 +74,12 @@ export function CoreApp() {
               ))}
             </nav>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <NoticeBell />
+            <ThemeToggle />
+          </div>
         </header>
         <main className={`${page === "extensions" ? "max-w-4xl" : "max-w-2xl"} mx-auto px-4 py-8`}>
-          <Notice />
           {page === "extensions" && <ExtensionsView />}
           {/* Setup stays mounted while Extensions shows, so the Launch WebUI
               state (running processes, diagnostic output) survives the switch. */}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { client } from "./client";
 import { PlatformRows } from "./PlatformRows";
 import { SystemChecks } from "./SystemChecks";
+import { removeItem, setItem } from "./inbox";
 import { InstallProgress } from "./InstallDialog";
 import { applyStepMessage, type StepInfo, type StepMessage } from "./install-steps";
 
@@ -71,6 +72,19 @@ function installsHost(e: Ext): boolean {
   return (
     e.kind === "host" ||
     e.requirements_state.some((r) => r.name === "gradio-host" && r.state === "missing")
+  );
+}
+
+// runsInGradio: the entry is a pip package that adds its tab to Gradio, so Gradio only
+// sees a change of it when it starts. Engines with their own venv, ONNX and audio.cpp
+// models, platforms and the host itself are not that.
+function runsInGradio(e: Ext): boolean {
+  return (
+    e.kind !== "platform" &&
+    e.kind !== "host" &&
+    e.proxy !== "native" &&
+    !e.requires.includes("onnx") &&
+    !e.requires.includes("audiocpp")
   );
 }
 
@@ -166,7 +180,8 @@ export function ExtensionsView() {
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepInfo[]>([]);
-  const [changed, setChanged] = useState(false);
+  // Gradio extensions changed on this page while the app runs: the bell says to restart.
+  const [restartFor, setRestartFor] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     try {
@@ -183,6 +198,41 @@ export function ExtensionsView() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const noteRestart = (ext: Ext) => {
+    const host = data?.extensions.find((e) => e.kind === "host");
+    if (!data?.app_running || (host && !host.installed) || !runsInGradio(ext)) return;
+    setRestartFor((prev) => (prev.includes(ext.name) ? prev : [...prev, ext.name]));
+  };
+
+  useEffect(() => {
+    if (restartFor.length === 0) return;
+    setItem({
+      key: "restart",
+      rev: restartFor.join("|"),
+      tone: "info",
+      dismissable: true,
+      title: "Restart to apply",
+      body: `${restartFor.join(", ")} changed. Gradio loads its tabs when it starts: stop and start the app on the Setup page to see this.`,
+    });
+  }, [restartFor]);
+
+  // The Gradio host cannot take extensions (not installed, or damaged): that is a problem
+  // worth the bell, not a line in every visit.
+  const hostProblem = data && !data.platform_ready ? (data.platform_detail ?? "not available") : "";
+  useEffect(() => {
+    if (hostProblem) {
+      setItem({
+        key: "gradio-platform",
+        rev: hostProblem,
+        tone: "warn",
+        title: "Gradio extensions cannot be installed",
+        body: hostProblem,
+      });
+    } else {
+      removeItem("gradio-platform");
+    }
+  }, [hostProblem]);
 
   const [ask, setAsk] = useState<{ ext: Ext; ask: GPUAsk; pick: string; cache: CacheChoice } | null>(
     null,
@@ -221,7 +271,7 @@ export function ExtensionsView() {
         setAsk({ ext, ask: res, pick: res.proposed, cache: { kind: "default", path: "" } });
         return;
       }
-      if (op === "install" || op === "uninstall") setChanged(true);
+      if (op === "install" || op === "uninstall") noteRestart(ext);
       setLog((prev) => [...prev, res ? "Done." : "Failed."]);
     } catch (e: unknown) {
       const cancelled = e instanceof DOMException && e.name === "AbortError";
@@ -248,7 +298,7 @@ export function ExtensionsView() {
       });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
-      setChanged(true);
+      noteRestart(ext);
       setLog([`${ext.disabled ? "Enabled" : "Disabled"} ${ext.package_name}`]);
     } catch (e: unknown) {
       setLog([`Error: ${e instanceof Error ? e.message : String(e)}`]);
@@ -295,13 +345,6 @@ export function ExtensionsView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div
-        className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900 text-gray-700 dark:text-gray-300 text-sm"
-        title="Extensions that add a tab to Gradio are pip packages and are installed into this environment. Engines with their own venv, ONNX and audio.cpp models do not use it."
-      >
-        Gradio extensions install into: <strong>{data.platform}</strong>
-        {data.platform_ready ? "" : ` — not available: ${data.platform_detail ?? ""}`}
-      </div>
       {data.requires_error && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 text-sm">
           {data.requires_error}
@@ -312,19 +355,27 @@ export function ExtensionsView() {
           {data.warning}
         </div>
       )}
-      {(changed || data.app_running) && (
-        <div className="p-3 rounded-lg bg-sky-50 dark:bg-sky-950 text-sky-800 dark:text-sky-200 text-sm">
-          {data.app_running
-            ? "The app is running: changes apply after you restart it."
-            : "Changes apply the next time the app starts."}
-        </div>
-      )}
-      <input
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        placeholder="Filter extensions"
-        className="px-3 py-2 text-sm rounded border border-gray-300 dark:border-gray-700 bg-transparent"
-      />
+      <div className="relative">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Search extensions"
+          aria-label="Search extensions"
+          className="w-full rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 py-2.5 pl-10 pr-4 text-sm shadow-sm placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+        />
+      </div>
       <SystemChecks filter={filter} />
       <PlatformRows installing={!!busy} onChanged={load} filter={filter} />
       {groups.map(([group, list]) => (
@@ -424,6 +475,10 @@ export function ExtensionsView() {
           ))}
         </section>
       ))}
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        Gradio extensions install into <strong>{data.platform}</strong>. Engines with their own venv, ONNX and
+        audio.cpp models do not use it.
+      </p>
       {(ask || busy || log.length > 0 || steps.length > 0) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"

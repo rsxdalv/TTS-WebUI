@@ -2,7 +2,7 @@
 //
 //   // vite.config.mjs of the add-on
 //   import { defineAddon } from "<path to frontend>/ext-sdk/vite-preset.mjs";
-//   export default defineAddon({ id: "hello", root: import.meta.dirname });
+//   export default defineAddon({ id: "hello", name: "Hello add-on", root: import.meta.dirname });
 //
 // The build leaves `react`, `react-dom`, `react-router-dom` and
 // `@tts-webui/host` as imports: the page's import map answers them with the
@@ -34,7 +34,7 @@ export function hostBuildId() {
 
 export const EXTERNALS = ["react", "react/jsx-runtime", "react-dom", "react-router-dom", "@tts-webui/host"];
 
-export function defineAddon({ id, root, entry = "src/index.tsx", outDir = "dist" }) {
+export function defineAddon({ id, name = id, root, entry = "src/index.tsx", outDir = "dist" }) {
   return defineConfig({
     root,
     plugins: [
@@ -47,7 +47,7 @@ export function defineAddon({ id, root, entry = "src/index.tsx", outDir = "dist"
           for (const f of readdirSync(dir)) if (f.endsWith(".css") && f !== "style.css") renameSync(path.join(dir, f), path.join(dir, "style.css"));
           writeFileSync(
             path.join(dir, "addon.build.json"),
-            JSON.stringify({ id, host_api: HOST_API, build: hostBuildId(), entry: "index.js" }, null, 2) + "\n"
+            JSON.stringify({ id, name, host_api: HOST_API, build: hostBuildId(), entry: "index.js" }, null, 2) + "\n"
           );
         },
       },

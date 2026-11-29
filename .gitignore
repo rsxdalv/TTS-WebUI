@@ -20,6 +20,8 @@ installer_files/
 
 # Ignore settings
 config.json
+extensions.frontend.json
+extensions-ui/
 .env
 .env.user
 extensions.external.json

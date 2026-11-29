@@ -6,6 +6,7 @@
     "dev": "vite --port 3002",
     "build:static": "node build-static.js",
     "test": "vitest run",
+    "example:hello": "node examples/install-example.mjs hello",
     "dev-error": "tsc --noEmit --pretty --watch"
   },
   "dependencies": {

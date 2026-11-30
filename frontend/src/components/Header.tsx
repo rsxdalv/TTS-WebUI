@@ -142,10 +142,6 @@ export const routes: Route[] = [
     text: "Tools",
     subroutes: [
       {
-        href: "/extensions/huggingface_cache_manager",
-        text: "Huggingface Cache Manager",
-      },
-      {
         href: "/tools/openai_tts_api",
         text: "OpenAI TTS API",
       },

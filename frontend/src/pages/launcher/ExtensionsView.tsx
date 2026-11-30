@@ -1,5 +1,5 @@
-// ExtensionsView manages extensions with the app stopped. It calls only
-// /api/ext/*, which the launcher serves from the same Go code the app uses.
+// ExtensionsView installs, updates, uninstalls, enables and disables engines and extensions: the body of the
+// Installed page (/tools/installed). It calls only /api/ext/*, which the launcher serves from the same Go code the app uses.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { client } from "./client";
 import { PlatformRows } from "./PlatformRows";
@@ -184,6 +184,7 @@ export function ExtensionsView() {
     e.requirements_state.some((r) => r.name === "audiocpp" && r.state === "missing");
 
   const run = async (ext: Ext, op: Op, gpu?: string, cache?: CacheChoice) => {
+    if (op === "uninstall" && !window.confirm(`Uninstall ${ext.name}?`)) return;
     setBusy(ext.package_name);
     setAsk(null);
     setSteps([]);
@@ -312,6 +313,11 @@ export function ExtensionsView() {
       </div>
       <SystemChecks filter={filter} />
       <PlatformRows installing={!!busy} onChanged={load} filter={filter} />
+      {groups.length === 0 && (
+        <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="no-extensions">
+          {filter.trim() ? `No extension matches "${filter.trim()}".` : "No extensions are listed."}
+        </p>
+      )}
       {groups.map(([group, list]) => (
         <section key={group} className="flex flex-col gap-2">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -448,7 +454,7 @@ export function ExtensionsView() {
               <legend className="font-medium">Where should model downloads go?</legend>
               <p className="text-gray-700 dark:text-gray-300">
                 Models are large. Hugging Face and Torch Hub keep them in your home folder, which is on C:
-                for most Windows installs. You can change this later under Tools, Model Location.
+                for most Windows installs. You can change this later under Settings, Model location.
               </p>
               {(
                 [

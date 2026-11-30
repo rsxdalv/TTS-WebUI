@@ -1,3 +1,5 @@
+import { fetchOptionList } from "../functions/fetchOptionList";
+
 export const modelsFnFactory = (
   setLoading: React.Dispatch<React.SetStateAction<boolean>>,
   setOptions: React.Dispatch<React.SetStateAction<string[]>>,
@@ -5,11 +7,7 @@ export const modelsFnFactory = (
 ) => ({
   fetchOptions: async () => {
     setLoading(true);
-    const response = await fetch(`/api/gradio/${prefix}_get_models`, {
-      method: "POST",
-    });
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList(`/api/gradio/${prefix}_get_models`));
     return setLoading(false);
   },
 

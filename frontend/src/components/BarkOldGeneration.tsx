@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Label } from "./ui/label";
 import { toLocalCacheFile } from "../types/LocalCacheFile";
+import { fetchOptionList } from "../functions/fetchOptionList";
 
 export const NPZVoiceDropdown = ({
   barkGenerationParams,
@@ -28,7 +29,7 @@ export const NPZVoiceDropdown = ({
   const [options, setOptions] = React.useState<string[]>([]);
 
   const refreshOptions = async () => {
-    const options = await reloadOldGenerationDropdown();
+    const options = await fetchOptionList("/api/gradio/reload_old_generation_dropdown");
     setOptions(options);
   };
 
@@ -102,17 +103,3 @@ export const NPZVoiceDropdown = ({
     </div>
   );
 };
-
-/** The saved prompts; none when the Bark engine is not installed or not running (the error body is not a list). */
-async function reloadOldGenerationDropdown(): Promise<string[]> {
-  try {
-    const response = await fetch("/api/gradio/reload_old_generation_dropdown", {
-      method: "POST",
-    });
-    if (!response.ok) return [];
-    const options = await response.json();
-    return Array.isArray(options) ? options : [];
-  } catch {
-    return [];
-  }
-}

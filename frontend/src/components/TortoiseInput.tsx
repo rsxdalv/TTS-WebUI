@@ -23,6 +23,7 @@ import {
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { SingleFileUpload } from "./SingleFileUpload";
+import { fetchOptionList } from "../functions/fetchOptionList";
 
 const SimpleGroup = ({ ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
@@ -187,12 +188,7 @@ const Speaker = ({
 
   const fetchOptions = async () => {
     setLoading(true);
-    const response = await fetch("/api/gradio/tortoise_refresh_voices", {
-      method: "POST",
-    });
-
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList("/api/gradio/tortoise_refresh_voices"));
     setLoading(false);
   };
 
@@ -234,12 +230,7 @@ const Model = ({
 
   const fetchOptions = async () => {
     setLoading(true);
-    const response = await fetch("/api/gradio/tortoise_refresh_models", {
-      method: "POST",
-    });
-
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList("/api/gradio/tortoise_refresh_models"));
     setLoading(false);
   };
 

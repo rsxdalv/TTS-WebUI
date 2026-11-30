@@ -6,6 +6,7 @@ import { HandleChange } from "../types/HandleChange";
 import { RadioWithLabel } from "./component/RadioWithLabel";
 import { ModelDropdown } from "./component/ModelDropdown";
 import { Button } from "./ui/button";
+import { fetchOptionList } from "../functions/fetchOptionList";
 
 const Model = ({
   rvcParams: rvcGenerationParams,
@@ -19,12 +20,7 @@ const Model = ({
 
   const fetchOptions = async () => {
     setLoading(true);
-    const response = await fetch("/api/gradio/rvc_model_reload", {
-      method: "POST",
-    });
-
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList("/api/gradio/rvc_model_reload"));
     setLoading(false);
   };
 
@@ -71,12 +67,7 @@ const Index = ({
 
   const fetchOptions = async () => {
     setLoading(true);
-    const response = await fetch("/api/gradio/rvc_index_reload", {
-      method: "POST",
-    });
-
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList("/api/gradio/rvc_index_reload"));
     setLoading(false);
   };
 

@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -15,139 +12,68 @@ import (
 	"time"
 )
 
-// Source is a GitHub release whose assets are model archives.
-type Source struct {
-	Owner, Repo, Tag string
-	BaseURL          string // "" = https://api.github.com (tests point it elsewhere)
-	Token            string // optional; lifts the 60 requests/hour anonymous limit
-	HTTP             *http.Client
+// Provider is one place models are listed: a GitHub release or Hugging Face.
+type Provider interface {
+	// Name says where the list comes from (shown with its freshness).
+	Name() string
+	// Get returns the list, asking the source when the copy is older than the ttl
+	// or force is set. A failed refresh returns the older copy marked Stale; only
+	// a provider that never loaded returns the error.
+	Get(ctx context.Context, force bool) (Snapshot, error)
 }
 
-// DefaultSource is the sherpa-onnx `tts-models` release.
-func DefaultSource() Source {
-	return Source{Owner: "k2-fsa", Repo: "sherpa-onnx", Tag: "tts-models"}
-}
-
-func (s Source) String() string { return s.Owner + "/" + s.Repo + "@" + s.Tag }
-
-// Asset is the part of a GitHub release asset the catalog keeps.
-type Asset struct {
-	Name      string    `json:"name"`
-	Size      int64     `json:"size"`
-	Digest    string    `json:"digest"` // "sha256:<hex>", empty on older assets
-	URL       string    `json:"browser_download_url"`
-	Updated   time.Time `json:"updated_at"`
-	Downloads int       `json:"download_count"`
-}
-
-type release struct {
-	Assets []Asset `json:"assets"`
-}
-
-// fetch reads the release. One call returns every asset (the release lists all of
-// them), so a refresh costs one API request, and a 304 for an unchanged release
-// does not count against the rate limit.
-func (s Source) fetch(ctx context.Context, etag string) (assets []Asset, newETag string, notModified bool, err error) {
-	base := s.BaseURL
-	if base == "" {
-		base = "https://api.github.com"
-	}
-	url := fmt.Sprintf("%s/repos/%s/%s/releases/tags/%s", base, s.Owner, s.Repo, s.Tag)
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, "", false, err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "tts-webui-onnx-catalog")
-	if s.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+s.Token)
-	}
-	if etag != "" {
-		req.Header.Set("If-None-Match", etag)
-	}
-	hc := s.HTTP
-	if hc == nil {
-		hc = &http.Client{Timeout: 30 * time.Second}
-	}
-	resp, err := hc.Do(req)
-	if err != nil {
-		return nil, "", false, err
-	}
-	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusNotModified:
-		return nil, etag, true, nil
-	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests:
-		if resp.Header.Get("X-RateLimit-Remaining") == "0" {
-			reset := resp.Header.Get("X-RateLimit-Reset")
-			if sec, perr := parseUnix(reset); perr == nil {
-				reset = sec.Format(time.RFC3339)
-			}
-			return nil, "", false, fmt.Errorf("GitHub rate limit reached (resets %s); set GITHUB_TOKEN to raise it", reset)
-		}
-		fallthrough
-	case resp.StatusCode != http.StatusOK:
-		b, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
-		return nil, "", false, fmt.Errorf("GitHub %s: %s %s", url, resp.Status, strings.TrimSpace(string(b)))
-	}
-	var rel release
-	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, "", false, fmt.Errorf("reading the release: %w", err)
-	}
-	return rel.Assets, resp.Header.Get("ETag"), false, nil
-}
-
-func parseUnix(s string) (time.Time, error) {
-	var n int64
-	if _, err := fmt.Sscan(s, &n); err != nil {
-		return time.Time{}, err
-	}
-	return time.Unix(n, 0).UTC(), nil
-}
-
-// Snapshot is one state of the catalog.
+// Snapshot is one state of a provider's list.
 type Snapshot struct {
 	Source    string    `json:"source"`
 	FetchedAt time.Time `json:"fetched_at"`
-	ETag      string    `json:"etag"`
+	ETag      string    `json:"etag,omitempty"`
 	// Stale is true when the last refresh failed and this is the older copy.
-	Stale     bool    `json:"stale"`
-	LastError string  `json:"last_error,omitempty"`
-	Entries   []Entry `json:"-"`
-
-	assets []Asset
+	Stale     bool   `json:"stale"`
+	LastError string `json:"last_error,omitempty"`
+	// Warning is something true about the list that the reader should know,
+	// e.g. that GitHub stopped listing assets at its cap.
+	Warning string  `json:"warning,omitempty"`
+	Entries []Entry `json:"-"`
 }
 
-// Catalog keeps the release's model list fresh: in memory, and on disk so a
-// restart (or no network) still has a list.
-type Catalog struct {
-	src       Source
+// fetchFunc reads the source's raw items. etag is the one of the copy in
+// memory ("" = none); notModified says that copy is still current.
+type fetchFunc[T any] func(ctx context.Context, etag string) (items []T, newETag string, notModified bool, warning string, err error)
+
+// Catalog keeps one source's list fresh: in memory, and on disk so a restart
+// (or no network) still has a list. T is the source's raw item; the raw items,
+// not the parsed entries, are what is stored, so a better parser applies to an
+// old cache too.
+type Catalog[T any] struct {
+	name      string
 	ttl       time.Duration
 	cacheFile string
 	now       func() time.Time
+	fetch     fetchFunc[T]
+	build     func([]T) []Entry
 
 	mu   sync.Mutex
 	snap *Snapshot
+	raw  []T
 }
 
-// New makes a catalog. cacheFile may be "" (memory only). ttl is how long a
-// fetched list is trusted before the next request asks GitHub again.
-func New(src Source, ttl time.Duration, cacheFile string) *Catalog {
-	c := &Catalog{src: src, ttl: ttl, cacheFile: cacheFile, now: time.Now}
+func newCatalog[T any](name string, ttl time.Duration, cacheFile string, fetch fetchFunc[T], build func([]T) []Entry) *Catalog[T] {
+	c := &Catalog[T]{name: name, ttl: ttl, cacheFile: cacheFile, now: time.Now, fetch: fetch, build: build}
 	c.loadDisk()
 	return c
 }
 
-type diskFile struct {
+func (c *Catalog[T]) Name() string { return c.name }
+
+type diskFile[T any] struct {
 	Source    string    `json:"source"`
 	ETag      string    `json:"etag"`
 	FetchedAt time.Time `json:"fetched_at"`
-	Assets    []Asset   `json:"assets"`
+	Warning   string    `json:"warning,omitempty"`
+	Items     []T       `json:"items"`
 }
 
-// the assets are stored raw, not the parsed entries, so a better ParseName
-// applies to an old cache too.
-func (c *Catalog) loadDisk() {
+func (c *Catalog[T]) loadDisk() {
 	if c.cacheFile == "" {
 		return
 	}
@@ -155,22 +81,25 @@ func (c *Catalog) loadDisk() {
 	if err != nil {
 		return
 	}
-	var d diskFile
-	if json.Unmarshal(b, &d) != nil || d.Source != c.src.String() {
+	var d diskFile[T]
+	if json.Unmarshal(b, &d) != nil || d.Source != c.name {
 		return
 	}
-	c.snap = buildSnapshot(c.src, d.Assets, d.ETag, d.FetchedAt)
+	c.setSnap(d.Items, d.ETag, d.FetchedAt, d.Warning)
 }
 
-func (c *Catalog) saveDisk() {
+func (c *Catalog[T]) setSnap(items []T, etag string, at time.Time, warning string) {
+	c.raw = items
+	c.snap = &Snapshot{Source: c.name, FetchedAt: at, ETag: etag, Warning: warning, Entries: c.build(items)}
+	sort.SliceStable(c.snap.Entries, func(i, j int) bool { return c.snap.Entries[i].Name < c.snap.Entries[j].Name })
+}
+
+func (c *Catalog[T]) saveDisk() {
 	if c.cacheFile == "" || c.snap == nil {
 		return
 	}
-	b, err := json.Marshal(diskFile{Source: c.snap.Source, ETag: c.snap.ETag, FetchedAt: c.snap.FetchedAt, Assets: c.snap.assets})
-	if err != nil {
-		return
-	}
-	if os.MkdirAll(filepath.Dir(c.cacheFile), 0o755) != nil {
+	b, err := json.Marshal(diskFile[T]{Source: c.name, ETag: c.snap.ETag, FetchedAt: c.snap.FetchedAt, Warning: c.snap.Warning, Items: c.raw})
+	if err != nil || os.MkdirAll(filepath.Dir(c.cacheFile), 0o755) != nil {
 		return
 	}
 	tmp := c.cacheFile + ".tmp"
@@ -179,29 +108,8 @@ func (c *Catalog) saveDisk() {
 	}
 }
 
-func buildSnapshot(src Source, assets []Asset, etag string, at time.Time) *Snapshot {
-	s := &Snapshot{Source: src.String(), FetchedAt: at, ETag: etag, assets: assets}
-	for _, a := range assets {
-		if !IsModelAsset(a.Name) {
-			continue
-		}
-		e := ParseName(a.Name)
-		e.Size = a.Size
-		e.SizeMB = float64(a.Size) / (1 << 20)
-		e.SHA256 = strings.TrimPrefix(a.Digest, "sha256:")
-		e.URL = a.URL
-		e.Updated = a.Updated
-		e.Downloads = a.Downloads
-		s.Entries = append(s.Entries, e)
-	}
-	sort.Slice(s.Entries, func(i, j int) bool { return s.Entries[i].Name < s.Entries[j].Name })
-	return s
-}
-
-// Get returns the catalog, asking GitHub when the copy is older than the ttl or
-// force is set. When GitHub fails it returns the older copy marked Stale; only a
-// catalog that never loaded returns the error.
-func (c *Catalog) Get(ctx context.Context, force bool) (Snapshot, error) {
+// Get implements Provider.
+func (c *Catalog[T]) Get(ctx context.Context, force bool) (Snapshot, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.snap != nil && !force && c.now().Sub(c.snap.FetchedAt) < c.ttl {
@@ -211,7 +119,7 @@ func (c *Catalog) Get(ctx context.Context, force bool) (Snapshot, error) {
 	if c.snap != nil {
 		etag = c.snap.ETag
 	}
-	assets, newETag, notModified, err := c.src.fetch(ctx, etag)
+	items, newETag, notModified, warning, err := c.fetch(ctx, etag)
 	switch {
 	case err != nil:
 		if c.snap == nil {
@@ -222,7 +130,7 @@ func (c *Catalog) Get(ctx context.Context, force bool) (Snapshot, error) {
 		c.snap.FetchedAt, c.snap.Stale, c.snap.LastError = c.now(), false, ""
 		c.saveDisk()
 	default:
-		c.snap = buildSnapshot(c.src, assets, newETag, c.now())
+		c.setSnap(items, newETag, c.now(), warning)
 		c.saveDisk()
 	}
 	return *c.snap, nil
@@ -230,13 +138,33 @@ func (c *Catalog) Get(ctx context.Context, force bool) (Snapshot, error) {
 
 var errNoSuch = errors.New("no such model")
 
-// Find is one entry by asset name (with or without .tar.bz2).
-func (s Snapshot) Find(name string) (Entry, error) {
-	name = strings.TrimSuffix(name, ".tar.bz2") + ".tar.bz2"
-	for _, e := range s.Entries {
+// FindEntry is one entry by name. A GitHub asset may be given without its
+// .tar.bz2 extension.
+func FindEntry(entries []Entry, name string) (Entry, error) {
+	for _, e := range entries {
 		if e.Name == name {
+			return e, nil
+		}
+	}
+	for _, e := range entries {
+		if e.Name == name+".tar.bz2" {
 			return e, nil
 		}
 	}
 	return Entry{}, errNoSuch
 }
+
+// uniq drops later entries with a name already listed.
+func uniq(entries []Entry) []Entry {
+	seen := map[string]bool{}
+	out := entries[:0:0]
+	for _, e := range entries {
+		if !seen[e.Name] {
+			seen[e.Name] = true
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func lower(s string) string { return strings.ToLower(s) }

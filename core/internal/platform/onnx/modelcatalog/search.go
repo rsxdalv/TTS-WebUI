@@ -11,13 +11,16 @@ type Query struct {
 	Text      string // every word must match the name, voice, language or family
 	Family    string // piper, kitten, kokoro, ...
 	Kind      string
+	Task      string // tts, stt, vad, audio-gen, ... (tasks.go)
+	Origin    string // sherpa-onnx or huggingface
+	License   string // substring of the license, e.g. apache
 	Language  string // en matches en_US and en_GB; en_US matches only en_US
 	Precision string // "default" matches entries whose name says none
 	Quality   string
-	MaxMB     float64 // 0 = no limit
+	MaxMB     float64 // 0 = no limit; an entry of unknown size (Hugging Face) passes
 	MinMB     float64
 	Pinned    *bool
-	Sort      string // name (default), size, -size, downloads, updated
+	Sort      string // name (default), size, -size, downloads, likes, updated
 	Limit     int    // 0 = 50
 	Offset    int
 }
@@ -42,6 +45,15 @@ func (q Query) match(e Entry) bool {
 	if q.Kind != "" && !strings.EqualFold(e.Kind, q.Kind) {
 		return false
 	}
+	if q.Task != "" && !strings.EqualFold(e.Task, q.Task) {
+		return false
+	}
+	if q.Origin != "" && !strings.EqualFold(e.Origin, q.Origin) {
+		return false
+	}
+	if q.License != "" && !strings.Contains(lower(e.License), lower(q.License)) {
+		return false
+	}
 	if q.Language != "" {
 		l := strings.ToLower(q.Language)
 		if strings.Contains(l, "_") {
@@ -64,16 +76,16 @@ func (q Query) match(e Entry) bool {
 	if q.Quality != "" && !strings.EqualFold(e.Quality, q.Quality) {
 		return false
 	}
-	if q.MaxMB > 0 && e.SizeMB > q.MaxMB {
+	if e.Size > 0 && ((q.MaxMB > 0 && e.SizeMB > q.MaxMB) || e.SizeMB < q.MinMB) {
 		return false
 	}
-	if e.SizeMB < q.MinMB {
+	if e.Size == 0 && q.MinMB > 0 {
 		return false
 	}
 	if q.Pinned != nil && e.Pinned != *q.Pinned {
 		return false
 	}
-	hay := strings.ToLower(e.Name + " " + e.Language + " " + e.Voice + " " + e.Family)
+	hay := lower(e.Name + " " + e.Language + " " + e.Voice + " " + e.Family + " " + e.Task + " " + strings.Join(e.Tags, " "))
 	for _, w := range strings.Fields(strings.ToLower(q.Text)) {
 		if strings.Contains(hay, w) {
 			continue
@@ -102,11 +114,24 @@ func Search(entries []Entry, q Query) Result {
 			hit = append(hit, e)
 		}
 	}
+	// an unknown size sorts after every known one, both ways
+	bySize := func(desc bool) func(a, b Entry) bool {
+		return func(a, b Entry) bool {
+			if a.Size == 0 || b.Size == 0 {
+				return a.Size != 0 && b.Size == 0
+			}
+			if desc {
+				return a.Size > b.Size
+			}
+			return a.Size < b.Size
+		}
+	}
 	less := map[string]func(a, b Entry) bool{
 		"name":      func(a, b Entry) bool { return a.Name < b.Name },
-		"size":      func(a, b Entry) bool { return a.Size < b.Size },
-		"-size":     func(a, b Entry) bool { return a.Size > b.Size },
+		"size":      bySize(false),
+		"-size":     bySize(true),
 		"downloads": func(a, b Entry) bool { return a.Downloads > b.Downloads },
+		"likes":     func(a, b Entry) bool { return a.Likes > b.Likes },
 		"updated":   func(a, b Entry) bool { return a.Updated.After(b.Updated) },
 	}[q.Sort]
 	if less == nil {
@@ -134,6 +159,8 @@ func Search(entries []Entry, q Query) Result {
 
 // Facet counts, for the filters of a page.
 type Facets struct {
+	Tasks     map[string]int `json:"tasks"`
+	Origins   map[string]int `json:"origins"`
 	Families  map[string]int `json:"families"`
 	Kinds     map[string]int `json:"kinds"`
 	Languages map[string]int `json:"languages"` // by language without region
@@ -142,8 +169,10 @@ type Facets struct {
 
 // CountFacets counts the entries by family, kind, language and precision.
 func CountFacets(entries []Entry) Facets {
-	f := Facets{map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}}
+	f := Facets{map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}}
 	for _, e := range entries {
+		f.Tasks[e.Task]++
+		f.Origins[e.Origin]++
 		f.Families[e.Family]++
 		f.Kinds[e.Kind]++
 		if l := e.LangBase(); l != "" {
@@ -161,8 +190,12 @@ func CountFacets(entries []Entry) Facets {
 // PinSnippet is the start of a pin.go entry for e: the URL, checksum and size
 // come from the release listing, everything a person has to judge is left as a
 // TODO. It is a starting point for a reviewed change, never an install.
-func PinSnippet(e Entry) string {
+func PinSnippet(e Entry) (string, error) {
+	if e.Origin == "huggingface" {
+		return "", fmt.Errorf("%s is a Hugging Face repo with several files, not one archive: list them with /files?name=%s", e.Name, e.Name)
+	}
 	base := strings.TrimSuffix(e.Name, ".tar.bz2")
+	base = strings.TrimSuffix(base, ".onnx")
 	pkg := strings.NewReplacer("-", "_", ".", "_").Replace(base)
 	sum := e.SHA256
 	if sum == "" {
@@ -182,7 +215,7 @@ func PinSnippet(e Entry) string {
 	Voices:   0, // TODO
 	License:  "TODO: read the model card",
 	Language: "%s",
-}`, pkg, shortDir(base), base, e.Kind, e.URL, sum, e.Size, e.Language)
+}`, pkg, shortDir(base), base, e.Kind, e.URL, sum, e.Size, e.Language), nil
 }
 
 func shortDir(base string) string {

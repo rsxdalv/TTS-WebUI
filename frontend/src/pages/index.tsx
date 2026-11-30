@@ -47,7 +47,7 @@ const QUICK_LINKS = [
     Icon: PlugIcon,
   },
   {
-    href: "/tools/engines",
+    href: "/python",
     title: "Engines",
     text: "Install, start and stop the models' engines.",
     Icon: BlocksIcon,
@@ -92,7 +92,7 @@ export default function Home() {
               Start with Kokoro <ArrowRightIcon className="h-4 w-4" />
             </Link>
             <Link
-              href="/tools/engines"
+              href="/python"
               className="inline-flex items-center rounded-md border px-4 py-2 font-medium hover:bg-muted"
             >
               Manage engines

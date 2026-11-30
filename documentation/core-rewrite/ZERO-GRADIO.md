@@ -63,7 +63,7 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   launcher restart (cheap to add to the config folder later). Only a shim that **exits** is covered: a shim that hangs
   until the ready timeout stays `failed` with its process running, and a shim asked for by name (the Lite page's Start)
   never falls back. The dead shim does not count for `MaxRunning`, so the replacement evicts nothing extra.
-- **The pages.** The engine page (`/tools/engine?pkg=`) opens the engine with no variant and, once it is ready,
+- **The pages.** The engine page (`/python/<name>` (was `/tools/engine?pkg=`)) opens the engine with no variant and, once it is ready,
   replaces itself with the stage page (`stagePageFor` in `registry.ts`: the shim always goes to Lite or Custom, Gradio
   to Mirror, else the frame stays; after a fallback the frame stays and a line says why). The Start / Stop buttons name
   their process. Stage pages take any installed engine: `useEngineDef` finds it in `ENGINES` (short id, title,

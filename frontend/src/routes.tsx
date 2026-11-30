@@ -67,6 +67,7 @@ const FoldedFamily = lazy(() => import("./pages/folded/family"));
 const FoldedAbout = lazy(() => import("./pages/folded/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
+const LegacyEngineRedirect = lazy(() => import("./pages/engines/legacy"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 
@@ -262,12 +263,14 @@ export const AppRoutes = () => (
       <Route path="/folded/:family/about" element={<OldAboutRedirect />} />
       <Route path="/gradio/:group" element={<LegacyGradioRedirect />} />
       <Route path="/gradio/:group/:tab" element={<LegacyGradioRedirect />} />
-      <Route path="/tools/engines" element={<EnginesIndex />} />
-      <Route path="/tools/engine" element={<EnginePage />} />
-      <Route path="/tools/engine/:slug" element={<EnginePage />} />
+      <Route path="/python" element={<EnginesIndex />} />
+      <Route path="/python/:slug" element={<EnginePage />} />
       {/* The old addresses of the Engines pages. */}
-      <Route path="/engines" element={<RedirectKeepingSearch to="/tools/engines" />} />
-      <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
+      <Route path="/tools/engines" element={<Navigate to="/python" replace />} />
+      <Route path="/engines" element={<Navigate to="/python" replace />} />
+      <Route path="/tools/engine" element={<LegacyEngineRedirect />} />
+      <Route path="/tools/engine/:slug" element={<LegacyEngineRedirect />} />
+      <Route path="/engine" element={<LegacyEngineRedirect />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
       <Route path="/tools/extension-installer-embedded" element={<RedirectKeepingSearch to="/tools/extension-installer" />} />

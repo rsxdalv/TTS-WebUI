@@ -1,6 +1,6 @@
 import React from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { enginePageHref, enginePkgOf } from "../../functions/enginePath";
+import { useNavigate, useParams } from "react-router-dom";
+import { enginePkgOfSlug } from "../../functions/enginePath";
 import { Template } from "../../components/Template";
 import { Button } from "../../components/ui/button";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
@@ -38,20 +38,13 @@ type ExtState = {
 };
 
 const EnginePage = ({ pkg: fixedPkg, name: fixedName }: { pkg?: string; name?: string }) => {
-  // /tools/engine/<name> (see enginePath: the dot of the package cannot be in a path); /tools/engine?pkg=<package> is
-  // the older form, still read, and sent to the path form when the package has one.
-  const slug = useParams().slug;
-  const queryPkg = useSearchParams()[0].get("pkg");
-  const pkg = fixedPkg ?? enginePkgOf(slug, queryPkg);
-  const canonical = !fixedPkg && !slug && queryPkg ? enginePageHref(queryPkg) : "";
+  // /python/<name> (see enginePath: the dot of the package cannot be in a path)
+  const pkg = fixedPkg ?? enginePkgOfSlug(useParams().slug);
   const [answer, setAnswer] = React.useState<Answer | null>(null);
   const [error, setError] = React.useState("");
   const [attempt, setAttempt] = React.useState(0);
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
   const navigate = useNavigate();
-  React.useEffect(() => {
-    if (canonical && !canonical.includes("?")) navigate(canonical, { replace: true });
-  }, [canonical, navigate]);
   const [info, setInfo] = React.useState<ExtState | null>(null);
   // Errors wait until the install state is known: opening an engine that is not
   // installed fails first, and that must not flash as a red error.

@@ -2,7 +2,7 @@ import type { Route } from "../Header";
 
 /**
  * Whether a menu link is the page being shown. `asPath` is the path with its search string. A link with a
- * search string (an engine's Gradio tab: /tools/engine?pkg=...) is the page when the path is the same and every
+ * search string (/page?id=..., say) is the page when the path is the same and every
  * parameter of the link is in the address; a link without one is the page whatever the address's search string.
  * A link with a #fragment is a folder anchor, not a page.
  */

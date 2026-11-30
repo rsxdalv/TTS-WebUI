@@ -19,7 +19,7 @@ import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
 import { useExtPageNav } from "../ext-pages/menu";
-import { enginePageHref } from "../functions/enginePath";
+import { enginePageHref, enginePkgOfHref } from "../functions/enginePath";
 
 export type Route = {
   href: string;
@@ -266,7 +266,7 @@ export const routes: Route[] = [
     text: "audio.cpp searcher",
   },
   {
-    href: "/tools/engines",
+    href: "/python",
     text: "Engines",
     // One entry per extension that runs in its own venv, by group: added by useMenuRoutes (withEngineTabs).
   },
@@ -341,19 +341,19 @@ export const routes: Route[] = [
 /**
  * The Engines entry lists the extensions that run in their own venv (installed
  * or not; the page says what to do about the latter) by group, each one opening
- * its engine page. The entry itself (/tools/engines) lists the installed ones.
+ * its engine page. The entry itself (/python) lists the installed ones.
  */
 const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
   !tabs
     ? routes
     : routes.map((r) =>
-        r.href !== "/tools/engines"
+        r.href !== "/python"
           ? r
           : {
               ...r,
               subroutes: tabs
                 .map((g) => ({
-                  href: `/tools/engines#${g.slug}`,
+                  href: `/python#${g.slug}`,
                   text: g.label,
                   subroutes: g.children
                     .filter((t) => t.pkg)
@@ -376,9 +376,9 @@ const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
  */
 const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> | null): Route[] => {
   if (!installed) return routes;
-  const pkgOf = (r: Route) => new URL(r.href, "http://x").searchParams.get("pkg") ?? "";
+  const pkgOf = (r: Route) => enginePkgOfHref(r.href);
   return routes.map((r) => {
-    if (r.href !== "/tools/engines" || !r.subroutes) return r;
+    if (r.href !== "/python" || !r.subroutes) return r;
     return {
       ...r,
       subroutes: r.subroutes.map((group) => {

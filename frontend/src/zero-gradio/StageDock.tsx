@@ -40,7 +40,7 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
           <Link to={engineHref(def.id)} className="font-semibold underline-offset-2 hover:underline">
             {def.title}
           </Link>
-          <Link to="/tools/engines" className="text-xs underline">
+          <Link to="/python" className="text-xs underline">
             Start or stop engines
           </Link>
         </div>

@@ -29,7 +29,7 @@ import {
  * is a drawer (the menu button of the top bar opens it).
  */
 
-/** The address with its search string: a link can carry one (an engine's tab outside the extension prefix: /tools/engine?pkg=...). */
+/** The address with its search string: a link can carry one. */
 const usePath = () => useRouter().asPath;
 
 // Every page renders its own Template, so the sidebar is mounted again on each

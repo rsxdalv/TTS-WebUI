@@ -11,7 +11,7 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
       {
         title: "Engines",
         description: "The installed engines. Open one to start, stop or manage it.",
-        href: "/tools/engines",
+        href: "/python",
         tags: ["Extensions"],
       },
       {

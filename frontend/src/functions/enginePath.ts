@@ -1,21 +1,34 @@
 /**
- * The address of an engine's page (the extension's Gradio tab and its install controls).
+ * The address of a Python engine's page (the extension's manager and its Gradio page): /python/<name>, and the
+ * list of them at /python.
  *
  * Every extension package is `tts_webui_extension.<name>`. The dot cannot be in the last segment of a path: the
  * packaged server answers 404 for a path whose last segment has one (it takes it for a missing asset), so the
- * path carries the name only: /tools/engine/kitten_tts. A package that does not fit (another prefix, a dot in the
- * name) keeps the query form /tools/engine?pkg=<package>, which the page still reads.
+ * path carries the name only: /python/kitten_tts. A package with another prefix keeps all of its name, dots
+ * written as "~" and a "~" in front: /python/~other~pkg (nothing outside the extension prefix exists yet).
  */
 export const ENGINE_PREFIX = "tts_webui_extension.";
-export const ENGINE_PATH = "/tools/engine";
+export const ENGINES_PATH = "/python";
 
 const SLUG = /^[A-Za-z0-9_]+$/;
 
 export const enginePageHref = (pkg: string): string => {
   const rest = pkg.startsWith(ENGINE_PREFIX) ? pkg.slice(ENGINE_PREFIX.length) : "";
-  return SLUG.test(rest) ? `${ENGINE_PATH}/${rest}` : `${ENGINE_PATH}?pkg=${encodeURIComponent(pkg)}`;
+  const slug = SLUG.test(rest) ? rest : "~" + pkg.replace(/\./g, "~");
+  return `${ENGINES_PATH}/${encodeURIComponent(slug)}`;
 };
 
-/** The package a page address names: the path's name, else the query's package ("" for neither). */
-export const enginePkgOf = (slug: string | undefined, queryPkg: string | null | undefined): string =>
-  slug ? ENGINE_PREFIX + slug : (queryPkg ?? "");
+/** The package a path segment names (react-router gives it decoded). "" for none. */
+export const enginePkgOfSlug = (slug: string | undefined): string =>
+  !slug ? "" : slug.startsWith("~") ? slug.slice(1).replace(/~/g, ".") : ENGINE_PREFIX + slug;
+
+/** The package an engine link (a menu href) opens: "" for a link that is not an engine's page. */
+export const enginePkgOfHref = (href: string): string => {
+  const m = /^\/python\/([^/?#]+)\/?(?:[?#]|$)/.exec(href);
+  if (!m) return "";
+  try {
+    return enginePkgOfSlug(decodeURIComponent(m[1]));
+  } catch {
+    return "";
+  }
+};

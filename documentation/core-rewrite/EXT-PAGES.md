@@ -112,8 +112,14 @@ values of the page's settings" for a function the page itself uses, "May call ..
 `frontend/examples/ext-page-tortoise/` (`node examples/install-page.mjs tortoise`, or `--out DIR`) is the built-in Tortoise page written as a page file, with
 the same fields and ranges: model, speaker (menus from the engine), the four presets, the autoregressive and diffusion sliders, seed, candidates, Generate and the
 history. It is **page.json and a record only: no `logic.js`, no sandbox.** That is the tier an engine's own bundled UI wants: it is data the host draws and checks, and the
-record says what it may reach. It is the first piece of the "bundled" choice for `/python/tortoise_tts` (not linked to the engine page yet; id `tortoise-tts`, `pkg`
-`tts_webui_extension.tortoise_tts`, placed under Text-to-Speech).
+record says what it may reach. It is the "bundled" choice for `/python/tortoise_tts` (id `tortoise-tts`, `pkg` `tts_webui_extension.tortoise_tts`, placed under Text-to-Speech).
+
+**Bundled, the fifth view of an engine page.** `/python/<name>` shows Gradio tab, Mirror, Lite, Custom and now **Bundled** (`?stage=bundled`): the installed extension page whose
+record's `pkg` is the engine's package, checked like any extension page (`useStageState`, `Bundled` in `zero-gradio/StageView.tsx`). The view says why it cannot be shown: no page
+installed, the page was refused (with the reasons), the control port (extension pages run on the normal port only), or no backend running. It needs the engine running, because the
+page's menus and Generate go through the engine; Start starts the shim, as Custom does. The record, not the engine, names which page is the engine's, so installing the page is
+what makes the view appear. **Not done:** choosing it as the engine's own landing view (the Go `ui_stage` values are classic, mirror, lite, custom), an extension setting to override
+the manifest's preferred UI, and a manifest field that says which backend (Gradio, shim or custom) a bundled UI wants.
 
 - **What it reaches:** the host's one-call routes `POST /api/gradio/tortoise`, `tortoise_refresh_voices`, `tortoise_refresh_models` and `tortoise_unload_model`
   (now on `extPageHostEndpoints`). The engine's own mount `/<pkg>/…` is Gradio's two-step call API (POST, then an event stream), which one `ext:` call cannot make; the
@@ -124,7 +130,10 @@ record says what it may reach. It is the first piece of the "bundled" choice for
 - **History is `tortoise-tts`**, not `tortoise`: an untrusted page may only use `<id>` or `<id>.…`, so it cannot read the built-in page's items.
 - **Not carried over:** the tokenizer file upload, the folder-open buttons, "split prompt into lines by length" and the character counter of the prompt (no matching tags).
 - Tests: `src/ext-pages/tortoise.test.ts` builds the real folder as the installer does and runs `prepareExtPage`, the presets, the menus, Generate with a list answer and Unload.
-  **Not run:** a real generation, and the page in a browser against the live app.
+  **Not run:** a real generation, and the page against the live app.
+- In Chromium (Vite on a stand-in host that answers the manifest, the engine list, the four routes and a one-second clip; the Gradio base pointed at it with `?gradio=`):
+  `/python/tortoise_tts?stage=bundled` drew the page with the menus from the engine; Standard set samples 256, diffusion 200 and cond free; Generate sent the settings with a
+  resolved random seed and without `refresh` or `use_random_seed`; the two chunks of the answer became two history items in order.
 
 ## What was run (2026-11-30)
 

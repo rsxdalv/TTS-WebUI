@@ -107,10 +107,53 @@ const usePlatforms = () => {
   return { disk, known, error, setError, reload };
 };
 
-const Parts = ({ v }: { v: PlatformView }) =>
-  v.parts.length > 0 ? (
-    <p className="text-xs text-muted-foreground">{v.parts.map((p) => `${p.name} ${formatBytes(p.bytes)}`).join(" · ")}</p>
-  ) : null;
+/** One line of what the platform keeps besides models: its runtime (by name) and the other parts. */
+const Parts = ({ v }: { v: PlatformView }) => {
+  const items = [...(v.runtime ? [`runtime ${v.runtime.name} ${formatBytes(v.runtime.bytes)}`] : []), ...v.others.map((p) => `${p.name} ${formatBytes(p.bytes)}`)];
+  return items.length > 0 ? <p className="text-xs text-muted-foreground">{items.join(" · ")}</p> : null;
+};
+
+/** How many programs are listed before the rest is folded: the generating one, and a few more. */
+const SHOWN_PROGRAMS = 4;
+
+/**
+ * The runtime itself: its name and version, its size on disk, and the programs it is made of (audiocpp_server.exe,
+ * sherpa-onnx-offline-tts.exe ...), the one that generates first. It is installed and removed through the Extensions
+ * pages, so there is no button here.
+ */
+const RuntimeBlock = ({ v }: { v: PlatformView }) => {
+  const r = v.runtime;
+  if (!r) return null;
+  const shown = r.programs.slice(0, SHOWN_PROGRAMS);
+  const rest = r.programs.slice(SHOWN_PROGRAMS);
+  const row = (p: { path: string; bytes: number; main: boolean }) => (
+    <li key={p.path} className="flex items-baseline justify-between gap-3 text-xs">
+      <span className="min-w-0 truncate" title={p.path}>
+        <code>{p.path}</code>
+        {p.main && <span className="text-muted-foreground"> · generates speech</span>}
+      </span>
+      <span className="shrink-0 tabular-nums text-muted-foreground">{formatBytes(p.bytes)}</span>
+    </li>
+  );
+  return (
+    <section className="flex flex-col gap-1.5 rounded-md border p-3" aria-label="Runtime">
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className="text-sm font-medium">
+          Runtime <span className="font-normal text-muted-foreground">· {r.name}</span>
+        </h4>
+        <span className="shrink-0 text-sm tabular-nums">{formatBytes(r.bytes)}</span>
+      </div>
+      {r.programs.length > 0 && <ul className="flex flex-col gap-0.5">{shown.map(row)}</ul>}
+      {rest.length > 0 && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground">{plural(rest.length, "more program")}</summary>
+          <ul className="mt-1 flex flex-col gap-0.5">{rest.map(row)}</ul>
+        </details>
+      )}
+      <p className="text-xs text-muted-foreground">Installed and removed through the Extensions pages.</p>
+    </section>
+  );
+};
 
 /**
  * The installed models of one platform with their size on disk, a delete button each (the pinned ONNX model says where
@@ -128,6 +171,9 @@ const ModelList = ({
   onRemove: (m: StoredModel) => void;
 }) => (
   <>
+    <h4 className="text-sm font-medium">
+      Models <span className="font-normal text-muted-foreground">· {plural(v.models.length, "installed model")}</span>
+    </h4>
     {v.models.length > 0 && (
       <ul className="flex flex-col gap-2">
         {v.models.map((m) => (
@@ -218,9 +264,11 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
                 {formatBytes(v.bytes)}
               </span>
             </div>
-            <Parts v={v} />
+            {v.others.length > 0 && (
+              <p className="text-xs text-muted-foreground">{v.others.map((p) => `${p.name} ${formatBytes(p.bytes)}`).join(" · ")}</p>
+            )}
             <p className="text-sm text-muted-foreground">
-              The installed models and what they take on disk. Models are installed through the Extensions pages.{" "}
+              The runtime and the installed models, and what they take on disk. Models are installed through the Extensions pages.{" "}
               {v.href && (
                 <Link className="underline underline-offset-2" to={v.href}>
                   Open {v.title}
@@ -228,6 +276,7 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
               )}
             </p>
           </div>
+          <RuntimeBlock v={v} />
           <ModelList v={v} largest={largest} busy={busy} onRemove={remove} />
         </>
       )}

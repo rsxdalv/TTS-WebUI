@@ -162,3 +162,45 @@ func TestDiskFreshMeasuresAgain(t *testing.T) {
 		t.Errorf("fresh: %v", got)
 	}
 }
+
+func TestDiskPlatformsListsTheProgramsAndWhatThePlatformSaysOfItself(t *testing.T) {
+	root := t.TempDir()
+	p := filepath.Join(root, "platforms")
+	hfWrite(t, filepath.Join(p, "audiocpp", "bin", "audiocpp_server.exe"), "0123456789") // 10
+	hfWrite(t, filepath.Join(p, "audiocpp", "bin", "audiocpp_cli.exe"), "012345")        // 6
+	hfWrite(t, filepath.Join(p, "audiocpp", "bin", "LICENSE"), "text")                   // not a program
+	hfWrite(t, filepath.Join(p, "audiocpp", "bin", "vcruntime140.dll"), "dll")           // not a program
+	hfWrite(t, filepath.Join(p, "audiocpp", "models", "m", "inside.exe"), "01234567890") // a model folder holds none
+	hfWrite(t, filepath.Join(p, "audiocpp", "platform.json"), `{"name":"audiocpp","version":"v0.9.6","row":"vulkan","n":3}`)
+	hfWrite(t, filepath.Join(p, "onnx", "runtime", "bin", "sherpa-onnx-offline-tts.exe"), "0123")
+	hfWrite(t, filepath.Join(p, "onnx", "runtimes", "v2.0.3", "bin", "tts.exe"), "012") // a second engine, 4 deep
+	hfWrite(t, filepath.Join(p, "onnx", "a", "b", "c", "d", "too-deep.exe"), "0")
+
+	got := diskGet(t, newDisk(root, func(string) []string { return nil }, 5*time.Second, time.Minute), "/api/go-data/disk/platforms")
+	by := map[string]map[string]any{}
+	for _, x := range got["platforms"].([]any) {
+		m := x.(map[string]any)
+		by[m["name"].(string)] = m
+	}
+	var ac []string
+	for _, e := range by["audiocpp"]["exes"].([]any) {
+		ac = append(ac, e.(map[string]any)["path"].(string))
+	}
+	if len(ac) != 2 || ac[0] != "bin/audiocpp_server.exe" || ac[1] != "bin/audiocpp_cli.exe" {
+		t.Errorf("audiocpp programs (largest first, no models/): %v", ac)
+	}
+	var ox []string
+	for _, e := range by["onnx"]["exes"].([]any) {
+		ox = append(ox, e.(map[string]any)["path"].(string))
+	}
+	if len(ox) != 2 || ox[0] != "runtime/bin/sherpa-onnx-offline-tts.exe" || ox[1] != "runtimes/v2.0.3/bin/tts.exe" {
+		t.Errorf("onnx programs: %v", ox)
+	}
+	meta := by["audiocpp"]["meta"].(map[string]any)
+	if meta["version"] != "v0.9.6" || meta["row"] != "vulkan" || len(meta) != 3 { // text fields only
+		t.Errorf("meta: %v", meta)
+	}
+	if by["onnx"]["meta"] != nil {
+		t.Errorf("no platform.json, no meta: %v", by["onnx"]["meta"])
+	}
+}

@@ -8,7 +8,8 @@ package react_ui_backend
 //	GET /api/go-data/disk/platforms -> {platforms: [{name, path, bytes, partial, parts: [{name, bytes}],
 //	                                    models: [{dir, bytes}]}], bytes, partial}: what is in platforms/, one
 //	                                    entry per platform (audiocpp, onnx, ...): its runtime and other parts,
-//	                                    and the folder of each model under models/. The platform's own model
+//	                                    and the folder of each model under models/, the programs (the runtime:
+//	                                    exes) and what platform.json says (meta). The platform's own model
 //	                                    list says which model a dir is (its "dir" field).
 //
 // The usage walks a short list of the app's own folders (not the whole disk), in parallel, under one time
@@ -16,6 +17,7 @@ package react_ui_backend
 // kept for a short while, so opening the page twice does not walk twice. Symlinks are not followed.
 
 import (
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"os"
@@ -146,6 +148,13 @@ type diskModel struct {
 	Bytes int64  `json:"bytes"`
 }
 
+// diskExe is a program of a platform (audiocpp_server.exe, sherpa-onnx-offline-tts.exe): its path relative to the
+// platform's folder, with slashes.
+type diskExe struct {
+	Path  string `json:"path"`
+	Bytes int64  `json:"bytes"`
+}
+
 type diskPlatform struct {
 	Name    string      `json:"name"`
 	Path    string      `json:"path"`
@@ -153,6 +162,74 @@ type diskPlatform struct {
 	Partial bool        `json:"partial,omitempty"`
 	Parts   []diskPart  `json:"parts"`
 	Models  []diskModel `json:"models"`
+	// Exes are the programs under the platform's folder (not its models), largest first: the runtime itself.
+	Exes []diskExe `json:"exes"`
+	// Meta is what the platform wrote about itself in platform.json (version, build, when it was installed): its
+	// text fields only.
+	Meta map[string]string `json:"meta,omitempty"`
+}
+
+// exeDepth is how deep under a platform's folder a program is looked for: audiocpp/bin/x.exe,
+// onnx/runtime/bin/x.exe, onnx/runtimes/<version>/bin/x.exe.
+const exeDepth = 4
+
+// programs lists the programs (.exe files, and on other systems files with an execute bit) under a platform's
+// folder, down to exeDepth, leaving out models/ (a model's folder holds no runtime), until the deadline.
+func programs(dir string, deadline time.Time) []diskExe {
+	out := []diskExe{}
+	count := 0
+	_ = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return nil
+		}
+		if count++; count%256 == 0 && time.Now().After(deadline) {
+			return fs.SkipAll
+		}
+		rel, err := filepath.Rel(dir, p)
+		if err != nil || rel == "." {
+			return nil
+		}
+		slashed := filepath.ToSlash(rel)
+		if d.IsDir() {
+			if slashed == "models" || strings.Count(slashed, "/")+1 >= exeDepth {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if d.Type()&fs.ModeSymlink != 0 {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return nil
+		}
+		lower := strings.ToLower(d.Name())
+		if strings.HasSuffix(lower, ".exe") || (info.Mode()&0o111 != 0 && !strings.Contains(lower, ".") && !strings.HasSuffix(lower, ".so")) {
+			out = append(out, diskExe{Path: slashed, Bytes: info.Size()})
+		}
+		return nil
+	})
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	return out
+}
+
+// platformMeta reads the text fields of platforms/<name>/platform.json; none when there is no such file.
+func platformMeta(dir string) map[string]string {
+	b, err := os.ReadFile(filepath.Join(dir, "platform.json"))
+	if err != nil {
+		return nil
+	}
+	var raw map[string]any
+	if json.Unmarshal(b, &raw) != nil {
+		return nil
+	}
+	out := map[string]string{}
+	for k, v := range raw {
+		if s, ok := v.(string); ok && s != "" {
+			out[k] = s
+		}
+	}
+	return out
 }
 
 type platformsUsage struct {
@@ -190,6 +267,7 @@ func measurePlatforms(root string, budget time.Duration) platformsUsage {
 			continue
 		}
 		pd := diskPlatform{Name: e.Name(), Path: filepath.Join(base, e.Name()), Parts: []diskPart{}, Models: []diskModel{}}
+		pd.Exes, pd.Meta = programs(pd.Path, deadline), platformMeta(pd.Path)
 		subs, _ := os.ReadDir(pd.Path)
 		for _, c := range subs {
 			cp := filepath.Join(pd.Path, c.Name())

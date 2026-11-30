@@ -11,6 +11,10 @@ export type DiskPlatform = {
   partial?: boolean;
   parts: { name: string; bytes: number }[];
   models: { dir: string; bytes: number }[];
+  /** The programs under the platform (its runtime), largest first; paths relative to the platform folder. */
+  exes?: { path: string; bytes: number }[];
+  /** What the platform wrote about itself (platform.json): version, row, runtime ... */
+  meta?: Record<string, string>;
 };
 
 /** How a model is deleted: which platform's uninstall route, and the id it takes (audio.cpp: `id`, ONNX: `package`). */
@@ -43,6 +47,15 @@ export const removeRequest = (r: RemoveSpec): { path: string; body: Record<strin
     ? { path: "/api/go-data/audiocpp/uninstall", body: { id: r.id } }
     : { path: "/api/go-data/onnx/uninstall", body: { package: r.id } };
 
+/** The platform's runtime: the program that does the work, with the files it needs, as installed. */
+export type RuntimeView = {
+  /** "audio.cpp v0.9.6 · vulkan", "sherpa-onnx v1.13.8". */
+  name: string;
+  bytes: number;
+  /** The programs, the one the platform generates with first, then the largest. */
+  programs: { path: string; bytes: number; main: boolean }[];
+};
+
 export type PlatformView = {
   id: string;
   title: string;
@@ -56,12 +69,40 @@ export type PlatformView = {
   models: StoredModel[];
   /** The model folders on disk the platform does not list as installed (a leftover, or a model of another version). */
   unlisted: { dir: string; bytes: number }[];
+  /** The runtime, for a platform that has one (audio.cpp, ONNX); its parts are not in `others`. */
+  runtime?: RuntimeView;
+  /** The parts that are not the runtime (the catalog cache, platform.json), largest first. */
+  others: { name: string; bytes: number }[];
 };
 
 /** How the platforms are called and where their listing is; one not named here is shown by its folder name. */
 export const PLATFORM_TITLES: Record<string, { title: string; href?: string }> = {
   audiocpp: { title: "audio.cpp", href: "/audiocpp" },
   onnx: { title: "ONNX", href: "/onnx" },
+};
+
+/**
+ * What of a platform's folder is its runtime (the parts of its folder that hold programs), and which program it
+ * generates with. A platform not named here has no runtime block: its parts are listed as they are.
+ */
+export const PLATFORM_RUNTIMES: Record<string, { parts: string[]; main: string }> = {
+  audiocpp: { parts: ["bin", "server"], main: "audiocpp_server" },
+  onnx: { parts: ["runtime", "runtimes"], main: "sherpa-onnx-offline-tts" },
+};
+
+const baseName = (path: string) => (path.split("/").pop() ?? path).replace(/\.exe$/i, "");
+
+const runtimeOf = (p: DiskPlatform, title: string): RuntimeView | undefined => {
+  const spec = PLATFORM_RUNTIMES[p.name];
+  if (!spec) return undefined;
+  const parts = p.parts.filter((x) => spec.parts.includes(x.name));
+  if (parts.length === 0) return undefined; // no runtime installed
+  const m = p.meta ?? {};
+  const name = [m.runtime ?? [title, m.version].filter(Boolean).join(" "), m.runtime ? "" : m.row].filter(Boolean).join(" · ");
+  const programs = (p.exes ?? []).map((e) => ({ ...e, main: baseName(e.path) === spec.main }));
+  // the program it generates with first; the rest keeps the largest-first order it came in
+  programs.sort((a, b) => Number(b.main) - Number(a.main));
+  return { name, bytes: parts.reduce((n, x) => n + x.bytes, 0), programs };
 };
 
 /** The platforms as the page shows them: the models by size on disk, named from the platform's list. */
@@ -76,6 +117,8 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
       else unlisted.push({ dir: m.dir, bytes: m.bytes });
     }
     const named = PLATFORM_TITLES[p.name];
+    const runtime = runtimeOf(p, named?.title ?? p.name);
+    const spec = PLATFORM_RUNTIMES[p.name];
     return {
       id: p.name,
       title: named?.title ?? p.name,
@@ -85,5 +128,7 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
       parts: p.parts,
       models: models.sort((a, b) => b.bytes - a.bytes),
       unlisted,
+      ...(runtime ? { runtime } : {}),
+      others: runtime ? p.parts.filter((x) => !spec.parts.includes(x.name)) : p.parts,
     };
   });

@@ -86,3 +86,68 @@ describe("removeRequest", () => {
     });
   });
 });
+
+describe("the runtime of a platform", () => {
+  const platforms: DiskPlatform[] = [
+    {
+      name: "audiocpp",
+      path: "p/audiocpp",
+      bytes: 300,
+      parts: [
+        { name: "bin", bytes: 250 },
+        { name: "server", bytes: 1 },
+        { name: "platform.json", bytes: 2 },
+      ],
+      models: [],
+      exes: [
+        { path: "bin/audiocpp_server.exe", bytes: 100 },
+        { path: "bin/audiocpp_cli.exe", bytes: 90 },
+        { path: "bin/audiocpp_gguf.exe", bytes: 60 },
+      ],
+      meta: { version: "v0.9.6", row: "vulkan", name: "audiocpp" },
+    },
+    {
+      name: "onnx",
+      path: "p/onnx",
+      bytes: 80,
+      parts: [
+        { name: "runtime", bytes: 65 },
+        { name: "catalog", bytes: 2 },
+      ],
+      models: [],
+      exes: [
+        { path: "runtime/bin/sherpa-onnx.exe", bytes: 4 },
+        { path: "runtime/bin/sherpa-onnx-offline-tts.exe", bytes: 3 },
+      ],
+      meta: { runtime: "sherpa-onnx v1.13.8" },
+    },
+    { name: "uv", path: "p/uv", bytes: 9, parts: [{ name: "bin", bytes: 9 }], models: [], exes: [{ path: "bin/uv.exe", bytes: 9 }] },
+    { name: "audiocpp", path: "p/x", bytes: 0, parts: [{ name: "platform.json", bytes: 1 }], models: [] },
+  ];
+
+  it("names the audio.cpp runtime by its version and build, and adds up its parts", () => {
+    const [ac] = platformViews(platforms, {});
+    expect(ac.runtime?.name).toBe("audio.cpp v0.9.6 · vulkan");
+    expect(ac.runtime?.bytes).toBe(251);
+    expect(ac.others).toEqual([{ name: "platform.json", bytes: 2 }]);
+  });
+
+  it("lists the program the platform generates with first, then the largest", () => {
+    const [ac, ox] = platformViews(platforms, {});
+    expect(ac.runtime?.programs.map((p) => [p.path, p.main])).toEqual([
+      ["bin/audiocpp_server.exe", true],
+      ["bin/audiocpp_cli.exe", false],
+      ["bin/audiocpp_gguf.exe", false],
+    ]);
+    expect(ox.runtime?.name).toBe("sherpa-onnx v1.13.8");
+    expect(ox.runtime?.programs.map((p) => p.path)).toEqual(["runtime/bin/sherpa-onnx-offline-tts.exe", "runtime/bin/sherpa-onnx.exe"]);
+    expect(ox.others).toEqual([{ name: "catalog", bytes: 2 }]);
+  });
+
+  it("has no runtime block for a platform it does not know, nor for one with no runtime parts installed", () => {
+    const views = platformViews(platforms, {});
+    expect(views[2].runtime).toBeUndefined();
+    expect(views[2].others).toEqual([{ name: "bin", bytes: 9 }]);
+    expect(views[3].runtime).toBeUndefined();
+  });
+});

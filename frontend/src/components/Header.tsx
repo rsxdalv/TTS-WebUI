@@ -109,23 +109,28 @@ export const routes: Route[] = [
     text: "ONNX",
   },
   {
-    // Live search of the sherpa-onnx model release, on the standalone catalog server (core/cmd/onnx-models).
-    href: "/onnx-search",
-    text: "Onnx searcher",
-  },
-  {
     href: "/audiocpp",
     text: "audio.cpp",
   },
   {
-    // Search of every audio.cpp model (all tasks, all packages, with tags), from the catalog compiled into the Go server (/api/go-data/audiocpp-search).
-    href: "/audiocpp-search",
-    text: "audio.cpp searcher",
-  },
-  {
-    // Install / update / uninstall engines and extensions: control port only.
-    href: "/tools/extension-installer",
-    text: "Extension Installer",
+    // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
+    // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
+    href: "/tools/extension-catalog",
+    text: "Extensions",
+    subroutes: [
+      // the engines installed in their own venv: open one to start, stop or manage it
+      { href: "/python", text: "Engines" },
+      // Install / update / uninstall engines and extensions: control port only.
+      { href: "/tools/extension-installer", text: "Extension Installer" },
+      { href: "/tools/extension-catalog", text: "Extension Catalog" },
+      { href: "/tools/extensions", text: "Extension Lists" },
+      { href: "/tools/add-ons", text: "Add-ons" },
+      { href: "/tools/extension-pages", text: "Extension pages" },
+      { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
+      // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
+      { href: "/onnx-search", text: "Onnx searcher" },
+      { href: "/audiocpp-search", text: "audio.cpp searcher" },
+    ],
   },
   {
     // Setup, launching and updating the app: control port only.
@@ -136,8 +141,6 @@ export const routes: Route[] = [
     href: "/tools",
     text: "Tools",
     subroutes: [
-      // the engines installed in their own venv: open one to start, stop or manage it
-      { href: "/python", text: "Engines" },
       {
         href: "/extensions/huggingface_cache_manager",
         text: "Huggingface Cache Manager",
@@ -151,11 +154,6 @@ export const routes: Route[] = [
         text: "API Config",
       },
       { href: "/tools/pip_list", text: "Installed Packages" },
-      { href: "/tools/extension-catalog", text: "Extension Catalog" },
-      { href: "/tools/extensions", text: "Extension Lists" },
-      { href: "/tools/add-ons", text: "Add-ons" },
-      { href: "/tools/extension-pages", text: "Extension pages" },
-      { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },

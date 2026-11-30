@@ -126,7 +126,6 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/pipeline", text: "Pipeline" },
       { href: "/chains", text: "Chains" },
-      { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
       // the one engine of the catalog that is in none of the model groups

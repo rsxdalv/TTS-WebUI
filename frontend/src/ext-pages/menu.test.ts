@@ -6,7 +6,7 @@ import { extPageHref, navPagesFromManifest } from "./menu";
 const routes = [
   { href: "/", text: "Home" },
   { href: "/text-to-speech", text: "Text-to-Speech", subroutes: [{ href: "/react/text-to-speech/kokoro", text: "Kokoro" }] },
-  { href: "/tools", text: "Tools", subroutes: [{ href: "/tools/pip_list", text: "Installed Packages" }] },
+  { href: "/tools", text: "Tools", subroutes: [{ href: "/tools/model-downloader", text: "Model Downloader" }] },
 ];
 const topLevel = routes.map((r) => r.text);
 const placed = (entries: Parameters<typeof navPagesFromManifest>[0], r = routes) => withExtPages(r as any, navPagesFromManifest(entries, topLevel));
@@ -29,7 +29,7 @@ describe("extension pages in the sidebar", () => {
       { id: "odd", name: "Odd", nav: { group: "No Such Category" } },
       { id: "nogroup", name: "Empty group", nav: {} },
     ]);
-    expect(out.find((r) => r.text === "Tools")!.subroutes!.map((s) => s.text)).toEqual(["Installed Packages", "Extension · Plain", "Extension · Odd", "Extension · Empty group"]);
+    expect(out.find((r) => r.text === "Tools")!.subroutes!.map((s) => s.text)).toEqual(["Model Downloader", "Extension · Plain", "Extension · Odd", "Extension · Empty group"]);
     expect(out.find((r) => r.text === "Text-to-Speech")!.subroutes).toHaveLength(1);
   });
 

@@ -39,12 +39,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     title: "System",
     pages: [
       {
-        title: "Installed Packages",
-        description: "The Python packages installed for the app, with a filter.",
-        href: "/tools/pip_list",
-        tags: ["Python"],
-      },
-      {
         title: "YouTube Tutorials",
         description: "Tutorial videos for Chatterbox, ACE-Step, Bark and the extensions.",
         href: "/tools/youtube_tutorials",

@@ -57,7 +57,7 @@ launcher's real supervisor wiring (`launcher/gocore_test.go`) or the supervisor 
 
 | Tab | Page (react-ui) | Route (core/react_ui_backend) | Backend | Works without Python? |
 |---|---|---|---|---|
-| pip_list | `/tools/pip_list` | `GET /api/go-data/pip-list` (`core-pip`) | piplist (runs pip) | **No, by nature.** Answers 409 `no Python environment`; the page says so |
+| pip_list | (page removed: it could only say there is no Python environment) | `GET /api/go-data/pip-list` (`core-pip`) | piplist (runs pip) | **No, by nature.** Answers 409 `no Python environment`. The route stays: the extension installer reads the same list (`extcatalog`) |
 | log_viewer | `/tools/log_viewer` | `GET/POST /api/go-data/logs/{op}` (`core-logs`) | logview | Yes (empty list when there are no logs) |
 | model_downloader | `/tools/model-downloader` | `POST /api/go-data/model-download` (`go-model-download`, NDJSON with progress; see CONTRACTS.md section 6) | Go, the Hugging Face Hub API | Yes (needs the internet). The native extension (own venv, `extension_model_downloader`) is retired: entry and module deleted |
 | model_location | `/tools/model_location` | `GET/PUT /api/go-data/model-locations` (`core-model-locations`) | appenv (new `GET /api/env/model-locations`) | Yes |

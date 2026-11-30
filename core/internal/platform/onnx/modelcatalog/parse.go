@@ -40,6 +40,13 @@ type Entry struct {
 	Tags      []string  `json:"tags,omitempty"`
 	// Pinned is set by the server for entries that pin.go already installs.
 	Pinned bool `json:"pinned"`
+	// Set by Server.Annotate (the app knows what its engines can run; the catalog
+	// does not): the id the model has once installed, the engine it needs, and
+	// whether it can be installed and run here, or why not.
+	Package  string `json:"package,omitempty"`
+	Engine   string `json:"engine,omitempty"`
+	Runnable bool   `json:"runnable"`
+	RunNote  string `json:"run_note,omitempty"`
 }
 
 // LangBase is the language without the region: en_US -> en.

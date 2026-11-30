@@ -1,6 +1,8 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
-import { errorText } from "../functions/goData";
+import { errorText, goGetJson } from "../functions/goData";
+import { OnnxEngine, refreshOnnxEngines } from "../functions/onnxEngines";
 
 /**
  * The ONNX model searcher: a page for the standalone catalog server
@@ -25,8 +27,17 @@ type Entry = {
   downloads: number;
   likes: number;
   url: string;
+  sha256: string;
   pinned: boolean;
+  /** What this app knows about running it: the id once installed, the engine it needs, or why it cannot. */
+  package?: string;
+  engine?: string;
+  runnable: boolean;
+  run_note?: string;
 };
+
+/** One install in progress or just finished: the lines the Go side reports. */
+type Install = { name: string; lines: string[]; state: "running" | "done" | "failed" };
 
 type SourceStatus = {
   name: string;
@@ -146,6 +157,74 @@ const OnnxSearchPage = () => {
     }
   };
 
+  /** The models this app has installed (answered by its own Go server, not the catalog's): by package id. */
+  const [installed, setInstalled] = React.useState<Record<string, OnnxEngine>>({});
+  const [install, setInstall] = React.useState<Install | null>(null);
+  const installAbort = React.useRef<AbortController | null>(null);
+  const loadInstalled = React.useCallback(() => {
+    goGetJson<OnnxEngine[]>("/api/go-data/onnx/engines")
+      .then((list) => setInstalled(Object.fromEntries(list.filter((x) => x.installed).map((x) => [x.package, x]))))
+      .catch(() => setInstalled({})); // the Go server is not there: nothing is shown as installed
+  }, []);
+  React.useEffect(loadInstalled, [loadInstalled]);
+
+  /** Installs a catalog model on demand: the engine it needs first if that is missing. The Go side streams one JSON object per line. */
+  const installModel = async (e: Entry) => {
+    const ctl = new AbortController();
+    installAbort.current = ctl;
+    const lines: string[] = [];
+    const show = (state: Install["state"]) => setInstall({ name: e.name, lines: [...lines], state });
+    show("running");
+    let ok = false;
+    try {
+      const response = await fetch("/api/go-data/onnx/install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: ctl.signal,
+        body: JSON.stringify({ name: e.name, url: e.url, sha256: e.sha256, size: e.size }),
+      });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `${response.status}`);
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let end: number;
+        while ((end = buffer.indexOf("\n")) >= 0) {
+          const text = buffer.slice(0, end).trim();
+          buffer = buffer.slice(end + 1);
+          if (!text) continue;
+          const message = JSON.parse(text);
+          if (message.line) lines.push(message.line);
+          if (message.done) ok = message.ok === true;
+          show("running");
+        }
+      }
+    } catch (err) {
+      lines.push(ctl.signal.aborted ? "Cancelled: nothing was installed." : errorText(err));
+    }
+    show(ok ? "done" : "failed");
+    refreshOnnxEngines();
+    loadInstalled();
+  };
+
+  const removeModel = async (pkg: string) => {
+    try {
+      const response = await fetch("/api/go-data/onnx/uninstall", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ package: pkg }),
+      });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `${response.status}`);
+      refreshOnnxEngines();
+      loadInstalled();
+    } catch (err) {
+      setError(errorText(err));
+    }
+  };
+
   const options = (counts: Record<string, number> | undefined, label?: Record<string, string>) =>
     Object.entries(counts ?? {})
       .filter(([name]) => name)
@@ -165,8 +244,10 @@ const OnnxSearchPage = () => {
           <h1 className="text-2xl font-bold">Onnx searcher</h1>
           <p className="text-sm text-gray-600">
             ONNX speech and audio models, searched live in the sherpa-onnx releases (text to speech, speech to text,
-            voice activity, separation…) and on Hugging Face (also music generation and voice conversion). Nothing is
-            downloaded here: a model becomes installable only when it is pinned in <code>pin.go</code>.
+            voice activity, separation…) and on Hugging Face (also music generation and voice conversion). Searching downloads
+            nothing. A sherpa-onnx text-to-speech model this app can run has an Install button: it is installed on
+            demand, with the sherpa-onnx version it needs (the Runs on column). The others are listed with the reason
+            they cannot run yet.
           </p>
         </header>
 
@@ -240,6 +321,7 @@ const OnnxSearchPage = () => {
                 <th className="pr-3">License</th>
                 <th className="pr-3 text-right">MB</th>
                 <th className="pr-3 text-right">Downloads</th>
+                <th className="pr-3">Runs on</th>
                 <th />
               </tr>
             </thead>
@@ -264,15 +346,57 @@ const OnnxSearchPage = () => {
                     {e.size ? e.size_mb.toFixed(1) : "?"}
                   </td>
                   <td className="pr-3 text-right">{e.downloads}</td>
-                  <td>
-                    <button className={button} onClick={() => open(e)}>
-                      {e.origin === "huggingface" ? "Files" : "Pin snippet"}
-                    </button>
+                  <td className="pr-3" title={e.run_note ?? ""}>
+                    {e.engine ?? <span className="text-gray-500">not yet</span>}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    <span className="flex gap-1">
+                      {e.package && installed[e.package] ? (
+                        <>
+                          <Link className={button} to={`/onnx/${encodeURIComponent(e.package)}`}>
+                            Open
+                          </Link>
+                          {installed[e.package].user && (
+                            <button className={button} onClick={() => removeModel(e.package!)}>
+                              Remove
+                            </button>
+                          )}
+                        </>
+                      ) : e.runnable && !e.pinned ? (
+                        <button className={button} disabled={install?.state === "running"} onClick={() => installModel(e)}>
+                          Install
+                        </button>
+                      ) : null}
+                      <button className={button} onClick={() => open(e)}>
+                        {e.origin === "huggingface" ? "Files" : "Pin snippet"}
+                      </button>
+                    </span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        )}
+
+        {install && (
+          <div className="border rounded-sm p-3 flex flex-col gap-2">
+            <div className="flex gap-2 items-center">
+              <b className="break-all">
+                Install {install.name.replace(/\.tar\.bz2$/, "")}:{" "}
+                {install.state === "running" ? "running" : install.state === "done" ? "installed" : "failed"}
+              </b>
+              {install.state === "running" ? (
+                <button className={button} onClick={() => installAbort.current?.abort()}>
+                  Cancel
+                </button>
+              ) : (
+                <button className={button} onClick={() => setInstall(null)}>
+                  Close
+                </button>
+              )}
+            </div>
+            <pre className="text-xs overflow-auto max-h-48">{install.lines.join("\n")}</pre>
+          </div>
         )}
 
         {detail && (

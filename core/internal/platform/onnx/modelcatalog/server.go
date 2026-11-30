@@ -17,6 +17,9 @@ type Server struct {
 	Providers []Provider
 	// PinnedURLs says which archive URLs pin.go already installs; may be nil.
 	PinnedURLs func() map[string]bool
+	// Annotate, when set, is called on every entry of every answer: the app's own
+	// knowledge of what it can run (engine, runnable, package id).
+	Annotate func(*Entry)
 	// HF is where /files asks for a repo's file list and where live search
 	// (/models?live=true) asks for models; nil disables both.
 	HF *HFSource
@@ -117,6 +120,9 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 		m.Sources = append(m.Sources, st)
 		for _, e := range sn.Entries { // e is a copy: the provider's own list stays unmarked
 			e.Pinned = pinned[e.URL]
+			if s.Annotate != nil {
+				s.Annotate(&e)
+			}
 			m.Entries = append(m.Entries, e)
 		}
 	}
@@ -194,7 +200,14 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 				st.LastError = err.Error()
 			}
 			sources = append(append([]SourceStatus(nil), sources...), st)
-			entries = uniq(append(append([]Entry(nil), entries...), live...))
+			annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
+			copy(annotated, live)
+			if s.Annotate != nil {
+				for i := range annotated {
+					s.Annotate(&annotated[i])
+				}
+			}
+			entries = uniq(append(append([]Entry(nil), entries...), annotated...))
 		}
 	}
 	writeJSON(w, http.StatusOK, struct {

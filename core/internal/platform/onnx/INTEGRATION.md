@@ -71,3 +71,31 @@ onnx install through the launcher API, generate (4.5 s clip, listed by History),
 audio.cpp: Pocket TTS CPU installed and a 3.0 s clip generated; Kokoro (P6 own-venv engine, CPU row): installed and `open` started it,
 and its Gradio config answered through the router on port 7770. A Kokoro clip was **not** generated (the model download was not run).
 The page clicks were not repeated after the merge; the API calls the page makes were.
+
+## Models on demand, several engines (2026-11-30)
+
+A model no longer has to be declared in advance. The Onnx searcher page (`/onnx-search`, standalone catalog server
+`core/cmd/onnx-models`) lists the `tts-models` release; **Install** on a row calls `POST /api/go-data/onnx/install`
+(`{name, url, sha256, size}`, answers one JSON object per line) and `Platform.InstallModel` does the rest:
+
+- The request is checked (`checkSpec`): the URL must be exactly `<prefix>/<name>` for a prefix in `DefaultModelPrefixes`
+  (the sherpa-onnx `tts-models` release), the sha256 is **required** (80 assets list none: they are refused), no pinned
+  model is installed a second time, and `NeedFor(name)` must say the kind runs. The kind and engine come from the name,
+  never from the request.
+- The engine the model needs is installed first when it is missing (`InstallEngine`). Engines live side by side: the
+  default (`RuntimeVersion`, v1.13.8) in `runtime/` as before, any other in `runtimes/<version>/` with an `engine.json`
+  written last. `engines` in `pin.go` pins v1.13.8 and v2.0.3 (v2.0.3 was **not downloaded or run**: no kind lists it).
+- The files are found in the archive (`kinds.go`: `discover`), not hard-coded: Piper's model is `<voice>.onnx`, Kitten
+  micro/mini's is `model.onnx`. What was found (`Layout`) goes into `entry.json` with the whole `Model`, written last; the
+  package id is `onnx:<archive name without .tar.bz2>`. A restart reads the manifests back (`UserModels`).
+- Kinds that run: `kitten` and `vits` (Piper voices, not fp16), both on v1.13.8 (v2.x breaks them). Each kind owns its
+  options and its speed option (`--kitten-length-scale`, `--vits-length-scale`). Kokoro, Matcha, other vits families,
+  zh/ja voices with dictionaries, other tasks (speech to text ...) and Hugging Face repos are listed by the catalog with
+  the reason they are not offered (`Annotate`).
+- The number of voices of an installed model is not known (Kitten: 8 as for nano, unverified; Piper: unknown = 0, the
+  page then takes a number). `Uninstall` of a catalog model: `POST /api/go-data/onnx/uninstall {package}`; the engine
+  stays. Removing the platform is refused while such a model exists.
+- Tests: fake runtime and fake release server (`ondemand_test.go`): engine installed on demand, files discovered, options
+  passed per kind, refusals, a bad archive leaves no folder, a second engine side by side, install stream and uninstall.
+  **Not run:** a real download and clip of a catalog model (needs the release's files; Piper and Kitten micro/mini);
+  Linux/macOS (still Windows x64 only).

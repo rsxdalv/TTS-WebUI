@@ -2,10 +2,14 @@ package onnx
 
 import "fmt"
 
-// RuntimeVersion is the sherpa-onnx release this platform installs. It is
-// pinned: another release is a reviewed change of this file, never "latest".
-// v2.x is not used: it dropped espeak-ng, and the Kitten and Piper packages of
-// the model list fail there ("No lexicon available"), run on 2026-11-25.
+// RuntimeVersion is the default engine: the sherpa-onnx release a model runs on
+// unless it names another (Model.Engine). Releases are pinned: another one is a
+// reviewed change of this file, never "latest".
+//
+// More than one engine can be installed side by side. v2.x dropped espeak-ng, and
+// the Kitten and Piper packages fail there ("No lexicon available", run on
+// 2026-11-25), so those stay on v1.x; the model kinds (kinds.go) say which engine
+// each one is known to run on.
 const RuntimeVersion = "v1.13.8"
 
 // Archive is a downloadable archive and its checksum.
@@ -15,24 +19,60 @@ type Archive struct {
 	Size   int64 // bytes, for the disk check and the message; 0 = unknown
 }
 
-// runtimes: the checksum is the digest GitHub lists for the release asset
-// (api.github.com/repos/k2-fsa/sherpa-onnx/releases), read on 2026-11-25, and a
-// download hashed to the same value. Windows x64 only in this version; any other
-// OS or architecture is refused with a message (ArchiveFor).
-var runtimes = map[string]Archive{
-	"windows/amd64": {
-		URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-win-x64-shared-MT-Release.tar.bz2",
-		SHA256: "6dffdc715a4465b989446a6105265d2cb345e7101591a17d35534b6758f6e8df",
-		Size:   24805859,
-	},
+// EngineSpec is one pinned sherpa-onnx release.
+type EngineSpec struct {
+	Version  string
+	Archives map[string]Archive // by "goos/goarch"
 }
 
-// ArchiveFor is the pinned runtime for an OS and architecture.
-func ArchiveFor(goos, goarch string) (Archive, error) {
-	if a, ok := runtimes[goos+"/"+goarch]; ok {
-		return a, nil
+// engines: the checksum is the digest GitHub lists for the release asset
+// (api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/<version>), read on
+// 2026-11-25 (v1.13.8; a download hashed to the same value) and 2026-11-30
+// (v2.0.3; not downloaded or run yet: no model kind lists it). Windows x64 only in
+// this version; any other OS or architecture is refused with a message.
+var engines = []EngineSpec{
+	{Version: "v1.13.8", Archives: map[string]Archive{
+		"windows/amd64": {
+			URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-win-x64-shared-MT-Release.tar.bz2",
+			SHA256: "6dffdc715a4465b989446a6105265d2cb345e7101591a17d35534b6758f6e8df",
+			Size:   24805859,
+		},
+	}},
+	{Version: "v2.0.3", Archives: map[string]Archive{
+		"windows/amd64": {
+			URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-win-x64-shared-MT-Release.tar.bz2",
+			SHA256: "1d2414ac8921f718ba3188782f80475f525a3d82eeb59cef75ceb9360fbf8182",
+			Size:   32180449,
+		},
+	}},
+}
+
+// EngineVersions lists the pinned engines.
+func EngineVersions() []string {
+	var v []string
+	for _, e := range engines {
+		v = append(v, e.Version)
 	}
-	return Archive{}, fmt.Errorf("the onnx platform is not available for %s/%s in this version (Windows x64 only)", goos, goarch)
+	return v
+}
+
+// EngineArchive is the pinned runtime of one engine for an OS and architecture.
+func EngineArchive(version, goos, goarch string) (Archive, error) {
+	for _, e := range engines {
+		if e.Version != version {
+			continue
+		}
+		if a, ok := e.Archives[goos+"/"+goarch]; ok {
+			return a, nil
+		}
+		return Archive{}, fmt.Errorf("the onnx platform is not available for %s/%s in this version (Windows x64 only)", goos, goarch)
+	}
+	return Archive{}, fmt.Errorf("sherpa-onnx %s is not a pinned engine", version)
+}
+
+// ArchiveFor is the default engine's runtime for an OS and architecture.
+func ArchiveFor(goos, goarch string) (Archive, error) {
+	return EngineArchive(RuntimeVersion, goos, goarch)
 }
 
 // Model is one engine the platform can run: a pinned model archive and how the
@@ -41,7 +81,9 @@ type Model struct {
 	Package string // the catalog entry's package_name
 	Dir     string // folder name under platforms/onnx/models (short, Windows paths)
 	Title   string
-	Kind    string // "kitten": which runtime options name the files
+	Kind    string // "kitten", "vits": which runtime options name the files (kinds.go)
+	// Engine is the sherpa-onnx release the model runs on ("" = RuntimeVersion).
+	Engine  string
 	Archive Archive
 	// Files are paths inside the extracted folder that must exist (the install
 	// is refused otherwise).
@@ -50,6 +92,19 @@ type Model struct {
 	Rate     int // sample rate of the clip, for the message only
 	License  string
 	Language string
+	// User is a model somebody installed from the catalog, not a pinned one: it is
+	// described by the entry.json written when it was installed (Layout holds the
+	// file names found in its archive).
+	User   bool   `json:",omitempty"`
+	Layout Layout `json:",omitempty"`
+}
+
+// engine is the sherpa-onnx release this model runs on.
+func (m Model) engine() string {
+	if m.Engine != "" {
+		return m.Engine
+	}
+	return RuntimeVersion
 }
 
 // models: the checksum and size are the ones GitHub lists for the asset of the

@@ -96,8 +96,10 @@ func TestRealEveryPinMatchesItsDownload(t *testing.T) {
 			}
 		})
 	}
-	for key, a := range runtimes {
-		check("runtime/"+key, a)
+	for _, e := range engines {
+		for key, a := range e.Archives {
+			check("runtime/"+e.Version+"/"+key, a)
+		}
 	}
 	for _, m := range Models() {
 		check(m.Package, m.Archive)

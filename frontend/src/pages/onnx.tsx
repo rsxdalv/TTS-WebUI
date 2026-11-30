@@ -191,17 +191,30 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           Voice
-          <select
-            className={field}
-            value={voice}
-            onChange={(e) => setVoice(Number(e.target.value))}
-          >
-            {Array.from({ length: engine.voices }, (_, i) => (
-              <option key={i} value={i}>
-                Voice {i}
-              </option>
-            ))}
-          </select>
+          {engine.voices > 0 ? (
+            <select
+              className={field}
+              value={voice}
+              onChange={(e) => setVoice(Number(e.target.value))}
+            >
+              {Array.from({ length: engine.voices }, (_, i) => (
+                <option key={i} value={i}>
+                  Voice {i}
+                </option>
+              ))}
+            </select>
+          ) : (
+            // A model installed from the catalog does not say how many voices it has: most are one.
+            <input
+              className={field}
+              type="number"
+              min={0}
+              step={1}
+              value={voice}
+              title="The number of voices of this model is not known: 0 is the first one"
+              onChange={(e) => setVoice(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
+            />
+          )}
         </label>
         <label className="flex flex-col gap-1">
           Speed
@@ -257,7 +270,7 @@ const Details = ({ engines }: { engines: Engine[] }) => (
     {engines.map((e) => (
       <li key={e.package}>
         {e.name}: {e.installed ? "installed" : "not installed"}
-        {e.language ? `, ${e.language}` : ""}, {e.voices} voices, license {e.license}.
+        {e.language ? `, ${e.language}` : ""}, {e.voices > 0 ? `${e.voices} voices` : "voices not known"}, license {e.license}.
       </li>
     ))}
   </ul>

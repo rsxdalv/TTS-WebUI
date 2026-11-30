@@ -35,10 +35,15 @@ type Options struct {
 	Root paths.Root
 	// Env (KEY=VALUE) is added to every command's environment.
 	Env []string
-	// Runtime and Models replace the pinned archives (tests serve fake ones).
+	// Runtime and Models replace the pinned archives (tests serve fake ones);
+	// Engines does the same for the engines other than the default.
 	Runtime *Archive
+	Engines map[string]Archive
 	Models  []Model
 	Client  *http.Client
+	// ModelPrefixes are the URL prefixes a model may be installed from
+	// (DefaultModelPrefixes when empty).
+	ModelPrefixes []string
 	// Program replaces the runtime's program (tests point it at a fake).
 	Program []string
 	// Threads is passed as --num-threads (0 = 2).
@@ -52,6 +57,8 @@ type Platform struct {
 	root         paths.Root
 	env          []string
 	runtime      *Archive
+	engines      map[string]Archive
+	prefixes     []string
 	models       []Model
 	client       *http.Client
 	program      []string
@@ -63,8 +70,11 @@ var _ platform.Platform = (*Platform)(nil)
 
 // New returns the platform for one install folder.
 func New(o Options) *Platform {
-	p := &Platform{root: o.Root, env: append([]string(nil), o.Env...), runtime: o.Runtime, models: o.Models,
-		client: o.Client, program: o.Program, threads: o.Threads, goos: o.GOOS, goarch: o.GOARCH}
+	p := &Platform{root: o.Root, env: append([]string(nil), o.Env...), runtime: o.Runtime, engines: o.Engines, prefixes: o.ModelPrefixes,
+		models: o.Models, client: o.Client, program: o.Program, threads: o.Threads, goos: o.GOOS, goarch: o.GOARCH}
+	if len(p.prefixes) == 0 {
+		p.prefixes = DefaultModelPrefixes
+	}
 	if p.goos == "" {
 		p.goos = runtime.GOOS
 	}
@@ -90,8 +100,24 @@ func (p *Platform) Provides() []string { return []string{Name} }
 // Dir is platforms/onnx.
 func (p *Platform) Dir() string { return filepath.Join(p.root.Dir(), "platforms", Name) }
 
-// RuntimeDir is the unpacked runtime.
+// RuntimeDir is the unpacked runtime of the default engine.
 func (p *Platform) RuntimeDir() string { return filepath.Join(p.Dir(), "runtime") }
+
+// EngineDir is where one engine is unpacked: the default one where it always was
+// (platforms/onnx/runtime), the others in platforms/onnx/runtimes/<version>.
+func (p *Platform) EngineDir(version string) string {
+	if version == "" || version == RuntimeVersion {
+		return p.RuntimeDir()
+	}
+	return filepath.Join(p.Dir(), "runtimes", version)
+}
+
+func (p *Platform) programName() string {
+	if p.goos == "windows" {
+		return "sherpa-onnx-offline-tts.exe"
+	}
+	return "sherpa-onnx-offline-tts"
+}
 
 // ModelsDir is where the entries' models are.
 func (p *Platform) ModelsDir() string { return filepath.Join(p.Dir(), "models") }
@@ -100,12 +126,10 @@ func (p *Platform) ModelsDir() string { return filepath.Join(p.Dir(), "models") 
 func (p *Platform) ModelDir(m Model) string { return filepath.Join(p.ModelsDir(), m.Dir) }
 
 // ProgramPath is the runtime's TTS program.
-func (p *Platform) ProgramPath() string {
-	name := "sherpa-onnx-offline-tts"
-	if p.goos == "windows" {
-		name += ".exe"
-	}
-	return filepath.Join(p.RuntimeDir(), "bin", name)
+func (p *Platform) ProgramPath() string { return p.programPath("") }
+
+func (p *Platform) programPath(version string) string {
+	return filepath.Join(p.EngineDir(version), "bin", p.programName())
 }
 
 func (p *Platform) stateFile() string { return filepath.Join(p.Dir(), "platform.json") }
@@ -153,23 +177,94 @@ func (p *Platform) Supported() bool {
 	return err == nil
 }
 
-func (p *Platform) archive() (Archive, error) {
-	if p.runtime != nil {
-		return *p.runtime, nil
+func (p *Platform) archive() (Archive, error) { return p.engineArchive(RuntimeVersion) }
+
+func (p *Platform) engineArchive(version string) (Archive, error) {
+	if version == "" || version == RuntimeVersion {
+		if p.runtime != nil {
+			return *p.runtime, nil
+		}
+		return ArchiveFor(p.goos, p.goarch)
 	}
-	return ArchiveFor(p.goos, p.goarch)
+	if a, ok := p.engines[version]; ok {
+		return a, nil
+	}
+	return EngineArchive(version, p.goos, p.goarch)
 }
 
-func (p *Platform) model(pkg string) (Model, bool) {
-	if p.models != nil {
-		for _, m := range p.models {
-			if m.Package == pkg {
-				return m, true
-			}
-		}
-		return Model{}, false
+func (p *Platform) engineMarker(version string) string {
+	return filepath.Join(p.EngineDir(version), "engine.json")
+}
+
+// engineReady: the default engine is ready as Status says; another one when its
+// engine.json (written last) is there and its program is still in place.
+func (p *Platform) engineReady(ctx context.Context, version string) platform.Status {
+	if version == "" || version == RuntimeVersion {
+		return p.Status(ctx)
 	}
-	return ModelFor(pkg)
+	if _, err := os.Stat(p.engineMarker(version)); err != nil {
+		if _, derr := os.Stat(p.EngineDir(version)); derr == nil {
+			return platform.Status{Detail: "sherpa-onnx " + version + " did not finish installing: install it again"}
+		}
+		return platform.Status{Detail: "sherpa-onnx " + version + " is not installed"}
+	}
+	if len(p.program) == 0 {
+		if _, err := os.Stat(p.programPath(version)); err != nil {
+			return platform.Status{Detail: "sherpa-onnx " + version + " is damaged: " + p.programPath(version) + " is missing"}
+		}
+	}
+	return platform.Status{Ready: true}
+}
+
+// InstallEngine installs one engine next to the others. The default engine is the
+// platform itself (Install). It can be run again after a cancel or a failure.
+func (p *Platform) InstallEngine(ctx context.Context, version string, emit platform.Emit) error {
+	if version == "" || version == RuntimeVersion {
+		return p.Install(ctx, emit)
+	}
+	a, err := p.engineArchive(version)
+	if err != nil {
+		return err
+	}
+	_ = os.Remove(p.engineMarker(version))
+	probe := func(dir string) error {
+		if len(p.program) > 0 {
+			return nil
+		}
+		if st, err := os.Stat(filepath.Join(dir, "bin", p.programName())); err != nil || st.IsDir() {
+			return fmt.Errorf("the runtime archive has no bin/%s", p.programName())
+		}
+		return nil
+	}
+	if err := p.fetch(ctx, emit, "sherpa-onnx "+version, a, p.EngineDir(version), probe); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return err
+	}
+	b, _ := json.MarshalIndent(map[string]string{"engine": "sherpa-onnx " + version, "installed_at": time.Now().UTC().Format(time.RFC3339)}, "", "  ")
+	if err := os.WriteFile(p.engineMarker(version), b, 0o644); err != nil {
+		return err
+	}
+	emit("sherpa-onnx " + version + " is installed (CPU)")
+	return nil
+}
+
+// model finds a pinned model, then one installed from the catalog.
+func (p *Platform) model(pkg string) (Model, bool) {
+	for _, m := range p.pinned() {
+		if m.Package == pkg {
+			return m, true
+		}
+	}
+	return p.userModel(pkg)
+}
+
+func (p *Platform) pinned() []Model {
+	if p.models != nil {
+		return p.models
+	}
+	return Models()
 }
 
 // fetch downloads a checked archive and unpacks it into final, through
@@ -278,7 +373,7 @@ func (p *Platform) Command(e *platform.Entry, argv []string) (platform.Command, 
 	if err != nil {
 		return platform.Command{}, err
 	}
-	prog := p.ProgramPath()
+	prog := p.programPath(m.engine())
 	if len(p.program) > 0 {
 		prog = p.program[0]
 		args = append(append([]string(nil), p.program[1:]...), args...)
@@ -288,17 +383,15 @@ func (p *Platform) Command(e *platform.Entry, argv []string) (platform.Command, 
 }
 
 func (p *Platform) modelArgs(m Model) ([]string, error) {
-	d := p.ModelDir(m)
-	switch m.Kind {
-	case "kitten":
-		return []string{
-			"--kitten-model=" + filepath.Join(d, "model.int8.onnx"),
-			"--kitten-voices=" + filepath.Join(d, "voices.bin"),
-			"--kitten-tokens=" + filepath.Join(d, "tokens.txt"),
-			"--kitten-data-dir=" + filepath.Join(d, "espeak-ng-data"),
-		}, nil
+	k, ok := kinds[m.Kind]
+	if !ok {
+		return nil, fmt.Errorf("unknown model kind %q", m.Kind)
 	}
-	return nil, fmt.Errorf("unknown model kind %q", m.Kind)
+	l := m.Layout
+	if l == (Layout{}) && m.Kind == "kitten" {
+		l = kittenPinned // the pinned nano has no layout of its own
+	}
+	return k.args(p.ModelDir(m), l), nil
 }
 
 // Check says what Create would do; an onnx entry has nothing to dry-run.

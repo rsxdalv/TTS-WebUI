@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "id": "logic-demo",
+  "title": "Sandboxed logic demo",
+  "state": {
+    "mode": "calm",
+    "temperature": 0.5,
+    "note": "",
+    "keys": [],
+    "key": ""
+  },
+  "data": {
+    "priv": {
+      "source": "ext:privileges"
+    }
+  },
+  "calls": {
+    "ext": [
+      "privileges"
+    ],
+    "host": [],
+    "logic": [
+      "readPrivileges",
+      "spin",
+      "suggest"
+    ]
+  },
+  "root": {
+    "type": "div",
+    "children": [
+      {
+        "type": "div",
+        "props": {
+          "className": "flex w-full max-w-3xl flex-col gap-4 p-4"
+        },
+        "children": [
+          {
+            "type": "h1",
+            "props": {
+              "className": "text-xl font-bold"
+            },
+            "children": [
+              "Sandboxed logic demo"
+            ]
+          },
+          {
+            "type": "p",
+            "props": {
+              "className": "text-sm text-muted-foreground"
+            },
+            "children": [
+              "The buttons run JavaScript in an iframe with no network and an opaque origin. It answers with a state patch, and it keeps its own state (",
+              {
+                "type": "code",
+                "children": [
+                  "$logic"
+                ]
+              },
+              ")."
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "A function that computes"
+            },
+            "children": [
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "mode",
+                  "label": "Mode",
+                  "options": "['calm', 'lively', 'wild']"
+                }
+              },
+              {
+                "type": "Slider",
+                "props": {
+                  "bind": "temperature",
+                  "label": "Temperature ({{temperature}})",
+                  "min": 0,
+                  "max": 2,
+                  "step": 0.05
+                }
+              },
+              {
+                "type": "Button",
+                "props": {
+                  "onClick": {
+                    "call": "logic:suggest",
+                    "args": {
+                      "mode": "mode",
+                      "temperature": "temperature"
+                    }
+                  }
+                },
+                "children": [
+                  "Suggest settings"
+                ]
+              },
+              {
+                "type": "TextArea",
+                "props": {
+                  "bind": "note",
+                  "label": "Answer",
+                  "rows": 2
+                }
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "value": "'The logic has been called ' + str($logic.calls ?? 0) + ' time(s); last: ' + ($logic.last ?? 'never')",
+                  "className": "cell text-xs"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "A function that asks the backend (ext.call)"
+            },
+            "children": [
+              {
+                "type": "Button",
+                "props": {
+                  "variant": "secondary",
+                  "onClick": {
+                    "call": "logic:readPrivileges"
+                  }
+                },
+                "children": [
+                  "Read privileges through the logic"
+                ]
+              },
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "key",
+                  "label": "Keys it found",
+                  "options": "keys"
+                }
+              },
+              {
+                "type": "ul",
+                "props": {
+                  "className": "list-disc pl-6 text-sm"
+                },
+                "children": [
+                  {
+                    "type": "For",
+                    "props": {
+                      "each": "keys",
+                      "as": "k"
+                    },
+                    "children": [
+                      {
+                        "type": "li",
+                        "children": [
+                          "{{k}}"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "A function that never returns"
+            },
+            "children": [
+              {
+                "type": "p",
+                "props": {
+                  "className": "text-sm text-muted-foreground"
+                },
+                "children": [
+                  "This one loops forever. The call times out after 5 s, the sandbox is killed and the next call starts a new one (its ",
+                  {
+                    "type": "code",
+                    "children": [
+                      "$logic"
+                    ]
+                  },
+                  "starts over)."
+                ]
+              },
+              {
+                "type": "Button",
+                "props": {
+                  "variant": "destructive",
+                  "onClick": {
+                    "call": "logic:spin"
+                  }
+                },
+                "children": [
+                  "Hang the logic"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

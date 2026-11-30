@@ -68,7 +68,8 @@ the host's to build and sits outside this folder.
 
 ## Not drawn the way the contract says, or not at all yet
 
-- The sandbox for `logic:` calls (lane B) is not built; only its seam is (next section). Without a host-provided `createLogic`, `logic:` calls fail with a message and `$logic` is empty.
+- A bundled page runs `logic:` calls in the lane B sandbox when `pages/<id>.logic.js` exists (`bundled.ts`, `src/sandbox/`, `logic-demo` is the example). A host that gives no `createLogic` has `logic:` calls fail with a message and `$logic` empty.
+- `$logic` values are the logic's own state. Strings and numbers do not mix with `+` in an expression: use `str()` (the compiler does not see types).
 - `disabled` is honoured by Slider, NumberInput, TextInput, Radio, Toggle and Button; the host's TextArea, Select and
   SeedInput have no disabled state.
 - `FileInput` is the host's audio file input; `accept` is not used.

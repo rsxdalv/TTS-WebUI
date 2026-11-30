@@ -85,13 +85,40 @@ size, non-plain objects), message validation, capability permissions, timeouts, 
 - **A runaway function cannot be stopped alone**, so a call timeout kills the whole sandbox. The page makes a new one.
 - **The one thing the code can say through the relay is `fatal`**, which ends its own sandbox.
 
-## Not done (waiting for lane A)
+## Plugged into lane A (same day)
 
-- The page side: a `$logic` namespace (the logic's state), `logic:<fn>` actions (call, then patch the page state with the
-  answer) and the lifecycle (start the sandbox with the page, `setHostState` on every state change, restart after
-  `onDead`). The runtime offers `onState`, `call`, `setHostState`; nothing calls them yet.
-- Delivery of the code: the extension's manifest says where its logic file is and which permissions it wants.
-- The capabilities themselves (`host:` calls to audio.cpp, the model list, outputs). `capabilities` is just a map today.
-- The server should also refuse `Origin: null` on state-changing routes (not needed for this lane, since the code has no
-  network, but D's iframes will).
+Lane A's seam is `LogicHost` (`schema-ui/host.ts`: `values`, `subscribe`, `call`, `dispose`). `sandbox/logicHost.ts` implements it on the sandbox:
+
+- The sandbox starts when the page opens, so the first call does not wait for the iframe. `values()` is `{}` until it is up, then the
+  logic's state: one object until the code calls `ctx.setState`, then a new one, and the page redraws.
+- `call(fn, body)` tells the logic `body` as `ctx.host` and runs `fn` with `body` as its argument. (The renderer sends the call's
+  evaluated `args`, or the whole state when there are none; it has no other way to say the page state. If a page needs
+  `ctx.host` to be the whole state while `args` are narrow, the seam needs a `setState(state)` method.)
+- A sandbox that died (timeout, limit, crash) is started again by the next call, with a fresh logic state, up to 3 times; then calls fail
+  with the reason. The page error line shows it (`spin did not answer within 5000 ms`).
+- `dispose()` ends the sandbox, also one that is still starting.
+
+**Where the code comes from** is the host's decision, not the page file's: a page only lists the functions it calls (`calls.logic`);
+the host warns if the code lacks one. A bundled page's code is `pages/<id>.logic.js` next to its JSON (`schema-ui/bundled.ts`, eager
+`?raw` glob). An extension-served page will name its file in its manifest, with the permissions the user approved. The page JSON has
+no field for code on purpose: the contract (ui-json) stays data, and a marketplace file that carries code is a separate decision.
+
+**Capability `ext.call`** (`sandbox/capabilities.ts`): the sandbox has no network, so this is how its code gets data from the extension's
+backend. `ctx.cap("ext.call", { fn, body })` calls one of the page's own `ext:` functions, at the endpoint the host maps it to
+(`resolveExt`), and answers with the JSON. Only names in `calls.ext`; no URL can be named. It is granted when the page lists any ext call.
+The answer is not applied as an envelope: the function returns it if the page should.
+
+Checked in a browser on `/react/schema/logic-demo` (Chromium, dev server of the worktree): "Suggest settings" computes and the page shows
+the note and `$logic.calls`; "Read privileges through the logic" gets the keys of `/api/go-data/privileges` through `ext.call`; "Hang the
+logic" (`for (;;) {}`) shows the timeout error after 5 s, the frame is removed, the host page keeps running (112 ticks of a 50 ms timer in
+5.6 s), and the next call starts a new sandbox with a fresh `$logic`.
+
+## Not done
+
+- Pages an extension serves: delivery of the code (manifest field, fetched from the extension, size and type checks) and the permissions
+  prompt. Today only bundled pages have logic.
+- More capabilities (`host:` calls to audio.cpp, the model list, outputs); `ext.call` is the only one.
+- `ctx.host` as the whole page state (see above).
+- A TypeScript source for logic with types for `tts` and `ctx` (the compiler session's call; today a `.logic.js` file, no build step).
+- The server should also refuse `Origin: null` on state-changing routes (not needed for this lane: the code has no network).
 - Resource limits the browser gives no handle for: memory, CPU while not in a call.

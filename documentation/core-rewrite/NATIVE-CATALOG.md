@@ -6,8 +6,10 @@ The Extension Catalog page (`/tools/extension-catalog`) shows the online catalog
 data, drawn in our UI, with no iframe and no internet needed to browse. Later the engine searchers (ONNX, audio.cpp)
 join it in the "one ui" search (`Chatterbox ONNX`, `Chatterbox AudioCPP` find the extension and each engine's model).
 
-Stages: 1. the data is in the source (done, below). 2. three pieces, in parallel (below). 3. the one-ui search (not
-started; do not touch `onnxSearch.tsx` or `audiocppSearch.tsx`).
+Stages: 1. the data is in the source (done, below). 2. the three pieces (done 2026-11-30: backend `5bf56330`, behavior
+`25cdd4b7`, page `d23f17be`; the page reads `GET /api/go-data/extensions/catalog`). 2b. the fetch from GitHub (backend
+step 3; not started, waits on the decision how it refreshes). 3. the one-ui search (not started; do not touch
+`onnxSearch.tsx` or `audiocppSearch.tsx`).
 
 ## What is in the source now
 

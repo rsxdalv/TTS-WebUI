@@ -13,6 +13,7 @@ import {
   type HostApi,
   type ModuleStatus,
 } from "./registry";
+import type { ManifestFrame } from "../frame/ExtFramePage";
 
 export type ManifestModule = {
   id: string;
@@ -25,7 +26,8 @@ export type ManifestModule = {
   build?: string;
 };
 
-export type Manifest = { modules: ManifestModule[] };
+/** `frames` are lane D's untrusted pages (frame/extFrames.tsx); a manifest from before them has none. */
+export type Manifest = { modules: ManifestModule[]; frames?: ManifestFrame[] };
 
 type Register = (host: HostApi) => void | (() => void) | Promise<void | (() => void)>;
 
@@ -40,6 +42,8 @@ export const registerOf = (mod: any): Register | undefined => {
 export type LoaderDeps = {
   fetchManifest: () => Promise<Manifest>;
   importModule: (url: string) => Promise<unknown>;
+  /** Turns the manifest's frames into pages. Without it frames are not shown (the tests of the modules need none). */
+  registerFrames?: (frames: ManifestFrame[]) => ModuleStatus[] | Promise<ModuleStatus[]>;
   addStylesheet: (id: string, href: string) => void;
   /** Refuse a module built for another build of the host, not only another host API. Off by default: the barrel is unstable by design, so a mismatch is shown, not blocked. */
   strictBuild?: boolean;
@@ -93,7 +97,12 @@ export async function loadAll(deps: LoaderDeps): Promise<ModuleStatus[]> {
   } catch {
     return []; // no manifest route (a build without it): there are no add-ons
   }
-  return Promise.all((manifest.modules ?? []).map((m) => loadModule(m, deps)));
+  // Frames are not code of ours and need no import, so they register at once; a failure there hides no module.
+  const frames = Promise.resolve()
+    .then(() => deps.registerFrames?.(manifest.frames ?? []) ?? [])
+    .catch(() => [] as ModuleStatus[]);
+  const [modules, framed] = await Promise.all([Promise.all((manifest.modules ?? []).map((m) => loadModule(m, deps))), frames]);
+  return [...modules, ...framed];
 }
 
 /** The browser's dependencies. */
@@ -105,6 +114,7 @@ export const browserDeps = (): LoaderDeps => ({
   },
   // The URL is a runtime value on purpose: Vite must not try to bundle it.
   importModule: (url) => import(/* @vite-ignore */ url),
+  registerFrames: async (frames) => (await import("../frame/extFrames")).registerFrames(frames),
   addStylesheet: (id, href) => {
     const link = document.createElement("link");
     link.rel = "stylesheet";

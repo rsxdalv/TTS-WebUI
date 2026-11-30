@@ -78,7 +78,7 @@ func TestExtModulesManifest(t *testing.T) {
 
 func TestExtModulesNoFileIsEmptyList(t *testing.T) {
 	w := extGet(newExtModules(extRoot(t, "")), "/ext-ui/manifest.json")
-	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"modules":[]}` {
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"modules":[],"frames":[]}` {
 		t.Fatalf("%d %q", w.Code, w.Body)
 	}
 }

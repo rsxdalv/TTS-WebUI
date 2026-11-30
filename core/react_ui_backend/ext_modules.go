@@ -30,7 +30,7 @@ import (
 func init() {
 	RegisterClaim(Claim{
 		Switch:   "ext-ui",
-		Patterns: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}"},
+		Patterns: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}", "GET /ext-ui/frames/{id}"},
 		Handler:  func(d Deps) http.Handler { return newExtModules(d.Root) },
 	})
 }
@@ -159,6 +159,8 @@ func (m *extModules) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		m.serveManifest(w)
 	case strings.HasPrefix(r.URL.Path, "/ext-ui/files/"):
 		m.serveFile(w, r)
+	case strings.HasPrefix(r.URL.Path, "/ext-ui/frames/"):
+		m.serveFrame(w, r)
 	default:
 		http.NotFound(w, r)
 	}
@@ -167,7 +169,9 @@ func (m *extModules) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (m *extModules) serveManifest(w http.ResponseWriter) {
 	out := struct {
 		Modules []extManifestModule `json:"modules"`
-	}{Modules: []extManifestModule{}}
+		// Frames are lane D's untrusted pages (ext_frames.go).
+		Frames []extManifestFrame `json:"frames"`
+	}{Modules: []extManifestModule{}, Frames: m.manifestFrames(m.readFrameEntries())}
 	for _, e := range m.read() {
 		dir, _ := m.resolveDir(e.Dir)
 		mod := extManifestModule{ID: e.ID, Name: e.Name, HostAPI: e.HostAPI, Build: e.Build}

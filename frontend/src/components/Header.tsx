@@ -16,7 +16,6 @@ import {
   useAudioCppModels,
 } from "../functions/audioCppModels";
 import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
-import { FAMILIES, familyAboutHref, familyHref } from "../data/families";
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
 import { useExtPageNav } from "../ext-pages/menu";
@@ -298,19 +297,6 @@ export const routes: Route[] = [
     text: "React",
     // The original UI's lists and model pages, as they were before the groups became the merged lists.
     subroutes: reactGroups,
-  },
-  {
-    href: "/folded",
-    text: "Folded",
-    // Demo: one entry per model family, and under it the ways to run it (variants)
-    subroutes: FAMILIES.map((f) => ({
-      href: familyHref(f.id),
-      text: f.title,
-      subroutes: [
-        ...(f.about ? [{ href: familyAboutHref(f.id), text: `About ${f.title}` }] : []),
-        ...f.variants.map((v) => ({ href: v.href, text: v.label })),
-      ],
-    })),
   },
   {
     href: "/tools",

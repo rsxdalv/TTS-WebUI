@@ -105,10 +105,6 @@ export const routes: Route[] = [
     text: "OpenAI",
   },
   {
-    href: "/onnx",
-    text: "ONNX",
-  },
-  {
     href: "/audiocpp",
     text: "audio.cpp",
   },
@@ -119,7 +115,12 @@ export const routes: Route[] = [
     text: "Extensions",
     subroutes: [
       // the engines installed in their own venv: open one to start, stop or manage it
-      { href: "/python", text: "Engines" },
+      {
+        href: "/python",
+        text: "Engines",
+        // the engines with no Python: what the ONNX platform has (its models open from there)
+        subroutes: [{ href: "/onnx", text: "ONNX" }],
+      },
       // Install / update / uninstall engines and extensions: control port only.
       { href: "/tools/extension-installer", text: "Extension Installer" },
       { href: "/tools/extension-catalog", text: "Extension Catalog" },

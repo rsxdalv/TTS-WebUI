@@ -5,6 +5,7 @@ import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import type { OnnxEngine as Engine } from "../functions/onnxEngines";
 import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
+import OnnxOverview from "./onnxOverview";
 
 type Clip = {
   folder: string;
@@ -27,10 +28,11 @@ const primary =
 /**
  * The onnx platform: engines run by a native ONNX runtime that TTS WebUI
  * downloads on demand (no Python). Installing one is done on the launcher's
- * Extensions page; generating is here. The clip is saved by Go in
+ * Extensions page; generating is here, on the page of one model (/onnx/<package>).
+ * /onnx itself is the listing (onnxOverview.tsx). The clip is saved by Go in
  * outputs/ and appears in History. Cancel stops the program.
  */
-const OnnxPage = () => {
+const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
   const [engines, setEngines] = React.useState<Engine[] | null>(null);
   const [error, setError] = React.useState("");
   React.useEffect(() => {
@@ -39,15 +41,16 @@ const OnnxPage = () => {
       .catch((e) => setError(errorText(e)));
   }, []);
   const ready = (engines ?? []).filter((e) => e.installed);
-  // /onnx/<package> opens one engine; /onnx is the overview with every installed one to pick from.
-  const { pkg } = useParams();
-  const chosen = pkg ? (engines ?? []).find((e) => e.package === pkg) : undefined;
+  const chosen = (engines ?? []).find((e) => e.package === pkg);
   const launcher = <LauncherExtensionsLink text="launcher's Extensions page" />;
 
   return (
     <Template title={chosen?.name ?? "ONNX"}>
       <div className="flex flex-col gap-5 p-4 w-full max-w-3xl">
         <header className="flex flex-col gap-1">
+          <Link className="text-xs text-gray-500 underline" to="/onnx">
+            ONNX models
+          </Link>
           <h1 className="text-2xl font-bold">{chosen?.name ?? "ONNX"}</h1>
           <p className="text-sm text-gray-600">
             Speech models run by a native ONNX runtime on the CPU, with no
@@ -56,12 +59,11 @@ const OnnxPage = () => {
           </p>
         </header>
         {error && <div className="text-red-600">{error}</div>}
-        {engines && engines.length === 0 && <p>No ONNX engine is known.</p>}
-        {engines && pkg && !chosen && (
+        {engines && !chosen && (
           <p>
             No ONNX engine is called <code>{pkg}</code>.{" "}
             <Link className="underline" to="/onnx">
-              Show all
+              List the models
             </Link>
             .
           </p>
@@ -73,17 +75,7 @@ const OnnxPage = () => {
             {launcher}.
           </p>
         )}
-        {engines && !pkg && ready.length === 0 && engines.length > 0 && (
-          <p className="border rounded-sm p-3">
-            No ONNX engine is installed
-            {engines[0].detail ? ` (${engines[0].detail})` : ""}. Install{" "}
-            <b>{engines[0].name}</b> on the {launcher}.
-          </p>
-        )}
-        {ready.length > 0 && (!pkg || chosen?.installed) && (
-          <Generate key={pkg ?? ""} engines={ready} initial={chosen?.package} locked={!!chosen} />
-        )}
-        {engines && engines.length > 0 && !chosen && <Details engines={engines} />}
+        {chosen?.installed && <Generate key={pkg} engines={ready} initial={chosen.package} locked />}
       </div>
     </Template>
   );
@@ -317,25 +309,10 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
   );
 };
 
-/** What each engine is, below the form: the facts that do not need a place in it. */
-const Details = ({ engines }: { engines: Engine[] }) => (
-  <ul className="text-sm text-gray-600 list-disc pl-5">
-    {engines.filter((e) => !folderOf(e)).map((e) => (
-      <li key={e.package}>
-        {e.name}: {e.installed ? "installed" : "not installed"}
-        {e.language ? `, ${e.language}` : ""}, {e.voices > 0 ? `${e.voices} voices` : "voices not known"}, license {e.license}.
-      </li>
-    ))}
-    {[...new Set(engines.flatMap((e) => folderOf(e) ?? []))].map((f) => {
-      const list = engines.filter((e) => folderOf(e) === f);
-      return (
-        <li key={f}>
-          {f[0].toUpperCase() + f.slice(1)}: {list.filter((e) => e.installed).length} of {list.length} installed in{" "}
-          {new Set(list.map((e) => e.language)).size} language(s), license {list[0].license}.
-        </li>
-      );
-    })}
-  </ul>
-);
+/** /onnx is the listing of the models; /onnx/<package> is the page of one, where it is run. */
+const OnnxPage = () => {
+  const { pkg } = useParams();
+  return pkg ? <OnnxEnginePage pkg={pkg} /> : <OnnxOverview />;
+};
 
 export default OnnxPage;

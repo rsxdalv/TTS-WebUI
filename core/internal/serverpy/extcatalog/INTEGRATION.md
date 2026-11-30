@@ -7,9 +7,9 @@
 Package `core/internal/serverpy/extcatalog`. Go side of the extension lists and
 installs: the Custom Extensions Installer
 (`extensions/builtin/extension_custom_extensions_installer`), the Extension
-Catalog (the React page `/tools/extension-catalog`; its Gradio tab,
+Catalog (the React page `/tools/extension-catalog`, which has Add from JSON in place of the Custom Extensions Installer; its Gradio tab,
 `extension_extension_catalog`, is removed) and the React UI's
-Extension Lists page (`/tools/extensions`, through `core/react_ui_backend`).
+Installed page (`/tools/installed`).
 The Gradio Extensions List and Decorator Extensions List tabs, and the extui
 page behind them, are gone. Python calls this package through
 `bridge.extcatalog.<op>(...)` (`tts_webui/core_bridge/extcatalog.py`).
@@ -345,7 +345,7 @@ Gradio UI on its own port) is deleted. `core/internal/launcher/extensions.go`
 mounts this package and `appconfig` on the launcher server at `/api/ext/*`
 behind the launcher's token guard (`X-TTS-Token`), so extensions can be
 installed, updated, uninstalled and enabled or disabled with the app stopped;
-the React UI's Extension Installer page (`frontend/src/pages/tools/extension_installer.tsx`) is the page for it.
+the React UI's Installed page (`frontend/src/pages/tools/installed.tsx`) is the page for it.
 
 | Path | What |
 |---|---|

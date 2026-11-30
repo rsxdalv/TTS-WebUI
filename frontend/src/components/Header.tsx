@@ -94,7 +94,7 @@ export const routes: Route[] = [
   {
     // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
     // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
-    href: "/tools/extension-catalog",
+    href: "/engines",
     text: "Extensions",
     subroutes: [
       // the engines by what runs the models: Python (the extensions in their own venv: open one to start, stop or
@@ -111,12 +111,11 @@ export const routes: Route[] = [
         ],
       },
       // Install / update / uninstall engines and extensions: control port only.
-      { href: "/tools/extension-installer", text: "Extension Installer" },
-      { href: "/tools/extension-catalog", text: "Extension Catalog" },
-      { href: "/tools/extensions", text: "Extension Lists" },
+      { href: "/tools/installed", text: "Installed" },
+      // The online catalog, and Add from JSON (a section of the same page).
+      { href: "/tools/extension-catalog", text: "Catalog" },
+      // Add-on modules and extension pages (two sections of one page).
       { href: "/tools/add-ons", text: "Add-ons" },
-      { href: "/tools/extension-pages", text: "Extension pages" },
-      { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
       { href: "/onnx-search", text: "Onnx searcher" },
       { href: "/audiocpp-search", text: "audio.cpp searcher" },

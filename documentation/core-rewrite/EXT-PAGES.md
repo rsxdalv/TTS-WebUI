@@ -54,7 +54,7 @@ Its saved state is `localStorage` key `ext-page.<id>`, never another page's. Log
   `/ext-page/manifest.json` (read when the menu loads and when the window gets focus), so a page that fails its check still has an entry: opening it says why.
   Nothing shows on the control port, which runs no extension pages. The placement is done by the add-on menu code (`ext-host/menu.ts`); `ext-pages/menu.ts` only
   turns records into entries.
-- `/tools/extension-pages` (menu: Tools > Extension pages): each installed page, ready or why not, and **what it can do**, in the words of the install prompt
+- `/tools/add-ons`, section "Extension pages" (menu: Extensions > Add-ons): each installed page, ready or why not, and **what it can do**, in the words of the install prompt
   (`ext-pages/describe.ts`).
 - `/react/ext-page/<id>`: the page in the app's usual frame, with "What this page is allowed to do" under it.
 
@@ -64,7 +64,7 @@ Installed pages live in `<root>/extensions-pages/<id>/` (not the add-ons' `exten
 **built folder**: `page.json`, `extension.json` (the record: id, name, pkg, ext, permissions; unknown keys are refused, so a typo like
 `permisions` cannot read as "asks for nothing") and optionally `logic.js`.
 
-**The Extension Installer page** (`/tools/extension-installer`, control port, section "Extension pages", `ext-pages/ExtPagesManager.tsx`):
+**The Add-ons page's install box** (`/tools/add-ons`, control port, section "Extension pages", `ext-pages/ExtPagesManager.tsx`):
 
 1. *Check* sends the folder's path to `POST /api/go-data/ext-pages/preview`. Go reads the three files (plain files only, no links, 256 KiB each), checks the
    record (the rules above, with a message per fault) and the page header, and answers with the record, the page and a **digest** of all three files.
@@ -85,7 +85,7 @@ asks (`--yes` skips it), or `--out DIR` makes the built folder for the installer
 
 ## The audio.cpp page: a UI with no backend of its own
 
-`frontend/examples/ext-page-audiocpp/` (`node examples/install-page.mjs audiocpp`, or `--out DIR` for the Extension Installer page) is a page for audio.cpp made of
+`frontend/examples/ext-page-audiocpp/` (`node examples/install-page.mjs audiocpp`, or `--out DIR` for the Add-ons page) is a page for audio.cpp made of
 three files and no process: `page.tsx`, `logic.js` and the record `extension.json`. It is the case the design was for: something published as a file.
 
 - **What it reaches** is three routes the host lists for pages (`extPageHostEndpoints`): `GET /api/go-data/audiocpp/status`, `POST .../speech`, `POST .../cancel` (they
@@ -128,7 +128,7 @@ route. Go: 12 more tests (preview problems, digest, install keeps the other keys
 frontend: 8 more (the prompt and when install is offered).
 
 The audio.cpp page, in Chromium (`gosrv` on a fresh root, `vite --port 3092`, and a small stand-in for the host that passes `status` through to the **running app** and fakes
-`speech` and `cancel` with a clip that is one second of silence: no model was loaded and nothing was written to the outputs): installed through the Extension Installer section;
+`speech` and `cancel` with a clip that is one second of silence: no model was loaded and nothing was written to the outputs): installed through the Add-ons page's Extension pages section;
 the model menu listed the models installed in the live app; picking Kokoro put `af_heart` in the voice select; Generate disabled itself and enabled Cancel with the note, then
 showed the info line, the waveform player and one history item; the host received exactly `{model, input, voice}`; Cancel gave "Cancelled. Nothing was saved." and left the
 history alone; after a reload the model and voice were still there with their menus; a clip that took 7.5 s (past the 5 s call watchdog) finished with the sandbox still alive.

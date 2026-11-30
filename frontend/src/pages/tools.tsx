@@ -15,22 +15,22 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
         tags: ["Extensions"],
       },
       {
-        title: "Extension Catalog",
-        description: "Browse the online catalog and press Install on an entry.",
+        title: "Installed",
+        description: "Install, update and uninstall engines and extensions.",
+        href: "/tools/installed",
+        tags: ["Extensions"],
+      },
+      {
+        title: "Catalog",
+        description:
+          "Browse the online catalog and press Install on an entry, or paste extension JSON under Add from JSON.",
         href: "/tools/extension-catalog",
         tags: ["Extensions", "Online"],
       },
       {
-        title: "Extension Lists",
-        description: "Every extension and decorator, with install and uninstall.",
-        href: "/tools/extensions",
-        tags: ["Extensions"],
-      },
-      {
-        title: "Custom Extensions Installer",
-        description:
-          "Paste extension JSON to check it, add it to extensions.external.json and install it.",
-        href: "/tools/custom-extensions",
+        title: "Add-ons",
+        description: "Add-on modules and extension pages: what is installed, and what each may do.",
+        href: "/tools/add-ons",
         tags: ["Extensions"],
       },
     ],

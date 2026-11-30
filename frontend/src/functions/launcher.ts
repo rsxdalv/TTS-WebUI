@@ -10,12 +10,12 @@ export type LauncherInfo = { launcherPort?: number };
 /**
  * A page of the launcher on the host the browser used for this one; "" until the
  * port is known. The launcher listens on the control port, which serves this app's
- * pages too: "extensions" is the Extension Installer, "setup" the Launcher page.
+ * pages too: "extensions" is the Installed page, "setup" the Launcher page.
  */
 export const launcherUrl = (info?: LauncherInfo, page: "extensions" | "setup" = "extensions"): string =>
   info?.launcherPort
     ? `${window.location.protocol}//${window.location.hostname}:${info.launcherPort}${
-        page === "setup" ? "/launcher" : "/tools/extension-installer"
+        page === "setup" ? "/launcher" : "/tools/installed"
       }`
     : "";
 

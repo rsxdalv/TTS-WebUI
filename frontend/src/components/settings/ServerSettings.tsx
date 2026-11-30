@@ -197,7 +197,7 @@ export const ServerSettings = () => {
               <CardHeader>
                 <CardTitle>Control port</CardTitle>
                 <CardDescription>
-                  A second port for what changes this computer: the Launcher and Extension Installer pages, starting
+                  A second port for what changes this computer: the Launcher and Installed pages, starting
                   and stopping extensions, these settings. It serves the same pages. Because it is another address,
                   a script in an extension page on the normal port cannot reach it.
                 </CardDescription>

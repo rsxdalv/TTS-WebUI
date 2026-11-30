@@ -38,11 +38,9 @@ const Assistant = lazy(() => import("./pages/assistant"));
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
-const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
-const ToolsExtensionInstaller = lazy(() => import("./pages/tools/extension_installer"));
+const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsAddOns = lazy(() => import("./pages/tools/add_ons"));
-const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
@@ -53,7 +51,6 @@ const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
 const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
-const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
@@ -211,13 +208,10 @@ export const AppRoutes = () => (
       <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/tools/extensions" element={<ToolsExtensions />} />
-      <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
+      <Route path="/tools/installed" element={<ToolsInstalled />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<ToolsAddOns />} />
-      <Route path="/tools/extension-pages" element={<ExtPagesList />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
-      <Route path="/tools/custom-extensions" element={<ToolsCustomExtensions />} />
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />

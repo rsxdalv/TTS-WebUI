@@ -160,7 +160,7 @@ origin fewer.
 
 ## The installer in the frontend
 
-The Extension Installer page (`/tools/extension-installer`) is a page of the React
+The Installed page (`/tools/installed`) is a page of the React
 UI on the control port. It calls the launcher's own `/api/ext/*` (list, op, enabled,
 storage) directly, same origin, with the launcher's token cookie. The normal port
 has no `/api/ext/*`, and the page there shows a notice with a link to the control

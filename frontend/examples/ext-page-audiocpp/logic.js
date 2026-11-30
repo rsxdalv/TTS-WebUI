@@ -17,7 +17,7 @@ function offer(status) {
       ? String(status.detail || "audio.cpp is not available on this computer.")
       : installed.length
         ? ""
-        : "No audio.cpp model is installed. Install one in the Extension Installer.",
+        : "No audio.cpp model is installed. Install one on the Installed page.",
   };
 }
 

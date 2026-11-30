@@ -1,7 +1,7 @@
 // Builds an example extension page and installs it into an install root, so the app lists it:
 //
 //   node examples/install-page.mjs hello [--root DIR] [--yes]      (npm run example:page)
-//   node examples/install-page.mjs hello --out DIR                  builds the folder the Extension Installer page installs from
+//   node examples/install-page.mjs hello --out DIR                  builds the folder the Add-ons page installs from
 //   node examples/install-page.mjs --list [--root DIR]
 //   node examples/install-page.mjs --remove <id> [--root DIR]
 //
@@ -10,7 +10,7 @@
 // page's ext: functions go to, and the permissions it asks for). The script checks the page, says what the page will
 // be allowed to do, and asks. Only then does it copy the two files to <root>/extensions-pages/<id>/ and add the record
 // under "pages" in <root>/extensions.frontend.json, keeping its "modules". The root defaults to the repository root.
-// Reload the app's page afterwards. (Documentation/core-rewrite/EXT-PAGES.md.) The Extension Installer page (control port) does the
+// Reload the app's page afterwards. (Documentation/core-rewrite/EXT-PAGES.md.) The Add-ons page (control port) does the
 // same from a built folder: `--out DIR` makes that folder (page.json, logic.js, extension.json) without installing anything.
 //
 // This is what the installer step for a real extension page does. The yes it asks is the user's approval: the record
@@ -113,7 +113,7 @@ if (!flag("--yes") && !value("--out")) {
 
 const out = value("--out");
 if (out) {
-  // the built folder, for the Extension Installer page to check and install; nothing is installed here
+  // the built folder, for the Add-ons page to check and install; nothing is installed here
   const folder = path.resolve(out);
   mkdirSync(folder, { recursive: true });
   writeFileSync(path.join(folder, "page.json"), JSON.stringify(built.page, null, 2) + "\n");

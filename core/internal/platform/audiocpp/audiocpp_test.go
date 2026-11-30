@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -298,5 +299,30 @@ func TestAModelNeedsThePlatform(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(lines, "\n"), "requires audiocpp") {
 		t.Errorf("lines = %v", lines)
+	}
+}
+
+func TestRemoveModelByID(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	if _, err := p.RemoveModel(ctx, "nope"); !errors.Is(err, ErrUnknownModel) {
+		t.Errorf("unknown id: %v", err)
+	}
+	if _, err := p.RemoveModel(ctx, "fake"); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("not installed: %v", err)
+	}
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	m, err := p.RemoveModel(ctx, "fake")
+	if err != nil || m.ID != "fake" {
+		t.Fatalf("RemoveModel: %v %v", m.ID, err)
+	}
+	if _, err := os.Stat(p.ModelDir(m)); !os.IsNotExist(err) {
+		t.Error("the model's folder is still there")
+	}
+	if _, err := p.RemoveModel(ctx, "fake"); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("removed twice: %v", err)
 	}
 }

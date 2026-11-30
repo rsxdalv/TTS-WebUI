@@ -37,6 +37,32 @@ func (p *Platform) modelFor(pkg string) (Model, bool) {
 	return Model{}, false
 }
 
+// ErrUnknownModel and ErrNotInstalled are the two ways RemoveModel refuses; the handler answers both 404.
+var (
+	ErrUnknownModel = errors.New("this version knows no audio.cpp model of that id")
+	ErrNotInstalled = errors.New("the model is not installed")
+)
+
+// RemoveModel deletes an installed model by its id (the one the status lists), after stopping the server. A
+// half-installed model (some of its files) is removed too; one with no files at all is ErrNotInstalled.
+func (p *Platform) RemoveModel(ctx context.Context, id string) (Model, error) {
+	for _, m := range p.models {
+		if m.ID != id {
+			continue
+		}
+		e := platform.Entry{Package: m.Package}
+		if st := p.EntryStatus(ctx, e); !st.Installed && !st.Partial {
+			return m, ErrNotInstalled
+		}
+		var last string
+		if !p.Remove(ctx, e, func(l string) { last = l }) {
+			return m, errors.New(last)
+		}
+		return m, nil
+	}
+	return Model{}, ErrUnknownModel
+}
+
 // Create downloads a model's files, each checked against its sha256, then writes
 // model.json. Files that are already there are kept when their checksum matches (a
 // file gets its final name only after its checksum matched), so a cancelled install

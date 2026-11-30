@@ -1,9 +1,9 @@
 package react_ui_backend
 
-// The audiocpp platform's routes (P7): what is installed, generate and cancel.
-// They forward to the control API (platform/audiocpp). Installing and removing
-// the platform and its models is not here: it is the Extensions page of the
-// launcher (D30). Cancel is open to whoever can generate (they can already tie
+// The audiocpp platform's routes (P7): what is installed, generate, cancel and remove a model.
+// They forward to the control API (platform/audiocpp). Installing the platform and its
+// models is not here: it is the Extensions page of the launcher (D30). Removing a model
+// is (Settings > Storage), on this computer only. Cancel is open to whoever can generate (they can already tie
 // the server up); stopping the server is not offered to the browser at all.
 
 import (
@@ -17,8 +17,12 @@ func init() {
 			"GET /api/go-data/audiocpp/status",
 			"POST /api/go-data/audiocpp/speech",
 			"POST /api/go-data/audiocpp/cancel",
+			"POST /api/go-data/audiocpp/uninstall",
 		},
-		Handler: func(d Deps) http.Handler { return newAudioCpp(d.Core) },
+		// Removing a model deletes files of this app's own folder (Settings > Storage), like the other
+		// local-only actions; installing is the Extensions page's job, on the control port.
+		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall"},
+		Handler:   func(d Deps) http.Handler { return newAudioCpp(d.Core) },
 	})
 }
 
@@ -33,6 +37,8 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/status"
 		case "/api/go-data/audiocpp/speech":
 			path = "/api/audiocpp/speech"
+		case "/api/go-data/audiocpp/uninstall":
+			path = "/api/audiocpp/uninstall"
 		default:
 			path = "/api/audiocpp/cancel"
 		}

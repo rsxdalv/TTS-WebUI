@@ -37,6 +37,7 @@ const (
 //	POST /api/audiocpp/speech   {model, input, voice?}: generate and save to outputs/
 //	POST /api/audiocpp/cancel   stop the running generation
 //	POST /api/audiocpp/stop     stop the server (it starts again with the next generation)
+//	POST /api/audiocpp/uninstall {id}: delete an installed model's files (the server is stopped first)
 type Handler struct {
 	root  paths.Root
 	token string
@@ -226,6 +227,28 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if method(http.MethodPost) {
 			srv.Stop()
 			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		}
+	case "uninstall":
+		if !method(http.MethodPost) {
+			return
+		}
+		var in struct {
+			ID string `json:"id"`
+		}
+		if err := decodeLimit(w, r, &in, maxBody); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		m, err := New(Options{Root: h.root}).RemoveModel(r.Context(), in.ID)
+		switch {
+		case errors.Is(err, ErrUnknownModel), errors.Is(err, ErrNotInstalled):
+			writeErr(w, http.StatusNotFound, err.Error())
+		case err != nil:
+			h.logf("audiocpp: removing %s: %v", in.ID, err)
+			writeErr(w, http.StatusInternalServerError, err.Error())
+		default:
+			h.logf("audiocpp: removed %s", m.ID)
+			writeJSON(w, http.StatusOK, map[string]any{"id": m.ID, "removed": true})
 		}
 	case "speech":
 		if !method(http.MethodPost) {

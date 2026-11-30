@@ -1,5 +1,16 @@
 import React from "react";
-import { BotIcon, HardDriveIcon, InfoIcon, NetworkIcon, PaletteIcon, RocketIcon, ScrollTextIcon, ServerIcon } from "lucide-react";
+import {
+  BotIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  HardDriveIcon,
+  InfoIcon,
+  NetworkIcon,
+  PaletteIcon,
+  RocketIcon,
+  ScrollTextIcon,
+  ServerIcon,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
 import { AboutSettings } from "./AboutSettings";
@@ -9,7 +20,7 @@ import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { LauncherSettings } from "./LauncherSettings";
 import { LogsSettings } from "./LogsSettings";
 import { ServerSettings } from "./ServerSettings";
-import { StorageSettings } from "./StorageSettings";
+import { STORAGE_PAGES, StorageSettings } from "./StorageSettings";
 import { SettingsSectionContext } from "./SettingsForm";
 
 /**
@@ -17,13 +28,17 @@ import { SettingsSectionContext } from "./SettingsForm";
  * sections on the left and the chosen one on the right (the way Open WebUI
  * does it). Opened from the sidebar's Settings button, or by the palette.
  * A new section is one more entry in SECTIONS; its id is the last part of its
- * page path (/settings/<id>), which is how the palette finds it.
+ * page path (/settings/<id>), which is how the palette finds it. A section can
+ * have `children` (Storage has audio.cpp, ONNX ...): they are listed under it
+ * while it is open, and the section itself is their overview.
  */
+type Child = { id: string; label: string; render: () => React.ReactNode };
+
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
   { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
-  { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings /> },
+  { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings />, children: STORAGE_PAGES },
   { id: "launcher", label: "Launcher", icon: RocketIcon, render: () => <LauncherSettings /> },
   { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
@@ -31,6 +46,9 @@ const SECTIONS = [
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];
+
+/** The pages under a section, none for most. */
+const childrenOf = (s: { id: string; children?: readonly Child[] }): readonly Child[] => s.children ?? [];
 
 /** The section a /settings/<id> path stands for, if there is one. */
 export const sectionOfPath = (href: string): SectionId | undefined => {
@@ -47,38 +65,72 @@ export const sectionOfPath = (href: string): SectionId | undefined => {
 
 const EVENT = "tts-webui-settings";
 
+type Wanted = { section?: SectionId; sub?: string };
+
 // Asked for before any window listens: the /settings/<section> routes ask, then
 // redirect to a page whose window has not mounted yet.
-let pending: { section?: SectionId } | null = null;
+let pending: Wanted | null = null;
 
-export const openSettings = (section?: SectionId) => {
-  pending = { section };
-  window.dispatchEvent(new CustomEvent<SectionId | undefined>(EVENT, { detail: section }));
+/** Opens the window, at a section and, if it has pages under it, at one of them (`sub` is the page id). */
+export const openSettings = (section?: SectionId, sub?: string) => {
+  pending = { section, sub };
+  window.dispatchEvent(new CustomEvent<Wanted>(EVENT, { detail: { section, sub } }));
 };
 
 export const SettingsDialog = () => {
   const [open, setOpen] = React.useState(false);
   const [section, setSection] = React.useState<SectionId>(SECTIONS[0].id);
+  // the page under the section (Storage > audio.cpp); null is the section itself
+  const [sub, setSub] = React.useState<string | null>(null);
   const [dirty, setDirty] = React.useState(false);
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 
   React.useEffect(() => {
-    const show = (wanted?: SectionId) => {
+    const show = (wanted?: Wanted) => {
       pending = null;
-      if (wanted && SECTIONS.some((s) => s.id === wanted)) setSection(wanted);
+      const found = SECTIONS.find((s) => s.id === wanted?.section);
+      if (found) {
+        setSection(found.id);
+        setSub(wanted?.sub && childrenOf(found).some((c) => c.id === wanted.sub) ? wanted.sub : null);
+      }
       setOpen(true);
     };
-    if (pending) show(pending.section);
-    const onEvent = (e: Event) => show((e as CustomEvent<SectionId | undefined>).detail);
+    if (pending) show(pending);
+    const onEvent = (e: Event) => show((e as CustomEvent<Wanted | undefined>).detail);
     window.addEventListener(EVENT, onEvent);
     return () => window.removeEventListener(EVENT, onEvent);
   }, []);
 
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
-  const context = React.useMemo(() => ({ setDirty, slot }), [slot]);
+  const page = childrenOf(current).find((c) => c.id === sub);
 
   // Edits that are not saved are not thrown away without asking.
   const mayLeave = () => !dirty || window.confirm("You have unsaved changes. Discard them?");
+
+  const choose = (nextSection: SectionId, nextSub: string | null) => {
+    if (nextSection === current.id && nextSub === (page?.id ?? null)) return;
+    if (!mayLeave()) return;
+    setDirty(false);
+    setSection(nextSection);
+    setSub(nextSub);
+  };
+  // a page asks to go to another page of its section (Storage overview: open audio.cpp)
+  const goTo = (to: string) => choose(current.id, to);
+  const goToRef = React.useRef(goTo);
+  goToRef.current = goTo;
+  const context = React.useMemo(() => ({ setDirty, slot, goTo: (to: string) => goToRef.current(to) }), [slot]);
+
+  const itemClass = (active: boolean, indent: boolean) =>
+    cn(
+      "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm",
+      indent && "md:pl-9",
+      active
+        ? "bg-gray-100 font-medium text-gray-900 dark:bg-gray-800 dark:text-gray-100"
+        : "text-gray-600 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800/60",
+    );
+  const unsavedDot = (
+    <span role="img" aria-label="Unsaved changes" title="Unsaved changes" className="ml-auto h-2 w-2 rounded-full bg-amber-500" />
+  );
 
   return (
     <Dialog
@@ -96,46 +148,57 @@ export const SettingsDialog = () => {
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <nav
             aria-label="Settings sections"
-            className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:overflow-visible md:border-b-0 md:border-r"
+            className="flex shrink-0 gap-1 overflow-x-auto border-b p-2 md:w-52 md:flex-col md:overflow-visible md:overflow-y-auto md:border-b-0 md:border-r"
           >
             {SECTIONS.map((s) => {
               const Icon = s.icon;
-              const active = s.id === current.id;
+              const kids = childrenOf(s);
+              const isOpen = s.id === current.id;
+              const active = isOpen && !page;
               return (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => {
-                    if (active || !mayLeave()) return;
-                    setDirty(false);
-                    setSection(s.id);
-                  }}
-                  className={cn(
-                    "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm",
-                    active
-                      ? "bg-gray-100 font-medium text-gray-900 dark:bg-gray-800 dark:text-gray-100"
-                      : "text-gray-600 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800/60",
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {s.label}
-                  {active && dirty && (
-                    <span
-                      role="img"
-                      aria-label="Unsaved changes"
-                      title="Unsaved changes"
-                      className="ml-auto h-2 w-2 rounded-full bg-amber-500"
-                    />
-                  )}
-                </button>
+                <React.Fragment key={s.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    aria-expanded={kids.length > 0 ? isOpen : undefined}
+                    onClick={() => choose(s.id, null)}
+                    className={itemClass(active, false)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {s.label}
+                    {active && dirty && unsavedDot}
+                    {kids.length > 0 &&
+                      !(active && dirty) &&
+                      (isOpen ? (
+                        <ChevronDownIcon className="ml-auto h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <ChevronRightIcon className="ml-auto h-3.5 w-3.5 shrink-0" />
+                      ))}
+                  </button>
+                  {isOpen &&
+                    kids.map((c) => {
+                      const on = page?.id === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          aria-current={on ? "page" : undefined}
+                          onClick={() => choose(s.id, c.id)}
+                          className={itemClass(on, true)}
+                        >
+                          {c.label}
+                          {on && dirty && unsavedDot}
+                        </button>
+                      );
+                    })}
+                </React.Fragment>
               );
             })}
           </nav>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <SettingsSectionContext.Provider value={context}>
               <div className="min-h-0 flex-1 overflow-y-auto p-5">
-                <React.Fragment key={current.id}>{current.render()}</React.Fragment>
+                <React.Fragment key={`${current.id}/${page?.id ?? ""}`}>{page ? page.render() : current.render()}</React.Fragment>
               </div>
               {/* The save bar of the section is drawn here, under the scrolling area. */}
               <div ref={setSlot} className="shrink-0" />

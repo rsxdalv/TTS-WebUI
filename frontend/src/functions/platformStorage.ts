@@ -13,10 +13,35 @@ export type DiskPlatform = {
   models: { dir: string; bytes: number }[];
 };
 
-/** A model a platform lists: the folder it is in, and what to show about it. */
-export type KnownModel = { dir: string; name: string; href: string; installed: boolean; facts: string };
+/** How a model is deleted: which platform's uninstall route, and the id it takes (audio.cpp: `id`, ONNX: `package`). */
+export type RemoveSpec = { platform: "audiocpp" | "onnx"; id: string };
 
-export type StoredModel = { dir: string; name: string; href?: string; bytes: number; facts: string };
+/** A model a platform lists: the folder it is in, and what to show about it. `remove` is absent for one that cannot be deleted here, and `note` says why. */
+export type KnownModel = {
+  dir: string;
+  name: string;
+  href: string;
+  installed: boolean;
+  facts: string;
+  remove?: RemoveSpec;
+  note?: string;
+};
+
+export type StoredModel = {
+  dir: string;
+  name: string;
+  href?: string;
+  bytes: number;
+  facts: string;
+  remove?: RemoveSpec;
+  note?: string;
+};
+
+/** The body of the uninstall request for a model. */
+export const removeRequest = (r: RemoveSpec): { path: string; body: Record<string, string> } =>
+  r.platform === "audiocpp"
+    ? { path: "/api/go-data/audiocpp/uninstall", body: { id: r.id } }
+    : { path: "/api/go-data/onnx/uninstall", body: { package: r.id } };
 
 export type PlatformView = {
   id: string;
@@ -47,7 +72,7 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
     const unlisted: { dir: string; bytes: number }[] = [];
     for (const m of p.models) {
       const k = list.find((x) => x.dir === m.dir && x.installed);
-      if (k) models.push({ dir: m.dir, name: k.name, href: k.href, bytes: m.bytes, facts: k.facts });
+      if (k) models.push({ dir: m.dir, name: k.name, href: k.href, bytes: m.bytes, facts: k.facts, remove: k.remove, note: k.note });
       else unlisted.push({ dir: m.dir, bytes: m.bytes });
     }
     const named = PLATFORM_TITLES[p.name];

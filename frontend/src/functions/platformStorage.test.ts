@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformViews, type DiskPlatform, type KnownModel } from "./platformStorage";
+import { platformViews, removeRequest, type DiskPlatform, type KnownModel } from "./platformStorage";
 
 const disk: DiskPlatform[] = [
   {
@@ -19,7 +19,14 @@ const disk: DiskPlatform[] = [
 const known: Record<string, KnownModel[]> = {
   audiocpp: [
     { dir: "pocket-en-q8", name: "Pocket TTS", href: "/audiocpp/pocket-tts-en", installed: true, facts: "3 voices" },
-    { dir: "kokoro-82m-q8", name: "Kokoro 82M", href: "/audiocpp/kokoro-82m", installed: true, facts: "49 voices" },
+    {
+      dir: "kokoro-82m-q8",
+      name: "Kokoro 82M",
+      href: "/audiocpp/kokoro-82m",
+      installed: true,
+      facts: "49 voices",
+      remove: { platform: "audiocpp", id: "kokoro-82m" },
+    },
     { dir: "zonos", name: "Zonos", href: "/audiocpp/zonos", installed: false, facts: "" },
   ],
 };
@@ -51,5 +58,31 @@ describe("platformViews", () => {
     const [ac] = platformViews(disk, {});
     expect(ac.models).toEqual([]);
     expect(ac.unlisted).toHaveLength(3);
+  });
+
+  it("carries what a model needs to be deleted, or why it cannot be", () => {
+    const [ac] = platformViews(disk, {
+      audiocpp: [
+        { dir: "kokoro-82m-q8", name: "Kokoro", href: "/a", installed: true, facts: "", remove: { platform: "audiocpp", id: "kokoro-82m" } },
+        { dir: "pocket-en-q8", name: "Pocket", href: "/b", installed: true, facts: "", note: "pinned" },
+      ],
+    });
+    expect(ac.models.map((m) => [m.name, m.remove?.id, m.note])).toEqual([
+      ["Kokoro", "kokoro-82m", undefined],
+      ["Pocket", undefined, "pinned"],
+    ]);
+  });
+});
+
+describe("removeRequest", () => {
+  it("names the route and the body field of each platform", () => {
+    expect(removeRequest({ platform: "audiocpp", id: "kokoro-82m" })).toEqual({
+      path: "/api/go-data/audiocpp/uninstall",
+      body: { id: "kokoro-82m" },
+    });
+    expect(removeRequest({ platform: "onnx", id: "onnx:kitten-mini-en-v0_8" })).toEqual({
+      path: "/api/go-data/onnx/uninstall",
+      body: { package: "onnx:kitten-mini-en-v0_8" },
+    });
   });
 });

@@ -143,3 +143,22 @@ func TestDiskPlatformsSizesEachPlatformsPartsAndModels(t *testing.T) {
 		t.Errorf("a platform with no models has an empty list: %v", ox["models"])
 	}
 }
+
+func TestDiskFreshMeasuresAgain(t *testing.T) {
+	root := t.TempDir()
+	hfWrite(t, filepath.Join(root, "platforms", "onnx", "models", "m", "a"), "0123456789")
+	h := newDisk(root, func(string) []string { return nil }, 5*time.Second, time.Hour)
+	bytes := func(path string) float64 { return diskGet(t, h, path)["bytes"].(float64) }
+	if bytes("/api/go-data/disk/platforms") != 10 {
+		t.Fatal("first measure")
+	}
+	if err := os.RemoveAll(filepath.Join(root, "platforms", "onnx", "models", "m")); err != nil {
+		t.Fatal(err)
+	}
+	if got := bytes("/api/go-data/disk/platforms"); got != 10 {
+		t.Errorf("kept answer: %v", got)
+	}
+	if got := bytes("/api/go-data/disk/platforms?fresh=1"); got != 0 {
+		t.Errorf("fresh: %v", got)
+	}
+}

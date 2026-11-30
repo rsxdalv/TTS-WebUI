@@ -35,6 +35,11 @@ const askOnce = (): Promise<AudioCppModel[]> => {
   return pending;
 };
 
+/** Asked again by the next page: after a model was removed (Settings > Storage). */
+export const refreshAudioCppModels = () => {
+  pending = null;
+};
+
 /** The models the menu lists under audio.cpp, or null while unknown (loading, or the Go server did not answer). */
 export const useAudioCppModels = (): AudioCppModel[] | null => {
   const [models, setModels] = React.useState<AudioCppModel[] | null>(null);

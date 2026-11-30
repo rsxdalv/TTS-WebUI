@@ -4,6 +4,7 @@ package react_ui_backend
 //
 //	GET /api/go-data/disk        -> {path, free, total, known}: the volume of the install folder; instant
 //	GET /api/go-data/disk/usage  -> {folders: [{name, path, bytes, partial, inside}], bytes, partial}
+//	(each of the two usage answers is kept a short while; ?fresh=1 measures again, for after a delete)
 //	GET /api/go-data/disk/platforms -> {platforms: [{name, path, bytes, partial, parts: [{name, bytes}],
 //	                                    models: [{dir, bytes}]}], bytes, partial}: what is in platforms/, one
 //	                                    entry per platform (audiocpp, onnx, ...): its runtime and other parts,
@@ -249,6 +250,11 @@ func newDisk(root string, environment func(string) []string, budget, keep time.D
 		return cached
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("fresh") != "" { // after something was deleted: measure again
+			mu.Lock()
+			at, pat = time.Time{}, time.Time{}
+			mu.Unlock()
+		}
 		switch r.URL.Path {
 		case "/api/go-data/disk":
 			free, total, ok := diskSpace(root)

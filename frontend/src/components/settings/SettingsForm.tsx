@@ -12,7 +12,9 @@ import { LauncherExtensionsLink } from "../LauncherExtensionsLink";
 export const SettingsSectionContext = React.createContext<{
   setDirty: (dirty: boolean) => void;
   slot: HTMLElement | null;
-}>({ setDirty: () => {}, slot: null });
+  /** Switches to a sub-section of the section shown (Storage > audio.cpp); the window asks about unsaved edits first. */
+  goTo: (sub: string) => void;
+}>({ setDirty: () => {}, slot: null, goTo: () => {} });
 
 /** Marks the section as having unsaved edits: the window shows a dot and asks before leaving. */
 export const useReportDirty = (dirty: boolean) => {

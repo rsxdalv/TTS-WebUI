@@ -17,21 +17,27 @@ import (
 
 // Entry is one downloadable model archive of the release.
 type Entry struct {
-	Name      string    `json:"name"`      // asset name, e.g. vits-piper-en_US-amy-low.tar.bz2
-	Kind      string    `json:"kind"`      // runtime config family: kitten, kokoro, matcha, vits, zipvoice, ...
-	Family    string    `json:"family"`    // where the voices come from: piper, mms, coqui, kitten, kokoro, ...
-	Variant   string    `json:"variant"`   // kitten: nano/micro/mini
-	Version   string    `json:"version"`   // v0_8, v1_1, ...
-	Language  string    `json:"language"`  // en, en_US, zh, multi; "" when the name has none
-	Voice     string    `json:"voice"`     // piper/coqui voice name
-	Quality   string    `json:"quality"`   // piper: x_low, low, medium, high
-	Precision string    `json:"precision"` // int8, fp16, fp32; "" = the default of the package
-	Size      int64     `json:"size"`      // archive bytes
+	Name      string    `json:"name"`              // GitHub asset name or Hugging Face repo id
+	Origin    string    `json:"origin"`            // "sherpa-onnx" or "huggingface"
+	Release   string    `json:"release,omitempty"` // sherpa-onnx release tag
+	Task      string    `json:"task"`              // see tasks.go
+	Kind      string    `json:"kind"`              // runtime config family (kitten, kokoro, vits, ...); HF: the library
+	Family    string    `json:"family"`            // where the voices come from: piper, mms, kitten, ...; HF: the author
+	Variant   string    `json:"variant"`           // kitten: nano/micro/mini
+	Version   string    `json:"version"`           // v0_8, v1_1, ...
+	Language  string    `json:"language"`          // en, en_US, zh, multi; "" when the name has none
+	Voice     string    `json:"voice"`             // piper/coqui voice name
+	Quality   string    `json:"quality"`           // piper: x_low, low, medium, high
+	Precision string    `json:"precision"`         // int8, fp16, fp32; "" = the default of the package
+	License   string    `json:"license"`           // Hugging Face: from the license: tag; sherpa-onnx: not listed ("")
+	Size      int64     `json:"size"`              // archive bytes; 0 = unknown (a Hugging Face repo has many files: see /files)
 	SizeMB    float64   `json:"size_mb"`
-	SHA256    string    `json:"sha256"` // "" when GitHub lists no digest for the asset
-	URL       string    `json:"url"`
+	SHA256    string    `json:"sha256"` // "" when the source lists none
+	URL       string    `json:"url"`    // the download (sherpa-onnx) or the repo page (Hugging Face)
 	Updated   time.Time `json:"updated"`
 	Downloads int       `json:"downloads"`
+	Likes     int       `json:"likes"`
+	Tags      []string  `json:"tags,omitempty"`
 	// Pinned is set by the server for entries that pin.go already installs.
 	Pinned bool `json:"pinned"`
 }
@@ -48,27 +54,28 @@ var (
 	langRe     = regexp.MustCompile(`^[a-z]{2,3}(_[A-Za-z]{2,4})?$`)
 	versionRe  = regexp.MustCompile(`^v\d+(_\d+)*$`)
 	// words that look like a language code but are not one
-	notLang = map[string]bool{"tts": true, "mms": true, "hf": true, "ll": true, "nan": false}
+	notLang = map[string]bool{"tts": true, "mms": true, "hf": true, "ll": true, "ctc": true, "tdt": true, "vad": true, "ced": true, "aed": true, "ssl": true}
 )
 
 // vitsFamilies are the vits-<x>- prefixes that name a voice collection. Every
 // one of them runs on the same runtime option (Kind "vits").
 var vitsFamilies = map[string]bool{"piper": true, "mms": true, "coqui": true, "mimic3": true, "melo": true}
 
-// IsModelAsset reports whether a release asset is a model archive (the release
-// also carries wav samples, a lexicon, espeak-ng-data and an old exe).
+// IsModelAsset reports whether a release asset is a model file: an archive or a
+// bare .onnx (the releases also carry wav samples, lexicons, espeak-ng-data,
+// checksums, an old exe and hardware-specific .rknn files).
 func IsModelAsset(name string) bool {
-	if !strings.HasSuffix(name, ".tar.bz2") {
+	if name == "espeak-ng-data.tar.bz2" {
 		return false
 	}
-	return name != "espeak-ng-data.tar.bz2"
+	return strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".onnx")
 }
 
 // ParseName reads what the asset name says. It never fails: a name it does not
 // know gets family = its first word, so it is still listed and searchable.
 func ParseName(asset string) Entry {
 	e := Entry{Name: asset}
-	base := strings.TrimSuffix(asset, ".tar.bz2")
+	base := strings.TrimSuffix(strings.TrimSuffix(asset, ".tar.bz2"), ".onnx")
 	base = strings.TrimPrefix(base, "sherpa-onnx-")
 	toks := strings.Split(base, "-")
 
@@ -135,14 +142,24 @@ func ParseName(asset string) Entry {
 			e.Language, e.Voice = langAndVoice(toks[skip:])
 		}
 	default:
-		e.Kind, e.Family = toks[0], toks[0]
+		// the other tasks: family is the first word, two for the big prefixes
+		// (streaming-zipformer, nemo-parakeet); a bare file name like
+		// silero_vad_v5 gives its first underscore part.
+		fam, n := strings.Split(toks[0], "_")[0], 1
+		if (toks[0] == "streaming" || toks[0] == "nemo" || toks[0] == "nemotron") && len(toks) > 1 {
+			fam, n = toks[0]+"-"+strings.Split(toks[1], "_")[0], 2
+		}
+		e.Kind, e.Family = fam, fam
 		if toks[0] == "pocket" {
 			e.Kind, e.Family = "pocket-tts", "pocket-tts"
 		}
-		e.Language, e.Voice = langAndVoice(toks[1:])
+		e.Language, e.Voice = langAndVoice(toks[n:])
 		for _, t := range toks {
 			if versionRe.MatchString(t) {
 				e.Version = t
+			}
+			if strings.HasSuffix(t, ".en") && e.Language == "" { // whisper-tiny.en
+				e.Language = "en"
 			}
 		}
 	}

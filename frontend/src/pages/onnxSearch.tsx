@@ -4,38 +4,57 @@ import { errorText } from "../functions/goData";
 
 /**
  * The ONNX model searcher: a page for the standalone catalog server
- * (core/cmd/onnx-models), which lists the models of the sherpa-onnx
- * `tts-models` release live from GitHub. For now it talks to that server
- * directly, on its own port; it is not part of the Go server of this app yet.
+ * (core/cmd/onnx-models), which lists ONNX speech and audio models live from
+ * the sherpa-onnx GitHub releases and Hugging Face's model search. For now it
+ * talks to that server directly, on its own port; it is not part of the Go
+ * server of this app yet.
  *   go run ./cmd/onnx-models            (in core/)
  */
 const DEFAULT_SERVER = "http://127.0.0.1:8099";
 
 type Entry = {
   name: string;
+  origin: string;
+  task: string;
   kind: string;
   family: string;
   language: string;
-  voice: string;
-  quality: string;
-  precision: string;
+  license: string;
+  size: number;
   size_mb: number;
   downloads: number;
+  likes: number;
   url: string;
-  sha256: string;
   pinned: boolean;
 };
 
-type Result = {
-  source: string;
+type SourceStatus = {
+  name: string;
+  count: number;
   fetched_at: string;
   stale: boolean;
   last_error?: string;
-  total: number;
-  items: Entry[];
+  warning?: string;
 };
 
-type Facets = { total: number; families: Record<string, number>; kinds: Record<string, number> };
+type Result = { sources: SourceStatus[]; total: number; items: Entry[] };
+type Facets = { total: number; tasks: Record<string, number>; origins: Record<string, number>; families: Record<string, number> };
+type RepoFiles = { name: string; total_mb: number; files: { path: string; size: number; sha256?: string }[] };
+
+/** What each task means, shown in the filter. */
+const TASK_LABEL: Record<string, string> = {
+  tts: "text to speech",
+  stt: "speech to text",
+  vad: "voice activity",
+  "audio-gen": "music / sound generation",
+  "audio-convert": "audio to audio (voice conversion…)",
+  enhancement: "noise removal",
+  separation: "stem separation",
+  speaker: "speaker id / diarization",
+  punctuation: "punctuation",
+  kws: "keyword spotting",
+  tagging: "sound classification",
+};
 
 const field = "border rounded-sm px-2 py-1 bg-transparent";
 const button = "border rounded-sm px-2 py-0.5 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
@@ -51,16 +70,18 @@ const getJson = async <T,>(url: string, signal?: AbortSignal): Promise<T> => {
 const OnnxSearchPage = () => {
   const [server, setServer] = React.useState(DEFAULT_SERVER);
   const [q, setQ] = React.useState("");
+  const [task, setTask] = React.useState("");
+  const [origin, setOrigin] = React.useState("");
   const [family, setFamily] = React.useState("");
-  const [kind, setKind] = React.useState("");
   const [lang, setLang] = React.useState("");
+  const [license, setLicense] = React.useState("");
   const [maxMb, setMaxMb] = React.useState("");
-  const [sort, setSort] = React.useState("name");
+  const [sort, setSort] = React.useState("downloads");
   const [facets, setFacets] = React.useState<Facets | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
   const [error, setError] = React.useState("");
   const [reload, setReload] = React.useState(0);
-  const [pin, setPin] = React.useState<{ name: string; text: string } | null>(null);
+  const [detail, setDetail] = React.useState<{ name: string; text: string } | null>(null);
 
   const base = server.trim().replace(/\/+$/, "");
 
@@ -70,11 +91,11 @@ const OnnxSearchPage = () => {
       .then(setFacets)
       .catch(() => setFacets(null));
     return () => ctl.abort();
-  }, [base]);
+  }, [base, reload]);
 
   React.useEffect(() => {
     const ctl = new AbortController();
-    const params = new URLSearchParams({ q, family, kind, lang, max_mb: maxMb, sort, limit: String(LIMIT) });
+    const params = new URLSearchParams({ q, task, origin, family, lang, license, max_mb: maxMb, sort, limit: String(LIMIT) });
     for (const [k, v] of [...params]) if (!v) params.delete(k);
     // A short pause so typing does not send a request per key.
     const timer = setTimeout(() => {
@@ -86,25 +107,30 @@ const OnnxSearchPage = () => {
         .catch((e) => {
           if (ctl.signal.aborted) return;
           setResult(null);
-          setError(
-            `${errorText(e)} Is the catalog server running on ${base}? (go run ./cmd/onnx-models, in core/)`
-          );
+          setError(`${errorText(e)} Is the catalog server running on ${base}? (go run ./cmd/onnx-models, in core/)`);
         });
     }, 200);
     return () => {
       clearTimeout(timer);
       ctl.abort();
     };
-  }, [base, q, family, kind, lang, maxMb, sort, reload]);
+  }, [base, q, task, origin, family, lang, license, maxMb, sort, reload]);
 
-  const showPin = async (name: string) => {
+  /** The next step for an entry: a sherpa-onnx file gets a pin.go snippet, a Hugging Face repo its list of files. */
+  const open = async (e: Entry) => {
     try {
-      const response = await fetch(`${base}/models/${encodeURIComponent(name)}/pin`);
-      const text = await response.text();
-      if (!response.ok) throw new Error(text);
-      setPin({ name, text });
-    } catch (e) {
-      setError(errorText(e));
+      if (e.origin === "huggingface") {
+        const r = await getJson<RepoFiles>(`${base}/files?name=${encodeURIComponent(e.name)}`);
+        const lines = r.files.map((f) => `${(f.size / (1 << 20)).toFixed(1).padStart(8)} MB  ${f.path}${f.sha256 ? `  sha256:${f.sha256.slice(0, 12)}…` : ""}`);
+        setDetail({ name: e.name, text: `${r.files.length} files, ${r.total_mb.toFixed(0)} MB in all (every file of the repo, not only the ONNX ones)\n\n${lines.join("\n")}` });
+      } else {
+        const response = await fetch(`${base}/pin?name=${encodeURIComponent(e.name)}`);
+        const text = await response.text();
+        if (!response.ok) throw new Error(text);
+        setDetail({ name: e.name, text });
+      }
+    } catch (err) {
+      setError(errorText(err));
     }
   };
 
@@ -118,54 +144,61 @@ const OnnxSearchPage = () => {
     }
   };
 
+  const options = (counts: Record<string, number> | undefined, label?: Record<string, string>) =>
+    Object.entries(counts ?? {})
+      .filter(([name]) => name)
+      .sort()
+      .map(([name, n]) => (
+        <option key={name} value={name}>
+          {label?.[name] ? `${name}: ${label[name]}` : name} ({n})
+        </option>
+      ));
+
+  const problems = (result?.sources ?? []).filter((s) => s.last_error || s.warning);
+
   return (
     <Template title="Onnx searcher">
-      <div className="flex flex-col gap-4 p-4 w-full max-w-5xl">
+      <div className="flex flex-col gap-4 p-4 w-full max-w-6xl">
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold">Onnx searcher</h1>
           <p className="text-sm text-gray-600">
-            Models of the sherpa-onnx <code>tts-models</code> release, searched live. Nothing is downloaded here: a
-            model becomes installable only when it is pinned in <code>pin.go</code>.
+            ONNX speech and audio models, searched live in the sherpa-onnx releases (text to speech, speech to text,
+            voice activity, separation…) and on Hugging Face (also music generation and voice conversion). Nothing is
+            downloaded here: a model becomes installable only when it is pinned in <code>pin.go</code>.
           </p>
         </header>
 
         <div className="flex flex-wrap gap-2 items-center">
           <input
             className={`${field} w-64`}
-            placeholder="search: german piper, kokoro, amy"
+            placeholder="search: german piper, whisper, musicgen"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <select className={field} value={task} onChange={(e) => setTask(e.target.value)}>
+            <option value="">any task</option>
+            {options(facets?.tasks, TASK_LABEL)}
+          </select>
+          <select className={field} value={origin} onChange={(e) => setOrigin(e.target.value)}>
+            <option value="">any source</option>
+            {options(facets?.origins)}
+          </select>
           <select className={field} value={family} onChange={(e) => setFamily(e.target.value)}>
             <option value="">any family</option>
-            {Object.entries(facets?.families ?? {})
-              .sort()
-              .map(([name, n]) => (
-                <option key={name} value={name}>
-                  {name} ({n})
-                </option>
-              ))}
+            {options(facets?.families)}
           </select>
-          <select className={field} value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">any kind</option>
-            {Object.entries(facets?.kinds ?? {})
-              .sort()
-              .map(([name, n]) => (
-                <option key={name} value={name}>
-                  {name} ({n})
-                </option>
-              ))}
-          </select>
-          <input className={`${field} w-28`} placeholder="lang: en, de_DE" value={lang} onChange={(e) => setLang(e.target.value)} />
+          <input className={`${field} w-24`} placeholder="lang: en" value={lang} onChange={(e) => setLang(e.target.value)} />
+          <input className={`${field} w-28`} placeholder="license: apache" value={license} onChange={(e) => setLicense(e.target.value)} />
           <input className={`${field} w-24`} placeholder="max MB" inputMode="decimal" value={maxMb} onChange={(e) => setMaxMb(e.target.value)} />
           <select className={field} value={sort} onChange={(e) => setSort(e.target.value)}>
+            <option value="downloads">most downloaded</option>
+            <option value="likes">most liked</option>
             <option value="name">name</option>
             <option value="size">smallest first</option>
             <option value="-size">largest first</option>
-            <option value="downloads">most downloaded</option>
             <option value="updated">newest</option>
           </select>
-          <button className={button} onClick={refresh} title="Ask GitHub for the list now">
+          <button className={button} onClick={refresh} title="Ask the sources for the lists now">
             Refresh
           </button>
         </div>
@@ -177,12 +210,18 @@ const OnnxSearchPage = () => {
 
         {error && <div className="text-red-600 whitespace-pre-wrap">{error}</div>}
         {result && (
-          <p className="text-sm text-gray-600">
-            {result.total} match{result.total === 1 ? "" : "es"}
-            {result.total > result.items.length ? `, first ${result.items.length} shown` : ""} · {result.source}, fetched{" "}
-            {new Date(result.fetched_at).toLocaleString()}
-            {result.stale && <b className="text-red-600"> · stale: {result.last_error}</b>}
-          </p>
+          <div className="text-sm text-gray-600 flex flex-col gap-1">
+            <p>
+              {result.total} match{result.total === 1 ? "" : "es"}
+              {result.total > result.items.length ? `, first ${result.items.length} shown` : ""} · {result.sources.length}{" "}
+              sources, {result.sources.reduce((n, s) => n + s.count, 0)} models listed
+            </p>
+            {problems.map((s) => (
+              <p key={s.name} className={s.last_error ? "text-red-600" : ""}>
+                {s.name}: {s.last_error ? `${s.stale ? "stale, " : ""}${s.last_error}` : s.warning}
+              </p>
+            ))}
+          </div>
         )}
 
         {result && (
@@ -190,8 +229,9 @@ const OnnxSearchPage = () => {
             <thead>
               <tr className="text-left border-b">
                 <th className="py-1 pr-3">Name</th>
-                <th className="pr-3">Kind</th>
+                <th className="pr-3">Task</th>
                 <th className="pr-3">Language</th>
+                <th className="pr-3">License</th>
                 <th className="pr-3 text-right">MB</th>
                 <th className="pr-3 text-right">Downloads</th>
                 <th />
@@ -199,18 +239,28 @@ const OnnxSearchPage = () => {
             </thead>
             <tbody>
               {result.items.map((e) => (
-                <tr key={e.name} className="border-b">
+                <tr key={`${e.origin}/${e.name}`} className="border-b">
                   <td className="py-1 pr-3 break-all">
-                    {e.name.replace(/\.tar\.bz2$/, "")}
+                    {e.origin === "huggingface" ? (
+                      <a className="underline" href={e.url} target="_blank" rel="noreferrer">
+                        {e.name}
+                      </a>
+                    ) : (
+                      e.name.replace(/\.tar\.bz2$/, "")
+                    )}
                     {e.pinned && <span className="ml-2 text-green-700">pinned</span>}
+                    {e.origin === "huggingface" && <span className="ml-2 text-gray-500">HF</span>}
                   </td>
-                  <td className="pr-3">{e.kind}</td>
+                  <td className="pr-3">{e.task}</td>
                   <td className="pr-3">{e.language}</td>
-                  <td className="pr-3 text-right">{e.size_mb.toFixed(1)}</td>
+                  <td className="pr-3">{e.license}</td>
+                  <td className="pr-3 text-right" title={e.size ? "" : "A Hugging Face repo has many files: see Files"}>
+                    {e.size ? e.size_mb.toFixed(1) : "?"}
+                  </td>
                   <td className="pr-3 text-right">{e.downloads}</td>
                   <td>
-                    <button className={button} onClick={() => showPin(e.name)}>
-                      Pin snippet
+                    <button className={button} onClick={() => open(e)}>
+                      {e.origin === "huggingface" ? "Files" : "Pin snippet"}
                     </button>
                   </td>
                 </tr>
@@ -219,18 +269,18 @@ const OnnxSearchPage = () => {
           </table>
         )}
 
-        {pin && (
+        {detail && (
           <div className="border rounded-sm p-3 flex flex-col gap-2">
             <div className="flex gap-2 items-center">
-              <b className="break-all">{pin.name}</b>
-              <button className={button} onClick={() => navigator.clipboard?.writeText(pin.text)}>
+              <b className="break-all">{detail.name}</b>
+              <button className={button} onClick={() => navigator.clipboard?.writeText(detail.text)}>
                 Copy
               </button>
-              <button className={button} onClick={() => setPin(null)}>
+              <button className={button} onClick={() => setDetail(null)}>
                 Close
               </button>
             </div>
-            <pre className="text-xs overflow-x-auto">{pin.text}</pre>
+            <pre className="text-xs overflow-auto max-h-96">{detail.text}</pre>
           </div>
         )}
       </div>

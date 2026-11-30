@@ -11,7 +11,7 @@ import { pageForPath, useExtState } from "./registry";
  */
 export const RegisteredPage = () => {
   const { pathname } = useLocation();
-  const { pages, modules } = useExtState();
+  const { pages, modules, manifest } = useExtState();
   const page = pageForPath(pages, pathname);
   if (page) {
     const Page = page.component;
@@ -21,11 +21,15 @@ export const RegisteredPage = () => {
       </Template>
     );
   }
-  const waiting = modules.some((m) => m.state === "loading");
+  const waiting = manifest === "pending" || modules.some((m) => m.state === "loading");
   return (
     <Template title="Not found">
       <div className="p-4" data-testid="no-such-page">
-        {waiting ? "Loading add-ons…" : "There is no page here."}
+        {waiting
+          ? "Loading add-ons…"
+          : manifest === "blocked"
+            ? "There is no page here. This is the control port, which does not load add-ons; one of them may own this address on the normal port."
+            : "There is no page here."}
       </div>
     </Template>
   );

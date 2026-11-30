@@ -83,6 +83,11 @@ export default defineConfig({
         target: process.env.VITE_API_PROXY || "http://127.0.0.1:7770",
         changeOrigin: true,
       },
+      // The pages extensions bring (manifest and their two files) are served by the Go server too.
+      "/ext-page": {
+        target: process.env.VITE_API_PROXY || "http://127.0.0.1:7770",
+        changeOrigin: true,
+      },
     },
   },
   build: {

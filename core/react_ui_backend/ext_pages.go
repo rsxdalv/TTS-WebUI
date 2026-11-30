@@ -1,0 +1,316 @@
+package react_ui_backend
+
+// Serving the pages that extensions bring (lane A pages with lane B logic,
+// documentation/core-rewrite/EXT-PAGES.md). Unlike an add-on module (ext_modules.go),
+// a page is data the host draws and checks itself, and its logic runs in a sandbox
+// with no network, so it is untrusted code. It is listed in the same file as the
+// modules, under its own key, <root>/extensions.frontend.json:
+//
+//	{"pages":[{"id":"hello","name":"Hello","dir":"extensions-ui/hello",
+//	           "page":"page.json","logic":"logic.js","pkg":"tts_webui_extension.hello",
+//	           "ext":{"generate":{"url":"/tts_webui_extension.hello/generate","method":"POST"}},
+//	           "permissions":{"host":["history.add"],"logic":["ext.call"]}}]}
+//
+// The entry is the record of what the user approved when the page was installed.
+// The page file never names a URL: its `ext:` functions go where this entry says,
+// and the entry may only name an endpoint under the extension's own mount
+// (/<pkg>/...) or one the host lists for pages (extPageHostEndpoints). The page
+// can call nothing else, whatever it asks for.
+//
+// GET /ext-page/manifest.json answers the usable entries with the URLs of their
+// two files. GET /ext-page/files/<id>/<file> serves exactly the page file and the
+// logic file the entry names, not the rest of the folder.
+
+import (
+	"encoding/json"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+func init() {
+	RegisterClaim(Claim{
+		Switch:   "ext-page",
+		Patterns: []string{"GET /ext-page/manifest.json", "GET /ext-page/files/{id}/{file}"},
+		Handler:  func(d Deps) http.Handler { return newExtPages(d.Root) },
+	})
+}
+
+// extPageMaxBytes is the most a page file or a logic file may be (the same as the
+// page format's own limit, 256 KiB).
+const extPageMaxBytes = 256 * 1024
+
+var (
+	extPageFnName    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,63}$`)
+	extPagePermName  = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]{0,127}$`)
+	extPagePkgName   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
+	extPageURLRunes  = regexp.MustCompile(`^[A-Za-z0-9._~!$&'()*+,;=:@%/-]+$`)
+	extPageMethodSet = map[string]bool{"GET": true, "POST": true}
+)
+
+// extPageHostEndpoints are the routes of the host itself that a page's `ext:` function may be mapped to, each
+// as "METHOD /path". A short list on purpose: an endpoint here is something any page the user installs can call.
+var extPageHostEndpoints = map[string]bool{
+	"GET /api/go-data/privileges": true,
+}
+
+type extPageEndpoint struct {
+	URL    string   `json:"url"`
+	Method string   `json:"method,omitempty"`
+	Omit   []string `json:"omit,omitempty"`
+}
+
+type extPagePermissions struct {
+	// Host are the `host:` capabilities the page may use (history.add, state.patch, ...).
+	Host []string `json:"host"`
+	// Logic are the capabilities its sandboxed code may ask for (ext.call, ...).
+	Logic []string `json:"logic"`
+}
+
+type extPageEntry struct {
+	ID          string                     `json:"id"`
+	Name        string                     `json:"name"`
+	Dir         string                     `json:"dir"`
+	Page        string                     `json:"page"`
+	Logic       string                     `json:"logic"`
+	Pkg         string                     `json:"pkg"`
+	Ext         map[string]extPageEndpoint `json:"ext"`
+	Permissions extPagePermissions         `json:"permissions"`
+	Build       string                     `json:"build"`
+}
+
+type extPagesFile struct {
+	Pages []extPageEntry `json:"pages"`
+}
+
+type extManifestPage struct {
+	ID          string                     `json:"id"`
+	Name        string                     `json:"name,omitempty"`
+	Page        string                     `json:"page"`
+	Logic       string                     `json:"logic,omitempty"`
+	Pkg         string                     `json:"pkg,omitempty"`
+	Ext         map[string]extPageEndpoint `json:"ext"`
+	Permissions extPagePermissions         `json:"permissions"`
+	Build       string                     `json:"build,omitempty"`
+}
+
+type extPages struct{ root string }
+
+func newExtPages(root string) http.Handler { return &extPages{root: root} }
+
+// read returns the usable entries. An entry that is wrong in any part is left out whole (an approval record that
+// does not hold is not run in part), and one bad entry hides nobody else. A missing or unreadable file is an empty list.
+func (p *extPages) read() []extPageEntry {
+	data, err := os.ReadFile(filepath.Join(p.root, ExtModulesFile))
+	if err != nil {
+		return nil
+	}
+	var f extPagesFile
+	if json.Unmarshal(data, &f) != nil {
+		return nil
+	}
+	var out []extPageEntry
+	seen := map[string]bool{}
+	mods := &extModules{root: p.root}
+	for _, e := range f.Pages {
+		if !extModuleID.MatchString(e.ID) || seen[e.ID] {
+			continue
+		}
+		dir, ok := mods.resolveDir(e.Dir)
+		if !ok || !p.fileOK(dir, e.Page, ".json", true) || !p.fileOK(dir, e.Logic, ".js", false) {
+			continue
+		}
+		if !validExtPageEntry(&e) {
+			continue
+		}
+		seen[e.ID] = true
+		out = append(out, e)
+	}
+	return out
+}
+
+// fileOK reports whether rel names a regular file of the allowed type inside dir (no symlink out), within the size limit.
+// An empty name is fine when the file is optional.
+func (p *extPages) fileOK(dir, rel, ext string, required bool) bool {
+	if rel == "" {
+		return !required
+	}
+	if !validModuleFile(rel) || !strings.EqualFold(path.Ext(rel), ext) {
+		return false
+	}
+	real, ok := resolveInside(dir, rel)
+	if !ok {
+		return false
+	}
+	st, err := os.Stat(real)
+	return err == nil && st.Mode().IsRegular() && st.Size() <= extPageMaxBytes
+}
+
+// resolveInside returns the real path of dir/rel when it stays inside dir (symlinks resolved).
+func resolveInside(dir, rel string) (string, bool) {
+	real, err := filepath.EvalSymlinks(filepath.Join(dir, filepath.FromSlash(rel)))
+	if err != nil {
+		return "", false
+	}
+	r, err := filepath.Rel(dir, real)
+	if err != nil || r == ".." || strings.HasPrefix(r, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return real, true
+}
+
+func validExtPageEntry(e *extPageEntry) bool {
+	if e.Pkg != "" && !extPagePkgName.MatchString(e.Pkg) {
+		return false
+	}
+	for fn, ep := range e.Ext {
+		if !extPageFnName.MatchString(fn) {
+			return false
+		}
+		method := ep.Method
+		if method == "" {
+			method = "POST"
+		}
+		if !extPageMethodSet[method] || !extPageEndpointAllowed(e.Pkg, method, ep.URL) {
+			return false
+		}
+		for _, o := range ep.Omit {
+			if !extPageFnName.MatchString(o) {
+				return false
+			}
+		}
+	}
+	for _, list := range [][]string{e.Permissions.Host, e.Permissions.Logic} {
+		if len(list) > 64 {
+			return false
+		}
+		for _, n := range list {
+			if !extPagePermName.MatchString(n) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// extPageEndpointAllowed: a clean absolute path with no query, fragment, dot segment or empty segment, that is either
+// under the extension's own mount or one of the host's listed routes.
+func extPageEndpointAllowed(pkg, method, u string) bool {
+	if !strings.HasPrefix(u, "/") || strings.HasPrefix(u, "//") || !extPageURLRunes.MatchString(u) {
+		return false
+	}
+	if strings.Contains(strings.ToLower(u), "%2e") || strings.Contains(strings.ToLower(u), "%2f") || strings.Contains(strings.ToLower(u), "%5c") {
+		return false
+	}
+	for _, seg := range strings.Split(u[1:], "/") {
+		if seg == "" || seg == "." || seg == ".." {
+			return false
+		}
+	}
+	if extPageHostEndpoints[method+" "+u] {
+		return true
+	}
+	// "/api/..." is the host's own space: an extension's mount can never be there.
+	return pkg != "" && pkg != "api" && strings.HasPrefix(u, "/"+pkg+"/")
+}
+
+func (p *extPages) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.URL.Path == "/ext-page/manifest.json":
+		p.serveManifest(w)
+	case strings.HasPrefix(r.URL.Path, "/ext-page/files/"):
+		p.serveFile(w, r)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func (p *extPages) serveManifest(w http.ResponseWriter) {
+	out := struct {
+		Pages []extManifestPage `json:"pages"`
+	}{Pages: []extManifestPage{}}
+	mods := &extModules{root: p.root}
+	for _, e := range p.read() {
+		dir, _ := mods.resolveDir(e.Dir)
+		m := extManifestPage{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Ext: map[string]extPageEndpoint{}, Permissions: e.Permissions, Build: e.Build}
+		if m.Permissions.Host == nil {
+			m.Permissions.Host = []string{}
+		}
+		if m.Permissions.Logic == nil {
+			m.Permissions.Logic = []string{}
+		}
+		for fn, ep := range e.Ext {
+			if ep.Method == "" {
+				ep.Method = "POST"
+			}
+			m.Ext[fn] = ep
+		}
+		m.Page = p.fileURL(e.ID, dir, e.Page)
+		if e.Logic != "" {
+			m.Logic = p.fileURL(e.ID, dir, e.Logic)
+		}
+		out.Pages = append(out.Pages, m)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+// fileURL is the URL of a page's file; the query is the file's modification time, so an updated page is a new URL.
+func (p *extPages) fileURL(id, dir, rel string) string {
+	u := "/ext-page/files/" + id + "/" + rel
+	if st, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel))); err == nil {
+		u += "?v=" + strconv.FormatInt(st.ModTime().UnixNano(), 36)
+	}
+	return u
+}
+
+func (p *extPages) serveFile(w http.ResponseWriter, r *http.Request) {
+	id, file := r.PathValue("id"), r.PathValue("file")
+	if !extModuleID.MatchString(id) || !validModuleFile(file) {
+		http.NotFound(w, r)
+		return
+	}
+	mods := &extModules{root: p.root}
+	for _, e := range p.read() {
+		if e.ID != id {
+			continue
+		}
+		// Only the two files the entry names: the folder may hold anything else (sources, the build's leftovers).
+		if file != e.Page && (e.Logic == "" || file != e.Logic) {
+			break
+		}
+		dir, ok := mods.resolveDir(e.Dir)
+		if !ok {
+			break
+		}
+		real, ok := resolveInside(dir, file)
+		if !ok {
+			break
+		}
+		f, err := os.Open(real)
+		if err != nil {
+			break
+		}
+		defer f.Close()
+		st, err := f.Stat()
+		if err != nil || !st.Mode().IsRegular() || st.Size() > extPageMaxBytes {
+			break
+		}
+		ct := "application/json"
+		if strings.EqualFold(path.Ext(file), ".js") {
+			ct = "text/javascript; charset=utf-8"
+		}
+		w.Header().Set("Content-Type", ct)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "no-cache")
+		http.ServeContent(w, r, "", st.ModTime(), f)
+		return
+	}
+	http.NotFound(w, r)
+}

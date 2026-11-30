@@ -44,9 +44,16 @@ export interface HostApi {
   registerPage(page: ExtPage): () => void;
 }
 
-type State = { pages: (ExtPage & { owner: string })[]; modules: ModuleStatus[] };
+/**
+ * What asking for the module list came to: "pending" until it answered; "ok";
+ * "blocked" (this is the control port and its setting keeps add-ons off it, so a
+ * page there has no add-ons and says why); "none" (no list could be read).
+ */
+export type ManifestState = "pending" | "ok" | "blocked" | "none";
 
-let state: State = { pages: [], modules: [] };
+type State = { pages: (ExtPage & { owner: string })[]; modules: ModuleStatus[]; manifest: ManifestState };
+
+let state: State = { pages: [], modules: [], manifest: "pending" };
 const listeners = new Set<() => void>();
 
 const set = (next: State) => {
@@ -67,6 +74,10 @@ export const pageForPath = (pages: ExtPage[], pathname: string): ExtPage | undef
   const p = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   return pages.find((x) => x.path === p) ?? pages.find((x) => x.path.endsWith("/*") && p.startsWith(x.path.slice(0, -1)));
 };
+
+export function setManifestState(manifest: ManifestState) {
+  set({ ...state, manifest });
+}
 
 export function setModuleStatus(status: ModuleStatus) {
   const rest = state.modules.filter((m) => m.id !== status.id);
@@ -99,5 +110,5 @@ export function dropModule(id: string) {
 
 /** For tests. */
 export function resetRegistry() {
-  set({ pages: [], modules: [] });
+  set({ pages: [], modules: [], manifest: "pending" });
 }

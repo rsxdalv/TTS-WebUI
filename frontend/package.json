@@ -7,6 +7,7 @@
     "build:static": "node build-static.js",
     "test": "vitest run",
     "example:hello": "node examples/install-example.mjs hello",
+    "example:page": "node examples/install-page.mjs hello",
     "dev-error": "tsc --noEmit --pretty --watch"
   },
   "dependencies": {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HOST_API, HOST_BUILD, hostApiFor, pageForPath, resetRegistry, snapshot } from "./registry";
-import { loadAll, loadModule, registerOf, type LoaderDeps, type ManifestModule } from "./loader";
+import { ManifestError, loadAll, loadModule, registerOf, type LoaderDeps, type ManifestModule } from "./loader";
 import { withExtPages } from "./menu";
 
 const Page = () => null;
@@ -114,6 +114,23 @@ describe("loader", () => {
       },
     });
     expect(await loadAll(d)).toEqual([]);
+    expect(snapshot().manifest).toBe("none");
+  });
+
+  it("a 403 on the manifest is the control port keeping add-ons off: no add-ons, and the page can say why", async () => {
+    const d = deps({}, [], {
+      fetchManifest: async () => {
+        throw new ManifestError(403);
+      },
+    });
+    expect(await loadAll(d)).toEqual([]);
+    expect(snapshot().manifest).toBe("blocked");
+  });
+
+  it("an answered manifest is ok, and pending until then", async () => {
+    expect(snapshot().manifest).toBe("pending");
+    await loadAll(deps({}, []));
+    expect(snapshot().manifest).toBe("ok");
   });
 });
 

@@ -259,6 +259,11 @@ export const routes: Route[] = [
     text: "audio.cpp",
   },
   {
+    // Search of every audio.cpp model (all tasks, all packages, with tags), on the standalone catalog server (core/cmd/audiocpp-search).
+    href: "/audiocpp-search",
+    text: "audio.cpp searcher",
+  },
+  {
     href: "/tools/engines",
     text: "Engines",
     // One entry per extension that runs in its own venv, by group: added by useMenuRoutes (withEngineTabs).
@@ -320,6 +325,7 @@ export const routes: Route[] = [
       { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/add-ons", text: "Add-ons" },
+      { href: "/tools/extension-pages", text: "Extension pages" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
       { href: "/tools/model-downloader", text: "Model Downloader" },

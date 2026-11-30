@@ -137,7 +137,7 @@ function Field({ id, children, inline }: { id: number; children: React.ReactNode
  * The children of a container. A run of `tabitem` siblings is one tab bar: under a `tabs` node that is all of its children,
  * and a `gr.Tab` (Gradio calls it `tabitem`) that has no `gr.Tabs` around it (Gradio allows it) gets one made here.
  */
-function Kids({ nodes, selected }: { nodes?: Node[]; selected?: unknown }) {
+function Kids({ nodes, selected, inRow }: { nodes?: Node[]; selected?: unknown; inRow?: boolean }) {
   const e = useEngine();
   const out: React.ReactNode[] = [];
   let run: Node[] = [];
@@ -149,11 +149,41 @@ function Kids({ nodes, selected }: { nodes?: Node[]; selected?: unknown }) {
     if (e.comp(n.id)?.type === "tabitem") run.push(n);
     else {
       flush();
-      out.push(<Block key={n.id} node={n} />);
+      if (!shown(e, n)) continue; // nothing to draw, and no empty slot in a row
+      out.push(inRow ? <RowItem key={n.id} node={n} /> : <Block key={n.id} node={n} />);
     }
   }
   flush();
   return <>{out}</>;
+}
+
+const CONTAINERS = new Set(["row", "column", "group", "form", "accordion", "tabs", "tabitem"]);
+
+/** Is there anything to draw for this node? A container whose children are all hidden is hidden too, as in Gradio (a `form` of one hidden textbox is no column). */
+function shown(e: Engine, n: Node): boolean {
+  const c = e.comp(n.id);
+  if (!c || e.prop(c.id, "visible") === false) return false;
+  return CONTAINERS.has(c.type) ? (n.children ?? []).some((k) => shown(e, k)) : true;
+}
+
+/**
+ * One child of a row. Gradio shares a row's width by each child's `scale` (default 1) and wraps a child under the others when
+ * its `min_width` (default 160px) no longer fits: a seed box with scale 9 next to a checkbox with scale 1, two columns of 320px.
+ * An icon button keeps the width of its icon.
+ */
+function RowItem({ node }: { node: Node }) {
+  const e = useEngine();
+  const c = e.comp(node.id);
+  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : d);
+  const style: React.CSSProperties =
+    c?.type === "iconbutton"
+      ? { flex: "none" }
+      : { flex: `${num(e.prop(node.id, "scale"), 1)} 1 0%`, minWidth: `min(${num(e.prop(node.id, "min_width"), 160)}px, 100%)` };
+  return (
+    <div className="flex min-w-0 flex-col" style={style}>
+      <Block node={node} />
+    </div>
+  );
 }
 
 /** Tab contents stay mounted (hidden when inactive): an audio player or a value is not reset by switching tabs. */
@@ -188,17 +218,20 @@ function TabGroup({ nodes, selected }: { nodes: Node[]; selected?: unknown }) {
 function Block({ node }: { node: Node }) {
   const e = useEngine();
   const c = e.comp(node.id);
-  if (!c) return null;
-  if (e.prop(c.id, "visible") === false) return null;
+  if (!c || !shown(e, node)) return null;
   const kids = <Kids nodes={node.children} />;
   const val = e.values.get(c.id);
   const interactive = e.prop(c.id, "interactive");
 
   switch (c.type) {
     case "row":
-      return <div className="flex flex-row flex-wrap gap-3 items-start *:flex-1 *:min-w-32">{kids}</div>;
+      return (
+        <div className="flex flex-row flex-wrap items-start gap-3">
+          <Kids nodes={node.children} inRow />
+        </div>
+      );
     case "column":
-      return <div className="flex flex-col gap-3 flex-1 min-w-[16rem]">{kids}</div>;
+      return <div className="flex flex-col gap-3">{kids}</div>;
     case "group":
     case "form":
       return <div className={c.type === "group" ? "flex flex-col gap-3 rounded-md border p-3" : "flex flex-col gap-3"}>{kids}</div>;
@@ -297,8 +330,6 @@ function Block({ node }: { node: Node }) {
       const running = e.config.dependencies.some((d) => e.busy.has(d.id) && d.targets.some(([t]) => t === c.id));
       return (
         <Button
-          // inline, so it beats the row's `*:flex-1 *:min-w-32`: an icon button is as wide as its icon
-          style={{ flex: "none", minWidth: 0 }}
           variant="outline"
           size={known ? "icon" : "sm"}
           title={known?.title ?? name}

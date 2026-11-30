@@ -124,12 +124,12 @@ write a file after a request that still failed):
 
 ```
 cd core
-go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file cmd/audiocpp-search/catalog.json -out internal/platform/audiocpp/models.generated.json
+go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 ```
 
 `-pin-file` takes the commit of every other repository from an earlier output (here the searcher's catalog, so both files agree); without it
 each other repository is read at its main branch of that day and the commit is written into the file (`-pin repo@commit` also works).
-The same tool writes the searcher's catalog (`-all`, see `core/cmd/audiocpp-search`).
+The same tool writes the searcher's catalog (`-all`, `internal/platform/audiocpp/modelsearch/catalog.json`); the main server serves it at `/api/go-data/audiocpp-search/{models,models/{family},facets}` (switch `core-audiocpp-search`, `react_ui_backend/core_audiocpp_search.go`) and the sidebar's "audio.cpp searcher" page reads it.
 
 The tag and the Hugging Face commit are arguments and are written into the file: nothing is resolved at run time and the sha256 of every
 file is a reviewed line of a diff. The output has no timestamps, so a rerun with the same arguments changes nothing. Moving to a new

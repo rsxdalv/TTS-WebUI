@@ -1,6 +1,13 @@
-package main
+// Package modelsearch is the audio.cpp model searcher: every model audio.cpp knows (all
+// 152 families of its model_specs, every task, every package: formats, sizes, several GGUF
+// files, community repos), each with tags ("test-model", "broken", "third-party", "gated",
+// ...) to filter on. The list is catalog.json, written by core/cmd/audiocpp-models -all and
+// embedded here; nothing in this package downloads a model. The main server mounts it at
+// /api/go-data/audiocpp-search (react_ui_backend/core_audiocpp_search.go).
+package modelsearch
 
 import (
+	_ "embed"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -8,6 +15,12 @@ import (
 	"strconv"
 	"strings"
 )
+
+//go:embed catalog.json
+var embedded []byte
+
+// Embedded is the catalog that is compiled in.
+func Embedded() (*Catalog, error) { return Load(embedded) }
 
 // The catalog is the file audiocpp-models -all writes; only what the searcher shows is read.
 type Catalog struct {
@@ -68,7 +81,8 @@ type File struct {
 	URL    string `json:"url,omitempty"`
 }
 
-func load(raw []byte) (*Catalog, error) {
+// Load reads a catalog.json written by audiocpp-models -all.
+func Load(raw []byte) (*Catalog, error) {
 	var c Catalog
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return nil, err
@@ -113,7 +127,8 @@ func escapePath(p string) string {
 	return strings.Join(parts, "/")
 }
 
-func (c *Catalog) packages() int {
+// Packages is how many packages the catalog lists.
+func (c *Catalog) Packages() int {
 	n := 0
 	for _, f := range c.Families {
 		n += len(f.Packages)
@@ -304,7 +319,7 @@ type Facets struct {
 }
 
 func (c *Catalog) Facets() Facets {
-	fc := Facets{Families: len(c.Families), Packages: c.packages(), Tasks: map[string]int{}, Statuses: map[string]int{}, Formats: map[string]int{}, Tags: map[string]int{}}
+	fc := Facets{Families: len(c.Families), Packages: c.Packages(), Tasks: map[string]int{}, Statuses: map[string]int{}, Formats: map[string]int{}, Tags: map[string]int{}}
 	for _, f := range c.Families {
 		for _, t := range f.Tasks {
 			fc.Tasks[t]++
@@ -331,7 +346,10 @@ func (c *Catalog) Facets() Facets {
 	return fc
 }
 
-func (c *Catalog) handler() http.Handler {
+// Handler serves the catalog: /, /models, /models/{family}, /facets. cors adds
+// Access-Control-Allow-Origin: * for a page on another origin; the main server mounts it
+// without (same origin).
+func (c *Catalog) Handler(cors bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -356,7 +374,9 @@ func (c *Catalog) handler() http.Handler {
 	// The app's page is another origin (its own port) and reads this server from the
 	// browser. The list is public data and the server only reads, so any page may.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
+		if cors {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
 		mux.ServeHTTP(w, r)
 	})
 }

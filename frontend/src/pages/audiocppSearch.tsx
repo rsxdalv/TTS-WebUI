@@ -3,14 +3,12 @@ import { Template } from "../components/Template";
 import { errorText } from "../functions/goData";
 
 /**
- * The audio.cpp model searcher: a page for the standalone catalog server
- * (core/cmd/audiocpp-search), which lists every model audio.cpp knows (all
- * families and tasks, every package) with tags to filter on. For now it talks
- * to that server directly, on its own port; it is not part of the Go server of
- * this app yet. Nothing is downloaded from here.
- *   go run ./cmd/audiocpp-search            (in core/)
+ * The audio.cpp model searcher: every model audio.cpp knows (all families and
+ * tasks, every package) with tags to filter on, from the catalog compiled into
+ * the Go server (core/internal/platform/audiocpp/modelsearch, mounted at
+ * /api/go-data/audiocpp-search). Nothing is downloaded from here.
  */
-const DEFAULT_SERVER = "http://127.0.0.1:8098";
+const SERVER = "/api/go-data/audiocpp-search";
 
 type FileEntry = { rel: string; path: string; sha256: string; size: number; url?: string };
 
@@ -231,7 +229,6 @@ const FamilyCard = ({ f, defaultOpen }: { f: Family; defaultOpen: boolean }) => 
 };
 
 const AudioCppSearchPage = () => {
-  const [server, setServer] = React.useState(DEFAULT_SERVER);
   const [q, setQ] = React.useState("");
   const [task, setTask] = React.useState("");
   const [status, setStatus] = React.useState("");
@@ -245,7 +242,7 @@ const AudioCppSearchPage = () => {
   const [result, setResult] = React.useState<Result | null>(null);
   const [error, setError] = React.useState("");
 
-  const base = server.trim().replace(/\/+$/, "");
+  const base = SERVER;
 
   React.useEffect(() => {
     const ctl = new AbortController();
@@ -280,7 +277,7 @@ const AudioCppSearchPage = () => {
         .catch((e) => {
           if (ctl.signal.aborted) return;
           setResult(null);
-          setError(`${errorText(e)} Is the catalog server running on ${base}? (go run ./cmd/audiocpp-search, in core/)`);
+          setError(errorText(e));
         });
     }, 200);
     return () => {
@@ -363,11 +360,6 @@ const AudioCppSearchPage = () => {
             only what the app installs today
           </label>
         </div>
-
-        <label className="text-sm flex gap-2 items-center">
-          Catalog server
-          <input className={`${field} w-72`} value={server} onChange={(e) => setServer(e.target.value)} />
-        </label>
 
         {error && <div className="text-red-600 whitespace-pre-wrap">{error}</div>}
         {result && (

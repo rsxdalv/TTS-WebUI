@@ -9,8 +9,8 @@
 //	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/models.generated.json
 //
 //	# everything: every family and task, every package (any format, any size, several GGUF files,
-//	# community repos), each with tags, for the audio.cpp searcher (cmd/audiocpp-search)
-//	go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev <hf commit> -out cmd/audiocpp-search/catalog.json
+//	# community repos), each with tags, for the audio.cpp searcher (internal/platform/audiocpp/modelsearch)
+//	go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/modelsearch/catalog.json
 //
 // A package is "offered" when the current platform can install and run it without more
 // knowledge than the file list: it is the family's default package, is a GGUF package

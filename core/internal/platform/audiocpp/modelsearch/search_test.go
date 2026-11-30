@@ -1,4 +1,4 @@
-package main
+package modelsearch
 
 import (
 	"encoding/json"
@@ -30,7 +30,7 @@ func names(items []Family) []string {
 }
 
 func TestSearch(t *testing.T) {
-	c, err := load([]byte(sample))
+	c, err := Load([]byte(sample))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestSearch(t *testing.T) {
 }
 
 func TestDerivedFields(t *testing.T) {
-	c, _ := load([]byte(sample))
+	c, _ := Load([]byte(sample))
 	_, items := c.Search(Query{Family: "piper", Limit: 1})
 	p := items[0].Packages[0]
 	if p.Repo != "audio-cpp/audio.cpp-gguf" || p.Files[0].URL != "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/abcdef0123456789/Piper/a%20b.gguf" {
@@ -90,8 +90,8 @@ func TestDerivedFields(t *testing.T) {
 }
 
 func TestHTTP(t *testing.T) {
-	c, _ := load([]byte(sample))
-	h := c.handler()
+	c, _ := Load([]byte(sample))
+	h := c.Handler(true)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/models?no_tag=broken,third-party&max_mb=100", nil))
 	var body struct {
@@ -111,5 +111,26 @@ func TestHTTP(t *testing.T) {
 	var fc Facets
 	if err := json.Unmarshal(rec.Body.Bytes(), &fc); err != nil || fc.Families != 3 || fc.Packages != 3 || fc.Tags["broken"] != 1 || fc.Tasks["tts"] != 2 {
 		t.Errorf("facets: %v %+v", err, fc)
+	}
+}
+
+// The catalog that is compiled in loads, and has what the page and the platform rely on.
+func TestEmbeddedCatalog(t *testing.T) {
+	c, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Families) < 100 || c.Packages() < 400 {
+		t.Fatalf("%d families, %d packages: is catalog.json the full list?", len(c.Families), c.Packages())
+	}
+	_, items := c.Search(Query{Family: "zonos3", Limit: 1})
+	if len(items) != 1 || len(items[0].Packages) == 0 || len(items[0].Packages[0].GGUFs) < 2 || items[0].Packages[0].Files[0].URL == "" {
+		t.Errorf("zonos3: %+v", items)
+	}
+	if w := httptest.NewRecorder(); true {
+		c.Handler(false).ServeHTTP(w, httptest.NewRequest("GET", "/facets", nil))
+		if w.Header().Get("Access-Control-Allow-Origin") != "" {
+			t.Error("the merged handler is same-origin: no CORS header")
+		}
 	}
 }

@@ -260,7 +260,7 @@ export const routes: Route[] = [
     text: "audio.cpp",
   },
   {
-    // Search of every audio.cpp model (all tasks, all packages, with tags), on the standalone catalog server (core/cmd/audiocpp-search).
+    // Search of every audio.cpp model (all tasks, all packages, with tags), from the catalog compiled into the Go server (/api/go-data/audiocpp-search).
     href: "/audiocpp-search",
     text: "audio.cpp searcher",
   },

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -316,5 +317,25 @@ func TestFallbackMakesGradioTheDefaultAndIsReported(t *testing.T) {
 	// the shim's own answer does not carry it
 	if a = answerOf(t, do(h, "GET", Prefix+piper+"?variant=shim", "tok")); a.Fallback != "" {
 		t.Fatalf("shim answer %+v", a)
+	}
+}
+
+// viewCat is a catalog that also says which views an engine supports and prefers (extcatalog.Store does).
+type viewCat struct{ fakeCat }
+
+func (viewCat) UIViews(string) extcatalog.UIViews {
+	return extcatalog.UIViews{Supported: []string{"classic", "mirror", "lite", "bundled"}, Preferred: []string{"classic", "bundled"}}
+}
+
+func TestTheAnswerCarriesTheViewsTheCatalogSays(t *testing.T) {
+	h := New(Options{Cat: viewCat{fakeCat{piper: nil}}, Procs: &fakeProcs{}, Token: "tok", PublicPort: 7770})
+	a := answerOf(t, do(h, "GET", Prefix+piper, "tok"))
+	if a.UIViews == nil || !reflect.DeepEqual(a.UIViews.Supported, []string{"classic", "mirror", "lite", "bundled"}) || !reflect.DeepEqual(a.UIViews.Preferred, []string{"classic", "bundled"}) {
+		t.Fatalf("views: %+v", a.UIViews)
+	}
+	// a catalog that does not say leaves the field out
+	h = New(Options{Cat: fakeCat{piper: nil}, Procs: &fakeProcs{}, Token: "tok", PublicPort: 7770})
+	if a := answerOf(t, do(h, "GET", Prefix+piper, "tok")); a.UIViews != nil {
+		t.Errorf("views without a source: %+v", a.UIViews)
 	}
 }

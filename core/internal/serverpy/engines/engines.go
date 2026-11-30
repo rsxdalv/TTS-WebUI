@@ -82,8 +82,11 @@ type Answer struct {
 	PublicPort int            `json:"public_port"`
 	// Path is where the router serves the engine's page, with a trailing slash.
 	Path string `json:"path"`
-	// UIStage is the stage the engine starts on (classic, mirror, lite or custom).
+	// UIStage is the stage the engine starts on (classic, mirror, lite, custom or bundled).
 	UIStage string `json:"ui_stage"`
+	// UIViews is what the extension supports and prefers (extcatalog.UIViews): the page offers the supported views and opens on the
+	// first preferred one it can show. Absent when the catalog does not say (a test double).
+	UIViews *extcatalog.UIViews `json:"ui_views,omitempty"`
 	// Fallback is why the shim failed when the engine runs on Gradio in its place ("" otherwise).
 	Fallback string `json:"fallback,omitempty"`
 }
@@ -244,6 +247,12 @@ func (h *Handler) defaultAnswer(pkg, name, stage string) Answer {
 
 func (h *Handler) answer(pkg, variant, name, stage string, st extprocs.Status, found bool) Answer {
 	a := Answer{Package: pkg, Variant: variant, Name: name, State: "stopped", PublicPort: h.o.PublicPort, Path: extprocs.RoutePrefix(pkg, variant) + "/", UIStage: stage}
+	if v, ok := h.o.Cat.(interface {
+		UIViews(pkg string) extcatalog.UIViews
+	}); ok {
+		views := v.UIViews(pkg)
+		a.UIViews = &views
+	}
 	if found {
 		a.State, a.Error = st.State, st.Error
 	}

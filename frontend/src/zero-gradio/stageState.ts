@@ -1,5 +1,5 @@
 import { unsupportedTypes } from "./Renderer";
-import { EngineDef, StageId, landingStage, savedBase } from "./registry";
+import { EngineDef, StageId, firstPreferred, landingStage, savedBase } from "./registry";
 import { BackendState, useBackend } from "./useBackend";
 import { useEngineAnswer } from "./useEngineAnswer";
 import { useExtPages } from "../ext-pages/ExtPage";
@@ -9,7 +9,8 @@ import { listProblem } from "../ext-pages/load";
  * What an engine's two backends are doing, and so which stages can be shown
  * right now. `why(stage)` is the reason a stage cannot be shown (undefined: it can).
  * `bundled` is the extension page that names this engine's package (null while the list loads), with its check: the Bundled
- * view draws it. `defaultStage` is the stage the engine starts on (from its ui_stage; undefined while unknown) and `fallback` why the
+ * view draws it. `defaultStage` is the view the page opens on: the first of the extension's preferred views that can be shown
+ * (undefined while unknown); `unsupported(stage)` is a view the extension does not list as supported; `fallback` why the
  * shim failed when the engine runs on Gradio in its place ("" when it did not).
  */
 export function useStageState(def: EngineDef) {
@@ -20,8 +21,26 @@ export function useStageState(def: EngineDef) {
   const answer = useEngineAnswer(def.pkg);
   const pages = useExtPages();
   const bundled = pages?.pages.find((p) => p.entry.pkg === def.pkg);
-  const defaultStage = answer ? landingStage(answer.ui_stage, def) : undefined;
   const fallback = answer?.fallback ?? "";
+  const views = answer?.ui_views;
+  // Can the view be shown at all, whatever is running now? undefined: not known yet.
+  const available = (id: StageId): boolean | undefined => {
+    switch (id) {
+      case "custom":
+        return !!def.generated;
+      case "lite":
+        return !fallback;
+      case "bundled":
+        return pages ? !listProblem(pages) && bundled?.status === "ok" : undefined;
+      default:
+        return true;
+    }
+  };
+  // The first preferred view that can be shown (an older core sends none: its ui_stage is the one preference)
+  const defaultStage = !answer ? undefined : views ? firstPreferred(views.preferred, available) : landingStage(answer.ui_stage, def);
+  // The views the extension is not set up for are dimmed in the choice; they stay reachable (a link, the local override).
+  const unsupported = (id: StageId): boolean => !!views && !views.supported.includes(id);
+  const preferredRank = (id: StageId): number => (views ? views.preferred.indexOf(id) + 1 : 0);
 
   const lacks = (b: BackendState) => (b.kind === "up" ? unsupportedTypes(b.config) : []);
   const why = (id: StageId): string | undefined => {
@@ -53,7 +72,7 @@ export function useStageState(def: EngineDef) {
   const startable = (id: StageId) => id !== "bundled" || (!!pages && !listProblem(pages) && bundled?.status === "ok");
   // The generated tab prefers the shim (a call there is a few ms, Gradio's queue costs about 100) and falls back to Gradio.
   const customBase = shim.kind === "up" ? shimBase : gradioBase;
-  return { gradio, shim, gradioBase, shimBase, customBase, bundled, startable, why, defaultStage, fallback };
+  return { gradio, shim, gradioBase, shimBase, customBase, bundled, startable, why, unsupported, preferredRank, views, defaultStage, fallback };
 }
 
 export type StageState = ReturnType<typeof useStageState>;

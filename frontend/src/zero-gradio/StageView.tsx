@@ -100,17 +100,19 @@ export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageStat
     {STAGES.map((s, i) => {
       const reason = st.why(s.id);
       const here = s.id === current;
+      const notSetUp = st.unsupported(s.id);
+      const rank = st.preferredRank(s.id);
       return (
         <Link
           key={s.id}
           to={stageHref(def.pkg, s.id)}
           replace
-          title={reason ? `${s.blurb}. ${reason}` : s.blurb}
+          title={[s.blurb, notSetUp ? "This extension is not set up for this view" : "", rank ? `Preferred view number ${rank}` : "", reason ?? ""].filter(Boolean).join(". ")}
           aria-current={here ? "page" : undefined}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 ${i > 0 ? "border-l" : ""} ${
             here
               ? "bg-primary text-primary-foreground"
-              : reason
+              : reason || notSetUp
                 ? "text-muted-foreground hover:bg-muted"
                 : "hover:bg-muted"
           }`}

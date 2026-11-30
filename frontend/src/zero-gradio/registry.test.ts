@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENGINES, STAGES, landingStage, registered, stageHref, stageTitle } from "./registry";
+import { ENGINES, STAGES, firstPreferred, landingStage, registered, stageHref, stageTitle } from "./registry";
 
 const plain = { id: "x", title: "X", pkg: "p.x" };
 const withTab = { ...plain, generated: async () => ({ default: () => null }) };
@@ -37,5 +37,25 @@ describe("stage addresses", () => {
   });
   it("name Classic the Gradio tab", () => {
     expect(STAGES.map(stageTitle)).toEqual(["Gradio tab", "Mirror", "Lite", "Custom", "Bundled"]);
+  });
+});
+
+describe("firstPreferred", () => {
+  const can = (ok: Record<string, boolean | undefined>) => (id: string) => ok[id];
+  it("opens on the first preferred view that can be shown", () => {
+    expect(firstPreferred(["classic", "bundled"], can({ classic: true, bundled: true }))).toBe("classic");
+    expect(firstPreferred(["bundled", "classic"], can({ classic: true, bundled: true }))).toBe("bundled");
+  });
+  it("falls through a view that cannot be shown (no bundled page, no generated tab), and ends on classic", () => {
+    expect(firstPreferred(["bundled", "lite"], can({ bundled: false, lite: true }))).toBe("lite");
+    expect(firstPreferred(["bundled", "custom"], can({ bundled: false, custom: false }))).toBe("classic");
+    expect(firstPreferred([], can({}))).toBe("classic");
+  });
+  it("is not known until an earlier preference is: the page does not flash another view first", () => {
+    expect(firstPreferred(["bundled", "classic"], can({ bundled: undefined, classic: true }))).toBeUndefined();
+    expect(firstPreferred(["classic", "bundled"], can({ classic: true, bundled: undefined }))).toBe("classic");
+  });
+  it("ignores a name that is not a view", () => {
+    expect(firstPreferred(["turbo", "mirror"], can({ mirror: true }))).toBe("mirror");
   });
 });

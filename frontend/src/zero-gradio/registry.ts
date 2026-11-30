@@ -67,6 +67,30 @@ export const landingStage = (uiStage: string | undefined, def: EngineDef): Stage
 };
 
 /**
+ * Which views an extension supports and which it prefers, in order (the catalog entry's "ui": {"supported", "preferred"}, with
+ * the local override first in `preferred`). Names are stage ids. An older core sends none: then everything is supported and
+ * `ui_stage` is the one preference.
+ */
+export type UIViews = { supported: string[]; preferred: string[] };
+
+const isStage = (s: string): s is StageId => STAGES.some((x) => x.id === s);
+
+/**
+ * The view an engine opens on: the first preferred one that can be shown at all, not that is running right now (a bundled
+ * page that is not installed, a custom view with no generated tab). `can` says undefined while that is not known yet, and
+ * then the answer is undefined too, so the page does not flash another view first. Classic ends the list: an engine always has it.
+ */
+export const firstPreferred = (preferred: readonly string[], can: (id: StageId) => boolean | undefined): StageId | undefined => {
+  for (const name of preferred) {
+    if (!isStage(name)) continue;
+    const ok = can(name);
+    if (ok === undefined) return undefined;
+    if (ok) return name;
+  }
+  return "classic";
+};
+
+/**
  * Where the two backends answer. Defaults are the router's: the Gradio engine at
  * /<pkg>, the shim (a second process of the same package, started with the
  * Gradio-free harness) at /zero-gradio/shim/<pkg> (a route of the Go router, not a page). Either can be pointed

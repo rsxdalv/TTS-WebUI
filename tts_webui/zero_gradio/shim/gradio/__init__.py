@@ -102,6 +102,10 @@ class _Block:
     """Base: an id, a type name and the props the caller passed."""
 
     _type = "block"
+    # props Gradio's /config has for a component that the caller did not pass (its constructor defaults), which the
+    # renderer reads: a Button with no variant is a secondary one, not a primary one. Kept out of `props`, so a component a
+    # handler returns still changes only what the handler passed (as_update).
+    _config_defaults: dict = {}
 
     def __init__(self, **props):
         b = _blocks()
@@ -128,7 +132,7 @@ class _Block:
         return {
             "id": self._id,
             "type": self._type,
-            "props": _jsonable(_clean(self.props)),
+            "props": _jsonable({**self._config_defaults, **_clean(self.props)}),
         }
 
     def as_update(self) -> dict:
@@ -207,7 +211,9 @@ _FIRST_ARG = {
 def _positional(name, args, kw, defaults):
     kw = {**defaults, **kw}
     if args:
-        kw.setdefault(_FIRST_ARG.get(name, "value"), args[0])
+        # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
+        # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
+        kw[_FIRST_ARG.get(name, "value")] = args[0]
     return kw
 
 
@@ -240,6 +246,7 @@ Audio = _component("Audio")
 File = _component("File", default_props={"file_count": "single"})
 JSON = _component("JSON")
 Button = _component("Button")
+Button._config_defaults = {"variant": "secondary", "size": "lg"}
 Row = _component("Row", container=True)
 Column = _component("Column", container=True)
 Group = _component("Group", container=True)

@@ -180,6 +180,23 @@ class ShimConfig(unittest.TestCase):
         self.assertEqual(out["selected"], "two")
         self.assertEqual(out["inner"], [1, 1])
 
+    def test_a_button_has_gradios_default_variant_and_a_positional_label_wins(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b2:
+                plain = gr.Button("Plain")
+                stop = gr.Button("Stop", variant="stop")
+                both = gr.Button("Interrupt next chunk", value="Interrupt")
+            comps = {c["id"]: c["props"] for c in b2.config()["components"]}
+            print(json.dumps({"plain": comps[plain._id], "stop": comps[stop._id], "both": comps[both._id], "update": both.as_update()}))
+            """
+        )
+        self.assertEqual(out["plain"], {"value": "Plain", "variant": "secondary", "size": "lg"})
+        self.assertEqual(out["stop"]["variant"], "stop")
+        self.assertEqual(out["both"]["value"], "Interrupt next chunk")
+        # a component a handler returns changes only what it passed
+        self.assertEqual(out["update"], {"__type__": "update", "value": "Interrupt next chunk"})
+
     def test_an_icon_button_is_an_iconbutton_like_gradios_config(self):
         out = run_shim(
             """

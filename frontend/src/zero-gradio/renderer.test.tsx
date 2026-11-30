@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, fileAccept, unsupportedTypes } from "./Renderer";
+import { Page, StatusBar, fileAccept, unsupportedTypes } from "./Renderer";
 
 // A cut of what Tortoise's tab sends: a dropdown with its two icon buttons in a row, a file input, a normal button.
 const config: Config = {
@@ -84,5 +84,19 @@ describe("iconbutton and file", () => {
     await expect(e.upload(new File(["x"], "t.json"))).rejects.toThrow("upload: 404");
     vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => [] }));
     await expect(e.upload(new File(["x"], "t.json"))).rejects.toThrow("did not name the file");
+  });
+});
+
+describe("the status bar floats over the page, so it takes no room while idle", () => {
+  it("draws nothing with nothing running, no errors and no notices, and the pending work when there is some", async () => {
+    const e = await loaded();
+    expect(renderToStaticMarkup(<StatusBar engine={e} className="floating" />)).toBe("");
+    e.busy.add(0);
+    const busy = renderToStaticMarkup(<StatusBar engine={e} className="floating" />);
+    expect(busy).toContain("tortoise_refresh_models");
+    expect(busy).toContain("floating");
+    e.busy.delete(0);
+    e.errors.push("boom");
+    expect(renderToStaticMarkup(<StatusBar engine={e} />)).toContain("boom");
   });
 });

@@ -327,11 +327,13 @@ function Block({ node }: { node: Node }) {
   }
 }
 
-export function StatusBar({ engine }: { engine: Engine }) {
-  useSyncExternalStore(engine.subscribe, engine.snapshot);
+/** What is running, the last errors and the notices. Draws nothing while there is none of those, so a caller can float it over the page. */
+export function StatusBar({ engine, className }: { engine: Engine; className?: string }) {
+  useSyncExternalStore(engine.subscribe, engine.snapshot, engine.snapshot);
   const running = [...engine.busy].map((id) => engine.config.dependencies[id]);
+  if (!running.length && !engine.errors.length && !engine.toasts.length) return null;
   return (
-    <div className="flex flex-col gap-1 text-xs">
+    <div className={`flex flex-col gap-1 text-xs${className ? ` ${className}` : ""}`}>
       {running.map((d) => {
         const p = engine.progress.get(d.id);
         return (

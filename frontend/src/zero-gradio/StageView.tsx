@@ -148,13 +148,16 @@ export const Rendered = ({ base }: { base: string }) => {
   if (error) return <div className="p-3 text-sm text-red-600">{error}</div>;
   if (loaded !== engine) return null;
   return (
-    <div className="grid gap-4 md:grid-cols-[1fr_20rem]">
+    <div>
+      {/* the tab has the whole width; what is running and what it sends float over its corner, and take no room while idle */}
       <Page engine={engine} />
-      <aside className="flex flex-col gap-3">
-        <StatusBar engine={engine} />
-        <details>
-          <summary className="cursor-pointer text-sm font-semibold">What the page sends</summary>
-          <WireLog engine={engine} />
+      <aside className="pointer-events-none fixed bottom-3 right-3 z-30 flex w-80 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2">
+        <StatusBar engine={engine} className="pointer-events-auto w-full rounded-md border bg-background/95 p-2 shadow-lg" />
+        <details className="pointer-events-auto w-full rounded-md border bg-background/95 shadow-lg" data-testid="wire">
+          <summary className="cursor-pointer px-3 py-1.5 text-xs font-medium text-muted-foreground">What the page sends</summary>
+          <div className="border-t p-2">
+            <WireLog engine={engine} />
+          </div>
         </details>
       </aside>
     </div>

@@ -26,6 +26,8 @@ extensions-pages/
 .env
 .env.user
 extensions.external.json
+# the web catalog's own copy (not the user's file above)
+!core/internal/serverpy/extcatalog/catalogdata/extensions.external.json
 
 # Ignore generated files
 /outputs/

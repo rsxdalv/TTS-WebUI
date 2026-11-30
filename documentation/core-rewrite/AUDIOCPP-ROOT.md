@@ -6,8 +6,8 @@ forked: each fork gets one work package from the list at the end. **Do not start
 five lines with what you found, and wait. This file holds everything done so far, so do not dig it up again; check a fact only if a package depends on it.
 
 How the user (Rob) wants you to work: act on your own judgement, no go-ahead stops, report when the work is mostly done; keep the process proportional to
-the change; effort "medium" unless a package needs more. The board rules of `~/.claude/CLAUDE.md` apply (`board` is installed, bin `lab`): the goal's
-top card is **LAB-93** (this whole effort; a fork makes its own top card for its package, `-p LAB-93`), an earlier card is LAB-65.25.
+the change; effort "medium" unless a package needs more. The board rules of `~/.claude/CLAUDE.md` apply (`board` is installed, bin `lab`): the card of the
+work described here is **LAB-93** (in Review; earlier card LAB-65.25). Each fork makes its own top card for its package (same milestone as LAB-93, if it has one).
 
 ## 1. What this is
 
@@ -124,7 +124,7 @@ the control API serves it at `/api/onnx/catalog/` behind the token, port 3000 re
 
 ## 9. First thing you do (root session)
 
-Check, in this order, and report in five lines: `git log --oneline -8` (the commits of section 2 are there), `git status --short | grep -i "audiocpp\|referenceWav"` (nothing of ours uncommitted except possibly `INTEGRATION.md`), `go test ./internal/platform/audiocpp/... ./react_ui_backend` from `core/` (green; use a scratch `GOTMPDIR` for the first, the default for the second), `board task view LAB-93`. Then stop and wait for your fork's package.
+Check, in this order, and report in five lines: `git log --oneline -8` (the commits of section 2 are there), `git status --short | grep -i "audiocpp\|referenceWav"` (nothing of ours uncommitted except possibly `INTEGRATION.md`), `go test ./internal/platform/audiocpp/... ./react_ui_backend` from `core/` (green; use a scratch `GOTMPDIR` for the first, the default for the second), `board task view LAB-93` (Review, with the summary). Then stop and wait for your fork's package.
 
 ## 10. Work packages (one per fork; each is independent unless noted)
 
@@ -137,4 +137,4 @@ F. **audio.cpp page UI.** Click through and fix the reference-clip input in a re
 G. **Several-GGUF and cloning families beyond what ran.** Run ZONOS2 (8.4 GB), LFM3-Audio, MiniMax H3 only if Rob agrees to the download; check the "first GGUF is main" rule on each; check XTTS v2 with a clip (541 MB, installed per run: use KEEP).
 H. **Docs and housekeeping.** Rewrite the stale parts of `INTEGRATION.md`, push the branch and open a PR when Rob says so (then use the ccd_pr tools).
 
-Each fork: make your own board card (`-p LAB-93`), keep changes to your package, commit from a private index, and report with the numbers and what you did not verify.
+Each fork: make your own board card, keep changes to your package, commit from a private index, and report with the numbers and what you did not verify.

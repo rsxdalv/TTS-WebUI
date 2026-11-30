@@ -9,6 +9,7 @@ import {
   HOST_BUILD,
   dropModule,
   hostApiFor,
+  setManifestState,
   setModuleStatus,
   type HostApi,
   type ModuleStatus,
@@ -90,17 +91,28 @@ export async function loadAll(deps: LoaderDeps): Promise<ModuleStatus[]> {
   let manifest: Manifest;
   try {
     manifest = await deps.fetchManifest();
-  } catch {
-    return []; // no manifest route (a build without it): there are no add-ons
+  } catch (e) {
+    // 403: the control port, whose setting keeps add-ons off it. Anything else (a build without the
+    // route, a server that is down): there are no add-ons.
+    setManifestState(e instanceof ManifestError && e.status === 403 ? "blocked" : "none");
+    return [];
   }
+  setManifestState("ok");
   return Promise.all((manifest.modules ?? []).map((m) => loadModule(m, deps)));
+}
+
+/** The module list could not be read; `status` is the HTTP status. */
+export class ManifestError extends Error {
+  constructor(public status: number) {
+    super(`manifest: ${status}`);
+  }
 }
 
 /** The browser's dependencies. */
 export const browserDeps = (): LoaderDeps => ({
   fetchManifest: async () => {
     const r = await fetch("/ext-ui/manifest.json", { cache: "no-store" });
-    if (!r.ok) throw new Error(`manifest: ${r.status}`);
+    if (!r.ok) throw new ManifestError(r.status);
     return r.json();
   },
   // The URL is a runtime value on purpose: Vite must not try to bundle it.

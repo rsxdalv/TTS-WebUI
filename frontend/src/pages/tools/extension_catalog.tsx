@@ -1,80 +1,121 @@
 import React from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { Template } from "../../components/Template";
 import { ExtensionJsonPanel } from "../../components/ExtensionJsonPanel";
-import { useFramedPage } from "../../lib/useFramedPage";
 import { PrivilegeNotice } from "../../components/PrivilegeNotice";
+import { Button } from "../../components/ui/button";
 import { usePrivileges } from "../../functions/privileges";
-
-const CATALOG_URL = "https://rsxdalv.github.io/tts-webui-extension-catalog/";
-const CATALOG_ORIGIN = "https://rsxdalv.github.io";
+import { installText } from "../../catalog/install";
+import { ONLINE_CATALOG_URL, useCatalog } from "../../catalog/load";
+import { allExtensions, featuredExtensions, filterExtensions, findExtension } from "../../catalog/model";
+import { categoryUpdate, parseParams, searchUpdate, withParams } from "../../catalog/params";
+import { CatalogBrowser, type ViewMode } from "../../catalog/ui";
+import type { Catalog, Extension } from "../../catalog/types";
 
 /** The id of the "Add from JSON" section: /tools/extension-catalog#add-from-json opens the page there. */
 export const ADD_FROM_JSON_ID = "add-from-json";
 
+const NO_CATALOG: Catalog = { groups: {}, decorators: [], broken: [] };
+
 /**
- * The online extension catalog (a web page of its own, on another origin) in a
- * frame, and under it "Add from JSON": the entry the catalog's Install button
- * sends lands there as a preview only, and an entry pasted by hand takes the
- * same steps (check it, add it to extensions.external.json, install it). Adding
- * and installing run code from that JSON, so they stay behind the buttons. The
- * frame is cross-origin, and the message is accepted only from that origin and
- * that frame.
+ * The extension catalog, drawn here from the Go side's copy of it (the catalog's data, fetched and kept by the app),
+ * and under it "Add from JSON": an entry's Install button hands it to that panel as a preview, and an entry pasted by
+ * hand takes the same steps (check it, add it to extensions.external.json, install it). Adding and installing run
+ * code from that JSON, so they stay behind the panel's buttons. The search, category and open entry are in the address
+ * (?search=, ?category=, ?extension=), as in the online catalog.
  */
 const ExtensionCatalogPage = () => {
-  useFramedPage();
   const privileges = usePrivileges();
-  const { hash } = useLocation();
-  const frame = React.useRef<HTMLIFrameElement>(null);
+  const { search, hash } = useLocation();
+  const navigate = useNavigate();
+  const { state, reload } = useCatalog();
+  const params = React.useMemo(() => parseParams(search), [search]);
   const section = React.useRef<HTMLElement>(null);
+  const [query, setQuery] = React.useState(params.search);
+  const [view, setView] = React.useState<ViewMode>("grid");
+  const [hideBuiltins, setHideBuiltins] = React.useState(true);
   const [text, setText] = React.useState("");
   const [signal, setSignal] = React.useState(0);
 
-  React.useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== CATALOG_ORIGIN) return;
-      if (!frame.current || event.source !== frame.current.contentWindow) return;
-      if (!event.data || event.data.type !== "install-extension") return;
-      setText(JSON.stringify(event.data.data, null, 2));
-      setSignal((n) => n + 1);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
+  const catalog = state.status === "ready" ? state.catalog : NO_CATALOG;
+  const entries = React.useMemo(
+    () => filterExtensions(catalog, { category: params.category, search: query, hideBuiltins }),
+    [catalog, params.category, query, hideBuiltins]
+  );
+  const featured = React.useMemo(() => featuredExtensions(catalog, hideBuiltins), [catalog, hideBuiltins]);
+  const selected = React.useMemo(
+    () => (params.extension ? findExtension(catalog, params.extension) : null),
+    [catalog, params.extension]
+  );
 
-  // The entry arrives below the fold (the frame is tall): bring the section into view. The link with the
-  // #add-from-json hash does the same on load.
+  const go = (updates: Record<string, string | null>) =>
+    navigate({ search: withParams(search, updates), hash }, { replace: true });
+
+  // The entry the Install button hands over arrives in a section below the list: bring it into view. The link with
+  // the #add-from-json hash does the same on load.
   React.useEffect(() => {
     if (signal || hash === `#${ADD_FROM_JSON_ID}`) section.current?.scrollIntoView({ block: "start" });
   }, [signal, hash]);
 
+  const install = (e: Extension) => {
+    setText(installText(e));
+    setSignal((n) => n + 1);
+    go({ extension: null });
+  };
+
   return (
     <Template title="Extension Catalog">
-      <div className="flex w-full flex-col gap-3 p-4">
+      <div className="flex w-full flex-col gap-4 p-4">
         <p className="text-sm">
-          Browse the online catalog and press Install on an entry: it appears under{" "}
+          Find an extension and press Install: it appears under{" "}
           <a className="underline" href={`#${ADD_FROM_JSON_ID}`}>
             Add from JSON
           </a>
-          , where you can add it to <code>extensions.external.json</code> and install it. The catalog is a page from{" "}
-          {new URL(CATALOG_URL).host} and needs the internet;{" "}
-          <a className="underline" href={CATALOG_URL} target="_blank" rel="noreferrer">
-            open it in its own tab
-          </a>{" "}
-          if the frame stays empty.
+          , where you can add it to <code>extensions.external.json</code> and install it.
         </p>
         <PrivilegeNotice privileges={privileges} what="Installing extensions" />
-        <iframe
-          ref={frame}
-          title="TTS WebUI Extension Catalog"
-          src={`${CATALOG_URL}?iframe=true`}
-          className="w-full rounded-sm border-0"
-          style={{ height: "70vh" }}
-          // The page's own scripts and storage (its origin is not this app's);
-          // no top-level navigation of this app.
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"
-          referrerPolicy="no-referrer"
+
+        <CatalogBrowser
+          entries={entries}
+          featured={featured}
+          broken={catalog.broken}
+          loading={state.status === "loading"}
+          error={state.status === "error" ? `The catalog could not be read: ${state.error}` : undefined}
+          query={query}
+          onQuery={(q) => {
+            setQuery(q);
+            go(searchUpdate(q));
+          }}
+          category={params.category}
+          onCategory={(c) => go(categoryUpdate(c))}
+          view={view}
+          onView={setView}
+          hideBuiltins={hideBuiltins}
+          onHideBuiltins={setHideBuiltins}
+          selected={selected}
+          onSelect={(e) => go({ extension: e?.package_name ?? null })}
+          onInstall={install}
         />
+
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground" data-testid="catalog-source">
+          {state.status === "ready" && (
+            <span>
+              {allExtensions(catalog, false).length} entries
+              {catalog.source ? <> from {catalog.source}</> : null}
+              {catalog.fetchedAt ? <>, fetched {catalog.fetchedAt}</> : null}.
+            </span>
+          )}
+          <Button variant="ghost" size="sm" onClick={reload}>
+            <RefreshCw className="mr-1 h-3.5 w-3.5" />
+            Reload
+          </Button>
+          <a className="inline-flex items-center gap-1 underline" href={ONLINE_CATALOG_URL} target="_blank" rel="noreferrer">
+            Open the online catalog
+            <ExternalLink className="h-3 w-3" />
+          </a>
+        </div>
+
         <section
           id={ADD_FROM_JSON_ID}
           ref={section}

@@ -56,6 +56,8 @@ const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
 const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
 const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
+const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
+const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const Merged = lazy(() => import("./pages/merged"));
 const FoldedIndex = lazy(() => import("./pages/folded"));
@@ -261,6 +263,8 @@ export const AppRoutes = () => (
       <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/add-ons" element={<ToolsAddOns />} />
+      <Route path="/tools/extension-pages" element={<ExtPagesList />} />
+      <Route path="/react/ext-page/:id" element={<ExtPage />} />
       <Route path="/tools/custom-extensions" element={<ToolsCustomExtensions />} />
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />

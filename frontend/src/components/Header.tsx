@@ -325,6 +325,7 @@ export const routes: Route[] = [
       { href: "/tools/extension-catalog", text: "Extension Catalog" },
       { href: "/tools/extensions", text: "Extension Lists" },
       { href: "/tools/add-ons", text: "Add-ons" },
+      { href: "/tools/extension-pages", text: "Extension pages" },
       { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
       { href: "/tools/log_viewer", text: "Log Viewer" },
       { href: "/tools/model-downloader", text: "Model Downloader" },

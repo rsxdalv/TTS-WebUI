@@ -115,8 +115,7 @@ logic" (`for (;;) {}`) shows the timeout error after 5 s, the frame is removed, 
 
 ## Not done
 
-- Pages an extension serves: delivery of the code (manifest field, fetched from the extension, size and type checks) and the permissions
-  prompt. Today only bundled pages have logic.
+- ~~Pages an extension serves~~ done the same day: EXT-PAGES.md (record with permissions, Go checks, the installer prompt).
 - More capabilities (`host:` calls to audio.cpp, the model list, outputs); `ext.call` is the only one.
 - `ctx.host` as the whole page state (see above).
 - A TypeScript source for logic with types for `tts` and `ctx` (the compiler session's call; today a `.logic.js` file, no build step).

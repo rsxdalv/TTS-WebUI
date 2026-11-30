@@ -13,11 +13,8 @@ import { enginePageHref } from "../functions/enginePath";
 
 export type Variant = {
   id: string;
-  /** Short name in the menu and the dropdown. */
+  /** Short name in the menu. */
   label: string;
-  /** What runs the model: the first thing that tells two builds apart. */
-  runtime: string;
-  blurb: string;
   /** The page that exists for it today. */
   href: string;
   /** The extension package behind it, when installing it is a separate step. */
@@ -40,7 +37,6 @@ export type Family = {
   id: string;
   title: string;
   group: ModelGroupId;
-  blurb: string;
   variants: Variant[];
   /** The About page: what the model is, where it comes from, and a warning when one is due. */
   about?: {
@@ -67,8 +63,6 @@ const spaceVariants = (family: string): Variant[] =>
     .map((s) => ({
       id: `space-${s.id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
       label: `HF Space · ${s.id}`,
-      runtime: "Hugging Face Space (their server)",
-      blurb: s.note ?? "A Hugging Face Space, shown in a sandboxed frame or opened on huggingface.co.",
       href: spaceHref(s.id),
     }));
 
@@ -77,21 +71,16 @@ export const FAMILIES: Family[] = [
     id: "kokoro",
     title: "Kokoro",
     group: "text-to-speech",
-    blurb: "Kokoro 82M by hexgrad: a small, fast TTS model. Same weights, several ways to run and open it.",
     variants: [
       {
         id: "python-react",
         label: "Python · React page",
-        runtime: "Python engine (own venv)",
-        blurb: "The engine process of the Kokoro extension, driven by this app's own page.",
         href: "/react/text-to-speech/kokoro",
         pkg: ext("kokoro"),
       },
       {
         id: "python-engine",
         label: "Python · Engine",
-        runtime: "Python engine (own venv)",
-        blurb: "The engine's page: its manager and its tab, as Gradio's own page or drawn by this app (Mirror, Lite, Custom), which the page switches between.",
         href: enginePageHref(ext("kokoro")),
         pkg: ext("kokoro"),
       },
@@ -147,7 +136,6 @@ export const FAMILIES: Family[] = [
     id: "pocket-tts",
     title: "Pocket TTS",
     group: "text-to-speech",
-    blurb: "Kyutai's Pocket TTS: a 100M-parameter text-to-speech model with voice cloning that runs on a CPU.",
     variants: [],
     // From Kyutai's README (github.com/kyutai-labs/pocket-tts) and the model's Hugging Face metadata, read 2026-11-29.
     about: {
@@ -207,13 +195,10 @@ export const FAMILIES: Family[] = [
     id: "chatterbox",
     title: "Chatterbox",
     group: "text-to-speech",
-    blurb: "Resemble AI's open-source Chatterbox family: expressive speech with zero-shot voice cloning, in English and 23+ languages.",
     variants: [
       {
         id: "python-react",
         label: "Python · React page",
-        runtime: "Python engine (own venv)",
-        blurb: "The engine process of the Chatterbox extension, driven by this app's own page: expressive speech with reference-audio voice cloning.",
         href: "/react/text-to-speech/chatterbox",
         pkg: ext("chatterbox"),
       },
@@ -236,7 +221,7 @@ export const FAMILIES: Family[] = [
           kind: "demo",
           label: "Chatterbox-Turbo demo",
           href: "https://huggingface.co/spaces/ResembleAI/chatterbox-turbo-demo",
-          note: "The English Turbo model, with paralinguistic tags such as [laugh]. Also in the Folded menu, where it opens inside this app.",
+          note: "The English Turbo model, with paralinguistic tags such as [laugh]. It also opens inside this app.",
         },
         {
           kind: "demo",

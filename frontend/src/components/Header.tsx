@@ -150,7 +150,7 @@ export const routes: Route[] = [
 /**
  * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
  * behind its own "More…". A model with more than one way to open it (variants, an About
- * page) is a submenu of its own, named as in Folded ("Python · React page", "Python · Gradio tab", ...); an
+ * page) is a submenu of its own, named runtime first ("Python · React page", "Python · Gradio tab", ...); an
  * engine with only its Gradio tab opens it directly.
  */
 const mergedGroupRoutes = (

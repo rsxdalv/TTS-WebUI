@@ -15,7 +15,7 @@ import { FAMILIES, familyAboutHref } from "../data/families";
  * Nothing else is mixed in (audio.cpp and ONNX have their own pages).
  */
 /**
- * One way to open an entry, named like the variants of /folded: what runs the
+ * One way to open an entry, named runtime first: what runs the
  * model first ("Python"), then how it is drawn ("React page" is this app's own
  * page, "Gradio tab" the engine's Gradio page). More builds (Zero-Gradio stages,
  * audio.cpp, ...) are more variants of the same entry; an entry with more than one
@@ -23,7 +23,7 @@ import { FAMILIES, familyAboutHref } from "../data/families";
  */
 export type MergedVariant = { id: string; label: string; href: string };
 
-/** A page about the model, not a way to run it (/folded's About page): demos, code, weights, papers. */
+/** A page about the model, not a way to run it (the About page): demos, code, weights, papers. */
 export type MergedAbout = { label: string; href: string };
 
 export type MergedEntry = {
@@ -39,7 +39,7 @@ export type MergedEntry = {
   audiocpp?: string[];
   /** The ONNX engines that run it (packages): their install state counts as the entry's too (see mergedOnnx). */
   onnx?: string[];
-  /** The About page of the model's family in /folded, when it has one. */
+  /** The About page of the model's family, when it has one. */
   about?: MergedAbout;
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
@@ -71,8 +71,8 @@ const pythonVariants = (pkg: string): MergedVariant[] => [{ id: "python-engine",
 export { audioCppName } from "./platformBuilds";
 
 /**
- * What /folded knows about the model the package runs, beside the ways to run it: the Hugging Face Spaces of
- * its family (variants, named as in /folded: "HF Space · owner/name") and its About page. Nothing for a
+ * What the app knows about the model the package runs, beside the ways to run it: the Hugging Face Spaces of
+ * its family (variants, named "HF Space · owner/name") and its About page. Nothing for a
  * package that is in no family.
  */
 export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAbout } => {
@@ -93,7 +93,7 @@ const aboutOfGroup = (group: string): MergedAbout | undefined => {
 };
 
 /**
- * The links under an entry in the menu: its About page first, then its variants, as in /folded. Empty when the
+ * The links under an entry in the menu: its About page first, then its variants. Empty when the
  * entry opens directly (one variant, nothing about it).
  */
 export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>

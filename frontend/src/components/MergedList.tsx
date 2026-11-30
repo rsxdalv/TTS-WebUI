@@ -16,7 +16,7 @@ import {
 /**
  * The merged list: the models of the original UI and the engines of the catalog,
  * by group. A model that an engine runs is one line with a link per variant
- * ("Python · React page", "Python · Gradio tab", ..., named as in /folded) and the
+ * ("Python · React page", "Python · Gradio tab", ...) and the
  * model's About page; an engine that no model page has opens its Gradio tab. Each
  * group shows what is installed and, behind "More…", the rest.
  *

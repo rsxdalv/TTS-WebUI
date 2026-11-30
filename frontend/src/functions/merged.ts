@@ -188,19 +188,48 @@ export const mergeModelsAndEngines = (
   return merged.filter((g) => g.entries.length > 0);
 };
 
+/** The /folded family an audio.cpp model is a variant of (Pocket TTS: both of its models), when it is in one. */
+const familyOfAudioCpp = (id: string) => FAMILIES.find((f) => f.variants.some((v) => v.audiocpp === id));
+
 /**
  * audio.cpp models join the entry of the model they are a build of (a variant after the Python ones); the others
- * are entries of their own in Text-to-Speech, which is where all of them belong today.
+ * are entries of their own in Text-to-Speech, which is where all of them belong today, except that the models of one
+ * /folded family with no Python build (Pocket TTS) are one entry with the family's names and its About page.
  */
 const addAudioCpp = (merged: MergedGroup[], models: AudioCppModel[]) => {
   const entries = merged.flatMap((g) => g.entries);
   const lonely: MergedEntry[] = [];
+  const folded = new Map<string, MergedEntry>();
   for (const m of models) {
     const pkg = m.family ? AUDIOCPP_ENGINE[m.family] : undefined;
     const target = pkg ? entries.find((e) => e.pkg === pkg) : undefined;
+    const family = target ? undefined : familyOfAudioCpp(m.id);
     if (target) {
       target.variants.push(audioCppVariant(m));
       target.audiocpp = [...(target.audiocpp ?? []), m.id];
+    } else if (family) {
+      const variant: MergedVariant = {
+        id: `audiocpp-${m.id}`,
+        label: family.variants.find((v) => v.audiocpp === m.id)?.label ?? audioCppVariant(m).label,
+        href: audioCppModelHref(m.id),
+      };
+      const entry = folded.get(family.id);
+      if (entry) {
+        entry.variants.push(variant);
+        entry.audiocpp = [...(entry.audiocpp ?? []), m.id];
+      } else {
+        const e: MergedEntry = {
+          title: family.title,
+          description: "",
+          href: variant.href,
+          variants: [variant],
+          audiocpp: [m.id],
+          ...(family.about ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
+          kind: "engine",
+        };
+        folded.set(family.id, e);
+        lonely.push(e);
+      }
     } else {
       lonely.push({
         title: audioCppName(m),

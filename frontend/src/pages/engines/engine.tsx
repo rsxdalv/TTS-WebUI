@@ -73,7 +73,7 @@ const EnginePage = () => {
     if (answer && answer.state !== "starting" && answer.state !== "stopped") setPending(false);
   }, [answer]);
 
-  const config = (op: "enable" | "disable" | "autostart", extra: object = {}) =>
+  const config = (op: "enable" | "disable" | "autostart" | "ui-stage", extra: object = {}) =>
     goSendJson<{ info?: string }>("POST", `/api/go-data/extension-config/${op}`, { package_name: pkg, ...extra });
 
   // Install and uninstall stream their output.
@@ -98,6 +98,22 @@ const EnginePage = () => {
       log(autostart ? "Added to autostart." : "Removed from autostart.");
       await refreshInfo();
     },
+  };
+
+  // The view the engine opens on: what the core resolved (the local override, else the extension's first preference) is shown;
+  // "the extension's choice" clears the override. The page follows on the next poll of the engine.
+  const [override, setOverride] = React.useState<string | null>(null);
+  const resolved = answer?.ui_views?.preferred[0] ?? answer?.ui_stage ?? "";
+  const chosen = override ?? resolved;
+  const setOpensOn = async (stage: string) => {
+    setError("");
+    setOverride(stage);
+    try {
+      await config("ui-stage", { ui_stage: stage });
+    } catch (e) {
+      setOverride(null);
+      setError(errorText(e));
+    }
   };
 
   // Start the process the view on show is drawn from.
@@ -210,6 +226,31 @@ const EnginePage = () => {
               autostart={info?.autostart ?? false}
               actions={actions}
             />
+            {shown && (
+              <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="opens-on">
+                <label className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="font-medium">Opens on</span>
+                  <select
+                    className="h-8 rounded-md border bg-background px-2 text-sm"
+                    value={chosen}
+                    aria-label="The view this engine opens on"
+                    onChange={(e) => setOpensOn(e.target.value)}
+                  >
+                    <option value="">The extension's choice</option>
+                    {STAGES.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {stageTitle(s)}
+                        {answer?.ui_views && !answer.ui_views.supported.includes(s.id) ? " (not set up for this extension)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  Your choice for this computer, kept in config.json; it wins over what the extension prefers. A view that cannot be shown (no bundled page, a
+                  shim that failed) falls back to the next one.
+                </p>
+              </div>
+            )}
             {shown && (
               <div className="flex flex-col gap-2 rounded-md border p-3">
                 <div className="text-sm font-medium">Backends</div>

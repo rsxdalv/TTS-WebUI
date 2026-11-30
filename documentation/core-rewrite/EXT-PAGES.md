@@ -164,8 +164,13 @@ tts_webui_extension/tortoise_tts/ui/        (inside the extension's package, so 
   the build ships it as package data (setuptools: `[tool.setuptools.package-data]` with `ui/*.json` and `ui/*.js`, or the repo's equivalent). The source (`page.tsx`, built with
   `@tts-webui/ui-json`) lives in `frontend/examples/ext-page-tortoise/` until it moves into the extension's repo.
 - **Not done:** the extension's own repo has not been changed (the local test copy is in `.venvs/tts_webui_extension.tortoise_tts/…/ui/`, and goes with a reinstall); the page
-  works only against a host that lists the routes it names (it is for this app); a manifest field for the preferred view (and landing on Bundled by default, `ui_stage`) and a
-  per-extension setting to override it; a disabled extension still lists its page.
+  works only against a host that lists the routes it names (it is for this app); a manifest field for the preferred view (and landing on Bundled by default, `ui_stage`);
+  a disabled extension still lists its page.
+- **The user's override of the view** (done): Settings on `/python/<name>` has **Opens on** (extension's choice, or any of the five views; one the extension is not set up
+  for is labelled so). It writes `config.json` `"extensions": {"ui_stage": {"<pkg>": "<view>"}}` through `POST /api/go-data/extension-config/ui-stage`
+  `{package_name, ui_stage}` (Privileged, JSON, loopback only, like enable and autostart; `""` clears it; a value outside the five views is refused) and the core's
+  `extension-ui-stage` op (`appconfig.SetExtensionUIStage`). The override is read first by the resolver of the preferred views, so it wins in both directions, and a view
+  that cannot be shown falls through to the next one.
 
 ## What was run (2026-11-30)
 

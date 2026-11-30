@@ -41,7 +41,6 @@ const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
 const Launcher = lazy(() => import("./pages/launcher"));
-const ToolsAddOns = lazy(() => import("./pages/tools/add_ons"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
@@ -212,7 +211,7 @@ export const AppRoutes = () => (
       <Route path="/tools/installed" element={<ToolsInstalled />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />
       <Route path="/launcher" element={<Launcher />} />
-      <Route path="/tools/add-ons" element={<ToolsAddOns />} />
+      <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />

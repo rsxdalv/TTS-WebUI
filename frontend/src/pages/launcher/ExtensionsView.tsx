@@ -157,10 +157,25 @@ export type ExtensionsScope = "extensions" | "platforms";
 
 const isPlatformEntry = (e: Ext) => e.kind === "platform" || e.kind === "host";
 
+// The Installed page lists the extensions by what they run on, in this order; decorators are hooks, not a platform.
+const GROUP_ORDER = ["Platforms", "Python", "ONNX", "audio.cpp", "Decorators"];
+// How many rows of a group show before "Show more" (a search shows every match).
+const TOP = 3;
+
+/** The group of an entry: the platform it runs on (its requires say: onnx, audiocpp; the rest is Python, in the main
+ * environment or in an own venv), or Decorators. */
+export function platformGroup(e: Pick<Ext, "kind" | "extension_class" | "requires">): string {
+  if (e.kind === "decorator") return "Decorators";
+  if (e.extension_class === "audiocpp" || e.requires.includes("audiocpp")) return "audio.cpp";
+  if (e.requires.includes("onnx")) return "ONNX";
+  return "Python";
+}
+
 export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsScope }) {
   const [data, setData] = useState<ListAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepInfo[]>([]);
@@ -259,14 +274,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
     for (const e of data?.extensions ?? []) {
       if (isPlatformEntry(e) !== (scope === "platforms")) continue;
       if (q && !`${e.name} ${e.package_name} ${e.description}`.toLowerCase().includes(q)) continue;
-      const key =
-        e.kind === "platform"
-          ? "Platforms"
-          : e.kind === "decorator"
-            ? "Decorators"
-            : e.extension_class === "audiocpp"
-              ? "audio.cpp models"
-              : title(e.extension_class || "other");
+      const key = scope === "platforms" ? "Platforms" : platformGroup(e);
       out.set(key, [...(out.get(key) ?? []), e]);
     }
     for (const list of out.values()) {
@@ -274,8 +282,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
         (a, b) => Number(b.installed) - Number(a.installed) || a.name.localeCompare(b.name),
       );
     }
-    const rank = (g: string) => (g === "Platforms" ? 0 : g === "Decorators" ? 2 : 1);
-    return [...out.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
+    return [...out.entries()].sort(([a], [b]) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
   }, [data, filter, scope]);
 
   if (error) {
@@ -329,12 +336,21 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
             : "No extensions are listed."}
         </p>
       )}
-      {groups.map(([group, list]) => (
-        <section key={group} className="flex flex-col gap-2">
+      {groups.map(([group, list]) => {
+        // The Installed page shows the top few of each platform; a search, or Show more, shows the rest.
+        const trimmed = scope === "extensions" && !filter.trim() && !expanded[group] && list.length > TOP;
+        const shown = trimmed ? list.slice(0, TOP) : list;
+        return (
+        <section key={group} className="flex flex-col gap-2" data-testid={`group-${group}`}>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
             {group}
+            {scope === "extensions" && (
+              <span className="ml-2 text-xs font-normal normal-case tracking-normal">
+                {list.filter((x) => x.installed || x.builtin).length} installed of {list.length}
+              </span>
+            )}
           </h2>
-          {list.map((e) => (
+          {shown.map((e) => (
             <div
               key={e.package_name}
               className="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900"
@@ -432,8 +448,18 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
               </div>
             </div>
           ))}
+          {scope === "extensions" && !filter.trim() && list.length > TOP && (
+            <button
+              className={`${btn} self-start`}
+              onClick={() => setExpanded((x) => ({ ...x, [group]: !x[group] }))}
+              data-testid={`more-${group}`}
+            >
+              {trimmed ? `Show ${list.length - TOP} more` : "Show fewer"}
+            </button>
+          )}
         </section>
-      ))}
+        );
+      })}
       {scope === "extensions" && data.platform_ready && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Extensions that run in-process install into <strong>{data.platform}</strong>. Engines with their own

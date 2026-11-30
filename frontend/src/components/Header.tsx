@@ -110,14 +110,12 @@ export const routes: Route[] = [
           { href: "/audiocpp", text: "audio.cpp" },
         ],
       },
-      // Install / update / uninstall engines and extensions: control port only.
+      // Install / update / uninstall extensions by platform, and the add-ons (control port only for installing).
       { href: "/tools/installed", text: "Installed" },
       // What they run on: the platforms, the system checks and their disk (control port only).
       { href: "/tools/platforms", text: "Platforms" },
       // The online catalog, and Add from JSON (a section of the same page).
       { href: "/tools/extension-catalog", text: "Catalog" },
-      // Add-on modules and extension pages (two sections of one page).
-      { href: "/tools/add-ons", text: "Add-ons" },
       // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
       { href: "/onnx-search", text: "Onnx searcher" },
       { href: "/audiocpp-search", text: "audio.cpp searcher" },

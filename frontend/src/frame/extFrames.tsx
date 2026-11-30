@@ -4,7 +4,7 @@ import { ExtFramePage, frameManifestOf, type ManifestFrame } from "./ExtFramePag
 
 /**
  * Frames of the manifest become pages of the app: /ext/<id>, with the sidebar entry the manifest names. They go
- * through the same registry as the add-on modules, so a path another page holds is refused and the Add-ons page
+ * through the same registry as the add-on modules, so a path another page holds is refused and the Add-ons part of the Installed page
  * lists them. A frame entry that does not parse is shown there as failed; it hides nobody else.
  */
 export function registerFrames(frames: ManifestFrame[]): ModuleStatus[] {

@@ -1,5 +1,4 @@
 import React from "react";
-import { Template } from "../../components/Template";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { HOST_API, HOST_BUILD, useExtState } from "../../ext-host/registry";
@@ -18,12 +17,15 @@ type Installed = {
   problem?: string;
 };
 
+/** The id of the Add-ons part of the Installed page: /tools/installed#add-ons opens the page there. */
+export const ADD_ONS_ID = "add-ons";
+
 /**
- * /tools/add-ons: what brings pages to the app, in two sections. Add-on modules are trusted code built against one
+ * Add-ons, the last part of the Installed page (/tools/installed#add-ons): what brings pages to the app, in two sections. Add-on modules are trusted code built against one
  * build of the app: what is installed, what became of each in this page, and (where the app allows installing) a way to
  * install a built add-on folder or remove one. Extension pages (ExtPagesSection) are sandboxed data pages.
  */
-const AddOnsPage = () => {
+const AddOnsSections = () => {
   const { modules, pages, manifest } = useExtState();
   const privileges = usePrivileges();
   // Installing and removing work on the control port only; until the answer is in the buttons stay as they were.
@@ -66,10 +68,9 @@ const AddOnsPage = () => {
   const stateOf = (id: string) => modules.find((m) => m.id === id);
 
   return (
-    <Template title="Add-ons">
-      <div className="flex w-full max-w-3xl flex-col gap-8 p-4">
+    <div id={ADD_ONS_ID} className="flex w-full scroll-mt-4 flex-col gap-8 pt-4" data-testid="add-ons">
         <div className="flex flex-col gap-2">
-          <h1 className="text-xl font-bold">Add-ons</h1>
+          <h2 className="text-xl font-bold">Add-ons</h2>
           <p className="text-sm text-muted-foreground">
             Two kinds of thing bring pages to the app. Add-on modules are trusted code that runs with the app's own privileges; extension pages are data
             the app checks and draws, with any code in a sandbox.
@@ -77,7 +78,7 @@ const AddOnsPage = () => {
         </div>
 
         <section className="flex flex-col gap-4" data-testid="addons-section">
-          <h2 className="text-lg font-semibold">Add-on modules</h2>
+          <h3 className="text-lg font-semibold">Add-on modules</h3>
           <p className="text-sm text-muted-foreground">
             Trusted code built against one build of this app (host API {HOST_API}, build <code>{HOST_BUILD}</code>).
           </p>
@@ -144,7 +145,7 @@ const AddOnsPage = () => {
         )}
 
         <div className="flex flex-col gap-2 rounded-md border p-3">
-          <h2 className="font-medium">Install a built add-on</h2>
+          <h3 className="font-medium">Install a built add-on</h3>
           <p className="text-sm text-muted-foreground">
             The folder <code>vite build</code> made for the add-on (it has <code>addon.build.json</code>). It is copied
             into the app, so the original can be deleted. Reload the page afterwards to load it.
@@ -169,9 +170,8 @@ const AddOnsPage = () => {
         </section>
 
         <ExtPagesSection />
-      </div>
-    </Template>
+    </div>
   );
 };
 
-export default AddOnsPage;
+export default AddOnsSections;

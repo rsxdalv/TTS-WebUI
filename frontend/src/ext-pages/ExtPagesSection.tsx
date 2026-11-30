@@ -60,7 +60,7 @@ function RecordCard({ r }: { r: ExtPageRecord }) {
 }
 
 /**
- * The extension pages part of the Add-ons page: the pages extensions brought, what each is allowed to do, and (where the
+ * The extension pages part of Add-ons (on the Installed page): the pages extensions brought, what each is allowed to do, and (where the
  * app allows installing) a way to install or remove one. Where installing works the list is the manager's, which has the
  * Remove buttons; elsewhere it is the read-only list of what this port runs.
  */

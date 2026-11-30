@@ -10,7 +10,7 @@ import type { ExtPageRecord } from "./load";
 const BASE = "/api/go-data/ext-pages";
 
 /**
- * Installing and removing extension pages (the Extension pages section of the Add-ons page, where these actions work).
+ * Installing and removing extension pages (the Extension pages section of the Installed page's Add-ons part, where these actions work).
  * Installing takes two steps so that what the user reads is what is written: "Check" reads the folder and shows what the
  * page will be able to do; "Install" sends back the digest of exactly those files.
  * `records`: the pages this port runs, when it runs them (not the control port); an installed page that passed is a link to it.

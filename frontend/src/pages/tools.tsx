@@ -16,7 +16,7 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
       },
       {
         title: "Installed",
-        description: "Install, update and uninstall extensions: the interface extensions, decorators and models.",
+        description: "Install, update and uninstall extensions by what they run on (Python, ONNX, audio.cpp), and the add-ons.",
         href: "/tools/installed",
         tags: ["Extensions"],
       },
@@ -32,12 +32,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
           "Browse the online catalog and press Install on an entry, or paste extension JSON under Add from JSON.",
         href: "/tools/extension-catalog",
         tags: ["Extensions", "Online"],
-      },
-      {
-        title: "Add-ons",
-        description: "Add-on modules and extension pages: what is installed, and what each may do.",
-        href: "/tools/add-ons",
-        tags: ["Extensions"],
       },
     ],
   },

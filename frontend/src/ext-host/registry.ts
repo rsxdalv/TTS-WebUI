@@ -1,7 +1,7 @@
 /**
  * The registry of add-on modules (lane C: trusted ES modules built against this
  * host). A module's `register(host)` call fills it; the router, the menu and
- * the Add-ons page read it. See documentation/core-rewrite/EXTENSION-MODULES.md.
+ * the Add-ons part of the Installed page read it. See documentation/core-rewrite/EXTENSION-MODULES.md.
  */
 import type React from "react";
 import { useSyncExternalStore } from "react";

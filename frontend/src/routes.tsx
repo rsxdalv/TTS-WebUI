@@ -54,7 +54,6 @@ const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
-const LegacyGradioRedirect = lazy(() => import("./pages/legacy-gradio-redirect"));
 const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
 const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
@@ -67,7 +66,6 @@ const FoldedFamily = lazy(() => import("./pages/folded/family"));
 const FoldedAbout = lazy(() => import("./pages/folded/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
-const LegacyEngineRedirect = lazy(() => import("./pages/engines/legacy"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 
@@ -247,8 +245,6 @@ export const AppRoutes = () => (
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
-      {/* The old addresses of the Gradio UI: an engine's tab opens its engine page, anything else the home page. */}
-      <Route path="/gradio" element={<LegacyGradioRedirect />} />
       <Route path="/zero-gradio" element={<ZeroGradioIndex />} />
       <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
       <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
@@ -257,16 +253,8 @@ export const AppRoutes = () => (
       <Route path="/folded" element={<FoldedIndex />} />
       <Route path="/folded/:family" element={<FoldedFamily />} />
       <Route path="/about/:family" element={<FoldedAbout />} />
-      <Route path="/gradio/:group" element={<LegacyGradioRedirect />} />
-      <Route path="/gradio/:group/:tab" element={<LegacyGradioRedirect />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      {/* The old addresses of the Engines pages. */}
-      <Route path="/tools/engines" element={<Navigate to="/python" replace />} />
-      <Route path="/engines" element={<Navigate to="/python" replace />} />
-      <Route path="/tools/engine" element={<LegacyEngineRedirect />} />
-      <Route path="/tools/engine/:slug" element={<LegacyEngineRedirect />} />
-      <Route path="/engine" element={<LegacyEngineRedirect />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
       <Route path="/tools/extension-installer-embedded" element={<RedirectKeepingSearch to="/tools/extension-installer" />} />

@@ -115,7 +115,8 @@ func TestRealEveryPinMatchesItsDownload(t *testing.T) {
 // network, writes into ONNX_REAL_CATALOG (a scratch folder) and downloads the runtime
 // and the model (a Piper voice is about 64 MB). ONNX_REAL_MODELS (comma separated
 // archive names, without .tar.bz2) replaces the default voice; ONNX_REAL_OUT, when
-// set, is a folder the clips are copied to for listening.
+// set, is a folder the clips are copied to for listening. ONNX_REAL_KEEP=1 keeps the
+// models installed (to put them into a real install folder instead of a scratch one).
 func TestRealInstallFromCatalog(t *testing.T) {
 	dir := os.Getenv("ONNX_REAL_CATALOG")
 	if dir == "" {
@@ -183,6 +184,9 @@ func TestRealInstallFromCatalog(t *testing.T) {
 		p2 := New(Options{Root: root})
 		if !p2.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed {
 			t.Error("the manifest was not read back")
+		}
+		if os.Getenv("ONNX_REAL_KEEP") != "" {
+			continue
 		}
 		if !p2.Remove(ctx, platform.Entry{Package: m.Package}, emit) || len(p2.UserModels()) != 0 {
 			t.Error("remove failed")

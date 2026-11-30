@@ -1,0 +1,79 @@
+# Native extension catalog
+
+The Extension Catalog page (`/tools/extension-catalog`) shows the online catalog
+(https://rsxdalv.github.io/tts-webui-extension-catalog/, a Next.js app) in an iframe and takes the
+`install-extension` message it posts. The goal: the app has its own catalog, from a Go-held copy of the catalog's
+data, drawn in our UI, with no iframe and no internet needed to browse. Later the engine searchers (ONNX, audio.cpp)
+join it in the "one ui" search (`Chatterbox ONNX`, `Chatterbox AudioCPP` find the extension and each engine's model).
+
+Stages: 1. the data is in the source (done, below). 2. three pieces, in parallel (below). 3. the one-ui search (not
+started; do not touch `onnxSearch.tsx` or `audiocppSearch.tsx`).
+
+## What is in the source now
+
+`core/internal/serverpy/extcatalog/catalogdata/` is a download of `lib/` from `rsxdalv/tts-webui-extension-catalog`
+(branch `main`, 2026-11-30), unchanged:
+
+| File | Bytes | Holds |
+|---|---|---|
+| `extensions.json` | 56738 | `tabsInGroups` (9 groups: extensions, settings, text-to-speech, audio-music-generation, audio-conversion, outputs, tools, conversational-ai, tutorials; `extensions` holds the built-in entries the web catalog hides), `decorators`, `example_extension`, `tabs_not_recomended` |
+| `extensions.external.json` | 6637 | `tabsInGroups` the catalog's own additions; the web catalog merges it over the base |
+| `extensions.broken.json` | 833 | `tabsInGroups.broken`: entries known not to work (not shown by the web catalog) |
+
+Entry shape (the catalog's `lib/types.ts`): `package_name, name, requirements, description, extension_type
+("interface"|"decorator"), extension_class, author, extension_author, license, website, extension_website,
+extension_platform_version`, optional `recommended`, `featured`, `proxy` (`"native"` = own venv).
+
+Not wired into anything yet. Nothing reads these files.
+
+## What already reads a catalog
+
+`core/internal/serverpy/extcatalog/catalog.go`: `Store.load` reads `extensions.json` (base, in the project root),
+`data/extensions-catalog/lib/extensions.json` (`catalogFile`: a git clone of the web catalog's repo that the old
+launcher made; gitignored as `/data/extensions-catalog/`; missing on a fresh install) and `extensions.external.json`;
+`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. That is what
+Installed, install-by-name and `Resolve` use. See `core/internal/serverpy/extcatalog/INTEGRATION.md`.
+
+Frontend: `frontend/src/pages/tools/extension_catalog.tsx` (the iframe plus Add from JSON via
+`components/ExtensionJsonPanel`), `pages/tools/installed.tsx`, the menu in `components/Header.tsx`, routes in
+`routes.tsx`. The web catalog's own UI is in its repo: `app/page.tsx` (search, categories, grid/list, hide built-ins,
+URL params `search`, `category`, `browse`, `extension`), `components/ExtensionCard.tsx`,
+`ExtensionDetailModal.tsx`, `FeaturedExtensionsGrid.tsx`, `SearchResultsContent.tsx`.
+
+## The three pieces
+
+Rules for all: work in the main checkout on `epic/flat-ui`, edit only your files, commit each finished step (private
+index; `git diff --stat BASE..NEW` lists only your files). If a file of yours changed that you did not change, pause
+and ask. No screenshots unless asked; no full test suites. Do not edit `Header.tsx`, `routes.tsx` or `tools.tsx`:
+say in your report what route or menu change you need.
+
+### 1. Backend: serve the catalog from Go
+
+Files: `core/internal/serverpy/extcatalog/` (new `catalogdata.go`, `catalog.go`), a new route file in
+`core/react_ui_backend/` (pattern: `core_extensions.go`).
+- Step 1: `go:embed` the three files; `Store` uses the embedded copy when `data/extensions-catalog/lib/extensions.json`
+  is missing (the file on disk, if there, wins). Tests: a root with no clone now lists the embedded entries; the
+  existing tests' expectations hold or are changed on purpose.
+- Step 2: `GET /api/go-data/extensions/catalog` answers the catalog document (merged like the web catalog's
+  `extensions-data.ts`, broken ones listed apart, each entry with `installed`/`version` from the state the Installed
+  page uses). Public on the normal port (it is data); installing stays behind the existing privileged routes.
+- Step 3 (later, asked first): fetch the three files from
+  `https://raw.githubusercontent.com/rsxdalv/tts-webui-extension-catalog/main/lib/` into
+  `data/extensions-catalog/lib/` on demand and on a timer, validate before replacing, keep the embedded copy as the
+  fallback, show the fetch time and source in the answer.
+
+### 2. Reproduce the catalog (behavior)
+
+Files: new `frontend/src/catalog/` (pure code, no UI markup): types, loading the document from the endpoint, flatten,
+category filter, search (name, description, class, author; lower-case contains, as the web catalog), hide built-ins
+(`package_name` starts `extensions.builtin.`), featured (first 3 with `featured`), the URL params above, the install
+hand-off to `ExtensionJsonPanel` (what the iframe's `install-extension` message did). Tests next to it (vitest, only
+these files). Until step 2 of the backend lands, read the embedded copy through a fetch of the same path with a stub.
+
+### 3. Match our UI (the page)
+
+Files: `frontend/src/pages/tools/extension_catalog.tsx` and new components under `frontend/src/catalog/ui/`. Draw
+the catalog with our components (cards, badges, the Installed page's look: `pages/tools/installed.tsx`), from piece 2's
+code: search box, category tabs, grid/list, featured row, detail view with the install button, installed state on each
+card, the broken list collapsed at the bottom. Remove the iframe, `useFramedPage` and the cross-origin message code
+from the page; keep Add from JSON and its `ADD_FROM_JSON_ID`. Keep an "open the online catalog" link.

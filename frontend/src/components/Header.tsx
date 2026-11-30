@@ -18,7 +18,7 @@ import {
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
 import { useExtPageNav } from "../ext-pages/menu";
-import { enginePageHref, enginePkgOfHref } from "../functions/enginePath";
+import { enginePageHref } from "../functions/enginePath";
 
 export type Route = {
   href: string;
@@ -265,11 +265,6 @@ export const routes: Route[] = [
     text: "audio.cpp searcher",
   },
   {
-    href: "/python",
-    text: "Engines",
-    // One entry per extension that runs in its own venv, by group: added by useMenuRoutes (withEngineTabs).
-  },
-  {
     // Install / update / uninstall engines and extensions: control port only.
     href: "/tools/extension-installer",
     text: "Extension Installer",
@@ -310,6 +305,8 @@ export const routes: Route[] = [
       { href: "/tools/log_viewer", text: "Log Viewer" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
+      // the one engine of the catalog that is in none of the model groups
+      { href: enginePageHref("tts_webui_extension.xtts_ft_demo"), text: "XTTS Fine-tuning" },
     ],
   },
   {
@@ -325,62 +322,8 @@ export const routes: Route[] = [
 ];
 
 /**
- * The Engines entry lists the extensions that run in their own venv (installed
- * or not; the page says what to do about the latter) by group, each one opening
- * its engine page. The entry itself (/python) lists the installed ones.
- */
-const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
-  !tabs
-    ? routes
-    : routes.map((r) =>
-        r.href !== "/python"
-          ? r
-          : {
-              ...r,
-              subroutes: tabs
-                .map((g) => ({
-                  href: `/python#${g.slug}`,
-                  text: g.label,
-                  subroutes: g.children
-                    .filter((t) => t.pkg)
-                    .map((t) => ({
-                      href: enginePageHref(t.pkg!),
-                      text: t.label,
-                      ...(t.tags ? { tags: t.tags } : {}),
-                    })),
-                }))
-                .filter((g) => g.subroutes.length > 0),
-            }
-      );
-
-/**
- * The Engines entry shows each group's installed engines, and the group's other
- * engines behind its own "More…" (opened with its arrow; the label opens the
- * Engines page). A group with nothing installed stays, with just "More…". While
- * it is not known what is installed, every engine shows under its group, as the
- * catalog has them.
- */
-const withInstalledFirst = (routes: Route[], installed: Record<string, boolean> | null): Route[] => {
-  if (!installed) return routes;
-  const pkgOf = (r: Route) => enginePkgOfHref(r.href);
-  return routes.map((r) => {
-    if (r.href !== "/python" || !r.subroutes) return r;
-    return {
-      ...r,
-      subroutes: r.subroutes.map((group) => {
-        const children = group.subroutes ?? [];
-        const here = children.filter((c) => installed[pkgOf(c)]);
-        const rest = children.filter((c) => !installed[pkgOf(c)]);
-        const more = { href: `${group.href}-more`, text: "More…", subroutes: rest };
-        return { ...group, subroutes: rest.length > 0 ? [...here, more] : here };
-      }),
-    };
-  });
-};
-
-/**
  * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
- * behind its own "More…", like the Engines entry. A model with more than one way to open it (variants, an About
+ * behind its own "More…". A model with more than one way to open it (variants, an About
  * page) is a submenu of its own, named as in Folded ("Python · React page", "Python · Gradio tab", ...); an
  * engine with only its Gradio tab opens it directly.
  */
@@ -487,7 +430,7 @@ export const useMenuRoutes = () => {
   return {
     routes: withExtPages(
       withAudioCppModels(
-        withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp, onnx), tabs), installed), chats), onnx),
+        withOnnxEngines(withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats), onnx),
         audioCpp
       ),
       [...pages, ...extPageNav]

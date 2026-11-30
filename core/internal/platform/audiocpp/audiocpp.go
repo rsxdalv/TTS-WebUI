@@ -256,6 +256,31 @@ func (p *Platform) Uninstall(_ context.Context, emit platform.Emit) error {
 	return nil
 }
 
+// ErrNoRuntime is RemoveRuntime on a platform that has no runtime installed.
+var ErrNoRuntime = errors.New("the audio.cpp runtime is not installed")
+
+// RemoveRuntime deletes the runtime (the audio.cpp server and its files: bin/, server/, platform.json) and keeps the
+// models. The models cannot generate until the runtime is installed again, which is Install (it replaces bin/ and
+// leaves models/ alone). The server is stopped first. platform.json goes first, so a half-removed runtime reads
+// as not installed.
+func (p *Platform) RemoveRuntime(_ context.Context, emit platform.Emit) error {
+	_, installed := p.Info()
+	if _, err := os.Stat(p.BinDir()); !installed && err != nil {
+		return ErrNoRuntime
+	}
+	ServerFor(p.root).Stop()
+	if err := os.Remove(p.stateFile()); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, d := range []string{p.BinDir(), p.ServerDir()} {
+		if err := os.RemoveAll(d); err != nil {
+			return err
+		}
+	}
+	emit("The audio.cpp runtime is removed; the models are kept")
+	return nil
+}
+
 // Command resolves a logical program: "server" is the audio.cpp server. A model
 // is not a process of its own: the one server serves every installed model.
 func (p *Platform) Command(_ *platform.Entry, argv []string) (platform.Command, error) {

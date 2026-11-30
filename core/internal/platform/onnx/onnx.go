@@ -351,6 +351,30 @@ func (p *Platform) Uninstall(_ context.Context, emit platform.Emit) error {
 	return nil
 }
 
+// ErrNoRuntime is RemoveRuntime on a platform that has no runtime installed.
+var ErrNoRuntime = errors.New("the sherpa-onnx runtime is not installed")
+
+// RemoveRuntime deletes the runtime (the default engine in runtime/, the others in runtimes/, and platform.json) and
+// keeps the models and the catalog cache. The models cannot generate until the runtime is installed again, which is
+// Install (it replaces runtime/ and leaves models/ alone). platform.json goes first, so a half-removed runtime
+// reads as not installed.
+func (p *Platform) RemoveRuntime(_ context.Context, emit platform.Emit) error {
+	_, installed := p.Info()
+	if _, err := os.Stat(p.RuntimeDir()); !installed && err != nil {
+		return ErrNoRuntime
+	}
+	if err := os.Remove(p.stateFile()); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	for _, d := range []string{p.RuntimeDir(), filepath.Join(p.Dir(), "runtimes")} {
+		if err := os.RemoveAll(d); err != nil {
+			return err
+		}
+	}
+	emit("The sherpa-onnx runtime is removed; the models are kept")
+	return nil
+}
+
 func (p *Platform) environ() []string {
 	env := os.Environ()
 	return append(env, p.env...)

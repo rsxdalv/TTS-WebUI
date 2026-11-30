@@ -9,6 +9,8 @@ import { onnxEngineHref, refreshOnnxEngines } from "../../functions/onnxEngines"
 import {
   platformViews,
   removeRequest,
+  removeRuntimeRequest,
+  runtimeWarning,
   type DiskPlatform,
   type KnownModel,
   type PlatformView,
@@ -35,6 +37,8 @@ type OnnxModel = {
   voices: number;
   precision?: string;
   license?: string;
+  /** False while the runtime is missing: the model is then reported not installed, but its files are there. */
+  platform_ready?: boolean;
   /** A model installed from the catalog can be deleted here; the pinned one is removed on the Extensions page. */
   user?: boolean;
 };
@@ -67,7 +71,8 @@ const onnxKnown = (list: OnnxModel[]): KnownModel[] =>
             dir: m.dir,
             name: m.name,
             href: onnxEngineHref(m.package),
-            installed: m.installed,
+            // without the runtime the engine list calls every model not installed; the folder on disk says otherwise
+            installed: m.installed || m.platform_ready === false,
             facts: [m.voices > 0 ? plural(m.voices, "voice") : "", m.precision, m.license && `license ${m.license}`]
               .filter(Boolean)
               .join(" · "),
@@ -121,9 +126,19 @@ const SHOWN_PROGRAMS = 4;
  * sherpa-onnx-offline-tts.exe ...), the one that generates first. It is installed and removed through the Extensions
  * pages, so there is no button here.
  */
-const RuntimeBlock = ({ v }: { v: PlatformView }) => {
+const RuntimeBlock = ({ v, busy, onRemove }: { v: PlatformView; busy: boolean; onRemove: () => void }) => {
   const r = v.runtime;
-  if (!r) return null;
+  if (!r) {
+    return v.runtimeMissing ? (
+      <section className="flex flex-col gap-1 rounded-md border border-amber-300 p-3 text-sm" aria-label="Runtime">
+        <h4 className="font-medium">Runtime · not installed</h4>
+        <p className="text-xs text-muted-foreground">
+          Nothing can generate speech with {v.title} until the runtime is installed again, through the Extensions pages. The
+          installed models below stay on disk.
+        </p>
+      </section>
+    ) : null;
+  }
   const shown = r.programs.slice(0, SHOWN_PROGRAMS);
   const rest = r.programs.slice(SHOWN_PROGRAMS);
   const row = (p: { path: string; bytes: number; main: boolean }) => (
@@ -141,7 +156,21 @@ const RuntimeBlock = ({ v }: { v: PlatformView }) => {
         <h4 className="text-sm font-medium">
           Runtime <span className="font-normal text-muted-foreground">· {r.name}</span>
         </h4>
-        <span className="shrink-0 text-sm tabular-nums">{formatBytes(r.bytes)}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-sm tabular-nums">{formatBytes(r.bytes)}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs text-red-700 hover:text-red-700 dark:text-red-400"
+            disabled={busy}
+            onClick={onRemove}
+            aria-label={`Delete the ${v.title} runtime`}
+          >
+            <Trash2Icon className="h-3.5 w-3.5" />
+            {busy ? "Deleting…" : "Delete runtime"}
+          </Button>
+        </span>
       </div>
       {r.programs.length > 0 && <ul className="flex flex-col gap-0.5">{shown.map(row)}</ul>}
       {rest.length > 0 && (
@@ -150,7 +179,9 @@ const RuntimeBlock = ({ v }: { v: PlatformView }) => {
           <ul className="mt-1 flex flex-col gap-0.5">{rest.map(row)}</ul>
         </details>
       )}
-      <p className="text-xs text-muted-foreground">Installed and removed through the Extensions pages.</p>
+      <p className="text-xs text-muted-foreground">
+        Installed through the Extensions pages. Deleting it keeps the models; they work again once it is installed again.
+      </p>
     </section>
   );
 };
@@ -252,6 +283,23 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
     }
   };
 
+  const removeRuntime = async () => {
+    const req = removeRuntimeRequest(platform);
+    if (!v || !req || !window.confirm(runtimeWarning(v))) return;
+    setBusy("runtime");
+    setError("");
+    try {
+      await goSendJson("POST", req.path, req.body);
+      refreshAudioCppModels();
+      refreshOnnxEngines();
+      reload(true);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
   return (
     <div className="flex flex-col gap-3">
       {v && (
@@ -276,7 +324,7 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
               )}
             </p>
           </div>
-          <RuntimeBlock v={v} />
+          <RuntimeBlock v={v} busy={busy === "runtime"} onRemove={removeRuntime} />
           <ModelList v={v} largest={largest} busy={busy} onRemove={remove} />
         </>
       )}

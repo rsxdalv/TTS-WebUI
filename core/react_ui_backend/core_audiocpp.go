@@ -18,10 +18,11 @@ func init() {
 			"POST /api/go-data/audiocpp/speech",
 			"POST /api/go-data/audiocpp/cancel",
 			"POST /api/go-data/audiocpp/uninstall",
+			"POST /api/go-data/audiocpp/uninstall-runtime",
 		},
 		// Removing a model deletes files of this app's own folder (Settings > Storage), like the other
 		// local-only actions; installing is the Extensions page's job, on the control port.
-		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall"},
+		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall", "POST /api/go-data/audiocpp/uninstall-runtime"},
 		Handler:   func(d Deps) http.Handler { return newAudioCpp(d.Core) },
 	})
 }
@@ -39,6 +40,8 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/speech"
 		case "/api/go-data/audiocpp/uninstall":
 			path = "/api/audiocpp/uninstall"
+		case "/api/go-data/audiocpp/uninstall-runtime":
+			path = "/api/audiocpp/uninstall-runtime"
 		default:
 			path = "/api/audiocpp/cancel"
 		}

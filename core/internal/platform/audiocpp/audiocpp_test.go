@@ -326,3 +326,38 @@ func TestRemoveModelByID(t *testing.T) {
 		t.Errorf("removed twice: %v", err)
 	}
 }
+
+func TestRemoveRuntimeKeepsTheModelsAndInstallRepairsIt(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	if !p.Status(ctx).Ready {
+		t.Fatal("the runtime is installed")
+	}
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status(ctx).Ready {
+		t.Error("still ready after the runtime was removed")
+	}
+	for _, gone := range []string{p.BinDir(), p.ServerDir(), p.stateFile()} {
+		if _, err := os.Stat(gone); !os.IsNotExist(err) {
+			t.Errorf("%s is still there", gone)
+		}
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model was removed with the runtime")
+	}
+	if err := p.RemoveRuntime(ctx, func(string) {}); !errors.Is(err, ErrNoRuntime) {
+		t.Errorf("removed twice: %v", err)
+	}
+	if err := p.Install(ctx, func(string) {}); err != nil || !p.Status(ctx).Ready {
+		t.Fatalf("install again: %v", err)
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model works again with the runtime")
+	}
+}

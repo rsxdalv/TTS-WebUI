@@ -150,3 +150,15 @@ when a size has several). A picker with one choice is not shown. The speech cont
 `GET engines` has `build_of`: the extension package of the Python model the engine is another build of (Kitten ->
 `tts_webui_extension.kitten_tts`, Piper -> `tts_webui_extension.piper_tts`; `familyBuilds` in `title.go`). The sidebar's one
 generic join (`frontend/src/functions/platformBuilds.ts`) puts the model in that entry; a model with none is an entry of its own.
+
+### Removing a runtime from Settings > Storage (2026-11-30)
+
+Settings > Storage > ONNX and > audio.cpp show the runtime (version, size, its programs) above the models, with a **Delete runtime**
+button that asks first and lists what it does. `POST /api/go-data/onnx/uninstall-runtime` and `.../audiocpp/uninstall-runtime` (this
+computer only; the control API's `/api/onnx/uninstall-runtime` and `/api/audiocpp/uninstall-runtime`) call `Platform.RemoveRuntime`: it
+deletes platform.json first, then the runtime (ONNX: `runtime/` and `runtimes/`; audio.cpp: `bin/`, `server/`, and the server is stopped) and
+**keeps the models**. Unlike `Uninstall` (the Extensions page: the whole folder, models included, refused while a model needs it), the
+models stay on disk and work again after `Install`, which replaces only the runtime folder. While the runtime is missing the ONNX engine
+list calls every model not installed (it needs the runtime to run); Storage still lists them from their folders.
+Tests: `TestRemoveRuntimeKeepsTheModelsAndInstallRepairsIt` (both platforms), `TestHandlerRemovesTheRuntime`.
+**Not run:** a real delete in the running app (it would remove the installed runtimes of this checkout).

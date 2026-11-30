@@ -28,6 +28,7 @@ const Prefix = "/api/onnx/"
 //	POST /api/onnx/speech      generate and save: {package, input, voice, speed}
 //	POST /api/onnx/install     install a catalog model on demand: {name, url, sha256, size}; streams progress
 //	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
+//	POST /api/onnx/uninstall-runtime  remove the runtime (every engine), keep the models
 //	GET  /api/onnx/catalog/... the live model catalog (CatalogServer): models, model, pin, files, facets, and POST refresh
 //
 // A request that is cancelled (the browser went away or pressed Cancel) kills
@@ -174,6 +175,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.uninstall(w, r)
+	case "uninstall-runtime":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.uninstallRuntime(w, r)
 	default:
 		writeErr(w, http.StatusNotFound, "not found")
 	}
@@ -278,6 +286,27 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"package": m.Package, "removed": "true"})
+}
+
+// uninstallRuntime removes the runtime and keeps the models (they cannot generate until it is installed again).
+// It waits for no install: a download in progress refuses it.
+func (h *Handler) uninstallRuntime(w http.ResponseWriter, r *http.Request) {
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "a model is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	var last string
+	switch err := h.p.RemoveRuntime(r.Context(), func(l string) { last = l }); {
+	case errors.Is(err, ErrNoRuntime):
+		writeErr(w, http.StatusNotFound, err.Error())
+	case err != nil:
+		h.logf("onnx: removing the runtime: %v", err)
+		writeErr(w, http.StatusInternalServerError, err.Error())
+	default:
+		h.logf("onnx: %s", last)
+		writeJSON(w, http.StatusOK, map[string]any{"removed": true})
+	}
 }
 
 func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {

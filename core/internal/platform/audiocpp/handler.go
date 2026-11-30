@@ -38,6 +38,7 @@ const (
 //	POST /api/audiocpp/cancel   stop the running generation
 //	POST /api/audiocpp/stop     stop the server (it starts again with the next generation)
 //	POST /api/audiocpp/uninstall {id}: delete an installed model's files (the server is stopped first)
+//	POST /api/audiocpp/uninstall-runtime  delete the runtime (the server and its files), keep the models
 type Handler struct {
 	root  paths.Root
 	token string
@@ -249,6 +250,22 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		default:
 			h.logf("audiocpp: removed %s", m.ID)
 			writeJSON(w, http.StatusOK, map[string]any{"id": m.ID, "removed": true})
+		}
+	case "uninstall-runtime":
+		if !method(http.MethodPost) {
+			return
+		}
+		var last string
+		err := New(Options{Root: h.root}).RemoveRuntime(r.Context(), func(l string) { last = l })
+		switch {
+		case errors.Is(err, ErrNoRuntime):
+			writeErr(w, http.StatusNotFound, err.Error())
+		case err != nil:
+			h.logf("audiocpp: removing the runtime: %v", err)
+			writeErr(w, http.StatusInternalServerError, err.Error())
+		default:
+			h.logf("audiocpp: %s", last)
+			writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 		}
 	case "speech":
 		if !method(http.MethodPost) {

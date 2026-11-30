@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformViews, removeRequest, type DiskPlatform, type KnownModel } from "./platformStorage";
+import { platformViews, removeRequest, removeRuntimeRequest, runtimeWarning, type DiskPlatform, type KnownModel } from "./platformStorage";
 
 const disk: DiskPlatform[] = [
   {
@@ -149,5 +149,68 @@ describe("the runtime of a platform", () => {
     expect(views[2].runtime).toBeUndefined();
     expect(views[2].others).toEqual([{ name: "bin", bytes: 9 }]);
     expect(views[3].runtime).toBeUndefined();
+  });
+});
+
+describe("deleting a runtime", () => {
+  const disk: DiskPlatform[] = [
+    {
+      name: "audiocpp",
+      path: "p/audiocpp",
+      bytes: 3 * 1024 * 1024 * 1024,
+      parts: [{ name: "bin", bytes: 250 * 1024 * 1024 }],
+      models: [
+        { dir: "a", bytes: 100 * 1024 * 1024 },
+        { dir: "b", bytes: 50 * 1024 * 1024 },
+      ],
+      exes: [{ path: "bin/audiocpp_server.exe", bytes: 1 }],
+      meta: { version: "v0.9.6", row: "vulkan" },
+    },
+    {
+      name: "onnx",
+      path: "p/onnx",
+      bytes: 10,
+      parts: [
+        { name: "runtime", bytes: 60 * 1024 * 1024 },
+        { name: "runtimes", bytes: 60 * 1024 * 1024 },
+      ],
+      models: [],
+      exes: [{ path: "runtimes/v2.0.3/bin/x.exe", bytes: 1 }],
+      meta: { runtime: "sherpa-onnx v1.13.8" },
+    },
+    { name: "onnx", path: "p/onnx2", bytes: 1, parts: [{ name: "catalog", bytes: 1 }], models: [] },
+  ];
+  const ok = (dir: string): KnownModel => ({ dir, name: dir, href: "/x", installed: true, facts: "" });
+
+  it("warns what is freed, what stops, what stays and that it cannot be undone", () => {
+    const [ac] = platformViews(disk, { audiocpp: [ok("a"), ok("b")] });
+    const text = runtimeWarning(ac);
+    expect(text).toContain("Delete the audio.cpp runtime (audio.cpp v0.9.6 · vulkan, 250 MB)?");
+    expect(text).toContain("250 MB are freed");
+    expect(text).toContain("Nothing can generate speech with audio.cpp until the runtime is installed again");
+    expect(text).toContain("The 2 installed models (150 MB) stay on disk");
+    expect(text).toContain("The audio.cpp server is stopped");
+    expect(text).toContain("cannot be undone");
+  });
+
+  it("says when no model is installed, and when other engine versions go too", () => {
+    const [, ox] = platformViews(disk, {});
+    const text = runtimeWarning(ox);
+    expect(text).toContain("No model is installed, so nothing else is lost.");
+    expect(text).toContain("The other sherpa-onnx versions installed beside it are removed too.");
+    expect(text).not.toContain("server is stopped");
+  });
+
+  it("asks nothing of a platform with no runtime installed, and shows it as missing", () => {
+    const [, , none] = platformViews(disk, {});
+    expect(runtimeWarning(none)).toBe("");
+    expect(none.runtimeMissing).toBe(true);
+    expect(none.others).toEqual([{ name: "catalog", bytes: 1 }]);
+  });
+
+  it("names the route of each platform, none for a platform without a runtime", () => {
+    expect(removeRuntimeRequest("audiocpp")).toEqual({ path: "/api/go-data/audiocpp/uninstall-runtime", body: {} });
+    expect(removeRuntimeRequest("onnx")?.path).toBe("/api/go-data/onnx/uninstall-runtime");
+    expect(removeRuntimeRequest("uv")).toBeUndefined();
   });
 });

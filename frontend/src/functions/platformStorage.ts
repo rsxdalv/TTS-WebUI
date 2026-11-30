@@ -73,6 +73,8 @@ export type PlatformView = {
   runtime?: RuntimeView;
   /** The parts that are not the runtime (the catalog cache, platform.json), largest first. */
   others: { name: string; bytes: number }[];
+  /** A platform that has a runtime, with none installed (it was removed, or never installed). */
+  runtimeMissing: boolean;
 };
 
 /** How the platforms are called and where their listing is; one not named here is shown by its folder name. */
@@ -129,6 +131,35 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
       models: models.sort((a, b) => b.bytes - a.bytes),
       unlisted,
       ...(runtime ? { runtime } : {}),
-      others: runtime ? p.parts.filter((x) => !spec.parts.includes(x.name)) : p.parts,
+      others: runtime ? p.parts.filter((x) => !spec.parts.includes(x.name)) : p.parts.filter((x) => !spec?.parts.includes(x.name)),
+      runtimeMissing: !!spec && !runtime,
     };
   });
+
+/** The uninstall route of a platform's runtime (it keeps the models). */
+export const removeRuntimeRequest = (platform: string): { path: string; body: Record<string, never> } | undefined =>
+  PLATFORM_RUNTIMES[platform] ? { path: `/api/go-data/${platform}/uninstall-runtime`, body: {} } : undefined;
+
+/**
+ * What the confirmation of deleting a runtime says, so the choice is an informed one: what is freed, what stops
+ * working and for how long, what stays, and that it cannot be undone.
+ */
+export const runtimeWarning = (v: PlatformView): string => {
+  const r = v.runtime;
+  if (!r) return "";
+  const size = (n: number) => (n >= 1024 * 1024 * 1024 ? `${(n / 1024 / 1024 / 1024).toFixed(2)} GB` : `${Math.round(n / 1024 / 1024)} MB`);
+  const models = v.models.length;
+  const lines = [
+    `Delete the ${v.title} runtime (${r.name}, ${size(r.bytes)})?`,
+    "",
+    `• ${size(r.bytes)} are freed.`,
+    `• Nothing can generate speech with ${v.title} until the runtime is installed again (Extensions pages), which downloads it again.`,
+    models > 0
+      ? `• The ${models} installed model${models === 1 ? "" : "s"} (${size(v.models.reduce((n, m) => n + m.bytes, 0))}) stay on disk and work again once the runtime is back.`
+      : `• No model is installed, so nothing else is lost.`,
+  ];
+  if (r.programs.some((p) => p.path.startsWith("runtimes/"))) lines.push("• The other sherpa-onnx versions installed beside it are removed too.");
+  if (v.id === "audiocpp") lines.push("• The audio.cpp server is stopped, and a generation that is running is cut off.");
+  lines.push("• This cannot be undone.");
+  return lines.join("\n");
+};

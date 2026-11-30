@@ -19,6 +19,7 @@ func init() {
 			"POST /api/go-data/onnx/speech",
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
+			"POST /api/go-data/onnx/uninstall-runtime",
 			// the live model catalog of the onnx platform (models, model, pin, files, facets)
 			"GET /api/go-data/onnx/catalog/{path...}",
 			"POST /api/go-data/onnx/catalog/refresh",
@@ -29,7 +30,7 @@ func init() {
 		Privileged: []string{"POST /api/go-data/onnx/install"},
 		// The catalog's reads are public data; its refresh makes the server ask GitHub and
 		// Hugging Face again, so it is for this computer only.
-		LocalOnly: []string{"POST /api/go-data/onnx/uninstall", "POST /api/go-data/onnx/catalog/refresh"},
+		LocalOnly: []string{"POST /api/go-data/onnx/uninstall", "POST /api/go-data/onnx/uninstall-runtime", "POST /api/go-data/onnx/catalog/refresh"},
 		Handler:   func(d Deps) http.Handler { return newONNX(d.Core) },
 	})
 }
@@ -40,6 +41,8 @@ var onnxPaths = map[string]string{
 	"POST /api/go-data/onnx/speech":    "/api/onnx/speech",
 	"POST /api/go-data/onnx/install":   "/api/onnx/install", // streams progress, one JSON object per line
 	"POST /api/go-data/onnx/uninstall": "/api/onnx/uninstall",
+	// removes the runtime and keeps the models (Settings > Storage)
+	"POST /api/go-data/onnx/uninstall-runtime": "/api/onnx/uninstall-runtime",
 }
 
 const (

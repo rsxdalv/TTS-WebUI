@@ -41,3 +41,23 @@ func TestTheUninstallRouteRefusesWhatItCannotRemove(t *testing.T) {
 		}
 	}
 }
+
+// The runtime route says plainly when there is no runtime, and takes POST only.
+func TestTheUninstallRuntimeRouteRefusesWhatItCannotRemove(t *testing.T) {
+	root, _ := paths.New(t.TempDir())
+	h := NewHandler(root, "tok", nil)
+	call := func(method string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, Prefix+"uninstall-runtime", strings.NewReader("{}"))
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set(TokenHeader, "tok")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := call(http.MethodPost); w.Code != 404 || !strings.Contains(w.Body.String(), "not installed") {
+		t.Errorf("no runtime: HTTP %d %s", w.Code, w.Body)
+	}
+	if w := call(http.MethodGet); w.Code != 405 {
+		t.Errorf("GET: HTTP %d", w.Code)
+	}
+}

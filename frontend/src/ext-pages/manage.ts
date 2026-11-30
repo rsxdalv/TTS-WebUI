@@ -12,6 +12,8 @@ export type InstalledPage = {
   permissions: ExtPageEntry["permissions"];
   has_logic: boolean;
   nav?: { group?: string };
+  /** Comes with an installed extension rather than from the installer. */
+  bundled?: boolean;
   /** Why the host does not serve it; absent when it does. */
   problem?: string;
 };

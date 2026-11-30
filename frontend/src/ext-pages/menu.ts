@@ -18,9 +18,10 @@ const NoComponent: React.ComponentType = () => null;
 export const extPageHref = (id: string) => `/react/ext-page/${encodeURIComponent(id)}`;
 
 /** `topLevel` is the text of the menu's top-level entries (the groups a page can ask for). */
-export function navPagesFromManifest(entries: Pick<ExtPageEntry, "id" | "name" | "nav">[], topLevel: readonly string[]): ExtPage[] {
+export function navPagesFromManifest(entries: Pick<ExtPageEntry, "id" | "name" | "nav" | "bundled">[], topLevel: readonly string[]): ExtPage[] {
   const known = new Set(topLevel);
-  return entries.map((e) => {
+  // A page an engine carries is that engine's Bundled view (its page under Python), so it has no entry of its own.
+  return entries.filter((e) => !e.bundled).map((e) => {
     const asked = e.nav?.group;
     const group = asked && known.has(asked) ? asked : FALLBACK_GROUP;
     const name = e.name?.trim() || e.id;
@@ -30,7 +31,7 @@ export function navPagesFromManifest(entries: Pick<ExtPageEntry, "id" | "name" |
 
 // ------------------------------------------------------------------ the installed list, shared by the menu
 
-let entries: Pick<ExtPageEntry, "id" | "name" | "nav">[] = [];
+let entries: Pick<ExtPageEntry, "id" | "name" | "nav" | "bundled">[] = [];
 let loaded = false;
 const listeners = new Set<() => void>();
 
@@ -39,7 +40,7 @@ async function refresh() {
     const res = await fetch(MANIFEST_URL, { cache: "no-store" });
     // 403: the control port, which does not run extension pages; it has no entries to show
     const body = res.ok ? ((await res.json()) as { pages?: unknown }) : {};
-    const next = Array.isArray(body.pages) ? (body.pages as ExtPageEntry[]).filter((p) => p && typeof p.id === "string").map((p) => ({ id: p.id, name: p.name, nav: p.nav })) : [];
+    const next = Array.isArray(body.pages) ? (body.pages as ExtPageEntry[]).filter((p) => p && typeof p.id === "string").map((p) => ({ id: p.id, name: p.name, nav: p.nav, bundled: p.bundled })) : [];
     if (JSON.stringify(next) !== JSON.stringify(entries)) {
       entries = next;
       listeners.forEach((l) => l());

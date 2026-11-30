@@ -109,6 +109,8 @@ type extPageEntry struct {
 	Permissions extPagePermissions         `json:"permissions"`
 	Nav         *extPageNav                `json:"nav,omitempty"`
 	Build       string                     `json:"build,omitempty"`
+	// Bundled marks a page an installed extension carries in its own package (ext_pages_bundled.go); it is never in the list file.
+	Bundled bool `json:"bundled,omitempty"`
 }
 
 type extPagesFile struct {
@@ -125,6 +127,7 @@ type extManifestPage struct {
 	Permissions extPagePermissions         `json:"permissions"`
 	Nav         *extPageNav                `json:"nav,omitempty"`
 	Build       string                     `json:"build,omitempty"`
+	Bundled     bool                       `json:"bundled,omitempty"`
 }
 
 type extPages struct{ root string }
@@ -134,22 +137,26 @@ func newExtPages(root string) http.Handler { return &extPages{root: root} }
 // read returns the usable entries. An entry that is wrong in any part is left out whole (an approval record that
 // does not hold is not run in part), and one bad entry hides nobody else. A missing or unreadable file is an empty list.
 func (p *extPages) read() []extPageEntry {
-	data, err := os.ReadFile(filepath.Join(p.root, ExtModulesFile))
-	if err != nil {
-		return nil
-	}
 	var f extPagesFile
-	if json.Unmarshal(data, &f) != nil {
-		return nil
+	if data, err := os.ReadFile(filepath.Join(p.root, ExtModulesFile)); err == nil && json.Unmarshal(data, &f) != nil {
+		f = extPagesFile{}
 	}
 	var out []extPageEntry
 	seen := map[string]bool{}
 	for _, e := range f.Pages {
+		e.Bundled = false // the list file cannot claim to be an extension's own page
 		if p.problem(&e) != "" || seen[e.ID] {
 			continue
 		}
 		seen[e.ID] = true
 		out = append(out, e)
+	}
+	// The pages installed extensions carry come after: one the user installed by hand with the same id wins.
+	for _, e := range p.bundled() {
+		if !seen[e.ID] {
+			seen[e.ID] = true
+			out = append(out, e)
+		}
 	}
 	return out
 }
@@ -291,7 +298,7 @@ func (p *extPages) serveManifest(w http.ResponseWriter) {
 	mods := &extModules{root: p.root}
 	for _, e := range p.read() {
 		dir, _ := mods.resolveDir(e.Dir)
-		m := extManifestPage{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Ext: map[string]extPageEndpoint{}, Permissions: e.Permissions, Nav: e.Nav, Build: e.Build}
+		m := extManifestPage{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Ext: map[string]extPageEndpoint{}, Permissions: e.Permissions, Nav: e.Nav, Build: e.Build, Bundled: e.Bundled}
 		if m.Permissions.Host == nil {
 			m.Permissions.Host = []string{}
 		}

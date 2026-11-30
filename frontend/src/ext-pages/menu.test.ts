@@ -23,6 +23,14 @@ describe("extension pages in the sidebar", () => {
     expect(out).toHaveLength(routes.length); // no loose top-level entry
   });
 
+  it("gives a page an engine carries no entry of its own: it is that engine's Bundled view", () => {
+    const out = placed([
+      { id: "tortoise-tts", name: "Tortoise TTS", nav: { group: "Text-to-Speech" }, bundled: true },
+      { id: "audiocpp-tts", name: "audio.cpp", nav: { group: "Text-to-Speech" } },
+    ]);
+    expect(out.find((r) => r.text === "Text-to-Speech")!.subroutes!.map((s) => s.text)).toEqual(["Kokoro", "Extension · audio.cpp"]);
+  });
+
   it("puts a page that names no category, or one the menu lacks, under Tools", () => {
     const out = placed([
       { id: "plain", name: "Plain" },

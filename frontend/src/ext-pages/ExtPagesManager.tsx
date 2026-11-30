@@ -93,8 +93,9 @@ export function ExtPagesManager({ records }: { records?: ExtPageRecord[] | null 
             )}
             <code className="text-xs text-muted-foreground">{p.id}</code>
             {p.problem ? <span className="text-xs text-destructive">not served</span> : <span className="text-xs text-primary">ready</span>}
+            {p.bundled ? <span className="text-xs text-muted-foreground">comes with {p.pkg ?? "its extension"}</span> : null}
             <span className="ml-auto flex items-center gap-2">
-              {confirming === p.id ? (
+              {p.bundled ? null : confirming === p.id ? (
                 <>
                   <span className="text-xs">Remove it and its files?</span>
                   <Button size="sm" variant="destructive" disabled={busy} onClick={() => remove(p.id)}>

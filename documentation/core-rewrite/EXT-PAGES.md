@@ -140,6 +140,33 @@ the manifest's preferred UI, and a manifest field that says which backend (Gradi
   `/python/tortoise_tts?stage=bundled` drew the page with the menus from the engine; Standard set samples 256, diffusion 200 and cond free; Generate sent the settings with a
   resolved random seed and without `refresh` or `use_random_seed`; the two chunks of the answer became two history items in order.
 
+## Shipped with an engine: the page lives in the extension's package
+
+A Python extension carries its UI as data inside its own package, and the host finds it. Nothing is installed or approved separately: installing the extension (which runs
+Python on this computer) is the consent, and its page is the less powerful thing, checked by the same rules as any page.
+
+```
+tts_webui_extension/tortoise_tts/ui/        (inside the extension's package, so inside its environment's site-packages)
+    extension.json   the record: id, name, nav, ext, permissions  (the installer folder's format; `pkg` may be left out)
+    page.json        the page, built from the .tsx
+    logic.js         optional, sandboxed
+```
+
+- **Discovery** (`ext_pages_bundled.go`): for each environment in `<root>/.venvs/<pkg>/`, `site-packages/<pkg as a path>/ui/extension.json`. The host serves the page and the
+  logic from there (not the record), so **updating the extension updates its page**. The entry is in `/ext-page/manifest.json` and in the installer's list with `bundled: true`.
+- **What is forced:** `pkg` is the environment's own package whatever the file says (a record that names another is dropped, so a page cannot claim another extension's
+  mount); the endpoints are checked as for any page (the extension's own `/<pkg>/…` mount or the host's list); an unknown key drops the entry; `"bundled"` in the list file is
+  ignored (only discovery sets it).
+- **Override:** a page installed by hand with the same id wins over the bundled one (the user's own choice, and the way to try a changed page without touching the package).
+- **Where it shows:** in the engine's page as the Bundled view (matched by `pkg`), and at `/react/ext-page/<id>`. It has **no sidebar entry of its own** (`ext-pages/menu.ts`
+  skips `bundled`): the engine's entry (Python · Engine) is how you reach it. The installer's list says "comes with <pkg>" and has no Remove (uninstall the extension).
+- **Packing it, for the extension's repo:** build into the package, `node examples/install-page.mjs tortoise --out <repo>/tts_webui_extension/tortoise_tts/ui`, and make sure
+  the build ships it as package data (setuptools: `[tool.setuptools.package-data]` with `ui/*.json` and `ui/*.js`, or the repo's equivalent). The source (`page.tsx`, built with
+  `@tts-webui/ui-json`) lives in `frontend/examples/ext-page-tortoise/` until it moves into the extension's repo.
+- **Not done:** the extension's own repo has not been changed (the local test copy is in `.venvs/tts_webui_extension.tortoise_tts/…/ui/`, and goes with a reinstall); the page
+  works only against a host that lists the routes it names (it is for this app); a manifest field for the preferred view (and landing on Bundled by default, `ui_stage`) and a
+  per-extension setting to override it; a disabled extension still lists its page.
+
 ## What was run (2026-11-30)
 
 - `go test ./react_ui_backend -run ExtPages`: 9 tests (listing, empty/bad manifest, only the two files, bad entries, 14 endpoint cases,

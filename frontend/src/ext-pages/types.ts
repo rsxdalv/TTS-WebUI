@@ -22,4 +22,6 @@ export type ExtPageEntry = {
   /** Where it shows in the sidebar: `group` is the text of a top-level entry (for example "Text-to-Speech"); none, or an unknown one, is Tools. Placement, not a permission. */
   nav?: { group?: string };
   build?: string;
+  /** The page comes with an installed extension (its package carries it): it shows in that engine's page as the Bundled view, not in the menu, and Remove does not apply. */
+  bundled?: boolean;
 };

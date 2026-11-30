@@ -68,6 +68,8 @@ type ExtPageInfo struct {
 	Permissions extPagePermissions         `json:"permissions"`
 	HasLogic    bool                       `json:"has_logic"`
 	Nav         *extPageNav                `json:"nav,omitempty"`
+	// Bundled: the page comes with an installed extension (its package), not from the installer; Remove does not apply.
+	Bundled bool `json:"bundled,omitempty"`
 	// Problem says why the host does not serve the entry; empty when it does.
 	Problem string `json:"problem,omitempty"`
 }
@@ -298,7 +300,7 @@ func InstallExtPage(root, src, digest string) (ExtPageInfo, error) {
 }
 
 func extPageInfo(p *extPages, e *extPageEntry) ExtPageInfo {
-	info := ExtPageInfo{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Dir: e.Dir, Ext: e.Ext, Permissions: e.Permissions, HasLogic: e.Logic != "", Nav: e.Nav, Problem: p.problem(e)}
+	info := ExtPageInfo{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Dir: e.Dir, Ext: e.Ext, Permissions: e.Permissions, HasLogic: e.Logic != "", Nav: e.Nav, Bundled: e.Bundled, Problem: p.problem(e)}
 	if info.Ext == nil {
 		info.Ext = map[string]extPageEndpoint{}
 	}
@@ -326,6 +328,16 @@ func ListExtPages(root string) ([]ExtPageInfo, error) {
 			continue
 		}
 		out = append(out, extPageInfo(p, &e))
+	}
+	// the pages installed extensions carry (one with an id the list already has is hidden by it, as it is when served)
+	have := map[string]bool{}
+	for _, i := range out {
+		have[i.ID] = true
+	}
+	for _, e := range p.bundled() {
+		if !have[e.ID] {
+			out = append(out, extPageInfo(p, &e))
+		}
 	}
 	return out, nil
 }

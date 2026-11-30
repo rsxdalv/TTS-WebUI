@@ -1,6 +1,9 @@
-/* React Flow's stylesheet goes below Tailwind's layers, as it effectively did in v3, where the
+/* An add-on's stylesheet (ext-host/loader.ts) is imported into the lowest layer, `addon`: an add-on built
+   with its own Tailwind has a `.flex` and the like of its own, which in the same layer, loaded later, would
+   beat the host's (`md:hidden` on the mobile top bar lost to it).
+   React Flow's stylesheet goes below Tailwind's layers, as it effectively did in v3, where the
    preflight resets beat it (its unlayered rules would otherwise beat every utility in v4). */
-@layer xyflow, theme, base, components, utilities;
+@layer addon, xyflow, theme, base, components, utilities;
 @import '@xyflow/react/dist/style.css' layer(xyflow);
 @import 'tailwindcss';
 

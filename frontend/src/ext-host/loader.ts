@@ -128,11 +128,12 @@ export const browserDeps = (): LoaderDeps => ({
   importModule: (url) => import(/* @vite-ignore */ url),
   registerFrames: async (frames) => (await import("../frame/extFrames")).registerFrames(frames),
   addStylesheet: (id, href) => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    link.dataset.addon = id;
-    document.head.appendChild(link);
+    // Imported into the `addon` layer, which globals.css puts below every layer of the host: an add-on's
+    // own Tailwind utilities (.flex ...) must not beat the host's (they did: the mobile top bar showed on desktop).
+    const style = document.createElement("style");
+    style.dataset.addon = id;
+    style.textContent = `@import url(${JSON.stringify(href)}) layer(addon);`;
+    document.head.appendChild(style);
   },
 });
 

@@ -81,15 +81,16 @@ const OnnxPage = () => {
           </p>
         )}
         {ready.length > 0 && (!pkg || chosen?.installed) && (
-          <Generate key={pkg ?? ""} engines={ready} initial={chosen?.package} />
+          <Generate key={pkg ?? ""} engines={ready} initial={chosen?.package} locked={!!chosen} />
         )}
-        {engines && engines.length > 0 && <Details engines={engines} />}
+        {engines && engines.length > 0 && !chosen && <Details engines={engines} />}
       </div>
     </Template>
   );
 };
 
-const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string }) => {
+/** `locked`: the page of one engine (/onnx/<package>): no other engine to pick (a family still has its pickers). */
+const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; initial?: string; locked?: boolean }) => {
   const [pkg, setPkg] = React.useState(initial ?? engines[0].package);
   const [text, setText] = React.useState("");
   const [voice, setVoice] = React.useState(0);
@@ -162,7 +163,7 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
 
   return (
     <section className="flex flex-col gap-4 border rounded-sm p-4">
-      {options.length > 1 && (
+      {!locked && options.length > 1 && (
         <label className="flex flex-col gap-1">
           Engine
           <select className={field} value={engine.package} onChange={(e) => choose(engines.find((x) => x.package === e.target.value))}>

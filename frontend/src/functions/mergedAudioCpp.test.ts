@@ -29,3 +29,26 @@ describe("audio.cpp models of one family with no Python build", () => {
     expect(g.entries.map((e) => e.title)).toEqual(["Odd"]);
   });
 });
+
+describe("audio.cpp models that are not installed", () => {
+  it("are not listed when they have no entry to join, so the lists do not hold every model the platform knows", () => {
+    const g = tts([cpp("zonos", "zonos3", "ZONOS3-Mini PTQ (audio.cpp)", { installed: false }), cpp("odd", "odd_tts", "Odd (audio.cpp)")]);
+    expect(g.entries.map((e) => e.title)).toEqual(["Odd"]);
+  });
+
+  it("are not listed in a family's entry either, only the installed ones are", () => {
+    const g = tts([pocketEn, { ...pocketSmall, installed: false }]);
+    expect(g.entries).toHaveLength(1);
+    expect(g.entries[0].audiocpp).toEqual([pocketEn.id]);
+  });
+
+  it("still show as a variant of the model they are a build of", () => {
+    const g = mergeModelsAndEngines(
+      [{ id: "text-to-speech", title: "Text-to-Speech", models: [{ title: "Kokoro", description: "", href: "/k", pkg: "p.kokoro" }] }],
+      null,
+      [cpp("kokoro-q4", "kokoro_tts", "Kokoro q4 (audio.cpp)", { installed: false, build_of: "p.kokoro" })]
+    ).find((x) => x.id === "text-to-speech")!;
+    expect(g.entries).toHaveLength(1);
+    expect(g.entries[0].audiocpp).toEqual(["kokoro-q4"]);
+  });
+});

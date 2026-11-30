@@ -110,7 +110,8 @@ describe("audio.cpp models", () => {
   const cppModel = (id: string, family: string, name: string, installed: boolean, build_of?: string): AudioCppModel => ({ id, family, name, installed, build_of });
   const cpp = [
     cppModel("kokoro-82m", "kokoro_tts", "Kokoro 82M (audio.cpp)", true, "tts_webui_extension.kokoro"),
-    cppModel("magpie-tts-q8-0", "magpie_tts", "MagpieTTS Multilingual 357M Q8_0 GGUF (audio.cpp)", false),
+    cppModel("magpie-tts-q8-0", "magpie_tts", "MagpieTTS Multilingual 357M Q8_0 GGUF (audio.cpp)", true),
+    cppModel("zonos3-mini-ptq", "zonos3", "ZONOS3-Mini PTQ (audio.cpp)", false),
   ];
 
   it("joins the model that has the same engine as a variant named audio.cpp · name", () => {
@@ -135,13 +136,18 @@ describe("audio.cpp models", () => {
     expect(magpie.variants.map((v) => v.label)).toEqual(["audio.cpp · MagpieTTS Multilingual 357M Q8_0 GGUF"]);
   });
 
+  it("does not list a model that is not installed and has no counterpart", () => {
+    const [tts] = mergeModelsAndEngines(cppGroups, null, cpp);
+    expect(tts.entries.map((e) => e.title)).toEqual(["Kokoro", "MagpieTTS Multilingual 357M Q8_0 GGUF"]);
+  });
+
   it("takes the audio.cpp state as the entry's state, and installed if either is", () => {
     const [tts] = mergeModelsAndEngines(cppGroups, null, cpp);
     const [kokoro, magpie] = tts.entries;
-    expect(installedState(magpie, null, cpp)).toBe(false);
+    expect(installedState(magpie, null, cpp)).toBe(true);
     expect(installedState(magpie, null, null)).toBeNull();
     expect(installedState(kokoro, { "tts_webui_extension.kokoro": false }, cpp)).toBe(true);
-    expect(splitInstalled(tts.entries, null, cpp).more.map((e) => e.title)).toEqual([magpie.title]);
+    expect(splitInstalled(tts.entries, null, cpp).more).toEqual([]);
   });
 });
 

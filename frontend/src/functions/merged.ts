@@ -128,6 +128,13 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
 });
 
 /**
+ * The audio.cpp models the merged lists show: the installed ones, and the ones that are another build of a model the
+ * lists have (a variant of its entry, installed or not). The platform knows dozens of models; one that is not installed
+ * and has no entry to join is not listed: models are installed through the Extensions pages.
+ */
+export const listedAudioCpp = (models: AudioCppModel[]): AudioCppModel[] => models.filter((m) => m.installed || m.build_of);
+
+/**
  * The merged list: a group per model group with its models first, then the
  * engines no model covers; groups that only the catalog has (Tools) follow.
  * `tabs` is null while the catalog is not known: then it is just the models.
@@ -162,7 +169,7 @@ export const mergeModelsAndEngines = (
     own.set(c.group, g);
   }
   const merged = [...out, ...own.values()];
-  addBuilds(merged, audioCppBuilds(audioCpp ?? []), aboutOfGroup);
+  addBuilds(merged, audioCppBuilds(listedAudioCpp(audioCpp ?? [])), aboutOfGroup);
   addOnnx(merged, onnx ?? []);
   return merged.filter((g) => g.entries.length > 0);
 };

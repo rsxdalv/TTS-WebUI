@@ -334,6 +334,7 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	if err := os.WriteFile(p.stateFile(), b, 0o644); err != nil {
 		return err
 	}
+	_ = os.Remove(p.recordFile()) // installed again: nothing to restore
 	emit("The onnx platform is installed (CPU)")
 	return nil
 }
@@ -363,6 +364,9 @@ func (p *Platform) RemoveRuntime(_ context.Context, emit platform.Emit) error {
 	if _, err := os.Stat(p.RuntimeDir()); !installed && err != nil {
 		return ErrNoRuntime
 	}
+	if err := p.writeRecord(); err != nil { // what was there, so RestoreRuntime can install it again
+		return err
+	}
 	if err := os.Remove(p.stateFile()); err != nil && !os.IsNotExist(err) {
 		return err
 	}
@@ -371,7 +375,7 @@ func (p *Platform) RemoveRuntime(_ context.Context, emit platform.Emit) error {
 			return err
 		}
 	}
-	emit("The sherpa-onnx runtime is removed; the models are kept")
+	emit("The sherpa-onnx runtime is removed; the models are kept (it can be restored)")
 	return nil
 }
 

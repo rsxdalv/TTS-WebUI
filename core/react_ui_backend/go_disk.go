@@ -167,6 +167,9 @@ type diskPlatform struct {
 	// Meta is what the platform wrote about itself in platform.json (version, build, when it was installed): its
 	// text fields only.
 	Meta map[string]string `json:"meta,omitempty"`
+	// Removed is what the platform noted when its runtime was removed (runtime-removed.json: label, bytes,
+	// removed_at ...), while it is not installed again: the page offers to restore it.
+	Removed map[string]any `json:"removed,omitempty"`
 }
 
 // exeDepth is how deep under a platform's folder a program is looked for: audiocpp/bin/x.exe,
@@ -210,6 +213,19 @@ func programs(dir string, deadline time.Time) []diskExe {
 		return nil
 	})
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Bytes > out[j].Bytes })
+	return out
+}
+
+// platformRemoved reads platforms/<name>/runtime-removed.json (a JSON object); none when there is no such file.
+func platformRemoved(dir string) map[string]any {
+	b, err := os.ReadFile(filepath.Join(dir, "runtime-removed.json"))
+	if err != nil {
+		return nil
+	}
+	var out map[string]any
+	if json.Unmarshal(b, &out) != nil {
+		return nil
+	}
 	return out
 }
 
@@ -267,7 +283,7 @@ func measurePlatforms(root string, budget time.Duration) platformsUsage {
 			continue
 		}
 		pd := diskPlatform{Name: e.Name(), Path: filepath.Join(base, e.Name()), Parts: []diskPart{}, Models: []diskModel{}}
-		pd.Exes, pd.Meta = programs(pd.Path, deadline), platformMeta(pd.Path)
+		pd.Exes, pd.Meta, pd.Removed = programs(pd.Path, deadline), platformMeta(pd.Path), platformRemoved(pd.Path)
 		subs, _ := os.ReadDir(pd.Path)
 		for _, c := range subs {
 			cp := filepath.Join(pd.Path, c.Name())

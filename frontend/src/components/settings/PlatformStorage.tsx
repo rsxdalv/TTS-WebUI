@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Trash2Icon } from "lucide-react";
+import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { formatBytes } from "../../functions/formatBytes";
@@ -10,12 +10,17 @@ import {
   platformViews,
   removeRequest,
   removeRuntimeRequest,
+  restoreNote,
+  restoreRuntimeRequest,
   runtimeWarning,
   type DiskPlatform,
   type KnownModel,
   type PlatformView,
   type StoredModel,
 } from "../../functions/platformStorage";
+import { postStream } from "../../functions/streamLines";
+import { usePrivileges } from "../../functions/privileges";
+import { PrivilegeNotice } from "../PrivilegeNotice";
 import { SettingsSectionContext } from "./SettingsForm";
 
 type AudioCppStatus = {
@@ -126,18 +131,54 @@ const SHOWN_PROGRAMS = 4;
  * sherpa-onnx-offline-tts.exe ...), the one that generates first. It is installed and removed through the Extensions
  * pages, so there is no button here.
  */
-const RuntimeBlock = ({ v, busy, onRemove }: { v: PlatformView; busy: boolean; onRemove: () => void }) => {
+const RuntimeBlock = ({
+  v,
+  busy,
+  onRemove,
+  restore,
+}: {
+  v: PlatformView;
+  busy: boolean;
+  onRemove: () => void;
+  /** The restore in progress or just done: its lines, and the button that starts it. */
+  restore: { lines: string[]; running: boolean; failed: boolean; start: () => void; allowed: boolean };
+}) => {
   const r = v.runtime;
   if (!r) {
-    return v.runtimeMissing ? (
-      <section className="flex flex-col gap-1 rounded-md border border-amber-300 p-3 text-sm" aria-label="Runtime">
-        <h4 className="font-medium">Runtime · not installed</h4>
+    if (!v.runtimeMissing) return null;
+    return (
+      <section className="flex flex-col gap-2 rounded-md border border-amber-300 p-3 text-sm" aria-label="Runtime">
+        <div className="flex items-center justify-between gap-3">
+          <h4 className="font-medium">Runtime · not installed</h4>
+          {v.restore && (
+            <Button
+              type="button"
+              size="sm"
+              className="h-7 gap-1 px-2 text-xs"
+              disabled={restore.running || !restore.allowed}
+              title={restore.allowed ? "" : "Restoring is done on the control port"}
+              onClick={restore.start}
+            >
+              <RotateCcwIcon className="h-3.5 w-3.5" />
+              {restore.running ? "Restoring…" : "Restore runtime"}
+            </Button>
+          )}
+        </div>
         <p className="text-xs text-muted-foreground">
-          Nothing can generate speech with {v.title} until the runtime is installed again, through the Extensions pages. The
-          installed models below stay on disk.
+          Nothing can generate speech with {v.title} until the runtime is installed again
+          {v.restore ? "." : ", through the Extensions pages."} The installed models below stay on disk.
         </p>
+        {v.restore && <p className="text-xs text-muted-foreground">Was: {restoreNote(v)}</p>}
+        {restore.lines.length > 0 && (
+          <pre
+            className={`max-h-28 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs ${restore.failed ? "text-red-600" : ""}`}
+            aria-live="polite"
+          >
+            {restore.lines.slice(-8).join("\n")}
+          </pre>
+        )}
       </section>
-    ) : null;
+    );
   }
   const shown = r.programs.slice(0, SHOWN_PROGRAMS);
   const rest = r.programs.slice(SHOWN_PROGRAMS);
@@ -283,6 +324,32 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
     }
   };
 
+  const privileges = usePrivileges();
+  const [restoreLines, setRestoreLines] = React.useState<string[]>([]);
+  const [restoring, setRestoring] = React.useState(false);
+  const [restoreFailed, setRestoreFailed] = React.useState(false);
+  // Restore installs a program again: the one thing here that the control port only does. Leaving the page
+  // (the window closes) cancels the download, which can be started again.
+  const restoreRuntime = async () => {
+    const req = restoreRuntimeRequest(platform);
+    if (!req) return;
+    setRestoring(true);
+    setRestoreFailed(false);
+    setRestoreLines([]);
+    setError("");
+    let ok = false;
+    try {
+      ok = await postStream(req.path, req.body, (l) => setRestoreLines((cur) => [...cur, l]));
+    } catch (e) {
+      setRestoreLines((cur) => [...cur, errorText(e)]);
+    }
+    setRestoreFailed(!ok);
+    setRestoring(false);
+    refreshAudioCppModels();
+    refreshOnnxEngines();
+    reload(true);
+  };
+
   const removeRuntime = async () => {
     const req = removeRuntimeRequest(platform);
     if (!v || !req || !window.confirm(runtimeWarning(v))) return;
@@ -324,7 +391,19 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
               )}
             </p>
           </div>
-          <RuntimeBlock v={v} busy={busy === "runtime"} onRemove={removeRuntime} />
+          <PrivilegeNotice privileges={v.runtimeMissing && v.restore ? privileges : null} what="Restoring the runtime" />
+          <RuntimeBlock
+            v={v}
+            busy={busy === "runtime"}
+            onRemove={removeRuntime}
+            restore={{
+              lines: restoreLines,
+              running: restoring,
+              failed: restoreFailed,
+              start: restoreRuntime,
+              allowed: privileges === null || privileges.allowed,
+            }}
+          />
           <ModelList v={v} largest={largest} busy={busy} onRemove={remove} />
         </>
       )}

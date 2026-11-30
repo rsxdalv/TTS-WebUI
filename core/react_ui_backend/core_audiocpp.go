@@ -19,7 +19,10 @@ func init() {
 			"POST /api/go-data/audiocpp/cancel",
 			"POST /api/go-data/audiocpp/uninstall",
 			"POST /api/go-data/audiocpp/uninstall-runtime",
+			"POST /api/go-data/audiocpp/restore-runtime",
 		},
+		// Restoring downloads a program onto the machine, so it is done on the control port only, like an install.
+		Privileged: []string{"POST /api/go-data/audiocpp/restore-runtime"},
 		// Removing a model deletes files of this app's own folder (Settings > Storage), like the other
 		// local-only actions; installing is the Extensions page's job, on the control port.
 		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall", "POST /api/go-data/audiocpp/uninstall-runtime"},
@@ -42,6 +45,8 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/uninstall"
 		case "/api/go-data/audiocpp/uninstall-runtime":
 			path = "/api/audiocpp/uninstall-runtime"
+		case "/api/go-data/audiocpp/restore-runtime":
+			path = "/api/audiocpp/restore-runtime"
 		default:
 			path = "/api/audiocpp/cancel"
 		}

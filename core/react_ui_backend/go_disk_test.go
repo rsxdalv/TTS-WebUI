@@ -204,3 +204,22 @@ func TestDiskPlatformsListsTheProgramsAndWhatThePlatformSaysOfItself(t *testing.
 		t.Errorf("no platform.json, no meta: %v", by["onnx"]["meta"])
 	}
 }
+
+func TestDiskPlatformsReportsTheRecordOfARemovedRuntime(t *testing.T) {
+	root := t.TempDir()
+	hfWrite(t, filepath.Join(root, "platforms", "onnx", "runtime-removed.json"), `{"label":"sherpa-onnx v1.13.8","bytes":65,"removed_at":"2026-11-30T12:00:00Z"}`)
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "platform.json"), `{"name":"audiocpp"}`)
+	got := diskGet(t, newDisk(root, func(string) []string { return nil }, 5*time.Second, time.Minute), "/api/go-data/disk/platforms")
+	by := map[string]map[string]any{}
+	for _, x := range got["platforms"].([]any) {
+		m := x.(map[string]any)
+		by[m["name"].(string)] = m
+	}
+	rem, _ := by["onnx"]["removed"].(map[string]any)
+	if rem["label"] != "sherpa-onnx v1.13.8" || rem["bytes"].(float64) != 65 {
+		t.Errorf("removed: %v", by["onnx"]["removed"])
+	}
+	if by["audiocpp"]["removed"] != nil {
+		t.Errorf("no record, no removed: %v", by["audiocpp"]["removed"])
+	}
+}

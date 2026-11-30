@@ -361,3 +361,54 @@ func TestRemoveRuntimeKeepsTheModelsAndInstallRepairsIt(t *testing.T) {
 		t.Error("the model works again with the runtime")
 	}
 }
+
+// A removed runtime leaves a record of what it was; RestoreRuntime installs it again, keeps the models, and
+// forgets the record. Installing it by any other way forgets the record too.
+func TestRestoreRuntimeInstallsTheRemovedBuildAgain(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if err := p.RestoreRuntime(ctx, func(string) {}); !errors.Is(err, ErrNothingToRestore) {
+		t.Fatalf("nothing removed yet: %v", err)
+	}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	was, _ := p.Info()
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok := p.RemovedRuntime()
+	if !ok || rec.Row != was.Row || rec.Version != was.Version || rec.Bytes <= 0 || rec.RemovedAt == "" || !strings.Contains(rec.Label, was.Row) {
+		t.Fatalf("record: %+v %v (was %+v)", rec, ok, was)
+	}
+	var lines []string
+	if err := p.RestoreRuntime(ctx, func(l string) { lines = append(lines, l) }); err != nil {
+		t.Fatal(err, lines)
+	}
+	if !p.Status(ctx).Ready {
+		t.Error("not ready after the restore")
+	}
+	if now, _ := p.Info(); now.Row != was.Row {
+		t.Errorf("a different build came back: %q, was %q", now.Row, was.Row)
+	}
+	if _, ok := p.RemovedRuntime(); ok {
+		t.Error("the record is still there")
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model is gone")
+	}
+	if err := p.RestoreRuntime(ctx, func(string) {}); !errors.Is(err, ErrNothingToRestore) {
+		t.Errorf("restored twice: %v", err)
+	}
+	// an install by any other way (the Extensions page) clears the record as well
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Install(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := p.RemovedRuntime(); ok {
+		t.Error("installed again, and the record is still there")
+	}
+}

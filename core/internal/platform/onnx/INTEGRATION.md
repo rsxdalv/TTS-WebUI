@@ -162,3 +162,14 @@ models stay on disk and work again after `Install`, which replaces only the runt
 list calls every model not installed (it needs the runtime to run); Storage still lists them from their folders.
 Tests: `TestRemoveRuntimeKeepsTheModelsAndInstallRepairsIt` (both platforms), `TestHandlerRemovesTheRuntime`.
 **Not run:** a real delete in the running app (it would remove the installed runtimes of this checkout).
+
+**Restore (the undo of a runtime removal).** `RemoveRuntime` first writes `platforms/<name>/runtime-removed.json` (label, build or
+engines, size, when). `POST /api/go-data/onnx/restore-runtime` and `.../audiocpp/restore-runtime` call `RestoreRuntime`, which downloads
+the same thing again and streams progress like an install (`{"line":..}` ... `{"done":true,"ok":..}`): audio.cpp installs the recorded
+build (row) at the version this app pins (it says so when that differs from the removed one); ONNX installs the default engine and every
+other engine that was recorded **or that an installed model runs on** (the models are the fallback when the record misses a version).
+It downloads a program, so it is a control-port action (Privileged), unlike the removal. The record goes when the runtime is installed
+again by any way (also the Extensions page); the disk endpoint (`GET /api/go-data/disk/platforms`) reports it as `removed`, and Storage
+shows **Restore runtime** while the runtime is missing and a record exists. Tests: `TestRestoreRuntimeInstallsTheRemovedBuildAgain`
+(audio.cpp), `TestRestoreRuntimeInstallsTheEnginesAgain` and `TestHandlerRestoresTheRuntime` (ONNX).
+**Not run:** a real restore (a download of about 250 MB for audio.cpp, 65 MB for ONNX); the page flow was run against a faked stream.

@@ -29,6 +29,7 @@ const Prefix = "/api/onnx/"
 //	POST /api/onnx/install     install a catalog model on demand: {name, url, sha256, size}; streams progress
 //	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
 //	POST /api/onnx/uninstall-runtime  remove the runtime (every engine), keep the models
+//	POST /api/onnx/restore-runtime    install the removed runtime again (its engines, and the ones the models need); streams progress
 //	GET  /api/onnx/catalog/... the live model catalog (CatalogServer): models, model, pin, files, facets, and POST refresh
 //
 // A request that is cancelled (the browser went away or pressed Cancel) kills
@@ -182,6 +183,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.uninstallRuntime(w, r)
+	case "restore-runtime":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.restoreRuntime(w, r)
 	default:
 		writeErr(w, http.StatusNotFound, "not found")
 	}
@@ -307,6 +315,40 @@ func (h *Handler) uninstallRuntime(w http.ResponseWriter, r *http.Request) {
 		h.logf("onnx: %s", last)
 		writeJSON(w, http.StatusOK, map[string]any{"removed": true})
 	}
+}
+
+// restoreRuntime streams one JSON object per line like install: {"line": "..."} and a last {"done": true, "ok": bool}.
+// With nothing to restore it answers 404 before anything streams.
+func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
+	if _, ok := h.p.RemovedRuntime(); !ok {
+		writeErr(w, http.StatusNotFound, ErrNothingToRestore.Error())
+		return
+	}
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "another model or the runtime is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	err := h.p.RestoreRuntime(r.Context(), func(line string) {
+		h.logf("onnx restore: %s", line)
+		send(map[string]string{"line": line})
+	})
+	if err != nil {
+		h.logf("onnx restore: %v", err)
+		send(map[string]string{"line": "Failed: " + err.Error()})
+	}
+	send(map[string]any{"done": true, "ok": err == nil})
 }
 
 func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {

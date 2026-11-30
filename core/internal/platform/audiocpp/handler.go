@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
@@ -39,6 +40,7 @@ const (
 //	POST /api/audiocpp/stop     stop the server (it starts again with the next generation)
 //	POST /api/audiocpp/uninstall {id}: delete an installed model's files (the server is stopped first)
 //	POST /api/audiocpp/uninstall-runtime  delete the runtime (the server and its files), keep the models
+//	POST /api/audiocpp/restore-runtime    install the removed runtime again (the same build); streams progress
 type Handler struct {
 	root  paths.Root
 	token string
@@ -150,6 +152,45 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
+}
+
+// restoring is held while a runtime is being restored: one download at a time.
+var restoring sync.Mutex
+
+// restoreRuntime streams one JSON object per line: {"line": "..."} for the progress and a last
+// {"done": true, "ok": bool}. With nothing to restore it answers 404 before anything streams; a request that is
+// cancelled (the browser went away) stops the download.
+func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
+	p := New(Options{Root: h.root})
+	if _, ok := p.RemovedRuntime(); !ok {
+		writeErr(w, http.StatusNotFound, ErrNothingToRestore.Error())
+		return
+	}
+	if !restoring.TryLock() {
+		writeErr(w, http.StatusConflict, "the runtime is being restored: wait for it")
+		return
+	}
+	defer restoring.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	err := p.RestoreRuntime(r.Context(), func(line string) {
+		h.logf("audiocpp restore: %s", line)
+		send(map[string]string{"line": line})
+	})
+	if err != nil {
+		h.logf("audiocpp restore: %v", err)
+		send(map[string]string{"line": "Failed: " + err.Error()})
+	}
+	send(map[string]any{"done": true, "ok": err == nil})
 }
 
 // SpeechRequest is POST speech.
@@ -266,6 +307,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		default:
 			h.logf("audiocpp: %s", last)
 			writeJSON(w, http.StatusOK, map[string]any{"removed": true})
+		}
+	case "restore-runtime":
+		if method(http.MethodPost) {
+			h.restoreRuntime(w, r)
 		}
 	case "speech":
 		if !method(http.MethodPost) {

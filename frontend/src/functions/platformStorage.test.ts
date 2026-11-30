@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformViews, removeRequest, removeRuntimeRequest, runtimeWarning, type DiskPlatform, type KnownModel } from "./platformStorage";
+import { platformViews, removeRequest, removeRuntimeRequest, restoreNote, restoreRuntimeRequest, runtimeWarning, type DiskPlatform, type KnownModel } from "./platformStorage";
 
 const disk: DiskPlatform[] = [
   {
@@ -212,5 +212,50 @@ describe("deleting a runtime", () => {
     expect(removeRuntimeRequest("audiocpp")).toEqual({ path: "/api/go-data/audiocpp/uninstall-runtime", body: {} });
     expect(removeRuntimeRequest("onnx")?.path).toBe("/api/go-data/onnx/uninstall-runtime");
     expect(removeRuntimeRequest("uv")).toBeUndefined();
+  });
+});
+
+describe("restoring a removed runtime", () => {
+  const gone: DiskPlatform[] = [
+    {
+      name: "audiocpp",
+      path: "p/audiocpp",
+      bytes: 100,
+      parts: [{ name: "runtime-removed.json", bytes: 200 }],
+      models: [],
+      removed: { label: "audio.cpp v0.9.6 · vulkan", bytes: 257 * 1024 * 1024, removed_at: "2026-11-30T12:00:00Z" },
+    },
+    { name: "onnx", path: "p/onnx", bytes: 1, parts: [{ name: "catalog", bytes: 1 }], models: [] },
+    {
+      name: "audiocpp",
+      path: "p/again",
+      bytes: 1,
+      parts: [{ name: "bin", bytes: 5 }],
+      models: [],
+      removed: { label: "stale record", removed_at: "2026-11-30T12:00:00Z" },
+    },
+  ];
+
+  it("offers the restore of a runtime that is missing and has a record", () => {
+    const [ac] = platformViews(gone, {});
+    expect(ac.runtimeMissing).toBe(true);
+    expect(ac.restore).toEqual({ label: "audio.cpp v0.9.6 · vulkan", bytes: 257 * 1024 * 1024, removedAt: "2026-11-30T12:00:00Z" });
+    expect(restoreNote(ac)).toBe(
+      "audio.cpp v0.9.6 · vulkan, removed 2026-11-30, about 257 MB on disk. Restoring downloads it again; the models are not touched."
+    );
+  });
+
+  it("offers nothing when there is no record, or the runtime is installed", () => {
+    const [, ox, installed] = platformViews(gone, {});
+    expect(ox.runtimeMissing).toBe(true);
+    expect(ox.restore).toBeUndefined();
+    expect(restoreNote(ox)).toBe("");
+    expect(installed.runtime).toBeDefined();
+    expect(installed.restore).toBeUndefined();
+  });
+
+  it("names the restore route of a platform with a runtime only", () => {
+    expect(restoreRuntimeRequest("onnx")).toEqual({ path: "/api/go-data/onnx/restore-runtime", body: {} });
+    expect(restoreRuntimeRequest("openai")).toBeUndefined();
   });
 });

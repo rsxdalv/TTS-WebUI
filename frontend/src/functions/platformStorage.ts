@@ -15,7 +15,12 @@ export type DiskPlatform = {
   exes?: { path: string; bytes: number }[];
   /** What the platform wrote about itself (platform.json): version, row, runtime ... */
   meta?: Record<string, string>;
+  /** What the platform noted when its runtime was removed (the way back): label, bytes, removed_at. */
+  removed?: { label?: string; bytes?: number; removed_at?: string };
 };
+
+/** The runtime that was removed and can be restored: what it was, how big, when it went. */
+export type RestoreView = { label: string; bytes: number; removedAt: string };
 
 /** How a model is deleted: which platform's uninstall route, and the id it takes (audio.cpp: `id`, ONNX: `package`). */
 export type RemoveSpec = { platform: "audiocpp" | "onnx"; id: string };
@@ -75,6 +80,8 @@ export type PlatformView = {
   others: { name: string; bytes: number }[];
   /** A platform that has a runtime, with none installed (it was removed, or never installed). */
   runtimeMissing: boolean;
+  /** Set when the runtime was removed from here and the platform kept what it was: it can be restored. */
+  restore?: RestoreView;
 };
 
 /** How the platforms are called and where their listing is; one not named here is shown by its folder name. */
@@ -133,6 +140,9 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
       ...(runtime ? { runtime } : {}),
       others: runtime ? p.parts.filter((x) => !spec.parts.includes(x.name)) : p.parts.filter((x) => !spec?.parts.includes(x.name)),
       runtimeMissing: !!spec && !runtime,
+      ...(spec && !runtime && p.removed?.label
+        ? { restore: { label: p.removed.label, bytes: p.removed.bytes ?? 0, removedAt: p.removed.removed_at ?? "" } }
+        : {}),
     };
   });
 
@@ -162,4 +172,17 @@ export const runtimeWarning = (v: PlatformView): string => {
   if (v.id === "audiocpp") lines.push("• The audio.cpp server is stopped, and a generation that is running is cut off.");
   lines.push("• This cannot be undone.");
   return lines.join("\n");
+};
+
+/** The route that installs a removed runtime again (control port only: it downloads a program). */
+export const restoreRuntimeRequest = (platform: string): { path: string; body: Record<string, never> } | undefined =>
+  PLATFORM_RUNTIMES[platform] ? { path: `/api/go-data/${platform}/restore-runtime`, body: {} } : undefined;
+
+/** The line under the Restore button: what comes back and when it went, so the undo is an informed one too. */
+export const restoreNote = (v: PlatformView): string => {
+  const r = v.restore;
+  if (!r) return "";
+  const when = r.removedAt && !Number.isNaN(Date.parse(r.removedAt)) ? ` removed ${new Date(r.removedAt).toISOString().slice(0, 10)},` : "";
+  const mb = r.bytes > 0 ? ` about ${Math.round(r.bytes / 1024 / 1024)} MB on disk` : "";
+  return `${r.label},${when}${mb}. Restoring downloads it again; the models are not touched.`;
 };

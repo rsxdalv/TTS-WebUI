@@ -61,3 +61,23 @@ func TestTheUninstallRuntimeRouteRefusesWhatItCannotRemove(t *testing.T) {
 		t.Errorf("GET: HTTP %d", w.Code)
 	}
 }
+
+// With no removed runtime the restore route says so before anything streams, and it takes POST only.
+func TestTheRestoreRuntimeRouteRefusesWhenThereIsNothingToRestore(t *testing.T) {
+	root, _ := paths.New(t.TempDir())
+	h := NewHandler(root, "tok", nil)
+	call := func(method string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, Prefix+"restore-runtime", strings.NewReader("{}"))
+		r.RemoteAddr = "127.0.0.1:5000"
+		r.Header.Set(TokenHeader, "tok")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := call(http.MethodPost); w.Code != 404 || !strings.Contains(w.Body.String(), "no removed audio.cpp runtime") {
+		t.Errorf("nothing removed: HTTP %d %s", w.Code, w.Body)
+	}
+	if w := call(http.MethodGet); w.Code != 405 {
+		t.Errorf("GET: HTTP %d", w.Code)
+	}
+}

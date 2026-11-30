@@ -100,10 +100,6 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/openai",
-    text: "OpenAI",
-  },
-  {
     // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
     // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
     href: "/tools/extension-catalog",
@@ -113,8 +109,9 @@ export const routes: Route[] = [
       {
         href: "/python",
         text: "Engines",
-        // the engines with no Python: what the ONNX and audio.cpp platforms have (their models open from there)
+        // the engines with no Python: what the OpenAI-style endpoints, ONNX and audio.cpp platforms have (their models open from there)
         subroutes: [
+          { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },
         ],

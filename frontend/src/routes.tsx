@@ -50,6 +50,7 @@ const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
+const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
 const LegacyGradioRedirect = lazy(() => import("./pages/legacy-gradio-redirect"));
 const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
 const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
@@ -239,6 +240,7 @@ export const AppRoutes = () => (
       <Route path="/onnx" element={<OnnxEngines />} />
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
+      <Route path="/audiocpp-search" element={<AudioCppSearch />} />
       {/* The old addresses of the Gradio UI: an engine's tab opens its engine page, anything else the home page. */}
       <Route path="/gradio" element={<LegacyGradioRedirect />} />
       <Route path="/zero-gradio" element={<ZeroGradioIndex />} />

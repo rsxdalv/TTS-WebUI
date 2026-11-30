@@ -123,3 +123,19 @@ func TestCatalogEndpoint(t *testing.T) {
 		t.Error("an entry has no installed")
 	}
 }
+
+func TestCatalogNamesLoseTheUvSuffix(t *testing.T) {
+	o, err := Parse([]byte(`{"tabsInGroups":{"g":[{"package_name":"p.a","name":"A (uv)"},{"package_name":"p.b","name":"B"},{"name":"C (uv)"}]},"decorators":[{"package_name":"p.d","name":"D (uv)"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stripNameSuffix(o)
+	g := o.(*Obj).Vals["tabsInGroups"].(*Obj).Vals["g"].([]any)
+	got := []string{g[0].(*Obj).Str("name"), g[1].(*Obj).Str("name"), g[2].(*Obj).Str("name"), o.(*Obj).Vals["decorators"].([]any)[0].(*Obj).Str("name")}
+	want := []string{"A", "B", "C (uv)", "D"}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("name %d = %q, want %q", i, got[i], want[i])
+		}
+	}
+}

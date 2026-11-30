@@ -5,6 +5,7 @@ import (
 	"embed"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -30,6 +31,39 @@ const (
 // else the embedded copy. An unreadable or invalid file is logged and the next one is used. source says which one
 // was used (SourceFetched, SourceDisk or SourceEmbedded).
 func (s *Store) catalogRead(name string) (doc *Obj, source string) {
+	doc, source = s.catalogReadRaw(name)
+	stripNameSuffix(doc)
+	return doc, source
+}
+
+// uvSuffix was how the web catalog marked the engines that run in their own venv. Every engine does now, so the tag
+// says nothing, and the upstream files (fetched or not) still carry it on some of them: it is dropped from the names
+// on the way in.
+const uvSuffix = " (uv)"
+
+// stripNameSuffix removes uvSuffix from the name of every entry (an object with a package_name) in doc, in place.
+func stripNameSuffix(v any) {
+	switch x := v.(type) {
+	case *Obj:
+		if x == nil {
+			return
+		}
+		if x.Str("package_name") != "" {
+			if n := x.Str("name"); strings.HasSuffix(n, uvSuffix) {
+				x.Set("name", strings.TrimSuffix(n, uvSuffix))
+			}
+		}
+		for _, k := range x.Keys {
+			stripNameSuffix(x.Vals[k])
+		}
+	case []any:
+		for _, e := range x {
+			stripNameSuffix(e)
+		}
+	}
+}
+
+func (s *Store) catalogReadRaw(name string) (doc *Obj, source string) {
 	try := func(rel string) *Obj {
 		b, err := os.ReadFile(filepath.Join(s.opts.Root, rel))
 		if err != nil {

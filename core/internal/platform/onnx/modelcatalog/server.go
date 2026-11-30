@@ -17,14 +17,30 @@ type Server struct {
 	Providers []Provider
 	// PinnedURLs says which archive URLs pin.go already installs; may be nil.
 	PinnedURLs func() map[string]bool
-	// HF is where /files asks for a repo's file list; nil disables /files.
+	// HF is where /files asks for a repo's file list and where live search
+	// (/models?live=true) asks for models; nil disables both.
 	HF *HFSource
+	// LiveTTL is how long a live search answer is reused (0 = 10 minutes).
+	LiveTTL time.Duration
+
+	liveOnce sync.Once
+	live     liveCache
+}
+
+func (s *Server) liveCache() *liveCache {
+	s.liveOnce.Do(func() {
+		s.live.ttl, s.live.now = s.LiveTTL, time.Now
+		if s.live.ttl <= 0 {
+			s.live.ttl = 10 * time.Minute
+		}
+	})
+	return &s.live
 }
 
 // Handler routes (names go in the query, because a Hugging Face id has a slash):
 //
 //	GET  /                      a small search page
-//	GET  /models?q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&sort=&limit=&offset=
+//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&sort=&limit=&offset=
 //	GET  /model?name=           one entry
 //	GET  /pin?name=             the start of a pin.go entry (text/plain; sherpa-onnx files only)
 //	GET  /files?name=           a Hugging Face repo's files with sizes and sha256
@@ -162,10 +178,29 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 		q.Pinned = &b
 	}
+	entries, sources := m.Entries, m.Sources
+	if x := v.Get("live"); x != "" {
+		on, err := strconv.ParseBool(x)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "live must be true or false")
+			return
+		}
+		if on && s.HF != nil && len([]rune(strings.TrimSpace(q.Text))) >= MinLiveQuery {
+			// Hugging Face's own search, for what the most-downloaded lists leave
+			// out. The local list comes first, so an entry both have is not doubled.
+			live, warn, err := s.liveCache().get(r.Context(), *s.HF, q.Text)
+			st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
+			if err != nil {
+				st.LastError = err.Error()
+			}
+			sources = append(append([]SourceStatus(nil), sources...), st)
+			entries = uniq(append(append([]Entry(nil), entries...), live...))
+		}
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Sources []SourceStatus `json:"sources"`
 		Result
-	}{m.Sources, Search(m.Entries, q)})
+	}{sources, Search(entries, q)})
 }
 
 // entry loads the merged list and finds ?name=; when ok is false it has already
@@ -270,7 +305,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:3px 8px;
 const $=id=>document.getElementById(id);
 async function init(){const f=await (await fetch('facets')).json();
  for(const [k,n] of Object.entries(f.tasks).sort())$('task').add(new Option(k+' ('+n+')',k));}
-async function go(){const p=new URLSearchParams({q:$('q').value,task:$('task').value,origin:$('origin').value,lang:$('lang').value,license:$('license').value,max_mb:$('max').value,sort:$('sort').value,limit:200});
+async function go(){const p=new URLSearchParams({q:$('q').value,task:$('task').value,origin:$('origin').value,lang:$('lang').value,license:$('license').value,max_mb:$('max').value,sort:$('sort').value,limit:200,live:'true'});
  for(const [k,v] of [...p])if(!v)p.delete(k);
  const r=await (await fetch('models?'+p)).json();
  if(r.error){$('info').textContent=r.error;return}

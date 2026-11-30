@@ -8,7 +8,7 @@ import { enginePageHref } from "../functions/enginePath";
  * The stages, from the least to the most change. Each one is a way to draw the
  * same tab; the Python function behind every button is the extension's own.
  */
-export type StageId = "classic" | "mirror" | "lite" | "custom";
+export type StageId = "classic" | "mirror" | "lite" | "custom" | "bundled";
 
 export type StageDef = { id: StageId; name: string; blurb: string };
 
@@ -17,6 +17,7 @@ export const STAGES: StageDef[] = [
   { id: "mirror", name: "Mirror", blurb: "our renderer on the Gradio engine" },
   { id: "lite", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
   { id: "custom", name: "Custom", blurb: "generated code, hand-editable" },
+  { id: "bundled", name: "Bundled", blurb: "the page the extension brings (an extension page, drawn by this app)" },
 ];
 
 export type EngineDef = {

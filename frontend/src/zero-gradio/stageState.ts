@@ -2,11 +2,14 @@ import { unsupportedTypes } from "./Renderer";
 import { EngineDef, StageId, landingStage, savedBase } from "./registry";
 import { BackendState, useBackend } from "./useBackend";
 import { useEngineAnswer } from "./useEngineAnswer";
+import { useExtPages } from "../ext-pages/ExtPage";
+import { listProblem } from "../ext-pages/load";
 
 /**
  * What an engine's two backends are doing, and so which stages can be shown
  * right now. `why(stage)` is the reason a stage cannot be shown (undefined: it can).
- * `defaultStage` is the stage the engine starts on (from its ui_stage; undefined while unknown) and `fallback` why the
+ * `bundled` is the extension page that names this engine's package (null while the list loads), with its check: the Bundled
+ * view draws it. `defaultStage` is the stage the engine starts on (from its ui_stage; undefined while unknown) and `fallback` why the
  * shim failed when the engine runs on Gradio in its place ("" when it did not).
  */
 export function useStageState(def: EngineDef) {
@@ -15,6 +18,8 @@ export function useStageState(def: EngineDef) {
   const gradio = useBackend(gradioBase);
   const shim = useBackend(shimBase);
   const answer = useEngineAnswer(def.pkg);
+  const pages = useExtPages();
+  const bundled = pages?.pages.find((p) => p.entry.pkg === def.pkg);
   const defaultStage = answer ? landingStage(answer.ui_stage, def) : undefined;
   const fallback = answer?.fallback ?? "";
 
@@ -35,11 +40,17 @@ export function useStageState(def: EngineDef) {
       case "custom":
         if (!def.generated) return "No generated tab for this engine yet.";
         return shim.kind === "up" || gradio.kind === "up" ? undefined : "Neither backend is running.";
+      case "bundled":
+        if (!pages) return "Looking for the extension's page…";
+        if (listProblem(pages)) return listProblem(pages);
+        if (!bundled) return "This extension brings no page of its own. Install one in Add-ons.";
+        if (bundled.status !== "ok") return `The extension's page was not drawn: ${bundled.reasons.join("; ")}`;
+        return shim.kind === "up" || gradio.kind === "up" ? undefined : "Neither backend is running.";
     }
   };
   // The generated tab prefers the shim (a call there is a few ms, Gradio's queue costs about 100) and falls back to Gradio.
   const customBase = shim.kind === "up" ? shimBase : gradioBase;
-  return { gradio, shim, gradioBase, shimBase, customBase, why, defaultStage, fallback };
+  return { gradio, shim, gradioBase, shimBase, customBase, bundled, why, defaultStage, fallback };
 }
 
 export type StageState = ReturnType<typeof useStageState>;

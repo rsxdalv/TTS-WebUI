@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AppWindowIcon, CodeXmlIcon, CopyIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
+import { AppWindowIcon, CodeXmlIcon, CopyIcon, PackageIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Engine } from "./engine";
@@ -9,6 +9,8 @@ import { errorText, goSendJson } from "../functions/goData";
 import { Backend, EngineDef, STAGES, StageId, cleanBase, defaultBase, saveBase, savedBase, stageHref, stageTitle } from "./registry";
 import type { BackendState } from "./useBackend";
 import type { StageState } from "./stageState";
+import { SchemaView } from "../schema-ui/SchemaView";
+import { describeApproval } from "../ext-pages/prepare";
 
 const dot = (s: BackendState) =>
   s.kind === "up" ? "bg-green-500" : s.kind === "checking" ? "bg-yellow-400" : "bg-gray-400";
@@ -86,6 +88,7 @@ const STAGE_ICON: Record<StageId, LucideIcon> = {
   mirror: CopyIcon,
   lite: ZapIcon,
   custom: CodeXmlIcon,
+  bundled: PackageIcon,
 };
 
 /**
@@ -169,6 +172,25 @@ export const Custom = ({ def, base }: { def: EngineDef; base: string }) => {
     };
   }, [def]);
   return Tab ? <Tab base={base} /> : null;
+};
+
+/** The Bundled stage: the extension page the engine's package brings (checked already: `why("bundled")` is empty), and what it may do. */
+export const Bundled = ({ st }: { st: StageState }) => {
+  const rec = st.bundled;
+  if (!rec || rec.status !== "ok" || !rec.page || !rec.options) return null;
+  return (
+    <div className="flex flex-col gap-3" data-testid="bundled-page">
+      <SchemaView key={rec.entry.id} json={rec.page} options={rec.options} />
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer">What this page is allowed to do</summary>
+        <ul className="mt-1 list-disc pl-5">
+          {describeApproval(rec.entry, rec.page).map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>
+      </details>
+    </div>
+  );
 };
 
 const BackendField = ({ pkg, which, label }: { pkg: string; which: Backend; label: string }) => {

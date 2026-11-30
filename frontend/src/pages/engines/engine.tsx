@@ -5,6 +5,9 @@ import { enginePkgOfSlug } from "../../functions/enginePath";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { Button } from "../../components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
+import { MODEL_GROUPS } from "../../data/models";
+import { FAMILIES } from "../../data/families";
 import { ExtensionManager, ExtensionActions } from "../../components/ExtensionManager";
 import { goPostStream } from "../../functions/goStream";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
@@ -166,8 +169,13 @@ const EnginePage = () => {
   const failed = answer?.state === "failed" || (answer?.state === "exited" && !stoppedByUser);
   const title = def?.title ?? pkg.split(".").pop() ?? "Python engine";
   const status = !installed ? "not installed" : up ? "running" : starting ? "starting…" : failed ? answer!.state : "stopped";
-  const settings = showSettings ?? !installed;
+  const settings = showSettings ?? false;
 
+  // The name the menu gives the model ("Tortoise"), else its family's, else the engine's own title.
+  const familyName =
+    MODEL_GROUPS.flatMap((g) => g.models).find((m) => m.pkg === pkg)?.title ??
+    FAMILIES.find((f) => f.variants.some((v) => v.pkg === pkg))?.title ??
+    title;
   const shown = def && installed ? def : undefined;
   const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];
   const reason = shown ? st.why(stage.id) : undefined;
@@ -176,7 +184,10 @@ const EnginePage = () => {
     <Template title={shown ? `${title} · ${stageTitle(stage)}` : title}>
       <div className="flex w-full max-w-6xl flex-col gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card p-3" data-testid="engine-bar">
-          {/* the sidebar and the tab title say which engine; the dot says what it is doing */}
+          {/* the model's name as the menu has it, then the dot: what it is doing */}
+          <span className="text-sm font-semibold" data-testid="engine-name">
+            {familyName}
+          </span>
           <span
             className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${up ? "bg-green-500" : starting ? "bg-amber-400" : failed ? "bg-red-500" : "bg-gray-400"}`}
             role="img"
@@ -192,15 +203,82 @@ const EnginePage = () => {
           )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
             {shown && <StageLinks def={shown} st={st} current={stage.id} />}
-            <Button
-              variant={settings ? "secondary" : "outline"}
-              size="sm"
-              aria-expanded={settings}
-              onClick={() => setShowSettings(!settings)}
-            >
-              <SettingsIcon className="mr-1.5 h-3.5 w-3.5" />
-              Settings
-            </Button>
+            <Popover open={settings} onOpenChange={setShowSettings}>
+              <PopoverTrigger asChild>
+                <Button variant={settings ? "secondary" : "outline"} size="sm" aria-expanded={settings}>
+                  <SettingsIcon className="mr-1.5 h-3.5 w-3.5" />
+                  Settings
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="max-h-[80vh] w-[min(38rem,calc(100vw-2rem))] overflow-y-auto" data-testid="engine-settings-popover">
+                {pkg ? (
+                  <div className="flex flex-col gap-3" data-testid="engine-settings">
+                    <ExtensionManager
+                      name={title}
+                      installed={installed}
+                      enabled={info?.enabled ?? true}
+                      autostart={info?.autostart ?? false}
+                      actions={actions}
+                    />
+                    {shown && (
+                      <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="opens-on">
+                        <label className="flex flex-wrap items-center gap-2 text-sm">
+                          <span className="font-medium">Opens on</span>
+                          <select
+                            className="h-8 rounded-md border bg-background px-2 text-sm"
+                            value={chosen}
+                            aria-label="The view this engine opens on"
+                            onChange={(e) => setOpensOn(e.target.value)}
+                          >
+                            <option value="">The extension's choice</option>
+                            {STAGES.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                {stageTitle(s)}
+                                {answer?.ui_views && !answer.ui_views.supported.includes(s.id) ? " (not set up for this extension)" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <p className="text-xs text-muted-foreground">
+                          Your choice for this computer, kept in config.json; it wins over what the extension prefers. A view that cannot be shown (no bundled page, a
+                          shim that failed) falls back to the next one.
+                        </p>
+                      </div>
+                    )}
+                    {shown && st.extras.length > 0 && (
+                      <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="views-setting">
+                        <div className="text-sm font-medium">More views</div>
+                        <p className="text-xs text-muted-foreground">
+                          {title} prefers {st.views?.preferred.map((id) => stageTitle(STAGES.find((s) => s.id === id)!)).join(", then ")}, so those are the views shown. It also
+                          supports these; turn one on to show it next to them (kept in this browser).
+                        </p>
+                        {st.extras.map((id) => {
+                          const stage = STAGES.find((s) => s.id === id)!;
+                          return (
+                            <label key={id} className="flex items-center gap-2 text-sm">
+                              <input
+                                type="checkbox"
+                                checked={st.enabled.includes(id)}
+                                onChange={(e) => st.setEnabled(e.target.checked ? [...st.enabled.filter((x) => x !== id), id] : st.enabled.filter((x) => x !== id))}
+                              />
+                              <span className="font-medium">{stageTitle(stage)}</span>
+                              <span className="text-xs text-muted-foreground">{stage.blurb}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {shown && (
+                      <div className="flex flex-col gap-2 rounded-md border p-3">
+                        <div className="text-sm font-medium">Backends</div>
+                        <BackendStatus def={shown} st={st} />
+                        <BackendAddresses def={shown} />
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
 
@@ -214,73 +292,6 @@ const EnginePage = () => {
           <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
             <TriangleAlertIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             The extension {answer?.state}. {answer?.error ?? ""}
-          </div>
-        )}
-
-        {settings && pkg && (
-          <div className="flex max-w-3xl flex-col gap-3" data-testid="engine-settings">
-            <ExtensionManager
-              name={title}
-              installed={installed}
-              enabled={info?.enabled ?? true}
-              autostart={info?.autostart ?? false}
-              actions={actions}
-            />
-            {shown && (
-              <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="opens-on">
-                <label className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium">Opens on</span>
-                  <select
-                    className="h-8 rounded-md border bg-background px-2 text-sm"
-                    value={chosen}
-                    aria-label="The view this engine opens on"
-                    onChange={(e) => setOpensOn(e.target.value)}
-                  >
-                    <option value="">The extension's choice</option>
-                    {STAGES.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {stageTitle(s)}
-                        {answer?.ui_views && !answer.ui_views.supported.includes(s.id) ? " (not set up for this extension)" : ""}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  Your choice for this computer, kept in config.json; it wins over what the extension prefers. A view that cannot be shown (no bundled page, a
-                  shim that failed) falls back to the next one.
-                </p>
-              </div>
-            )}
-            {shown && st.extras.length > 0 && (
-              <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="views-setting">
-                <div className="text-sm font-medium">More views</div>
-                <p className="text-xs text-muted-foreground">
-                  {title} prefers {st.views?.preferred.map((id) => stageTitle(STAGES.find((s) => s.id === id)!)).join(", then ")}, so those are the views shown. It also
-                  supports these; turn one on to show it next to them (kept in this browser).
-                </p>
-                {st.extras.map((id) => {
-                  const stage = STAGES.find((s) => s.id === id)!;
-                  return (
-                    <label key={id} className="flex items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
-                        checked={st.enabled.includes(id)}
-                        onChange={(e) => st.setEnabled(e.target.checked ? [...st.enabled.filter((x) => x !== id), id] : st.enabled.filter((x) => x !== id))}
-                      />
-                      <span className="font-medium">{stageTitle(stage)}</span>
-                      <span className="text-xs text-muted-foreground">{stage.blurb}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-            {shown && (
-              <div className="flex flex-col gap-2 rounded-md border p-3">
-                <div className="text-sm font-medium">Backends</div>
-                <BackendStatus def={shown} st={st} />
-                <BackendAddresses def={shown} />
-              </div>
-            )}
           </div>
         )}
 

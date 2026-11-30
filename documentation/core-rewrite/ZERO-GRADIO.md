@@ -76,7 +76,8 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   failed are skipped; classic ends the list: `firstPreferred` in `registry.ts`, `useStageState`). An extension that declared its views shows **only the preferred
   ones** in the choice (the answer says `declared`; one with no `views.json` still shows every view). The other supported views are turned on in the engine's
   Settings, "More views" (kept in this browser: `engine-views.<pkg>` in localStorage, `enabledViews.ts`). The view being looked at is always shown, and a view
-  outside `supported` stays reachable by link or override ("not set up for this extension" in "Opens on"). Tooltips say "preferred view number n". Tortoise (0.2.4 and later) supports classic, mirror,
+  outside `supported` stays reachable by link or override ("not set up for this extension" in "Opens on"). Tooltips say "preferred view number n". On the engine page the views are named **Gradio** (classic), Mirror, Lite, Custom and **React** (bundled); the bar starts with the model's name as the menu has it,
+  then the status dot; Settings is a popover (install and the rest, Opens on, More views, Backends), closed until opened. Tortoise (0.2.4 and later) supports classic, mirror,
   lite and bundled, and prefers classic and then bundled; an older install has no file and opens on classic like any extension without one.
 - **`?variant=` on the engine routes** (`/api/engines/<pkg>[/open]`, `/api/go-data/engines/<pkg>[/open|/stop]`):
   `gradio` is the Gradio engine, `shim` the shim, **no variant is the engine's default**. `open` with no variant starts the

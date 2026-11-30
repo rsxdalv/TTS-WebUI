@@ -17,7 +17,7 @@ export const STAGES: StageDef[] = [
   { id: "mirror", name: "Mirror", blurb: "our renderer on the Gradio engine" },
   { id: "lite", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
   { id: "custom", name: "Custom", blurb: "generated code, hand-editable" },
-  { id: "bundled", name: "Bundled", blurb: "the page the extension brings (an extension page, drawn by this app)" },
+  { id: "bundled", name: "React", blurb: "the page the extension brings (an extension page, drawn by this app)" },
 ];
 
 export type EngineDef = {
@@ -134,8 +134,8 @@ export const cleanBase = (value: string): string | null => {
   }
 };
 
-/** The name a stage goes by in the menus and on the pages: Classic is the engine's own Gradio tab. */
-export const stageTitle = (s: StageDef) => (s.id === "classic" ? "Gradio tab" : s.name);
+/** The name a stage goes by in the menus and on the pages: Classic is the engine's own Gradio page, "Gradio"; Bundled is the extension's page, "React". */
+export const stageTitle = (s: StageDef) => (s.id === "classic" ? "Gradio" : s.name);
 
 /**
  * The page of an engine, /python/<name>, shows its tab in one of the stages; `?stage=<id>` says which, and the engine's

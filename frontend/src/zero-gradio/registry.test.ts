@@ -36,7 +36,7 @@ describe("stage addresses", () => {
     for (const s of STAGES) expect(stageHref("other.pkg", s.id).split("?")[0].split("/").pop()).not.toContain(".");
   });
   it("name Classic the Gradio tab", () => {
-    expect(STAGES.map(stageTitle)).toEqual(["Gradio tab", "Mirror", "Lite", "Custom", "Bundled"]);
+    expect(STAGES.map(stageTitle)).toEqual(["Gradio", "Mirror", "Lite", "Custom", "React"]);
   });
 });
 

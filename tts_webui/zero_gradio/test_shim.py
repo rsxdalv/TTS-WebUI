@@ -53,6 +53,23 @@ def extension__tts_generation_webui():
     return {"package_name": "fake"}
 """
 
+# a tab with a file input, like Tortoise's tokenizer: the function gets a path (or None)
+FILE_EXTENSION = """
+import gradio as gr
+
+def extension__tts_generation_webui():
+    tok = gr.File(label="Tokenizer", file_types=[".json"], type="filepath")
+    many = gr.File(label="Many", file_count="multiple")
+    out = gr.Textbox(label="Out")
+    go = gr.Button("Go")
+
+    def read(path, paths):
+        return "none" if path is None else open(path).read() + "|" + str(len(paths or []))
+
+    go.click(fn=read, inputs=[tok, many], outputs=[out], api_name="read")
+    return {"package_name": "fake_files"}
+"""
+
 PRELUDE = """
 import importlib, json, sys
 import gradio as gr
@@ -64,13 +81,13 @@ dep = lambda api: next(d for d in blocks.dependencies if d["api_name"] == api)
 """
 
 
-def run_shim(code: str) -> dict:
+def run_shim(code: str, extension: str = FAKE_EXTENSION) -> dict:
     """Run `code` (after PRELUDE) in a child python under the shim; its last print is JSON."""
     with tempfile.TemporaryDirectory() as tmp:
         pkg = Path(tmp) / "fake_ext"
         pkg.mkdir()
         (pkg / "__init__.py").write_text("")
-        (pkg / "main.py").write_text(FAKE_EXTENSION)
+        (pkg / "main.py").write_text(extension)
         env = dict(
             os.environ,
             PYTHONPATH=os.pathsep.join([SHIM, tmp]),
@@ -217,6 +234,104 @@ class ShimCalls(unittest.TestCase):
         self.assertEqual(
             out["last"], [{"__type__": "update", "value": "Busy", "interactive": True}]
         )
+
+
+def has_http_stack() -> bool:
+    try:
+        import fastapi  # noqa: F401
+        import httpx  # noqa: F401
+        import multipart  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+class ShimFiles(unittest.TestCase):
+    def test_a_file_component_is_in_config_like_gradios(self):
+        out = run_shim(
+            """
+            comps = [c for c in cfg["components"] if c["type"] == "file"]
+            print(json.dumps({"comps": comps}))
+            """,
+            FILE_EXTENSION,
+        )["comps"]
+        self.assertEqual(len(out), 2)
+        self.assertEqual(out[0]["props"]["label"], "Tokenizer")
+        self.assertEqual(out[0]["props"]["file_types"], [".json"])
+        self.assertEqual(out[0]["props"]["file_count"], "single")
+        self.assertEqual(out[1]["props"]["file_count"], "multiple")
+
+    def test_a_call_gets_the_path_of_an_uploaded_file_and_refuses_any_other(self):
+        out = run_shim(
+            """
+            import os, tempfile
+            d = tempfile.mkdtemp()
+            mine = os.path.join(d, "tok.json"); open(mine, "w").write("{}")
+            other = os.path.join(d, "secret.txt"); open(other, "w").write("no")
+            gr.upload_check = lambda p: p == mine
+            fd = lambda p: {"path": p, "orig_name": os.path.basename(p), "meta": {"_type": "gradio.FileData"}}
+            api = dep("read")["id"]
+            ok = gr.run_dependency(blocks, api, [fd(mine), [fd(mine), fd(mine)]])
+            none = gr.run_dependency(blocks, api, [None, None])
+            errs = {}
+            for name, args in {"foreign": [fd(other), None], "nopath": [{"meta": {}}, None], "list": [fd(mine), [fd(other)]]}.items():
+                try:
+                    gr.run_dependency(blocks, api, args)
+                    errs[name] = ""
+                except ValueError as e:
+                    errs[name] = str(e)
+            gr.upload_check = None
+            try:
+                gr.run_dependency(blocks, api, [fd(mine), None])
+                errs["nocheck"] = ""
+            except ValueError as e:
+                errs["nocheck"] = str(e)
+            print(json.dumps({"ok": ok, "none": none, "errs": errs}))
+            """,
+            FILE_EXTENSION,
+        )
+        self.assertEqual(out["ok"], ["{}|2"])
+        self.assertEqual(out["none"], ["none"])
+        self.assertIn("not uploaded", out["errs"]["foreign"])
+        self.assertIn("FileData", out["errs"]["nopath"])
+        self.assertIn("not uploaded", out["errs"]["list"])
+        self.assertIn("not uploaded", out["errs"]["nocheck"])  # no upload store: nothing is let through
+
+
+@unittest.skipUnless(has_http_stack(), "fastapi, httpx and python-multipart are needed for the upload route")
+class ShimUploadRoute(unittest.TestCase):
+    def test_upload_then_call_through_the_harness(self):
+        out = run_shim(
+            """
+            import os, tempfile
+            from fastapi.testclient import TestClient
+            from tts_webui.zero_gradio import shim_harness as h
+            client = TestClient(h.make_app(blocks))
+            up = client.post("/gradio_api/upload", files=[("files", ("../../evil name.json", b'{"a": 1}', "application/json"))])
+            path = up.json()[0]
+            def call(data):
+                r = client.post("/gradio_api/call/read", json={"data": data})
+                text = client.get("/gradio_api/call/read/" + r.json()["event_id"]).text
+                rows = text.splitlines()
+                kind = next(x for x in rows if x.startswith("event: "))[7:]
+                return [kind, json.loads(next(x for x in rows if x.startswith("data: "))[6:])]
+            foreign = os.path.join(tempfile.mkdtemp(), "secret.txt")
+            open(foreign, "w").write("no")
+            good = call([{"path": path, "orig_name": "evil name.json", "meta": {"_type": "gradio.FileData"}}, None])
+            bad = call([{"path": foreign, "meta": {"_type": "gradio.FileData"}}, None])
+            empty = client.post("/gradio_api/upload", files=[])
+            print(json.dumps({"status": up.status_code, "name": os.path.basename(path), "inside": str(h.UPLOAD_DIR.resolve()) in path, "good": good, "bad": bad, "empty": empty.status_code}))
+            """,
+            FILE_EXTENSION,
+        )
+        self.assertEqual(out["status"], 200)
+        self.assertEqual(out["name"], "evil name.json")  # the folders of the name are dropped
+        self.assertTrue(out["inside"])
+        self.assertEqual(out["good"], ["complete", ['{"a": 1}|0']])
+        self.assertEqual(out["bad"][0], "error")
+        self.assertIn("not uploaded", out["bad"][1])
+        self.assertEqual(out["empty"], 400)
 
 
 if __name__ == "__main__":

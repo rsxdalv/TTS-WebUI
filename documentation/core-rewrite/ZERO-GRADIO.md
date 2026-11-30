@@ -33,9 +33,10 @@ component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
 (`refresh`, `folder_open`): the renderer draws it as an icon button (a table of Material names to lucide icons; an unknown name is shown as text).
 `file` is an upload: `Engine.upload` posts the file to the backend's own `POST /gradio_api/upload` and the component holds the FileData it
 gets back (`{path, orig_name, size, mime_type, meta: {_type: "gradio.FileData"}}`, which the call API takes as an input); `file_types` become the
-input's `accept`, and a read-only `file` (an output) links to the file. **The shim has neither `gr.File` nor an upload route**, so a tab that uses
-`gr.File` (Tortoise's tokenizer) does not build under the shim (the Lite stage fails to start) until the shim gets both: a `File` component, `POST /gradio_api/upload`
-into the process's own folder, and a FileData input turned into a path only when it names a file that route stored.
+input's `accept`, and a read-only `file` (an output) links to the file. **The shim has both now**: `gr.File` (in `/config` with `file_count`), `POST /gradio_api/upload`
+(multipart `files` -> the paths it stored, under a folder of the process, the name reduced to a plain file name, 200 MB cap), and a call's FileData input
+turned into the path the function takes (a list for `file_count="multiple"`) **only when the path is one the route stored** (`gr.upload_check`), so a call cannot name any other file on the machine.
+Before this a tab with `gr.File` (Tortoise's tokenizer) did not build under the shim and the Lite stage failed to start. Uploads need `python-multipart` (Gradio's install has it).
 
 ## Default stage: an engine starts on its highest verified stage
 

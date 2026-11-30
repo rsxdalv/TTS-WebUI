@@ -198,6 +198,7 @@ _FIRST_ARG = {
     "Slider": "minimum",
     "Accordion": "label",
     "Audio": "value",
+    "File": "value",
     "JSON": "value",
     "Tab": "label",
 }
@@ -234,6 +235,9 @@ Dropdown = _component("Dropdown")
 Radio = _component("Radio")
 Slider = _component("Slider")
 Audio = _component("Audio")
+# an upload: the page sends the file to the harness first, then the call carries its FileData ({path, ...}), which becomes
+# the path the extension's function gets (see _from_wire); file_count is in Gradio's /config for it, so the renderer reads it
+File = _component("File", default_props={"file_count": "single"})
 JSON = _component("JSON")
 Button = _component("Button")
 Row = _component("Row", container=True)
@@ -406,6 +410,8 @@ def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     fn = blocks.fns.get(dep_id)
     if fn is None:
         return [None] * len(dep["outputs"])
+    # what a file component sent (FileData) becomes the path the function takes; the others pass through
+    data = [_from_wire(blocks.components.get(i), v) for i, v in zip(dep["inputs"], data)] + list(data[len(dep["inputs"]) :])
     if blocks.dict_inputs.get(dep_id):
         comps = {c: v for c, v in zip(dep["inputs"], data)}
         result = fn({blocks.components[i]: v for i, v in comps.items()})
@@ -431,6 +437,30 @@ def _post(blocks: Blocks, dep: dict, result: Any) -> list:
     else:
         values = list(result)
     return [_to_wire(blocks.components.get(i), v) for i, v in zip(outs, values)]
+
+
+# set by the harness: is this path a file its upload route stored? The page names the file by path, so without the check
+# a call could hand the function any path on the machine.
+upload_check: Callable[[str], bool] | None = None
+
+
+def _from_wire(comp: "_Block | None", v: Any):
+    """A call's input as the function takes it. Only `file` components change: FileData -> its path (a list of paths for
+    file_count="multiple"), and only for a path the upload route stored."""
+    if comp is None or comp._type != "file" or v is None:
+        return v
+    items = v if isinstance(v, list) else [v]
+    paths = []
+    for f in items:
+        path = f.get("path") if isinstance(f, dict) else f if isinstance(f, str) else None
+        if not isinstance(path, str) or not path:
+            raise ValueError("a file input must be the FileData an upload returned")
+        if upload_check is None or not upload_check(path):
+            raise ValueError("that file was not uploaded to this page")
+        paths.append(path)
+    if comp.props.get("file_count") == "multiple":
+        return paths
+    return paths[0] if paths else None
 
 
 def _to_wire(comp: "_Block | None", v: Any):

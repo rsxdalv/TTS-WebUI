@@ -57,9 +57,42 @@ describe("the Tortoise extension page", () => {
     expect(built.page.history).toBe("tortoise-tts"); // its own history, not the built-in Tortoise page's
   });
 
-  it("maps its functions only to the host's one-call Tortoise routes", () => {
+  it("maps its functions only to the host's one-call Tortoise routes (and the confined folder opener)", () => {
     if (!prepared.ok) throw new Error("not prepared");
     for (const fn of ["generate", "speakers", "models", "unload_model"]) expect(prepared.options.resolveExt(fn)?.url).toMatch(/^\/api\/gradio\/tortoise/);
+    expect(prepared.options.resolveExt("open_folder")?.url).toBe("/api/gradio/open_folder");
+  });
+
+  it("has the built-in page's pieces: a tokenizer upload, folder buttons, preset icons, the split button and a generation name", () => {
+    const page = built.page as Page;
+    expect(find(page.root, (n) => n.type === "FileInput" && n.props?.bind === "tokenizer")?.props.accept).toBe(".json");
+    const folders = JSON.stringify(page.root).match(/"path":"'[a-z/]+'"/g);
+    expect(folders).toEqual([`"path":"'data/models/tortoise'"`, `"path":"'voices/tortoise'"`]);
+    expect(find(page.root, (n) => n.type === "Radio" && n.props?.bind === "preset").props.options.map((o: any) => o.icon)).toEqual(["minus", "activity", "audio-waveform", "audio-lines"]);
+    expect(find(page.root, (n) => n.type === "TextInput" && n.props?.bind === "generation_name")).toBeTruthy();
+    expect(page.calls.host).toEqual(["state.patch", "text.split"]);
+  });
+
+  it("the split button puts the prompt into lines and turns on per-line generation", async () => {
+    const h = run();
+    const split = find(h.page.root, (n) => n.type === "Button" && JSON.stringify(n.props?.onClick).includes("text.split"));
+    h.box.state = { ...h.box.state, text: "First sentence here. Second sentence follows it! " + "x ".repeat(300), split_prompt: false };
+    await h.runAction(split.props.onClick);
+    expect(h.box.error).toBe("");
+    expect(h.box.state.text).toContain("\n");
+    expect(h.box.state.split_prompt).toBe(true);
+  });
+
+  it("the folder buttons send the path the built-in page sends", async () => {
+    const h = run(() => null);
+    for (const [path] of [["data/models/tortoise"], ["voices/tortoise"]]) {
+      const b = find(h.page.root, (n) => n.type === "Button" && JSON.stringify(n.props?.onClick).includes(path));
+      await h.runAction(b.props.onClick);
+    }
+    expect(h.box.calls).toEqual([
+      { url: "/api/gradio/open_folder", body: { path: "data/models/tortoise" } },
+      { url: "/api/gradio/open_folder", body: { path: "voices/tortoise" } },
+    ]);
   });
 
   it("a preset sets samples, diffusion iterations and cond free, as the built-in page does", async () => {

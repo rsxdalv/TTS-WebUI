@@ -9,26 +9,41 @@
     "generate": {
       "url": "/api/gradio/tortoise",
       "method": "POST",
-      "omit": ["use_random_seed", "preset", "candidates", "generation_name", "refresh"]
+      "omit": [
+        "use_random_seed",
+        "preset",
+        "candidates",
+        "generation_name",
+        "refresh"
+      ]
     },
     "speakers": {
       "url": "/api/gradio/tortoise_refresh_voices",
       "method": "POST",
-      "omit": ["refresh"]
+      "omit": [
+        "refresh"
+      ]
     },
     "models": {
       "url": "/api/gradio/tortoise_refresh_models",
       "method": "POST",
-      "omit": ["refresh"]
+      "omit": [
+        "refresh"
+      ]
     },
     "unload_model": {
       "url": "/api/gradio/tortoise_unload_model",
+      "method": "POST"
+    },
+    "open_folder": {
+      "url": "/api/gradio/open_folder",
       "method": "POST"
     }
   },
   "permissions": {
     "host": [
-      "state.patch"
+      "state.patch",
+      "text.split"
     ],
     "logic": []
   }

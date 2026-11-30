@@ -3,6 +3,7 @@ import useLocalStorage from "../hooks/useLocalStorage";
 import { useHistory } from "../hooks/useHistory";
 import { favorite } from "../functions/favorite";
 import { useSeedHelper } from "../functions/results/useSeedHelper";
+import { splitAndRecombineText } from "../data/split-and-recombine";
 import { ev } from "./eval";
 import { HOST_CAPABILITIES, type LogicHost, type PageOptions } from "./host";
 import type { Action, EvalContext, Page } from "./contract";
@@ -173,6 +174,15 @@ export function makeActions(d: ActionDeps) {
         case "state.reset":
           d.replaceState({ ...(page.state as Record<string, any>) });
           return null;
+        case "text.split": {
+          const field = typeof args?.field === "string" ? args.field : "";
+          if (!declared.has(field)) throw new Error(`host:text.split: "${field}" is not a field of this page`);
+          const text = d.getState()[field];
+          if (typeof text !== "string") throw new Error(`host:text.split: "${field}" is not text`);
+          const split = splitAndRecombineText(text).join("\n");
+          d.setState((s) => ({ ...s, [field]: split }));
+          return null;
+        }
       }
     }
     if (scheme === "logic") {

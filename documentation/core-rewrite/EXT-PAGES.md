@@ -128,7 +128,12 @@ the manifest's preferred UI, and a manifest field that says which backend (Gradi
 - **The record omits `refresh`** on the two menus: the Refresh button bumps that counter (the `<Data>` deps), and the engine's client refuses a key it does not know.
   Unload sends `args: {}` for the same reason.
 - **History is `tortoise-tts`**, not `tortoise`: an untrusted page may only use `<id>` or `<id>.…`, so it cannot read the built-in page's items.
-- **Not carried over:** the tokenizer file upload, the folder-open buttons, "split prompt into lines by length" and the character counter of the prompt (no matching tags).
+- **Laid out like the built-in page** (same two columns, `cell` boxes, vertical sliders, inline preset icons), with the pieces the first version lacked: the **tokenizer upload**
+  (`<FileInput accept=".json">` is now an upload of any file, the host's `SingleFileUpload`, and holds the file's address; without `accept` it is still the audio input), the
+  **folder buttons** for models and voices (`ext:open_folder`, the host's confined `POST /api/gradio/open_folder`, now on the list), refresh and unload as icon buttons, the
+  preset icons (five more lucide names in `ICONS`), the generation name, and **"Split prompt into lines by length"**, which is a new local host capability, `host:text.split`
+  (`args.field`: the app's own splitter writes the lines back into that field). The prompt's "optimal length" note is the TextArea's `info`.
+- **Not carried over:** the live character counter under the prompt.
 - Tests: `src/ext-pages/tortoise.test.ts` builds the real folder as the installer does and runs `prepareExtPage`, the presets, the menus, Generate with a list answer and Unload.
   **Not run:** a real generation, and the page against the live app.
 - In Chromium (Vite on a stand-in host that answers the manifest, the engine list, the four routes and a one-second clip; the Gradio base pointed at it with `?gradio=`):

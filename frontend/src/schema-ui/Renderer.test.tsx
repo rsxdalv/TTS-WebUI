@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SchemaView } from "./SchemaView";
 import { compile, checkPageJson, VOCABULARY, type Page, type PageNode } from "./contract";
 import { HOST_CAPABILITIES, type PageOptions } from "./host";
-import { normalizeOptions } from "./Renderer";
+import { dropAccept, normalizeOptions } from "./Renderer";
 import chatterbox from "./pages/chatterbox.json";
 import demo from "./pages/demo.json";
 
@@ -166,6 +166,24 @@ describe("slider orientation and decimals, icons, card description", () => {
     expect(out).toContain("lucide-server-off");
     expect(out).toContain("NoIcon");
     expect(out).not.toContain("no-such-icon");
+  });
+  it("the preset and prompt icons are known", () => {
+    const out = html(
+      pageOf({ p: "a" }, [
+        el("Radio", { bind: "p", label: "P", options: ["minus", "activity", "audio-waveform", "audio-lines"].map((i) => ({ value: i, label: i, icon: i })) }),
+        el("Button", { onClick: "host:state.reset", icon: "wrap-text", children: undefined }, ["Split"]),
+      ])
+    );
+    for (const n of ["minus", "activity", "audio-waveform", "audio-lines", "wrap-text"]) expect(out).toContain(`lucide-${n}`);
+  });
+  it("FileInput with accept is an upload of any file (a tokenizer), and without it the audio input", () => {
+    const upload = html(pageOf({ tok: "" }, [el("FileInput", { bind: "tok", label: "Tokenizer", accept: ".json" })]));
+    expect(upload).toContain("Tokenizer");
+    expect(upload).toContain("Click to upload");
+    expect(upload).toContain("JSON");
+    expect(html(pageOf({ a: null }, [el("FileInput", { bind: "a", label: "Reference" })]))).not.toContain("JSON");
+    expect(dropAccept(".json, .txt, nonsense, .exe")).toEqual({ "application/json": [".json"], "text/plain": [".txt"], "application/octet-stream": [".exe"] });
+    expect(dropAccept("")).toEqual({});
   });
   it("an icon-only Button has its title as tooltip and accessible name", () => {
     const out = html(pageOf({}, [el("Button", { onClick: "host:state.reset", icon: "server-off", title: "Unload Model" })]));

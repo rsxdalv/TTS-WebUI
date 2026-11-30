@@ -1,18 +1,23 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import {
+  ActivityIcon,
+  AudioLinesIcon,
+  AudioWaveformIcon,
   BrainCogIcon,
   CableIcon,
   CpuIcon,
   FolderOpenIcon,
   MemoryStickIcon,
   MicrochipIcon,
+  MinusIcon,
   PackageCheckIcon,
   RefreshCwIcon,
   ServerOffIcon,
   TicketSlashIcon,
   TicketXIcon,
   Trash2Icon,
+  WrapTextIcon,
   type LucideIcon,
 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
@@ -23,6 +28,7 @@ import { Switch } from "../components/ui/switch";
 import { ParameterSlider } from "../components/GenericSlider";
 import { PromptTextArea } from "../components/PromptTextArea";
 import { SeedInput } from "../components/SeedInput";
+import { SingleFileUpload } from "../components/SingleFileUpload";
 import { AudioInput, AudioOutput } from "../components/AudioComponents";
 import { GenerationHistorySimple } from "../components/GenerationHistory";
 import { HyperParameters } from "../components/HyperParameters";
@@ -131,6 +137,11 @@ const ICONS: Record<string, LucideIcon> = {
   "server-off": ServerOffIcon,
   "package-check": PackageCheckIcon,
   "refresh-cw": RefreshCwIcon,
+  minus: MinusIcon,
+  activity: ActivityIcon,
+  "audio-waveform": AudioWaveformIcon,
+  "audio-lines": AudioLinesIcon,
+  "wrap-text": WrapTextIcon,
   "folder-open": FolderOpenIcon,
   trash: Trash2Icon,
 };
@@ -345,9 +356,25 @@ const SeedInputTag = (t: TagProps) => {
 };
 
 /** A file the user picks. The host's file input plays audio, so that is what it takes; `accept` is not used. */
+/** A page's `accept` (".json, .txt") as the drop zone's accept map; a type this table does not know is any file. */
+const MIME_OF: Record<string, string> = { ".json": "application/json", ".txt": "text/plain", ".csv": "text/csv" };
+export const dropAccept = (accept: string): Record<string, string[]> => {
+  const out: Record<string, string[]> = {};
+  for (const ext of accept.split(",").map((e) => e.trim().toLowerCase()).filter((e) => /^\.[a-z0-9]{1,8}$/.test(e))) (out[MIME_OF[ext] ?? "application/octet-stream"] ??= []).push(ext);
+  return out;
+};
+
 const FileInputTag = (t: TagProps) => {
   const { rt, value, set, label } = useBound(t);
   const text = label || "Input file:";
+  // With `accept` it is a file of any kind (a tokenizer, say): uploaded to the app, and the field holds its address. Without, it is the host's audio input.
+  const accept = typeof t.node.props?.accept === "string" ? dropAccept(t.node.props.accept) : undefined;
+  if (accept && Object.keys(accept).length)
+    return (
+      <Field p={t.p}>
+        <SingleFileUpload label={text.replace(/:$/, "")} file={typeof value === "string" && value ? value : undefined} accept={accept} callback={(file) => set(file ?? "")} />
+      </Field>
+    );
   return (
     <Field p={t.p}>
       <Label className="mb-1 flex items-center gap-2">{text.endsWith(":") ? text : `${text}:`}</Label>

@@ -8,18 +8,19 @@
 import {
   AudioOutput,
   Button,
-  Card,
   Data,
   EnginePage,
-  Group,
+  FileInput,
   History,
   HyperParameters,
   Radio,
   SeedInput,
   Select,
+  Separator,
   Show,
   Slider,
   TextArea,
+  TextInput,
   Toggle,
 } from "@tts-webui/ui-json/components";
 
@@ -85,29 +86,36 @@ export default (
     <Data id="speakers" source="ext:speakers" deps={["refresh"]} />
     <Data id="models" source="ext:models" deps={["refresh"]} />
 
-    <div className="flex w-full flex-col gap-y-4 pt-4">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <Card title="Model">
-            <Select bind="model" label="Model" options="$data.models ?? []" />
-            <Select bind="speaker" label="Speaker" options="$data.speakers ?? []" />
-            <div className="flex gap-2">
-              <Button variant="secondary" icon="refresh-cw" onClick={{ call: "host:state.patch", args: { refresh: "refresh + 1" } }}>
-                Refresh lists
-              </Button>
-              <Button variant="ghost" icon="server-off" title="Unload the model" onClick={{ call: "ext:unload_model", args: {} }}>
-                Unload model
-              </Button>
+    <div className="flex w-full flex-col gap-y-2 pt-4">
+      <div className="flex flex-row gap-x-2">
+        <div className="flex min-w-0 flex-1 flex-col gap-y-2">
+          <div className="cell flex flex-col gap-y-4">
+            <div className="flex items-end gap-2">
+              <Select className="min-w-0 flex-1" bind="model" label="Model" options="$data.models ?? []" />
+              <Button variant="ghost" icon="folder-open" title="Open the models folder" onClick={{ call: "ext:open_folder", args: { path: "'data/models/tortoise'" } }} />
+              <Button variant="ghost" icon="refresh-cw" title="Refresh the lists" onClick={{ call: "host:state.patch", args: { refresh: "refresh + 1" } }} />
+              <Button variant="ghost" icon="server-off" title="Unload model" onClick={{ call: "ext:unload_model", args: {} }} />
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <Toggle bind="kv_cache" label="KV cache" />
-              <Toggle bind="use_deepspeed" label="Deepspeed" />
-              <Toggle bind="half" label="Half precision" />
-              <Toggle bind="use_basic_cleaners" label="Basic cleaners" />
+            <div className="flex justify-between gap-4">
+              <div className="my-auto flex w-52 flex-col gap-4">
+                <Toggle bind="kv_cache" label="KV Cache" />
+                <Toggle bind="use_deepspeed" label="Deepspeed" />
+                <Toggle bind="half" label="Half precision" />
+                <Toggle bind="use_basic_cleaners" label="Basic Cleaners" />
+              </div>
+              <div className="order-2 mb-auto flex w-full flex-col gap-2">
+                <FileInput bind="tokenizer" label="Tokenizer" accept=".json" />
+              </div>
             </div>
-          </Card>
+          </div>
 
-          <Card title="Preset">
+          <div className="cell flex items-end gap-2">
+            <Select className="min-w-0 flex-1" bind="speaker" label="Speaker" options="$data.speakers ?? []" />
+            <Button variant="ghost" icon="folder-open" title="Open the voices folder" onClick={{ call: "ext:open_folder", args: { path: "'voices/tortoise'" } }} />
+            <Button variant="ghost" icon="refresh-cw" title="Refresh the lists" onClick={{ call: "host:state.patch", args: { refresh: "refresh + 1" } }} />
+          </div>
+
+          <div className="cell">
             <Radio
               bind="preset"
               label="Preset"
@@ -122,43 +130,62 @@ export default (
                 args: { samples: pick(0)("16"), diffusion_iterations: pick(1)("30"), cond_free: pick(2)("false") },
               }}
             />
-          </Card>
+          </div>
 
-          <Group title="Autoregressive parameters">
-            <div className="grid grid-cols-3 gap-2">
+          <div className="flex flex-col gap-y-0">
+            <h2 className="text-md">Autoregressive Parameters</h2>
+            <div className="cell grid grid-cols-6 items-end gap-2">
               {autoregressive.map(([bind, label, min, max, step]) => (
                 <Slider bind={bind} label={label} min={min} max={max} step={step} decimals={step < 1 ? 2 : 0} orientation="vertical" />
               ))}
             </div>
-          </Group>
+          </div>
 
-          <TextArea bind="text" label="Prompt" rows={6} />
+          <TextArea bind="text" label="Prompt" rows={6} info="Optimal length per generation/line: 200 characters" />
         </div>
 
-        <div className="flex flex-col gap-4">
-          <Group title="Diffusion parameters">
-            <div className="grid grid-cols-3 gap-2">
-              {diffusion.map(([bind, label, min, max, step]) => (
-                <Slider bind={bind} label={label} min={min} max={max} step={step} decimals={step < 1 ? 2 : 0} orientation="vertical" />
-              ))}
+        <div className="flex min-w-0 flex-1 flex-col gap-y-2">
+          <div className="flex flex-col gap-y-0">
+            <h2 className="text-md">Diffusion Parameters</h2>
+            <div className="cell flex flex-col gap-y-2">
+              <div className="flex w-full justify-around gap-2">
+                {diffusion.map(([bind, label, min, max, step]) => (
+                  <Slider bind={bind} label={label} min={min} max={max} step={step} decimals={step < 1 ? 2 : 0} orientation="vertical" />
+                ))}
+              </div>
+              <Separator />
+              <Toggle bind="cond_free" label="Use Cond Free" />
+              <Show when="cond_free">
+                <p className="text-sm text-muted-foreground">Cond free runs the diffusion twice per step. It is slower and sounds cleaner.</p>
+              </Show>
             </div>
-            <Toggle bind="cond_free" label="Use cond free" />
-            <Show when="cond_free">
-              <p className="text-sm text-muted-foreground">Cond free runs the diffusion twice per step. It is slower and sounds cleaner.</p>
-            </Show>
-          </Group>
+          </div>
 
-          <Group title="Generation parameters">
-            <Toggle bind="split_prompt" label="Generate each line separately" />
-            <Slider bind="candidates" label="Candidates" min={1} max={9} step={1} />
-            <SeedInput bind="seed" randomBind="use_random_seed" />
-          </Group>
-
-          <div className="flex flex-row gap-2">
-            <AudioOutput label="Tortoise output" />
-            <HyperParameters />
+          <div className="flex flex-col gap-y-0">
+            <h2 className="text-md">Generation Parameters</h2>
+            <div className="cell flex flex-col gap-y-2">
+              <Toggle bind="split_prompt" label="Generate each line separately" />
+              <Button
+                variant="secondary"
+                icon="wrap-text"
+                onClick={[{ call: "host:text.split", args: { field: "'text'" } }, { call: "host:state.patch", args: { split_prompt: "true" } }]}
+              >
+                Split prompt into lines by length
+              </Button>
+              <Separator />
+              <Slider bind="candidates" label="Candidates" min={1} max={9} step={1} />
+              <Separator />
+              <SeedInput bind="seed" randomBind="use_random_seed" />
+              <Separator />
+              <TextInput bind="generation_name" label="Generation name" />
+            </div>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-row gap-2">
+        <AudioOutput label="Tortoise output" />
+        <HyperParameters />
       </div>
 
       <History filter={["sendToTortoise", "sendToTortoiseVoiceGeneration"]} />

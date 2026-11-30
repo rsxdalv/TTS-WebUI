@@ -15,10 +15,12 @@ import type { Page } from "./contract";
  *   history.clear  empty the page's history.
  *   state.patch    set state fields: each arg is a declared field and an expression for its new value.
  *   state.reset    put the state back to the page's declared values.
+ *   text.split     `args.field` (a declared text field): split its text into lines of a good length for speech, sentences kept
+ *                  whole, as the built-in Tortoise page's "Split prompt into lines by length" does.
  *
- * These four touch only the page's own state and history, so they are the "local" tier: no data leaves the page.
+ * These touch only the page's own state and history, so they are the "local" tier: no data leaves the page.
  */
-export const HOST_CAPABILITIES = ["history.add", "history.clear", "state.patch", "state.reset"] as const;
+export const HOST_CAPABILITIES = ["history.add", "history.clear", "state.patch", "state.reset", "text.split"] as const;
 export type HostCapability = (typeof HOST_CAPABILITIES)[number];
 
 /** Where `ext:<fn>` goes. */

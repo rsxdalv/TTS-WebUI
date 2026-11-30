@@ -59,22 +59,23 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   catalog). No UI for it yet. Kokoro is `custom` (all four stages verified on the integration install, 2026-11-28).
   `extcatalog.Store.UIStage(pkg)` resolves it; `appconfig.ExtensionLists.UIStage` reads the override (a wrong type is
   ignored, it must not stop the other lists from loading).
-- **Supported and preferred views (the manifest field).** A catalog entry with `"proxy": "native"` may say, under `"ui"`, which views the extension is
-  verified for and which it wants to open on, in order:
+- **Supported and preferred views (the extension's own manifest).** An extension says, in its package, which views it is verified for and which it wants to
+  open on, in order: `ui/views.json` in its own environment (next to its bundled page, `tts_webui_extension/<name>/ui/views.json`):
 
   ```json
-  "ui": {"supported": ["classic", "mirror", "lite", "bundled"], "preferred": ["classic", "bundled"]}
+  {"supported": ["classic", "mirror", "lite", "bundled"], "preferred": ["classic", "bundled"]}
   ```
 
   The names are the stages above plus `bundled` (the extension page its package carries, EXT-PAGES.md). `supported` defaults to every view; `preferred` is cut to
-  what is supported and defaults to `classic`. An entry with no `"ui"` keeps `"ui_stage"` as its one preference, so nothing existing changes. The local
-  override (`extensions.ui_stage.<pkg>`) goes first in `preferred` and may name a view the entry does not list (raise an engine to try a view, or lower one that
-  misbehaves). `extcatalog.Store.UIViews(pkg)` resolves it, `UIStage` is its first preferred view (the process Go starts), and the engine answer carries
-  `ui_views: {supported, preferred}`. The page opens on the **first preferred view that can be shown** (a bundled page that is not installed, a custom view with no
-  generated tab and a shim that failed are skipped; classic ends the list: `firstPreferred` in `registry.ts`, `useStageState`), dims the views outside `supported` in the
-  choice ("not set up for this extension"; they stay reachable by link or override) and says "preferred view number n" in the tooltips. Tortoise: supports classic, mirror,
-  lite and bundled, prefers classic and then bundled. The entry lives in the web catalog's data (embedded copy: `catalogdata/extensions.json`); the extension's own repo
-  does not carry it (the catalog can change what is verified without a release of the extension).
+  what is supported and defaults to `classic`. **The catalog does not carry this** (it lists what exists; what an extension supports changes with the extension).
+  An extension that ships no file keeps what it had: everything supported, and `"ui_stage"` on its entry (the app's own `extensions.json`, set by hand for Kokoro
+  and MMS) as the one preference. The local override (`extensions.ui_stage.<pkg>`) goes first in `preferred` and may name a view the extension does not list
+  (raise an engine to try a view, or lower one that misbehaves). `extcatalog.Store.UIViews(pkg)` resolves it (file unreadable, over 64 KiB or a link out of the
+  package folder: it says nothing), `UIStage` is its first preferred view (the process Go starts), and the engine answer carries `ui_views: {supported, preferred}`.
+  The page opens on the **first preferred view that can be shown** (a bundled page that is not installed, a custom view with no generated tab and a shim that
+  failed are skipped; classic ends the list: `firstPreferred` in `registry.ts`, `useStageState`), dims the views outside `supported` in the choice ("not set up for
+  this extension"; they stay reachable by link or override) and says "preferred view number n" in the tooltips. Tortoise (0.2.4 and later) supports classic, mirror,
+  lite and bundled, and prefers classic and then bundled; an older install has no file and opens on classic like any extension without one.
 - **`?variant=` on the engine routes** (`/api/engines/<pkg>[/open]`, `/api/go-data/engines/<pkg>[/open|/stop]`):
   `gradio` is the Gradio engine, `shim` the shim, **no variant is the engine's default**. `open` with no variant starts the
   default (`extprocs.Manager.StartDefault`); `GET` with no variant answers the default process, or the other one when

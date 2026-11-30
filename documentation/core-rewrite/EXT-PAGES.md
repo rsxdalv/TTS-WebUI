@@ -150,6 +150,7 @@ tts_webui_extension/tortoise_tts/ui/        (inside the extension's package, so 
     extension.json   the record: id, name, nav, ext, permissions  (the installer folder's format; `pkg` may be left out)
     page.json        the page, built from the .tsx
     logic.js         optional, sandboxed
+    views.json       optional: which views of the engine's page it supports and prefers (ZERO-GRADIO.md, "Supported and preferred views")
 ```
 
 - **Discovery** (`ext_pages_bundled.go`): for each environment in `<root>/.venvs/<pkg>/`, `site-packages/<pkg as a path>/ui/extension.json`. The host serves the page and the

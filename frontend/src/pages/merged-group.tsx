@@ -5,7 +5,7 @@ import { MODEL_GROUPS, type ModelGroupId } from "../data/models";
 
 /**
  * The page of one group (/text-to-speech, /speech-to-text, /audio-music-generation,
- * /audio-conversion, /conversational-ai): the same list as `/merged#<group>`, the models
+ * /audio-conversion, /conversational-ai): the merged list of the models
  * of the original UI and the engines of the catalog together, installed ones first and
  * the rest behind "More…".
  */

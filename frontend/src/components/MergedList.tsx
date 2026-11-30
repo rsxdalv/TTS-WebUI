@@ -21,7 +21,7 @@ import {
  * group shows what is installed and, behind "More…", the rest.
  *
  * `group` limits it to one group (the page of that group); without it, every
- * group, each a section with an id (`/merged#text-to-speech`).
+ * group, each a section with an id.
  */
 export const MergedList = ({ group, headings = true }: { group?: string; headings?: boolean }) => {
   const tabs = useGradioTabs();

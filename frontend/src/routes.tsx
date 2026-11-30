@@ -62,7 +62,6 @@ const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
-const Merged = lazy(() => import("./pages/merged"));
 const FoldedIndex = lazy(() => import("./pages/folded"));
 const FoldedFamily = lazy(() => import("./pages/folded/family"));
 const FoldedAbout = lazy(() => import("./pages/folded/about"));
@@ -254,7 +253,6 @@ export const AppRoutes = () => (
       <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
-      <Route path="/merged" element={<Merged />} />
       <Route path="/folded" element={<FoldedIndex />} />
       <Route path="/folded/:family" element={<FoldedFamily />} />
       <Route path="/folded/:family/about" element={<FoldedAbout />} />

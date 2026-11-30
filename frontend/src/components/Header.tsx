@@ -300,6 +300,11 @@ export const routes: Route[] = [
     subroutes: reactGroups,
   },
   {
+    href: "/merged",
+    text: "Merged",
+    // The models of the original UI and the engines of the catalog in one list: added by useMenuRoutes (withMerged).
+  },
+  {
     href: "/folded",
     text: "Folded",
     // Demo: one entry per model family, and under it the ways to run it (variants)
@@ -453,7 +458,17 @@ const withMerged = (
 ): Route[] => {
   const groups = mergedGroups(tabs, audioCpp, onnx);
   return routes.map((r) => {
-    const g =MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
+    if (r.href === "/merged") {
+      return {
+        ...r,
+        subroutes: groups.map((g) => ({
+          href: `/merged#${g.id}`,
+          text: g.title,
+          subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `/merged#${g.id}-more`),
+        })),
+      };
+    }
+    const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
     return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
   });
 };

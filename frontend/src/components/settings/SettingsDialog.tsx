@@ -1,12 +1,11 @@
 import React from "react";
-import { BotIcon, FolderCogIcon, HardDriveIcon, InfoIcon, NetworkIcon, PaletteIcon, ServerIcon } from "lucide-react";
+import { BotIcon, HardDriveIcon, InfoIcon, NetworkIcon, PaletteIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
 import { AboutSettings } from "./AboutSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { AssistantSettings } from "./AssistantSettings";
 import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
-import { ModelLocationSettings } from "./ModelLocationSettings";
 import { ServerSettings } from "./ServerSettings";
 import { StorageSettings } from "./StorageSettings";
 import { SettingsSectionContext } from "./SettingsForm";
@@ -22,7 +21,6 @@ const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
   { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
-  { id: "model-location", label: "Model location", icon: FolderCogIcon, render: () => <ModelLocationSettings /> },
   { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
@@ -33,7 +31,13 @@ export type SectionId = (typeof SECTIONS)[number]["id"];
 /** The section a /settings/<id> path stands for, if there is one. */
 export const sectionOfPath = (href: string): SectionId | undefined => {
   // The section that was called Gradio proxy before the host went away keeps its old address.
-  const path = href === "/settings/gradio-proxy" ? "/settings/generated-files" : href;
+  // Model location is part of Storage now.
+  const path =
+    href === "/settings/gradio-proxy"
+      ? "/settings/generated-files"
+      : href === "/settings/model-location"
+        ? "/settings/storage"
+        : href;
   return SECTIONS.find((s) => path === `/settings/${s.id}`)?.id;
 };
 

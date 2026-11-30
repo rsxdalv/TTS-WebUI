@@ -171,6 +171,7 @@ export const routes: Route[] = [
       { href: "/settings/appearance", text: "Appearance" },
       { href: "/settings/server", text: "Server settings" },
       { href: "/settings/generated-files", text: "Generated files" },
+      { href: "/settings/storage", text: "Storage" },
       { href: "/settings/model-location", text: "Model location" },
     ],
   },

@@ -7,8 +7,7 @@ data, drawn in our UI, with no iframe and no internet needed to browse. Later th
 join it in the "one ui" search (`Chatterbox ONNX`, `Chatterbox AudioCPP` find the extension and each engine's model).
 
 Stages: 1. the data is in the source (done, below). 2. the three pieces (done 2026-11-30: backend `5bf56330`, behavior
-`25cdd4b7`, page `d23f17be`; the page reads `GET /api/go-data/extensions/catalog`). 2b. the fetch from GitHub (backend
-step 3; not started, waits on the decision how it refreshes). 3. the one-ui search (not started; do not touch
+`25cdd4b7`, page `d23f17be`; the page reads `GET /api/go-data/extensions/catalog`). 2b. the fetch from GitHub (done 2026-11-30, below). 3. the one-ui search (not started; do not touch
 `onnxSearch.tsx` or `audiocppSearch.tsx`).
 
 ## What is in the source now
@@ -79,3 +78,19 @@ the catalog with our components (cards, badges, the Installed page's look: `page
 code: search box, category tabs, grid/list, featured row, detail view with the install button, installed state on each
 card, the broken list collapsed at the bottom. Remove the iframe, `useFramedPage` and the cross-origin message code
 from the page; keep Add from JSON and its `ADD_FROM_JSON_ID`. Keep an "open the online catalog" link.
+
+## The fetch (2b)
+
+- `POST /api/extcatalog/refresh` (core; front port: `POST /api/go-data/extensions/catalog/refresh`, local-only like the
+  ONNX catalog refresh) fetches the three files from `DefaultCatalogURL` (raw.githubusercontent.com, `main/lib/`,
+  `Options.CatalogURL` overrides it). Each must be a JSON object under 4 MB, and `extensions.json` must list at least one
+  extension; nothing is written unless all three pass, so a failed fetch leaves what was in use. 502 with the reason
+  when the fetch fails, 409 while another runs.
+- Kept in `data/extensions-catalog-fetched/` (gitignored; never in the clone, which is a git checkout), with
+  `fetched.json` (time, URL). Per file the order is fetched > clone on disk > embedded. `source` in the catalog answer
+  is `fetched`, `disk`, `embedded` or `mixed`; `fetched_at` says when.
+- At start the launcher calls `RefreshIfStale(24h)` in the background (`withCatalogFetch`, only in the app supervisor,
+  not in tests). `TTS_WEBUI_NO_CATALOG_FETCH=1` turns it off. A failure is logged only.
+- The page has "Update from GitHub" (and shows when the copy was fetched).
+- Found on the way: the claim in `core_extensions.go` never sent `/extensions/catalog` to its handler (it went to the
+  kind list and answered 404); fixed, with a test through the front port.

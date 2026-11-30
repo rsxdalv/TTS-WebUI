@@ -210,6 +210,10 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 	}
 	cfg.StartGoSide = func(p platform.Platform) (*supervise.GoSide, error) {
 		var sopts []serverPyOpt
+		// The extension catalog is fetched at start (TTS_WEBUI_NO_CATALOG_FETCH=1 turns that off).
+		if os.Getenv("TTS_WEBUI_NO_CATALOG_FETCH") == "" {
+			sopts = append(sopts, withCatalogFetch())
+		}
 		if o.frontInRouter() {
 			sopts = append(sopts, withFrontInRouter())
 			if proxyLANOn(root.Dir()) {

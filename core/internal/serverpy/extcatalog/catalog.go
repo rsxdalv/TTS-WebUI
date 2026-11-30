@@ -17,6 +17,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -36,6 +37,10 @@ type Options struct {
 	// NoEmbeddedCatalog stops the catalog files embedded in the binary (catalogdata/) from standing in for the
 	// clone on disk: a missing file is then an empty list. For tests that count entries.
 	NoEmbeddedCatalog bool
+	// CatalogURL is the directory the catalog's files are fetched from; "" is DefaultCatalogURL.
+	CatalogURL string
+	// HTTPClient fetches them; nil is a client with a 20 s timeout.
+	HTTPClient *http.Client
 	// Platform is the runtime installs run on (the main env's python and uv).
 	Platform platform.Platform
 	// UV is the platform own-venv entries (proxy: native) run on. Nil means
@@ -68,6 +73,7 @@ type Store struct {
 	opts    Options
 	mu      sync.Mutex // serialises writes to extensions.external.json
 	install sync.Mutex // one install at a time
+	fetch   sync.Mutex // one catalog fetch at a time
 }
 
 func New(o Options) *Store {

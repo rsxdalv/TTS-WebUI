@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { installText } from "./install";
-import { CATALOG_PATH, loadCatalog } from "./load";
+import { CATALOG_PATH, CATALOG_REFRESH_PATH, loadCatalog, refreshCatalog } from "./load";
 import {
   allExtensions,
   categoryCounts,
@@ -174,6 +174,24 @@ describe("loadCatalog", () => {
   });
   it("passes a failure on", async () => {
     await expect(loadCatalog(() => Promise.reject(new Error("down")))).rejects.toThrow("down");
+  });
+});
+
+describe("refreshCatalog", () => {
+  it("posts to the refresh route and reads the answer", async () => {
+    let asked = "";
+    const r = await refreshCatalog(async (p) => {
+      asked = p;
+      return { changed: true, fetched_at: "2026-11-30T20:00:00Z", source: "fetched" };
+    });
+    expect(asked).toBe(CATALOG_REFRESH_PATH);
+    expect(r).toEqual({ changed: true, fetchedAt: "2026-11-30T20:00:00Z", source: "fetched" });
+  });
+  it("reads an answer with nothing in it as not changed", async () => {
+    expect(await refreshCatalog(async () => ({}))).toEqual({ changed: false, fetchedAt: "", source: "" });
+  });
+  it("passes the reason of a failure on", async () => {
+    await expect(refreshCatalog(() => Promise.reject(new Error("no internet")))).rejects.toThrow("no internet");
   });
 });
 

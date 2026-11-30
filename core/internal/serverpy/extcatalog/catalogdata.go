@@ -5,6 +5,7 @@ import (
 	"embed"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // The web catalog's data (github.com/rsxdalv/tts-webui-extension-catalog, lib/) is held in the binary, so the
@@ -25,34 +26,46 @@ const (
 	SourceMixed    = "mixed"    // some of each
 )
 
-// catalogRead reads one of the catalog's files: the one on disk, else the embedded copy. An unreadable or invalid
-// file on disk is logged and the embedded copy is used. disk says which one was used.
-func (s *Store) catalogRead(name string) (doc *Obj, disk bool) {
-	if s.opts.NoEmbeddedCatalog {
-		rel := filepath.Join(catalogDir, name)
-		return s.load(rel), false
-	}
-	if b, err := os.ReadFile(filepath.Join(s.opts.Root, catalogDir, name)); err == nil {
+// catalogRead reads one of the catalog's files: the fetched one (catalogfetch.go), else the one in the clone on disk,
+// else the embedded copy. An unreadable or invalid file is logged and the next one is used. source says which one
+// was used (SourceFetched, SourceDisk or SourceEmbedded).
+func (s *Store) catalogRead(name string) (doc *Obj, source string) {
+	try := func(rel string) *Obj {
+		b, err := os.ReadFile(filepath.Join(s.opts.Root, rel))
+		if err != nil {
+			if !os.IsNotExist(err) {
+				s.opts.Logf("extcatalog: cannot read %s: %v", rel, err)
+			}
+			return nil
+		}
 		if v, perr := Parse(b); perr == nil {
 			if o, ok := v.(*Obj); ok {
-				return o, true
+				return o
 			}
 		}
-		s.opts.Logf("extcatalog: %s is not a JSON object; using the embedded copy", filepath.Join(catalogDir, name))
-	} else if !os.IsNotExist(err) {
-		s.opts.Logf("extcatalog: cannot read %s: %v; using the embedded copy", filepath.Join(catalogDir, name), err)
+		s.opts.Logf("extcatalog: %s is not a JSON object", rel)
+		return nil
+	}
+	if o := try(filepath.Join(fetchedDir, name)); o != nil {
+		return o, SourceFetched
+	}
+	if s.opts.NoEmbeddedCatalog {
+		return s.load(filepath.Join(catalogDir, name)), SourceEmbedded
+	}
+	if o := try(filepath.Join(catalogDir, name)); o != nil {
+		return o, SourceDisk
 	}
 	b, err := embeddedCatalog.ReadFile("catalogdata/" + name)
 	if err != nil {
-		return newObj(), false
+		return newObj(), SourceEmbedded
 	}
 	v, err := Parse(b)
 	o, ok := v.(*Obj)
 	if err != nil || !ok {
 		s.opts.Logf("extcatalog: embedded %s is not a JSON object", name)
-		return newObj(), false
+		return newObj(), SourceEmbedded
 	}
-	return o, false
+	return o, SourceEmbedded
 }
 
 // catalogLayer is the catalog's own list as the web catalog merges it (its lib/extensions-data.ts): the base file,
@@ -97,8 +110,10 @@ func mergeCatalog(base, ext *Obj) *Obj {
 // CatalogDoc is the answer of GET /api/extcatalog/catalog: the web catalog's document (its extensions-data.ts
 // merge) with what the app knows about each entry.
 type CatalogDoc struct {
-	// Source is where the files came from: embedded, disk or mixed.
+	// Source is where the files came from: fetched, disk (the clone), embedded or mixed.
 	Source string `json:"source"`
+	// FetchedAt is when the fetched files were fetched (RFC 3339); "" when none were.
+	FetchedAt string `json:"fetched_at,omitempty"`
 	// TabsInGroups is the interface extensions by group (the group is a category: text-to-speech, tools, ...).
 	TabsInGroups *Obj `json:"tabsInGroups"`
 	// Decorators is the decorator extensions.
@@ -141,11 +156,11 @@ func (s *Store) Catalog(ctx context.Context) CatalogDoc {
 	}
 
 	doc := CatalogDoc{Source: SourceMixed, TabsInGroups: newObj(), Broken: []*Obj{}}
-	switch {
-	case d1 && d2 && d3:
-		doc.Source = SourceDisk
-	case !d1 && !d2 && !d3:
-		doc.Source = SourceEmbedded
+	if d1 == d2 && d2 == d3 {
+		doc.Source = d1
+	}
+	if fi, ok := s.readFetchedInfo(); ok && (d1 == SourceFetched || d2 == SourceFetched || d3 == SourceFetched) {
+		doc.FetchedAt = fi.At.Format(time.RFC3339)
 	}
 	if in.Err != nil {
 		doc.InstallsError = in.Err.Error()

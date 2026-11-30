@@ -7,7 +7,8 @@ import { PrivilegeNotice } from "../../components/PrivilegeNotice";
 import { Button } from "../../components/ui/button";
 import { usePrivileges } from "../../functions/privileges";
 import { installText } from "../../catalog/install";
-import { ONLINE_CATALOG_URL, useCatalog } from "../../catalog/load";
+import { ONLINE_CATALOG_URL, refreshCatalog, useCatalog } from "../../catalog/load";
+import { errorText } from "../../functions/goData";
 import { allExtensions, featuredExtensions, filterExtensions, findExtension } from "../../catalog/model";
 import { categoryUpdate, parseParams, searchUpdate, withParams } from "../../catalog/params";
 import { CatalogBrowser, type ViewMode } from "../../catalog/ui";
@@ -37,6 +38,22 @@ const ExtensionCatalogPage = () => {
   const [hideBuiltins, setHideBuiltins] = React.useState(true);
   const [text, setText] = React.useState("");
   const [signal, setSignal] = React.useState(0);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [refreshNote, setRefreshNote] = React.useState<{ ok: boolean; text: string } | null>(null);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    setRefreshNote(null);
+    try {
+      const r = await refreshCatalog();
+      setRefreshNote({ ok: true, text: r.changed ? "The catalog was updated." : "The catalog is up to date." });
+      reload();
+    } catch (e) {
+      setRefreshNote({ ok: false, text: `The catalog could not be fetched: ${errorText(e)}` });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const catalog = state.status === "ready" ? state.catalog : NO_CATALOG;
   const entries = React.useMemo(
@@ -103,13 +120,22 @@ const ExtensionCatalogPage = () => {
             <span>
               {allExtensions(catalog, false).length} entries
               {catalog.source ? <> from {catalog.source}</> : null}
-              {catalog.fetchedAt ? <>, fetched {catalog.fetchedAt}</> : null}.
+              {catalog.fetchedAt ? <>, fetched {new Date(catalog.fetchedAt).toLocaleString()}</> : null}.
             </span>
           )}
-          <Button variant="ghost" size="sm" onClick={reload}>
-            <RefreshCw className="mr-1 h-3.5 w-3.5" />
-            Reload
+          <Button variant="outline" size="sm" onClick={refresh} disabled={refreshing} data-testid="catalog-refresh">
+            <RefreshCw className={`mr-1 h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+            {refreshing ? "Fetching…" : "Update from GitHub"}
           </Button>
+          {refreshNote && (
+            <span
+              className={refreshNote.ok ? "text-green-700 dark:text-green-400" : "text-destructive"}
+              role="status"
+              data-testid="catalog-refresh-note"
+            >
+              {refreshNote.text}
+            </span>
+          )}
           <a className="inline-flex items-center gap-1 underline" href={ONLINE_CATALOG_URL} target="_blank" rel="noreferrer">
             Open the online catalog
             <ExternalLink className="h-3 w-3" />

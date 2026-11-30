@@ -90,3 +90,47 @@ func TestExtensionCatalogIsRelayedFromTheCore(t *testing.T) {
 		t.Errorf("Cache-Control %q", w.Header().Get("Cache-Control"))
 	}
 }
+
+// The catalog and its refresh are reached through the front port (the claim, not only the handlers): "catalog" is
+// not taken for a kind of extension.
+func TestExtensionCatalogThroughTheFrontPort(t *testing.T) {
+	f := newFakeCore(t)
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-extensions"), Core: core})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	if resp := request(t, "GET", srv.URL+"/api/go-data/extensions/catalog", nil, nil); resp.StatusCode != 200 {
+		t.Fatalf("catalog: %d", resp.StatusCode)
+	}
+	if resp := request(t, "POST", srv.URL+"/api/go-data/extensions/catalog/refresh", nil, nil); resp.StatusCode != 200 {
+		t.Fatalf("refresh: %d", resp.StatusCode)
+	}
+	seen := strings.Join(f.requests(), "\n")
+	for _, want := range []string{"GET /api/extcatalog/catalog", "POST /api/extcatalog/refresh"} {
+		if !strings.Contains(seen, want) {
+			t.Errorf("the core did not get %q:\n%s", want, seen)
+		}
+	}
+	if strings.Contains(seen, "extcatalog/list") {
+		t.Errorf("the catalog was read as a kind of extension:\n%s", seen)
+	}
+}
+
+func TestExtensionCatalogRefreshIsLocalOnly(t *testing.T) {
+	var local, priv bool
+	for _, c := range registeredClaims() {
+		for _, p := range c.LocalOnly {
+			local = local || p == "POST /api/go-data/extensions/catalog/refresh"
+		}
+		for _, p := range c.Privileged {
+			priv = priv || strings.Contains(p, "extensions/catalog")
+		}
+	}
+	if !local || priv {
+		t.Errorf("refresh is local-only (the server asks GitHub), the read is not restricted: local=%v privileged=%v", local, priv)
+	}
+}

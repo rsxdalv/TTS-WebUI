@@ -92,7 +92,7 @@ func only(o *Obj, keys ...string) error {
 
 var ops = map[string]string{
 	"list": http.MethodGet, "table": http.MethodGet, "picker": http.MethodGet,
-	"resolve": http.MethodGet, "uv-platform": http.MethodGet, "catalog": http.MethodGet,
+	"resolve": http.MethodGet, "uv-platform": http.MethodGet, "catalog": http.MethodGet, "refresh": http.MethodPost,
 	"parse": http.MethodPost, "add": http.MethodPost,
 	"install": http.MethodPost, "install-entry": http.MethodPost,
 	"uninstall": http.MethodPost, "check-dependencies": http.MethodPost,
@@ -130,6 +130,18 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, out)
 	case "catalog":
 		writeJSON(w, 200, s.Catalog(r.Context()))
+	case "refresh":
+		res, err := s.Refresh(r.Context())
+		if err != nil {
+			if errors.Is(err, errBusy) {
+				s.fail(w, err)
+				return
+			}
+			s.opts.Logf("extcatalog: catalog not fetched: %v", err)
+			writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+			return
+		}
+		writeJSON(w, 200, res)
 	case "resolve":
 		res, err := s.Resolve(q.Get("kind"), q.Get("extension_class"))
 		if err != nil {

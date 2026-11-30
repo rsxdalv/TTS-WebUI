@@ -73,6 +73,7 @@ extensions.external.json
 
 # Extensions catalog repo clone (ignored)
 /data/extensions-catalog/
+/data/extensions-catalog-fetched/
 
 /data/api/presets/
 /data/assistant/

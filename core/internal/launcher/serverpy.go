@@ -96,6 +96,14 @@ type serverPyOpts struct {
 	// is loopback or empty (LAN mode). A host the user set to a specific address
 	// stays as it is.
 	bindAll bool
+	// fetchCatalog fetches the extension catalog's files from GitHub at start when the last fetch is a day old or
+	// there was none (extcatalog.RefreshIfStale). Off in tests, which must not reach the network.
+	fetchCatalog bool
+}
+
+// withCatalogFetch is the option for serverPyOpts.fetchCatalog.
+func withCatalogFetch() serverPyOpt {
+	return func(o *serverPyOpts) { o.fetchCatalog = true }
 }
 
 // withBindAll is the option for serverPyOpts.bindAll.
@@ -181,6 +189,14 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		StopEngine: func(pkg string) bool { return mgr.StopIfRunning(pkg) },
 		Logf:       func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})
+
+	if so.fetchCatalog {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+			defer cancel()
+			ext.RefreshIfStale(ctx, 24*time.Hour)
+		}()
+	}
 
 	mgr = extprocs.New(extprocs.Options{
 		Root:     root,

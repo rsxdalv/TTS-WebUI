@@ -8,8 +8,9 @@ import { Textarea } from "../components/ui/textarea";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
+import AudioCppOverview from "./audiocppOverview";
 
-type Model = {
+export type Model = {
   id: string;
   package: string;
   name: string;
@@ -22,9 +23,11 @@ type Model = {
   clone?: boolean;
   /** "optional" or "required" when the model takes the reference clip's transcript; absent when it does not. */
   reference_text?: string;
+  /** "streaming" or not, as the platform says. */
+  mode?: string;
 };
 
-type Status = {
+export type Status = {
   supported: boolean;
   ready: boolean;
   detail: string;
@@ -81,12 +84,12 @@ const voiceGroups = (voices: string[]): { label: string; voices: string[] }[] =>
 
 /**
  * The audiocpp platform (P7): the audio.cpp server and its models, installed
- * from the launcher's Extensions page. This page generates with an installed
- * model and can cancel the generation; the clip is saved in outputs/ by Go and
- * appears in History. The sidebar lists the models: /audiocpp/<id> opens with
- * that one selected.
+ * through the Extensions pages. This is the page of one model (/audiocpp/<id>):
+ * it generates with the model and can cancel the generation; the clip is saved
+ * in outputs/ by Go and appears in History. /audiocpp itself is the listing of
+ * the installed models (audiocppOverview.tsx).
  */
-const AudioCppPage = () => {
+const AudioCppModelPage = ({ wantedId }: { wantedId: string }) => {
   const [status, setStatus] = React.useState<Status | null>(null);
   const [error, setError] = React.useState("");
   const [launcher, setLauncher] = React.useState("");
@@ -109,8 +112,7 @@ const AudioCppPage = () => {
   }, [load]);
 
   const installed = status?.models.filter((m) => m.installed) ?? [];
-  const { model: wantedId } = useParams();
-  const wanted = wantedId ? status?.models.find((m) => m.id === wantedId) : undefined;
+  const wanted = status?.models.find((m) => m.id === wantedId);
   const extensions = (text: string) =>
     launcher ? (
       <a className="underline" href={launcher}>
@@ -122,6 +124,9 @@ const AudioCppPage = () => {
     <Template title={wanted ? wanted.name : "audio.cpp"}>
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
         <header className="flex flex-col gap-1">
+          <Link className="text-xs text-gray-500 underline" to="/audiocpp">
+            audio.cpp models
+          </Link>
           <h1 className="text-2xl font-bold">{wanted ? wanted.name : "audio.cpp"}</h1>
           <p className="text-sm text-muted-foreground">
             Speech models run from GGUF files, with no Python.
@@ -138,11 +143,6 @@ const AudioCppPage = () => {
               "Install it on the launcher's Extensions page."}
           </div>
         )}
-        {status && status.ready && installed.length === 0 && (
-          <div className={notice}>
-            No audio.cpp model is installed. {extensions("Install one on the Extensions page")}
-          </div>
-        )}
         {status && wantedId && !wanted && (
           <div className={`${notice} border-amber-300 text-amber-700`}>
             This version of the app has no audio.cpp model named {wantedId}.
@@ -154,14 +154,8 @@ const AudioCppPage = () => {
             {extensions("Install it on the Extensions page")}
           </div>
         )}
-        {status && installed.length > 0 && (
-          <Generate
-            key={wanted?.installed ? wanted.id : ""}
-            models={installed}
-            initialId={wanted?.installed ? wanted.id : undefined}
-            status={status}
-            reload={load}
-          />
+        {status && wanted?.installed && (
+          <Generate key={wanted.id} models={installed} initialId={wanted.id} status={status} reload={load} />
         )}
         {status && <Details status={status} />}
       </div>
@@ -249,29 +243,7 @@ const Generate = ({
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border p-4">
-      <div className={`grid gap-3 ${models.length > 1 && !initialId ? "sm:grid-cols-2" : ""}`}>
-        {/* Reached from the sidebar the model is already chosen; /audiocpp offers the choice. */}
-        {models.length > 1 && !initialId && (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="audiocpp-model">Model</Label>
-            <select
-              id="audiocpp-model"
-              className={select}
-              value={model.id}
-              onChange={(e) => {
-                setId(e.target.value);
-                setVoice(""); // each model has its own voices
-                setRefFile(null);
-              }}
-            >
-              {models.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
+      <div className="grid gap-3">
         {model.voices.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="audiocpp-voice">Voice</Label>
@@ -380,7 +352,7 @@ const Generate = ({
 const Details = ({ status }: { status: Status }) => (
   <details className="rounded-lg border text-sm">
     <summary className="flex cursor-pointer flex-wrap items-center gap-2 p-3">
-      <span className="font-medium">Platform and models</span>
+      <span className="font-medium">Platform</span>
       <Badge variant="secondary">
         {status.ready ? `audio.cpp ${status.version} · ${status.row}` : "not installed"}
       </Badge>
@@ -393,29 +365,17 @@ const Details = ({ status }: { status: Status }) => (
     <div className="flex flex-col gap-3 border-t p-3">
       <p className="text-muted-foreground">
         The server starts with the first generation and stops with the app. Models and the
-        platform are installed from the launcher&apos;s Extensions page, which checks every
-        download against its sha256.
+        platform are installed through the Extensions pages, which check every download against
+        its sha256.
       </p>
-      <ul className="flex flex-col gap-2">
-        {status.models.map((m) => (
-          <li key={m.id} className="flex flex-col gap-0.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Link className="font-medium underline" to={`/audiocpp/${encodeURIComponent(m.id)}`}>
-                {m.name}
-              </Link>
-              <Badge variant={m.installed ? "default" : "outline"}>
-                {m.installed ? "installed" : "not installed"}
-              </Badge>
-            </div>
-            <div className="text-muted-foreground">
-              about {m.size_mb} MB · {m.voices.length} voice{m.voices.length === 1 ? "" : "s"} ·
-              license {m.license}
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   </details>
 );
+
+/** /audiocpp is the listing of the installed models; /audiocpp/<id> is the page of one, where it is run. */
+const AudioCppPage = () => {
+  const { model } = useParams();
+  return model ? <AudioCppModelPage wantedId={model} /> : <AudioCppOverview />;
+};
 
 export default AudioCppPage;

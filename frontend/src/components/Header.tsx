@@ -11,7 +11,6 @@ import { useChats } from "./assistant/chats";
 import { OnnxEngine, useOnnxEngines } from "../functions/onnxEngines";
 import {
   AudioCppModel,
-  audioCppModelHref,
   useAudioCppModels,
 } from "../functions/audioCppModels";
 import { useExtState } from "../ext-host/registry";
@@ -105,10 +104,6 @@ export const routes: Route[] = [
     text: "OpenAI",
   },
   {
-    href: "/audiocpp",
-    text: "audio.cpp",
-  },
-  {
     // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
     // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
     href: "/tools/extension-catalog",
@@ -118,8 +113,11 @@ export const routes: Route[] = [
       {
         href: "/python",
         text: "Engines",
-        // the engines with no Python: what the ONNX platform has (its models open from there)
-        subroutes: [{ href: "/onnx", text: "ONNX" }],
+        // the engines with no Python: what the ONNX and audio.cpp platforms have (their models open from there)
+        subroutes: [
+          { href: "/onnx", text: "ONNX" },
+          { href: "/audiocpp", text: "audio.cpp" },
+        ],
       },
       // Install / update / uninstall engines and extensions: control port only.
       { href: "/tools/extension-installer", text: "Extension Installer" },
@@ -237,23 +235,9 @@ const withAssistantChats = (routes: Route[], chats: { id: string; title: string 
           : { ...r, subroutes: chats.map((c) => ({ href: `/assistant/${c.id}`, text: c.title })) }
       );
 
-/**
- * The audio.cpp entry lists its models under it: /audiocpp/<id>, one per model
- * the platform knows (installed or not; the page says what to do about the
- * latter). The entry itself (/audiocpp) is the page with the first installed one.
- */
-const withAudioCppModels = (routes: Route[], models: AudioCppModel[] | null): Route[] =>
-  !models || models.length === 0
-    ? routes
-    : routes.map((r) =>
-        r.href !== "/audiocpp"
-          ? r
-          : { ...r, subroutes: models.map((m) => ({ href: audioCppModelHref(m.id), text: m.name })) }
-      );
-
 const topLevelTexts = routes.map((r) => r.text).filter((t): t is string => typeof t === "string");
 
-/** The routes the menu and the command palette offer: the static ones with the chats, ONNX engines and audio.cpp models filled in. */
+/** The routes the menu and the command palette offer: the static ones with the chats and the merged model lists filled in. */
 export const useMenuRoutes = () => {
   const tabs = useGradioTabs();
   const installed = useInstalledEngines();
@@ -265,10 +249,7 @@ export const useMenuRoutes = () => {
   const extPageNav = useExtPageNav(topLevelTexts);
   return {
     routes: withExtPages(
-      withAudioCppModels(
-        withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats),
-        audioCpp
-      ),
+      withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats),
       [...pages, ...extPageNav]
     ),
   };

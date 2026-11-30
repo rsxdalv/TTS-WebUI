@@ -105,6 +105,8 @@ type Engine struct {
 	// BuildOf is the extension package of the Python model this is another build of ("" = none): the
 	// sidebar puts the model in that entry.
 	BuildOf string `json:"build_of,omitempty"`
+	// Dir is the model's folder under platforms/onnx/models (Settings > Storage pairs it with its size on disk).
+	Dir string `json:"dir"`
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
@@ -116,7 +118,7 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
-			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m), BuildOf: buildOf(m)})
+			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m), BuildOf: buildOf(m), Dir: m.Dir})
 	}
 	return out
 }

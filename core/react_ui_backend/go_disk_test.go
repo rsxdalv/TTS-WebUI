@@ -107,3 +107,39 @@ func TestDiskClaimIsRegistered(t *testing.T) {
 	}
 	t.Fatal("go-disk is not a registered claim")
 }
+
+func TestDiskPlatformsSizesEachPlatformsPartsAndModels(t *testing.T) {
+	root := t.TempDir()
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "bin", "server.exe"), "0123456789")      // 10, a part
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "models", "kokoro", "a.gguf"), "012345") // 6
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "models", "kokoro", "b.bin"), "01")      // 2, same model
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "models", "piper", "p.gguf"), "0123")    // 4
+	hfWrite(t, filepath.Join(root, "platforms", "audiocpp", "platform.json"), "{}")                  // 2, a part (a file)
+	hfWrite(t, filepath.Join(root, "platforms", "onnx", "runtime", "lib.dll"), "012")                // 3
+	hfWrite(t, filepath.Join(root, "platforms", "stray.txt"), "xxxx")                                // not in a platform
+
+	got := diskGet(t, newDisk(root, func(string) []string { return nil }, 5*time.Second, time.Minute), "/api/go-data/disk/platforms")
+	by := map[string]map[string]any{}
+	for _, p := range got["platforms"].([]any) {
+		m := p.(map[string]any)
+		by[m["name"].(string)] = m
+	}
+	ac, ox := by["audiocpp"], by["onnx"]
+	if ac == nil || ox == nil || len(by) != 2 {
+		t.Fatalf("platforms: %v", got)
+	}
+	if ac["bytes"].(float64) != 24 || ox["bytes"].(float64) != 3 || got["bytes"].(float64) != 27 {
+		t.Errorf("bytes: audiocpp %v onnx %v total %v", ac["bytes"], ox["bytes"], got["bytes"])
+	}
+	models := ac["models"].([]any)
+	if len(models) != 2 || models[0].(map[string]any)["dir"] != "kokoro" || models[0].(map[string]any)["bytes"].(float64) != 8 {
+		t.Errorf("models (largest first): %v", models)
+	}
+	parts := ac["parts"].([]any)
+	if len(parts) != 2 || parts[0].(map[string]any)["name"] != "bin" || parts[0].(map[string]any)["bytes"].(float64) != 10 {
+		t.Errorf("parts: %v", parts)
+	}
+	if ox["models"] == nil || len(ox["models"].([]any)) != 0 {
+		t.Errorf("a platform with no models has an empty list: %v", ox["models"])
+	}
+}

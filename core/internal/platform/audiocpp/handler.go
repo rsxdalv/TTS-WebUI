@@ -109,6 +109,8 @@ type ModelInfo struct {
 	ReferenceText string `json:"reference_text,omitempty"`
 	// Files is how many model (GGUF) files it has.
 	Files int `json:"model_files,omitempty"`
+	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
+	Dir string `json:"dir"`
 }
 
 // StatusAnswer is GET status.
@@ -142,7 +144,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()),
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir,
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a

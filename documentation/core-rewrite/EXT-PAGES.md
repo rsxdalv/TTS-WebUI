@@ -74,8 +74,9 @@ wording is the app's own (`describe.ts`), so the prompt and the list say the sam
 
 ## Not done, and open
 
-- **The control port.** Pages and their logic must not run on the control origin (SECURITY-NOTES). `Claim.NormalOnly` (lane C's
-  control-port guard) was not committed when this was written, so the two `ext-page` patterns are not on it yet: add them when it lands.
+- ~~The control port~~ done: the two `ext-page` patterns are `NormalOnly` (lane C's guard): the control port answers 403 `{blocked:true}` unless
+  `proxy.block_add_ons_on_control` is off (`ext_pages_guard_test.go`). On the control port the page list reads as empty, because the loader treats a
+  403 like no manifest.
 - **The Extension Installer page** (the launcher's UI) does not know pages exist. It should show `describeApproval` and write the record after
   the user's yes; today only the script does.
 - **Where pages come from.** A catalog entry that carries a page (instead of a folder the script made), and an update that shows what changed in

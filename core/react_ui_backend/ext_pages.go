@@ -36,7 +36,11 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "ext-page",
 		Patterns: []string{"GET /ext-page/manifest.json", "GET /ext-page/files/{id}/{file}"},
-		Handler:  func(d Deps) http.Handler { return newExtPages(d.Root) },
+		// An extension's page and its logic stay off the control port, like the add-on modules (ext_modules.go): not
+		// served there unless Settings turns the block off (ext_modules_guard.go). The page's code is sandboxed, but one
+		// rule for everything an extension brings is easier to hold.
+		NormalOnly: []string{"GET /ext-page/manifest.json", "GET /ext-page/files/{id}/{file}"},
+		Handler:    func(d Deps) http.Handler { return newExtPages(d.Root) },
 	})
 }
 

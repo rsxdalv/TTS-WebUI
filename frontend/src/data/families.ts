@@ -1,12 +1,10 @@
 /**
- * Model families, for the "Folded" menu demo: one entry per model (Kokoro), and
- * under it the ways this app can run or open it (variants). A variant is a build
- * or a page, not a model: the same weights in another runtime, or the same
- * engine drawn by another UI.
+ * What the app knows about a model beside the ways to run it: its About page and the Hugging Face Spaces of its
+ * family, found by the model's extension package (`variants[].pkg`) or, for native models with no Python build
+ * (Pocket TTS), by the group id the platform sends (the family's id). The ways to run a model are not here: the
+ * engines and the native platforms (audio.cpp, ONNX) list their own.
  *
- * Demo only: the menu and the Folded pages read this file; the catalog
- * (extensions.json) has no `family` field yet. Variants link to the pages that
- * already exist, so nothing here duplicates a page.
+ * The catalog (extensions.json) has no `family` field yet.
  */
 import { uiHref } from "../zero-gradio/registry";
 import { parseSpaceId, spaceHref } from "../functions/hfSpace";
@@ -25,8 +23,6 @@ export type Variant = {
   href: string;
   /** The extension package behind it, when installing it is a separate step. */
   pkg?: string;
-  /** The audio.cpp model id, when audio.cpp runs it: its installed state comes from audio.cpp, not from pkg. */
-  audiocpp?: string;
 };
 
 /** What a link on the About page is: it decides the section, the icon and the colour. */
@@ -100,15 +96,6 @@ export const FAMILIES: Family[] = [
         href: uiHref(ext("kokoro")),
         pkg: ext("kokoro"),
       },
-      {
-        id: "audiocpp-q8",
-        label: "audio.cpp · q8 GGUF",
-        runtime: "audio.cpp server, no Python",
-        blurb: "181 MB quantized weights, 49 voices in seven languages, run by the audio.cpp server.",
-        href: "/audiocpp/kokoro-82m",
-        pkg: "audiocpp_kokoro_82m",
-        audiocpp: "kokoro-82m",
-      },
       ...spaceVariants("kokoro"),
     ],
     // Links taken from the model card at huggingface.co/hexgrad/Kokoro-82M (read 2026-11-29).
@@ -162,26 +149,7 @@ export const FAMILIES: Family[] = [
     title: "Pocket TTS",
     group: "text-to-speech",
     blurb: "Kyutai's Pocket TTS: a 100M-parameter text-to-speech model with voice cloning that runs on a CPU.",
-    variants: [
-      {
-        id: "audiocpp-en-q8",
-        label: "audio.cpp · English q8",
-        runtime: "audio.cpp server, no Python",
-        blurb: "The 100M English model as a q8 GGUF with three voices, run by the audio.cpp server. Cancel works mid-generation.",
-        href: "/audiocpp/pocket-tts-en",
-        pkg: "audiocpp_pocket_tts_en",
-        audiocpp: "pocket-tts-en",
-      },
-      {
-        id: "audiocpp-small-18m",
-        label: "audio.cpp · Small 18M (experimental)",
-        runtime: "audio.cpp server, no Python",
-        blurb: "An English 18M-parameter small model (ReFL, f32 GGUF, 110 MB). audio.cpp marks it experimental.",
-        href: "/audiocpp/pocket-tts-small-english-18m-refl-f32",
-        pkg: "audiocpp_pocket_tts_small_english_18m_refl_f32",
-        audiocpp: "pocket-tts-small-english-18m-refl-f32",
-      },
-    ],
+    variants: [],
     // From Kyutai's README (github.com/kyutai-labs/pocket-tts) and the model's Hugging Face metadata, read 2026-11-29.
     about: {
       tagline: "A tiny text-to-speech model that runs in real time on a CPU.",
@@ -249,24 +217,6 @@ export const FAMILIES: Family[] = [
         blurb: "The engine process of the Chatterbox extension, driven by this app's own page: expressive speech with reference-audio voice cloning.",
         href: "/react/text-to-speech/chatterbox",
         pkg: ext("chatterbox"),
-      },
-      {
-        id: "audiocpp-q8",
-        label: "audio.cpp · Q8_0",
-        runtime: "audio.cpp server, no Python",
-        blurb: "The multilingual Chatterbox as a q8 GGUF, about 2 GB: text-to-speech, voice cloning and voice conversion, run by the audio.cpp server.",
-        href: "/audiocpp/chatterbox-q8-0",
-        pkg: "audiocpp_chatterbox_q8_0",
-        audiocpp: "chatterbox-q8-0",
-      },
-      {
-        id: "audiocpp-turbo-q8",
-        label: "audio.cpp · Turbo Q8_0",
-        runtime: "audio.cpp server, no Python",
-        blurb: "Chatterbox Turbo, the distilled 350M English model, as a q8 GGUF (666 MB), run by the audio.cpp server. audio.cpp lists it as testing.",
-        href: "/audiocpp/chatterbox-turbo-q8-0",
-        pkg: "audiocpp_chatterbox_turbo_q8_0",
-        audiocpp: "chatterbox-turbo-q8-0",
       },
       ...spaceVariants("chatterbox"),
     ],
@@ -338,26 +288,4 @@ export const FAMILIES: Family[] = [
   },
 ];
 
-export const familyHref = (id: string) => `/folded/${id}`;
-/** The About page of a family: /about/kokoro. */
 export const familyAboutHref = (id: string) => `/about/${id}`;
-
-const key = (family: string) => `folded:${family}`;
-
-/** The variant the user picked last for a family (kept in this browser only). */
-export const savedVariant = (family: Family): string | null => {
-  try {
-    const id = localStorage.getItem(key(family.id));
-    return family.variants.some((v) => v.id === id) ? id : null;
-  } catch {
-    return null;
-  }
-};
-
-export const saveVariant = (family: string, id: string) => {
-  try {
-    localStorage.setItem(key(family), id);
-  } catch {
-    /* private window or blocked storage: the pick lasts until the page closes */
-  }
-};

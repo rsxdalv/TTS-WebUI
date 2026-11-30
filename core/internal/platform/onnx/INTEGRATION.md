@@ -144,3 +144,9 @@ models alike (`sizeOf`, `voiceOf`, `precisionOf` read the archive's name, so a p
 sidebar has one "ONNX · Kitten" link (in Kitten TTS) and one "Kitten (3)" under ONNX, and the page picks the size (and the build,
 when a size has several). A picker with one choice is not shown. The speech contract is the same for every Kitten model
 (`{package, input, voice, speed}`, the kitten options, 8 voices as for nano: not verified for micro and mini).
+
+### What a model is a build of (2026-11-30)
+
+`GET engines` has `build_of`: the extension package of the Python model the engine is another build of (Kitten ->
+`tts_webui_extension.kitten_tts`, Piper -> `tts_webui_extension.piper_tts`; `familyBuilds` in `title.go`). The sidebar's one
+generic join (`frontend/src/functions/platformBuilds.ts`) puts the model in that entry; a model with none is an entry of its own.

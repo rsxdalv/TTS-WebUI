@@ -58,9 +58,7 @@ const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
-const FoldedIndex = lazy(() => import("./pages/folded"));
-const FoldedFamily = lazy(() => import("./pages/folded/family"));
-const FoldedAbout = lazy(() => import("./pages/folded/about"));
+const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 const EngineStagePage = lazy(() => import("./pages/engines/stage"));
@@ -216,9 +214,7 @@ export const AppRoutes = () => (
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
-      <Route path="/folded" element={<FoldedIndex />} />
-      <Route path="/folded/:family" element={<FoldedFamily />} />
-      <Route path="/about/:family" element={<FoldedAbout />} />
+      <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/python/:slug/ui" element={<EngineStagePage />} />

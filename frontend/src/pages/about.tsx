@@ -1,7 +1,6 @@
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
-  ArrowLeftIcon,
   BoxIcon,
   FileTextIcon,
   GithubIcon,
@@ -11,9 +10,9 @@ import {
   TriangleAlertIcon,
   type LucideIcon,
 } from "lucide-react";
-import { Template } from "../../components/Template";
-import { type AboutKind, type AboutLink, FAMILIES, familyHref } from "../../data/families";
-import { cn } from "../../lib/utils";
+import { Template } from "../components/Template";
+import { type AboutKind, type AboutLink, FAMILIES } from "../data/families";
+import { cn } from "../lib/utils";
 
 /** Icon and colour of each kind of link; the section it belongs to follows from the kind. */
 const KINDS: Record<AboutKind, { icon: LucideIcon; label: string; tile: string }> = {
@@ -65,15 +64,13 @@ const LinkCard = ({ link }: { link: AboutLink }) => {
 };
 
 /** /about/<family>: what the model is and where to read more (links open on other sites). */
-const FoldedAbout = () => {
+const ModelAbout = () => {
   const id = useParams().family ?? "";
   const family = FAMILIES.find((f) => f.id === id);
   if (!family?.about) {
     return (
-      <Template title="Folded">
-        <div className="p-4">
-          Nothing about this model yet. <Link to="/folded" className="underline">Folded</Link>
-        </div>
+      <Template title="About">
+        <div className="p-4">Nothing about this model yet.</div>
       </Template>
     );
   }
@@ -81,13 +78,6 @@ const FoldedAbout = () => {
   return (
     <Template title={`About ${family.title}`}>
       <div className="flex w-full max-w-4xl flex-col gap-8 p-4 pb-10">
-        <Link
-          to={familyHref(family.id)}
-          className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeftIcon className="h-4 w-4" aria-hidden /> Ways to run {family.title}
-        </Link>
-
         <header className="flex flex-col gap-4 rounded-2xl border bg-gradient-to-br from-violet-50 via-card to-card p-6 dark:from-violet-950/40">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-medium text-muted-foreground">About</p>
@@ -133,4 +123,4 @@ const FoldedAbout = () => {
   );
 };
 
-export default FoldedAbout;
+export default ModelAbout;

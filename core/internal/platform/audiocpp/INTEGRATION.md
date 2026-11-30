@@ -207,3 +207,11 @@ control API, stop the server on close, list row), `core/internal/platform/requir
 group), `core/internal/platform/openai/{save,clip}.go` (a `Label` and an exported `SaveClip`), `core/ui/src/core-app/ExtensionsView.tsx`
 **and the embedded bundle under `core/internal/webui/assets/`** (rebuild it after a merge: `core/scripts/build-webui.*`), `frontend/src/routes.tsx`
 and `components/Header.tsx` (one route and one menu entry).
+
+### What a model is a build of (2026-11-30)
+
+`GET status` says per model what it is another build of, so the frontend has no table of audio.cpp families (`build.go`):
+`build_of` is the extension package of the Python model (Kokoro, Chatterbox, Kitten, Piper, CosyVoice, VoxCPM); `group` and
+`group_title` fold the models of a family with no Python build into one sidebar entry (Pocket TTS, whose group id is also its
+About page's id); `variant_label` is a short menu name where the catalog name is long ("English q8"). A new family is a line in
+`familyBuilds`; the sidebar joins them in `frontend/src/functions/platformBuilds.ts`.

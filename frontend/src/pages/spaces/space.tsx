@@ -56,7 +56,7 @@ const SpacePage = () => {
     return (
       <Template title="Hugging Face Space">
         <div className="p-4">
-          Not a Space id. <Link to="/folded" className="underline">Folded</Link>
+          Not a Space id.
         </div>
       </Template>
     );

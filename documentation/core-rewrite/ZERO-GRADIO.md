@@ -13,8 +13,8 @@ draws the same tab with the frontend's own components, and optionally takes Grad
 
 Each engine has one page, `/python/<name>`: a status bar with the extension's manager and the two backends behind it, and
 below it the engine's tab, shown as Gradio's own page (Classic, "the Gradio tab") or drawn by this app (Mirror, Lite,
-Custom). `?stage=<id>` picks the view, the engine's own `ui_stage` is the default, and the button at the corner of the page
-switches (it also says which views can be shown right now). Nothing opens an engine by
+Custom). `?stage=<id>` picks the view, the engine's own `ui_stage` is the default, and the views in the header switch (a
+view that cannot be shown right now is dimmed). Nothing opens an engine by
 itself: it starts when Start is pressed (or with the app, when "Start with WebUI" is on).
 The menu is Zero-Gradio > Kokoro > Classic, Mirror, Lite, Custom. The letters 0, A, B, C are shorthand for this document and
 the board only; the UI shows the names.
@@ -67,8 +67,10 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   launcher restart (cheap to add to the config folder later). Only a shim that **exits** is covered: a shim that hangs
   until the ready timeout stays `failed` with its process running, and a shim asked for by name (the Lite page's Start)
   never falls back. The dead shim does not count for `MaxRunning`, so the replacement evicts nothing extra.
-- **The page.** `pages/engines/engine.tsx`: the manager (open while the engine does not run), the Start / Stop of both
-  backends, the view, and the corner button (`StageDock`). A view that cannot be shown says why, and points at the manager. No page redirects to another. The Start / Stop buttons name
+- **The page.** `pages/engines/engine.tsx`: a header card with the engine's state, its Stop button, the views as a segmented
+  control with an icon each (`StageLinks`) and a Settings toggle; the settings (`ExtensionManager`: install, update, enable,
+  start with the app, uninstall; and the two backends with their Start / Stop and addresses) open under it. A view that cannot
+  be shown is a card that says why, with the Start button for the backend that view needs. No page redirects to another. The Start / Stop buttons name
   their process. Stage pages take any installed engine: `useEngineDef` finds it in `ENGINES` (short id, title,
   generated tab) or builds one from `/api/go-data/engine-list` with its package as id and no generated tab. The overview
   marks "starts here", the stage links a dot, the shim row the fall back. The sidebar menu is still the `ENGINES`

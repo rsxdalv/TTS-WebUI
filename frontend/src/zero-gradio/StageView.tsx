@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { AppWindowIcon, CodeXmlIcon, CopyIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Engine } from "./engine";
@@ -43,11 +44,13 @@ const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Ba
   return (
     <span className="flex items-center gap-2">
       {state.kind === "up" ? (
-        <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => run("stop")}>
+        <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" onClick={() => run("stop")}>
+          <SquareIcon className="h-3 w-3" aria-hidden />
           Stop
         </Button>
       ) : (
-        <Button size="sm" variant="outline" className="h-6 px-2 text-xs" disabled={pending} onClick={() => run("open")}>
+        <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" disabled={pending} onClick={() => run("open")}>
+          <PlayIcon className="h-3 w-3" aria-hidden />
           {pending ? "Starting…" : "Start"}
         </Button>
       )}
@@ -77,24 +80,42 @@ export const BackendStatus = ({ def, st }: { def: EngineDef; st: StageState }) =
   </div>
 );
 
-/** Links between the stages of one engine; a stage that cannot be shown right now is greyed with its reason. */
+/** One icon per view: Classic is a window (Gradio's own page), Mirror a copy of it, Lite the fast shim, Custom code. */
+const STAGE_ICON: Record<StageId, LucideIcon> = {
+  classic: AppWindowIcon,
+  mirror: CopyIcon,
+  lite: ZapIcon,
+  custom: CodeXmlIcon,
+};
+
+/**
+ * The views of one engine as a segmented control: the one shown is filled, one that cannot be shown right now is
+ * dimmed (its reason is the tooltip), and the one the engine starts on carries a dot.
+ */
 export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageState; current?: StageId }) => (
-  <nav className="flex flex-wrap gap-2" aria-label="Stages">
-    {STAGES.map((s) => {
+  <nav className="inline-flex overflow-hidden rounded-md border text-sm" aria-label="Views">
+    {STAGES.map((s, i) => {
       const reason = st.why(s.id);
+      const here = s.id === current;
       return (
         <Link
           key={s.id}
           to={stageHref(def.pkg, s.id)}
-          title={reason ?? s.blurb}
-          aria-current={s.id === current ? "page" : undefined}
-          className={`rounded-md border px-3 py-1 text-sm ${
-            s.id === current ? "bg-primary text-primary-foreground" : reason ? "text-muted-foreground" : ""
+          replace
+          title={reason ? `${s.blurb}. ${reason}` : s.blurb}
+          aria-current={here ? "page" : undefined}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 ${i > 0 ? "border-l" : ""} ${
+            here
+              ? "bg-primary text-primary-foreground"
+              : reason
+                ? "text-muted-foreground hover:bg-muted"
+                : "hover:bg-muted"
           }`}
         >
+          {React.createElement(STAGE_ICON[s.id], { className: "h-3.5 w-3.5", "aria-hidden": true })}
           {stageTitle(s)}
           {s.id === st.defaultStage && (
-            <span className="ml-1 text-[10px] align-middle" title="The engine starts on this stage" aria-label="starts here">
+            <span className="ml-1.5 text-[9px] align-middle" title="The engine starts on this view" aria-label="starts here">
               ●
             </span>
           )}

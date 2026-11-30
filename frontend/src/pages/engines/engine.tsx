@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ChevronLeftIcon, LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { enginePkgOfSlug } from "../../functions/enginePath";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
@@ -7,21 +8,20 @@ import { Button } from "../../components/ui/button";
 import { ExtensionManager, ExtensionActions } from "../../components/ExtensionManager";
 import { goPostStream } from "../../functions/goStream";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
-import { ENGINES, STAGES, stageTitle } from "../../zero-gradio/registry";
+import { ENGINES, STAGES, stageTitle, type StageId } from "../../zero-gradio/registry";
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
-import { BackendStatus, Custom, Rendered } from "../../zero-gradio/StageView";
-import { StageDock } from "../../zero-gradio/StageDock";
+import { BackendAddresses, BackendStatus, Custom, Rendered, StageLinks } from "../../zero-gradio/StageView";
 
 /**
- * /python/<name>: one Python engine, on one page. The extension's manager (install, update, uninstall, enable, start
- * with the app, start, shut down) and what its two backends are doing sit behind the status bar at the top; below is
- * the engine's tab, shown as Gradio's own page or drawn by this app (Mirror, Lite, Custom). The engine's own choice
- * (its ui_stage) is the view until `?stage=` says otherwise, and the button at the corner of the page switches.
+ * /python/<name>: one Python engine, on one page. A header card says what the engine is doing and holds its one
+ * Start / Stop button, the views (the Gradio tab, or Mirror, Lite, Custom: drawn by this app) and a Settings toggle;
+ * the settings (install, update, enable, start with the app, uninstall, the two backends) open under it. Below is
+ * the engine's tab. The engine's own choice (its ui_stage) is the view until `?stage=` says otherwise.
  *
  * Opening the page starts nothing: a menu click must not load a model. The engine starts when Start is pressed (or
- * with the app, when "Start with WebUI" is on); until it runs the manager is open and the view says why it is empty.
+ * with the app, when "Start with WebUI" is on); until it runs the page says so, with a Start button.
  */
 type ExtState = {
   installed: boolean;
@@ -29,6 +29,9 @@ type ExtState = {
   enabled: boolean;
   autostart: boolean;
 };
+
+/** The backend a view is drawn from: the Gradio engine for the Gradio tab and Mirror, the Gradio-free shim for the rest. */
+const needs = (s: StageId): "gradio" | "shim" => (s === "lite" || s === "custom" ? "shim" : "gradio");
 
 const EnginePage = () => {
   // /python/<name> (see enginePath: the dot of the package cannot be in a path)
@@ -43,15 +46,15 @@ const EnginePage = () => {
   // an engine that exited because the user shut it down did not fail
   const [stoppedByUser, setStoppedByUser] = React.useState(false);
   const [error, setError] = React.useState("");
-  // null: the manager is open while the engine does not run, closed once it does; the button sets it
-  const [showManager, setShowManager] = React.useState<boolean | null>(null);
+  // null: the settings are open only while the engine is not installed; the button sets it
+  const [showSettings, setShowSettings] = React.useState<boolean | null>(null);
 
   const refreshInfo = React.useCallback(async () => {
     try {
       const all = await goGetJson<Record<string, ExtState>>("/api/go-data/extensions/interface/state");
       setInfo(all[pkg] ?? null);
     } catch {
-      // the panel keeps what it knew
+      // the page keeps what it knew
     }
   }, [pkg]);
   React.useEffect(() => {
@@ -78,38 +81,6 @@ const EnginePage = () => {
   const actions: ExtensionActions = {
     install: streamed("install"),
     uninstall: streamed("uninstall"),
-    start: async (log) => {
-      log("Starting…");
-      setError("");
-      setStoppedByUser(false);
-      setPending(true);
-      try {
-        await goSendJson("POST", `${base}/open`, {});
-      } catch (e) {
-        setPending(false);
-        setError(errorText(e));
-      }
-    },
-    shutdown: async (log) => {
-      // both processes of the package: the Gradio engine and its Gradio-free shim
-      let stopped = 0;
-      let last: unknown;
-      for (const variant of ["gradio", "shim"]) {
-        try {
-          await goSendJson("POST", `${base}/stop?variant=${variant}`, {});
-          stopped++;
-        } catch (e) {
-          last = e; // that one may simply not be running
-        }
-      }
-      setPending(false);
-      if (stopped === 0 && last) {
-        const why = errorText(last);
-        throw new Error(/forbidden|403/i.test(why) ? "stopping an engine is off on this port: it is done on the control port" : why);
-      }
-      setStoppedByUser(true);
-      log("Stopped.");
-    },
     setEnabled: async (enabled, log) => {
       const r = await config(enabled ? "enable" : "disable");
       log(r.info || (enabled ? "Enabled." : "Disabled.") + " It applies the next time the app starts.");
@@ -122,67 +93,154 @@ const EnginePage = () => {
     },
   };
 
+  // Start the process the view on show is drawn from.
+  const start = async (which: "gradio" | "shim") => {
+    setError("");
+    setStoppedByUser(false);
+    setPending(true);
+    try {
+      await goSendJson("POST", `${base}/open?variant=${which}`, {});
+    } catch (e) {
+      setPending(false);
+      setError(errorText(e));
+    }
+  };
+
+  // Stop both processes of the package: the Gradio engine and its Gradio-free shim.
+  const stop = async () => {
+    setError("");
+    let stopped = 0;
+    let last: unknown;
+    for (const variant of ["gradio", "shim"]) {
+      try {
+        await goSendJson("POST", `${base}/stop?variant=${variant}`, {});
+        stopped++;
+      } catch (e) {
+        last = e; // that one may simply not be running
+      }
+    }
+    setPending(false);
+    if (stopped > 0) setStoppedByUser(true);
+    else if (last) {
+      const why = errorText(last);
+      setError(/forbidden|403/i.test(why) ? "Stopping an engine is off on this port: it is done on the control port." : why);
+    }
+  };
+
   const installed = info ? info.installed : true;
   const up = st.gradio.kind === "up" || st.shim.kind === "up" || answer?.state === "ready";
   const starting = pending || answer?.state === "starting";
   const failed = answer?.state === "failed" || (answer?.state === "exited" && !stoppedByUser);
   const title = def?.title ?? pkg.split(".").pop() ?? "Python engine";
-  const status = !installed ? "not installed" : up ? "running" : starting ? "starting" : failed ? answer!.state : "stopped";
-  const manager = showManager ?? (!installed || !up);
+  const status = !installed ? "not installed" : up ? "running" : starting ? "starting…" : failed ? answer!.state : "stopped";
+  const settings = showSettings ?? !installed;
 
-  const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];
-  const reason = def ? st.why(stage.id) : undefined;
   const shown = def && installed ? def : undefined;
+  const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];
+  const reason = shown ? st.why(stage.id) : undefined;
 
   return (
-    <Template title={def ? `${title} · ${stageTitle(stage)}` : title}>
+    <Template title={shown ? `${title} · ${stageTitle(stage)}` : title}>
       <div className="flex w-full max-w-6xl flex-col gap-3">
-        <div className="flex items-center gap-3 text-sm" data-testid="engine-bar">
-          <span
-            className={`inline-block h-2 w-2 rounded-full ${up ? "bg-green-500" : starting ? "bg-yellow-400" : "bg-gray-400"}`}
-            aria-hidden
-          />
-          <span className="font-semibold">{title}</span>
-          <span className="text-muted-foreground">{status}</span>
-          <Button variant="outline" size="sm" aria-expanded={manager} onClick={() => setShowManager(!manager)}>
-            {manager ? "Hide manager" : "Manage"}
-          </Button>
-          <Link to="/python" className="ml-auto text-xs underline">
-            All Python engines
-          </Link>
+        <Link to="/python" className="inline-flex w-fit items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground">
+          <ChevronLeftIcon className="h-3.5 w-3.5" />
+          Python engines
+        </Link>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card p-3" data-testid="engine-bar">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${up ? "bg-green-500" : starting ? "bg-amber-400" : failed ? "bg-red-500" : "bg-gray-400"}`}
+              aria-hidden
+            />
+            <h1 className="truncate text-lg font-semibold leading-none">{title}</h1>
+            <span className="text-sm text-muted-foreground">{status}</span>
+          </div>
+          {/* stopped: the card below has the Start button */}
+          {shown && (up || starting) && (
+            <Button size="sm" variant="outline" disabled={starting && !up} onClick={stop}>
+              {up ? <SquareIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden /> : <LoaderCircleIcon className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden />}
+              {up ? "Stop" : "Starting…"}
+            </Button>
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            {shown && <StageLinks def={shown} st={st} current={stage.id} />}
+            <Button
+              variant={settings ? "secondary" : "outline"}
+              size="sm"
+              aria-expanded={settings}
+              onClick={() => setShowSettings(!settings)}
+            >
+              <SettingsIcon className="mr-1.5 h-3.5 w-3.5" />
+              Settings
+            </Button>
+          </div>
         </div>
-        {manager && pkg && (
-          <div className="flex max-w-3xl flex-col gap-3">
+
+        {error && (
+          <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <TriangleAlertIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {error}
+          </div>
+        )}
+        {failed && !error && (
+          <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <TriangleAlertIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            The extension {answer?.state}. {answer?.error ?? ""}
+          </div>
+        )}
+
+        {settings && pkg && (
+          <div className="flex max-w-3xl flex-col gap-3" data-testid="engine-settings">
             <ExtensionManager
               name={title}
               installed={installed}
-              running={up}
-              starting={starting}
               enabled={info?.enabled ?? true}
               autostart={info?.autostart ?? false}
               actions={actions}
             />
-            {error && <div className="px-1 text-sm text-red-600">{error}</div>}
-            {installed && starting && (
-              <div className="px-1 text-sm text-muted-foreground">Starting the extension. The first start can take a minute.</div>
-            )}
-            {installed && failed && (
-              <div className="px-1 text-sm text-red-600">
-                The extension {answer?.state}. {answer?.error ?? ""}
+            {shown && (
+              <div className="flex flex-col gap-2 rounded-md border p-3">
+                <div className="text-sm font-medium">Backends</div>
+                <BackendStatus def={shown} st={st} />
+                <BackendAddresses def={shown} />
               </div>
             )}
-            {shown && <BackendStatus def={shown} st={st} />}
+          </div>
+        )}
+
+        {!shown && (
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center" data-testid="stage-reason">
+            <PackageIcon className="h-8 w-8 text-muted-foreground" aria-hidden />
+            <p className="text-lg font-medium">{title} is not installed</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Install it in the settings. It gets its own Python environment, and nothing starts until you press Start.
+            </p>
+            {!settings && <Button onClick={() => setShowSettings(true)}>Open settings</Button>}
           </div>
         )}
         {shown && reason && (
-          <div className="rounded-md border p-3 text-sm" data-testid="stage-reason">
-            {reason} {manager ? "Start the engine above" : "Open the manager to start the engine"}, or pick another view with the
-            button at the bottom right.
+          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center" data-testid="stage-reason">
+            {starting ? (
+              <LoaderCircleIcon className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
+            ) : (
+              <PowerOffIcon className="h-8 w-8 text-muted-foreground" aria-hidden />
+            )}
+            <p className="text-lg font-medium">
+              {up || starting ? `${stageTitle(stage)} is not available yet` : `${title} is not running`}
+            </p>
+            <p className="max-w-md text-sm text-muted-foreground">{reason}</p>
+            {starting ? (
+              <p className="text-sm text-muted-foreground">Starting. The first start can take a minute.</p>
+            ) : (
+              <Button onClick={() => start(needs(stage.id))}>
+                <PlayIcon className="mr-1.5 h-4 w-4" aria-hidden />
+                Start {title}
+              </Button>
+            )}
           </div>
         )}
-        {shown && !reason && stage.id === "classic" && (
-          <FullscreenFrame title={`${title} (Gradio)`} src={st.gradioBase + "/"} padded />
-        )}
+        {shown && !reason && stage.id === "classic" && <FullscreenFrame title={`${title} (Gradio)`} src={st.gradioBase + "/"} padded />}
         {shown && !reason && stage.id === "mirror" && <Rendered key={st.gradioBase} base={st.gradioBase} />}
         {shown && !reason && stage.id === "lite" && <Rendered key={st.shimBase} base={st.shimBase} />}
         {shown && !reason && stage.id === "custom" && (
@@ -191,7 +249,6 @@ const EnginePage = () => {
           </div>
         )}
       </div>
-      {shown && <StageDock def={shown} stage={stage} st={st} />}
     </Template>
   );
 };

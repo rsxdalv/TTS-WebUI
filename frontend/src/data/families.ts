@@ -362,7 +362,7 @@ export const FAMILIES: Family[] = [
 ];
 
 export const familyHref = (id: string) => `/folded/${id}`;
-/** The About page of a family: /about/kokoro. (It was /folded/kokoro/about; that address redirects here.) */
+/** The About page of a family: /about/kokoro. */
 export const familyAboutHref = (id: string) => `/about/${id}`;
 
 const key = (family: string) => `folded:${family}`;

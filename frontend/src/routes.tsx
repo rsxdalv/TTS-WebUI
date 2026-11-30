@@ -145,9 +145,6 @@ const RedirectKeepingSearch = ({ to }: { to: string }) => {
   return <Navigate to={to + search} replace />;
 };
 
-/** The About page moved from /folded/<family>/about to /about/<family>. */
-const OldAboutRedirect = () => <Navigate to={`/about/${useParams().family ?? ""}`} replace />;
-
 /**
  * The model pages moved under /react/<group>/…: an old /<group>/<page> address (a
  * bookmark, a link saved in a generation's metadata) goes to the new one. The
@@ -260,7 +257,6 @@ export const AppRoutes = () => (
       <Route path="/folded" element={<FoldedIndex />} />
       <Route path="/folded/:family" element={<FoldedFamily />} />
       <Route path="/about/:family" element={<FoldedAbout />} />
-      <Route path="/folded/:family/about" element={<OldAboutRedirect />} />
       <Route path="/gradio/:group" element={<LegacyGradioRedirect />} />
       <Route path="/gradio/:group/:tab" element={<LegacyGradioRedirect />} />
       <Route path="/python" element={<EnginesIndex />} />

@@ -47,10 +47,11 @@ func (p *extPages) bundled() []extPageEntry {
 	if err != nil {
 		return nil
 	}
+	off := p.disabledPackages()
 	var out []extPageEntry
 	for _, v := range venvs {
 		pkg := v.Name()
-		if !v.IsDir() || !extPagePkgName.MatchString(pkg) {
+		if !v.IsDir() || !extPagePkgName.MatchString(pkg) || off[pkg] {
 			continue
 		}
 		if e, ok := p.bundledOf(pkg); ok {
@@ -100,4 +101,28 @@ func (p *extPages) bundledOf(pkg string) (extPageEntry, bool) {
 		return e, true
 	}
 	return extPageEntry{}, false
+}
+
+// disabledPackages are the extensions the user turned off (config.json, "extensions": {"disabled": [...]}). A disabled
+// extension does not load, so the page it carries is not listed either. An unreadable file lists nothing as disabled.
+func (p *extPages) disabledPackages() map[string]bool {
+	data, err := os.ReadFile(filepath.Join(p.root, "config.json"))
+	if err != nil {
+		return nil
+	}
+	var cfg struct {
+		Extensions struct {
+			Disabled []any `json:"disabled"`
+		} `json:"extensions"`
+	}
+	if json.Unmarshal(data, &cfg) != nil {
+		return nil
+	}
+	out := map[string]bool{}
+	for _, d := range cfg.Extensions.Disabled {
+		if name, ok := d.(string); ok {
+			out[name] = true
+		}
+	}
+	return out
 }

@@ -83,3 +83,14 @@ func TestInstallerListShowsABundledPage(t *testing.T) {
 		t.Fatalf("list: %+v", list)
 	}
 }
+
+func TestADisabledExtensionsBundledPageIsNotListed(t *testing.T) {
+	h, _ := extPagesServer(t, "", map[string]string{
+		bundledSite + "extension.json": bundledRecord("demo-ui", ""),
+		bundledSite + "page.json":      `{"schema":1}`,
+		"config.json":                  `{"extensions":{"disabled":["tts_webui_extension.demo",7]}}`,
+	})
+	if m := listedPages(t, h); len(m.Pages) != 0 {
+		t.Fatalf("a disabled extension's page was listed: %+v", m.Pages)
+	}
+}

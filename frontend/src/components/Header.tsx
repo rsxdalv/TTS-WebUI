@@ -138,10 +138,7 @@ export const routes: Route[] = [
       {
         href: "/tools/openai_tts_api",
         text: "OpenAI TTS API",
-      },
-      {
-        href: "/tools/api_config",
-        text: "API Config",
+        subroutes: [{ href: "/tools/api_config", text: "API Config" }],
       },
       { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/log_viewer", text: "Log Viewer" },

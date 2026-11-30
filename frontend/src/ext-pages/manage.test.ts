@@ -24,7 +24,7 @@ describe("judgePreview", () => {
     const text = v.lines.join("\n");
     expect(text).toMatch(/Calls GET \/api\/go-data\/privileges \(as ext:privileges\)/);
     expect(text).toMatch(/functions: readPrivileges, spin, suggest/); // from the page itself
-    expect(text).toMatch(/ask this app for: ext.call/);
+    expect(text).toMatch(/may call the endpoints listed above itself/);
   });
 
   it("does not offer it when the host found problems, and keeps the digest out of reach", () => {

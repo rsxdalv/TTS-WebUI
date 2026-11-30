@@ -113,6 +113,18 @@ the note and `$logic.calls`; "Read privileges through the logic" gets the keys o
 logic" (`for (;;) {}`) shows the timeout error after 5 s, the frame is removed, the host page keeps running (112 ticks of a 50 ms timer in
 5.6 s), and the next call starts a new sandbox with a fresh `$logic`.
 
+## Added for the audio.cpp page (EXT-PAGES.md)
+
+- **`init`**: `tts.define({ state, init(ctx) { ... }, fns })`. Runs once after `ready` is sent (the host is not kept waiting for it), with the same `ctx`; what it sets with
+  `ctx.setState` is `$logic`. A failure is logged as `init failed: ...` and the logic still answers. This is how a page's menus come from its backend when it opens.
+- **The call watchdog does not run while the guest waits for the host.** A call that does not answer within `callTimeoutMs` still kills the sandbox (a loop cannot be
+  stopped), *unless* a capability call of the guest is pending: the timer looks again. The capability has its own limit. A function that goes quiet after the capability
+  answers is killed as before (`host.test.ts`). Without this a speech clip that takes longer than 5 s killed its own page.
+- **`capTimeoutMs` is 5 minutes for a page's logic** (`createLogicHost`; the sandbox default stays 30 s): a model loads, a clip is made.
+- **`ext.call` passes the host's error text** (`{"error": "..."}`), so the code can tell a cancel from a failure.
+- **The guest runtime has node tests** (`prelude.test.ts`: the prelude plus an extension's code on a stand-in `self`, the host played by the test over a real
+  MessageChannel). The browser harness is still where isolation is checked.
+
 ## Not done
 
 - ~~Pages an extension serves~~ done the same day: EXT-PAGES.md (record with permissions, Go checks, the installer prompt).

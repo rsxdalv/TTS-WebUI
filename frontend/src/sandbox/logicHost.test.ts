@@ -178,5 +178,8 @@ describe("extCallCapability", () => {
     const cap = extCallCapability({ listed: ["nowhere", "voices"], resolveExt, fetch: (async () => new Response("no", { status: 500, statusText: "Boom" })) as any });
     await expect(cap({ fn: "nowhere" }, { name: "ext.call", sandbox: "t" })).rejects.toThrow(/no endpoint/);
     await expect(cap({ fn: "voices" }, { name: "ext.call", sandbox: "t" })).rejects.toThrow(/500/);
+    // an error body from the host is passed on in its own words
+    const said = extCallCapability({ listed: ["voices"], resolveExt, fetch: (async () => new Response(JSON.stringify({ error: "cancelled" }), { status: 500 })) as any });
+    await expect(said({ fn: "voices" }, { name: "ext.call", sandbox: "t" })).rejects.toThrow("ext:voices: cancelled");
   });
 });

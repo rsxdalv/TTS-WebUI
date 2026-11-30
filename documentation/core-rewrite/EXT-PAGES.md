@@ -77,6 +77,30 @@ add-ons'. The pages themselves stay `NormalOnly`: the control port installs them
 `frontend/examples/install-page.mjs` (`npm run example:page`) is the same from a script, for an author: it builds `page.tsx` as untrusted, prints the prompt and
 asks (`--yes` skips it), or `--out DIR` makes the built folder for the installer page, `--list` and `--remove <id>`. `examples/ext-page-hello/` is the example.
 
+## The audio.cpp page: a UI with no backend of its own
+
+`frontend/examples/ext-page-audiocpp/` (`node examples/install-page.mjs audiocpp`, or `--out DIR` for the Extension Installer page) is a page for audio.cpp made of
+three files and no process: `page.tsx`, `logic.js` and the record `extension.json`. It is the case the design was for: something published as a file.
+
+- **What it reaches** is three routes the host lists for pages (`extPageHostEndpoints`): `GET /api/go-data/audiocpp/status`, `POST .../speech`, `POST .../cancel` (they
+  are open to anyone who can reach the app already). The record maps `ext:status`, `ext:speech` and `ext:cancel` to them and lists `host:history.add` and the logic
+  capability `ext.call`. The install prompt says exactly that: each route with its method, "may call ... from its code", the one host capability, and that the code runs in a
+  sandbox with no network and may call the endpoints above itself.
+- **The page** is a model select, a voice select, a text box, Generate and Cancel, the player and the history. It holds no model list: the **logic** asks the host for
+  the status when the page opens (`init`), offers the *installed* models as `$logic.models` and each model's voices as `$logic.voicesByModel` (so a model and voice
+  kept from the last visit still have their menus), picks a model's default voice, and on Generate calls `speech`, then answers with the clip's address, an info line and a
+  history item. `working` is logic state, so Generate is disabled and Cancel enabled while a clip is made.
+- **Menus come from the backend, not the file:** a model installed tomorrow shows up with no change to the page.
+- **A cancelled clip answers `history: null`.** The page's `host:history.add` takes the whole answer as the item when the answer has no `history` key, so without it a cancelled
+  run added a junk entry (found in the browser, pinned in `prelude.test.ts`).
+
+What this needed from the platform, all small: the three routes on the host's list; `ext.call` bounded by the **record's** endpoints (what the user approved), not by what the
+page's markup names, since here only the logic calls them; the host's error text passed through `ext.call` (`"cancelled"` is how the logic knows); an `init` hook in the
+guest runtime; and the call watchdog and capability timeout described in EXT-B-SANDBOX.md. The prompt now words each endpoint by who calls it ("Calls ... with the
+values of the page's settings" for a function the page itself uses, "May call ... from its code" for one only the logic can).
+
+`frontend/packages/ui-json/examples/audiocpp-tts.tsx` (lane A's sketch, with invented `host:audiocpp.*` names) is still refused by the host on purpose and is not this page.
+
 ## What was run (2026-11-30)
 
 - `go test ./react_ui_backend -run ExtPages`: 9 tests (listing, empty/bad manifest, only the two files, bad entries, 14 endpoint cases,
@@ -96,6 +120,15 @@ was refused with the reason and no install button; the good folder showed its pr
 list and no folder. A faked 403 and a faked 500 on the manifest showed the control-port sentence and "could not be read (500 Server Error)" on the list and on a page's
 route. Go: 12 more tests (preview problems, digest, install keeps the other keys and copies two files, replace, remove only its own folder, the routes on both ports);
 frontend: 8 more (the prompt and when install is offered).
+
+The audio.cpp page, in Chromium (`gosrv` on a fresh root, `vite --port 3092`, and a small stand-in for the host that passes `status` through to the **running app** and fakes
+`speech` and `cancel` with a clip that is one second of silence: no model was loaded and nothing was written to the outputs): installed through the Extension Installer section;
+the model menu listed the models installed in the live app; picking Kokoro put `af_heart` in the voice select; Generate disabled itself and enabled Cancel with the note, then
+showed the info line, the waveform player and one history item; the host received exactly `{model, input, voice}`; Cancel gave "Cancelled. Nothing was saved." and left the
+history alone; after a reload the model and voice were still there with their menus; a clip that took 7.5 s (past the 5 s call watchdog) finished with the sandbox still alive.
+**Not run: a real generation** (it would load a model and write to your outputs). Node: `prelude.test.ts` runs the real guest runtime and the real `logic.js` against the
+real shape of the status answer (offers installed models only, why there is nothing to pick, default voices, the clip and history item, cancel, only `ext.call` with
+`status`/`speech`/`cancel`).
 
 ## Not done, and open
 

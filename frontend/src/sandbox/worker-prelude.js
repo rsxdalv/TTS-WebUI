@@ -9,6 +9,7 @@
  *
  *   tts.define({
  *     state: { presets: [] },
+ *     async init(ctx) { ctx.setState({ presets: await ctx.cap("audiocpp.models", {}) }); },   // optional: runs once, when the host is connected
  *     fns: {
  *       async load(args, ctx) {
  *         const list = await ctx.cap("audiocpp.models", {});   // a host capability
@@ -121,7 +122,8 @@
         if (typeof d.fns[k] !== "function") throw new TypeError("fns." + k + " is not a function");
         fns[k] = d.fns[k];
       });
-      def = { fns: fns };
+      if (d.init !== undefined && typeof d.init !== "function") throw new TypeError("init is not a function");
+      def = { fns: fns, init: d.init };
       logicState = json(d.state === undefined ? {} : d.state);
       if (logicState === null || typeof logicState !== "object" || Array.isArray(logicState)) throw new TypeError("state is not an object");
     },
@@ -175,6 +177,17 @@
       send({ t: "ready", v: PROTOCOL_VERSION, fns: Object.keys(def.fns), state: json(logicState) });
     } catch (err) {
       log("error", ["could not start: " + message(err)]);
+      return;
+    }
+    // The first thing the logic does on its own, e.g. read what the backend offers. A failure is output, not the end.
+    if (def.init) {
+      Promise.resolve()
+        .then(function () {
+          return def.init(ctx);
+        })
+        .catch(function (e) {
+          log("error", ["init failed: " + message(e)]);
+        });
     }
   };
 })();

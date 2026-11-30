@@ -142,9 +142,20 @@ export function createSandbox(opts: SandboxOptions): Promise<Sandbox> {
       const id = ++nextId;
       const timeoutMs = callOpts?.timeoutMs ?? limits.callTimeoutMs;
       return new Promise<Json>((resolve, reject) => {
-        // A function that never returns cannot be stopped, only taken away with the rest of the sandbox.
-        const timer = setTimeout(() => die(`${fn} did not answer within ${timeoutMs} ms`), timeoutMs);
-        calls.set(id, { resolve, reject, timer, fn });
+        // A function that never returns cannot be stopped, only taken away with the rest of the sandbox. Time spent
+        // waiting for the host (a capability that is still working, like a speech model loading) is not the code
+        // running away, so the watchdog looks again while one is pending; the capability has its own timeout.
+        const pending: Pending = { resolve, reject, fn, timer: undefined as unknown as ReturnType<typeof setTimeout> };
+        const arm = (): ReturnType<typeof setTimeout> =>
+          setTimeout(() => {
+            if (pendingCaps > 0 && calls.has(id)) {
+              pending.timer = arm();
+              return;
+            }
+            die(`${fn} did not answer within ${timeoutMs} ms`);
+          }, timeoutMs);
+        pending.timer = arm();
+        calls.set(id, pending);
         send({ t: "call", id, fn, args: clean });
       });
     },

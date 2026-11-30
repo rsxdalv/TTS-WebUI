@@ -141,20 +141,26 @@ func TestExtPagesLeavesOutABadEntryAndKeepsTheRest(t *testing.T) {
 
 func TestExtPagesRefusesAnEndpointOutsideTheExtensionsOwnMount(t *testing.T) {
 	cases := map[string]bool{
-		`"ext":{"a":{"url":"/pkg.x/run"}}`:                              true,  // under /<pkg>/
-		`"ext":{"a":{"url":"/api/go-data/privileges","method":"GET"}}`:  true,  // a route the host lists
-		`"ext":{"a":{"url":"/api/go-data/privileges","method":"POST"}}`: false, // the list is by method too
-		`"ext":{"a":{"url":"/api/extensions/uninstall"}}`:               false, // the host's own space
-		`"ext":{"a":{"url":"/other.pkg/run"}}`:                          false, // another extension's mount
-		`"ext":{"a":{"url":"//evil.test/pkg.x/run"}}`:                   false,
-		`"ext":{"a":{"url":"https://evil.test/pkg.x/run"}}`:             false,
-		`"ext":{"a":{"url":"/pkg.x/../api/x"}}`:                         false,
-		`"ext":{"a":{"url":"/pkg.x/%2e%2e/api/x"}}`:                     false,
-		`"ext":{"a":{"url":"/pkg.x/run?x=1"}}`:                          false,
-		`"ext":{"a":{"url":"/pkg.x//run"}}`:                             false,
-		`"ext":{"a":{"url":"/pkg.x/run","method":"DELETE"}}`:            false,
-		`"ext":{"a b":{"url":"/pkg.x/run"}}`:                            false,
-		`"ext":{"a":{"url":"/pkg.x/run","omit":["bad key"]}}`:           false,
+		`"ext":{"a":{"url":"/pkg.x/run"}}`:                                   true,  // under /<pkg>/
+		`"ext":{"a":{"url":"/api/go-data/privileges","method":"GET"}}`:       true,  // a route the host lists
+		`"ext":{"a":{"url":"/api/go-data/privileges","method":"POST"}}`:      false, // the list is by method too
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/status","method":"GET"}}`:  true,  // audio.cpp, as the host lists it
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/speech"}}`:                 true,
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/cancel","method":"POST"}}`: true,
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/status","method":"POST"}}`: false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/speech","method":"GET"}}`:  false,
+		`"ext":{"a":{"url":"/api/go-data/audiocpp/other"}}`:                  false, // a route next to the listed ones is not listed
+		`"ext":{"a":{"url":"/api/extensions/uninstall"}}`:                    false, // the host's own space
+		`"ext":{"a":{"url":"/other.pkg/run"}}`:                               false, // another extension's mount
+		`"ext":{"a":{"url":"//evil.test/pkg.x/run"}}`:                        false,
+		`"ext":{"a":{"url":"https://evil.test/pkg.x/run"}}`:                  false,
+		`"ext":{"a":{"url":"/pkg.x/../api/x"}}`:                              false,
+		`"ext":{"a":{"url":"/pkg.x/%2e%2e/api/x"}}`:                          false,
+		`"ext":{"a":{"url":"/pkg.x/run?x=1"}}`:                               false,
+		`"ext":{"a":{"url":"/pkg.x//run"}}`:                                  false,
+		`"ext":{"a":{"url":"/pkg.x/run","method":"DELETE"}}`:                 false,
+		`"ext":{"a b":{"url":"/pkg.x/run"}}`:                                 false,
+		`"ext":{"a":{"url":"/pkg.x/run","omit":["bad key"]}}`:                false,
 	}
 	for ext, want := range cases {
 		h, _ := extPagesServer(t, `{"pages":[{"id":"p",`+goodFiles+`,"pkg":"pkg.x",`+ext+`}]}`, pageFiles)

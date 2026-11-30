@@ -52,7 +52,7 @@ export type Limits = {
   maxStateBytes: number;
   /** From spawn to the `ready` message. */
   bootTimeoutMs: number;
-  /** One call; a runaway function cannot be interrupted, so a timeout kills the whole sandbox. */
+  /** One call; a runaway function cannot be interrupted, so a timeout kills the whole sandbox. Not counted while a capability call of the guest is pending. */
   callTimeoutMs: number;
   /** One capability call of the guest. */
   capTimeoutMs: number;

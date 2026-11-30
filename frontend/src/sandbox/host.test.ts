@@ -211,6 +211,40 @@ describe("createSandbox", () => {
     await expect(box.call("f")).rejects.toThrow(/dead/);
   });
 
+  it("does not kill a call that is waiting for a slow capability, and still kills one that goes quiet after it", async () => {
+    // the capability takes 4 times the call timeout: waiting for the host is not the code running away
+    const slow = await createSandbox({
+      code: "",
+      limits: { callTimeoutMs: 30 },
+      permissions: ["slow"],
+      capabilities: { slow: () => new Promise((r) => setTimeout(() => r("done"), 120)) },
+      spawn: guest((port, post) => {
+        ready(post);
+        port.on("message", (m: any) => {
+          if (m.t === "call") post({ t: "cap", id: 1, name: "slow", args: null });
+          if (m.t === "cap-result") post({ t: "result", id: 1, ok: true, value: m.value });
+        });
+      }),
+    });
+    await expect(slow.call("f")).resolves.toBe("done");
+    expect(slow.status).toBe("ready");
+    slow.terminate();
+
+    // a capability that answers and then the code never returns: the watchdog is back
+    const quiet = await createSandbox({
+      code: "",
+      limits: { callTimeoutMs: 30 },
+      permissions: ["fast"],
+      capabilities: { fast: () => "ok" },
+      spawn: guest((port, post) => {
+        ready(post);
+        port.on("message", (m: any) => m.t === "call" && post({ t: "cap", id: 1, name: "fast", args: null }));
+      }),
+    });
+    await expect(quiet.call("f")).rejects.toThrow(/did not answer within 30 ms/);
+    expect(quiet.status).toBe("dead");
+  });
+
   it("kills a sandbox that sends a bad message", async () => {
     const dead: string[] = [];
     const box = await createSandbox({

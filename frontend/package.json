@@ -8,6 +8,7 @@
     "test": "vitest run",
     "example:hello": "node examples/install-example.mjs hello",
     "example:page": "node examples/install-page.mjs hello",
+    "example:audiocpp": "node examples/install-page.mjs audiocpp",
     "dev-error": "tsc --noEmit --pretty --watch"
   },
   "dependencies": {

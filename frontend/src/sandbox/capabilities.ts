@@ -28,8 +28,18 @@ export function extCallCapability(opts: {
     const body = a?.body && typeof a.body === "object" && !Array.isArray(a.body) ? (a.body as Record<string, Json>) : {};
     const sent = Object.fromEntries(Object.entries(body).filter(([k]) => !(ep.omit ?? []).includes(k)));
     const res = await (opts.fetch ?? fetch)(ep.url, { method, body: method === "GET" ? undefined : JSON.stringify(sent), headers: method === "GET" ? undefined : { "Content-Type": "application/json" } });
-    if (!res.ok) throw new Error(`ext:${fn}: ${res.status} ${res.statusText}`.trim());
     const text = await res.text();
+    if (!res.ok) {
+      // the host answers an error as {"error": "..."}; its words ("cancelled", "the model is not installed") are what the code needs
+      let said = "";
+      try {
+        const j = JSON.parse(text) as { error?: unknown };
+        if (typeof j.error === "string") said = j.error.slice(0, 300);
+      } catch {
+        // not JSON: the status line will do
+      }
+      throw new Error(`ext:${fn}: ${said || `${res.status} ${res.statusText}`.trim()}`);
+    }
     return text ? (JSON.parse(text) as Json) : null;
   };
 }

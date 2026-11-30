@@ -62,6 +62,11 @@ var (
 // as "METHOD /path". A short list on purpose: an endpoint here is something any page the user installs can call.
 var extPageHostEndpoints = map[string]bool{
 	"GET /api/go-data/privileges": true,
+	// audio.cpp (core_audiocpp.go): what is installed, make a clip, cancel it. A page with no backend of its own, a UI for
+	// audio.cpp, is only a record that maps its functions to these. Anyone who can reach the app can already call them.
+	"GET /api/go-data/audiocpp/status":  true,
+	"POST /api/go-data/audiocpp/speech": true,
+	"POST /api/go-data/audiocpp/cancel": true,
 }
 
 type extPageEndpoint struct {

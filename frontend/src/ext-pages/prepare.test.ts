@@ -94,10 +94,13 @@ describe("prepareExtPage", () => {
 describe("describeApproval", () => {
   it("says what the page can reach, endpoint by endpoint", () => {
     const text = describeApproval(logicEntry({ permissions: { host: ["history.add"], logic: ["ext.call"] } })).join("\n");
-    expect(text).toMatch(/Calls GET \/api\/go-data\/privileges \(as ext:privileges\)/);
+    // no page given: it is not known who calls the endpoint
+    expect(text).toMatch(/May call GET \/api\/go-data\/privileges \(as ext:privileges\), from its code/);
+    const withPage = describeApproval(logicEntry(), { calls: { ext: ["privileges"], host: [], logic: [] } } as any).join("\n");
+    expect(withPage).toMatch(/Calls GET \/api\/go-data\/privileges \(as ext:privileges\) with the values of the page's settings/);
     expect(text).toMatch(/host:history.add/);
     expect(text).toMatch(/sandbox with no network/);
-    expect(text).toMatch(/ask this app for: ext.call/);
+    expect(text).toMatch(/may call the endpoints listed above itself/);
     expect(describeApproval(logicEntry({ logic: undefined, ext: {} })).join("\n")).not.toMatch(/sandbox/);
     expect(describeApproval(logicEntry({ permissions: { host: [], logic: [] } })).join("\n")).toMatch(/ask this app for nothing/);
   });

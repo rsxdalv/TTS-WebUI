@@ -70,7 +70,9 @@ export function prepareExtPage(entry: ExtPageEntry, json: unknown, fetchedLogic:
               source: {
                 code: fetchedLogic,
                 permissions: logicCaps,
-                capabilities: { "ext.call": extCallCapability({ listed: p.calls.ext, resolveExt }) },
+                // The record is the bound, not the page's markup: the user approved these endpoints, and the prompt lists
+                // them all; code that reads its backend (a status, a list) names them itself.
+                capabilities: { "ext.call": extCallCapability({ listed: Object.keys(entry.ext), resolveExt }) },
               },
             }),
   };

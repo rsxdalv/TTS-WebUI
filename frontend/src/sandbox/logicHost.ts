@@ -60,7 +60,8 @@ export function createLogicHost(opts: LogicHostOptions): LogicHost {
       name: `logic ${opts.name}`,
       permissions: opts.source.permissions,
       capabilities: opts.source.capabilities,
-      limits: opts.limits,
+      // a page's logic mostly waits for its backend (a model loads, speech is made), so a capability gets minutes, not seconds
+      limits: { capTimeoutMs: 5 * 60_000, ...opts.limits },
       spawn: opts.spawn,
       onLog: (level, text) => (opts.onLog ?? ((l, t) => console[l === "log" ? "debug" : l](`[logic ${opts.name}] ${t}`)))(level, text),
       onState: (state) => {

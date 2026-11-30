@@ -22,6 +22,7 @@ install is running. POST bodies are `application/json`, unknown fields refused.
 | Method and path | Body / query | Answer |
 |---|---|---|
 | `GET /api/extcatalog/list?kind=` | `interface` or `decorator` | the merged entries (external > catalog > base, de-duplicated by `package_name`, `tabs` + `tabsInGroups`) |
+| `GET /api/extcatalog/catalog` | | the native catalog: `{source, tabsInGroups, decorators, tabs_not_recomended, broken, installs_error?}`; the web catalog's data (`catalogdata/`, embedded in the binary; the files of the clone `data/extensions-catalog/lib/` win when present, per file) merged as its `extensions-data.ts` does; every entry has `installed` and `version`. `broken` is `extensions.broken.json` (kept apart, may name a package that is listed as another variant). The React UI serves it at `GET /api/go-data/extensions/catalog` |
 | `GET /api/extcatalog/resolve?kind=&extension_class=` | `interface` or `decorator`; the class (`text-to-speech`, `outer`, ...) | `{"extensions": [{package_name, name, requirements, proxy, enabled, autostart, installed, version}], "disabled_names": [...]}`: what Python loads, in order (see below) |
 | `GET /api/extcatalog/table?kind=` | | Markdown marker: the `Title / Description` table of every entry |
 | `GET /api/extcatalog/picker?kind=&label=` | | Dropdown marker (`label`, `choices` = installable package names; interface sorted by name, decorators in file order) |

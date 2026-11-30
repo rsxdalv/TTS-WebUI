@@ -21,7 +21,7 @@ import (
 func init() {
 	RegisterClaim(Claim{
 		Switch:   "core-extensions",
-		Patterns: []string{"GET /api/go-data/extensions/{kind}", "GET /api/go-data/extensions/{kind}/state"},
+		Patterns: []string{"GET /api/go-data/extensions/{kind}", "GET /api/go-data/extensions/{kind}/state", "GET /api/go-data/extensions/catalog"},
 		Handler: func(d Deps) http.Handler {
 			list, state := newExtensionList(d.Core), newExtensionState(d.Core)
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -89,6 +89,20 @@ func newExtensionState(core *Core) http.Handler {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(out)
+	})
+}
+
+// newExtensionCatalog relays the native catalog: the web catalog's data held by the core (the embedded copy, or the
+// clone on disk), every entry with installed and version. It is data only; installing stays in core_extensions_install.go.
+func newExtensionCatalog(core *Core) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := core.do(r.Context(), http.MethodGet, "/api/extcatalog/catalog", nil, "")
+		if err != nil {
+			coreError(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		relay(w, resp)
 	})
 }
 

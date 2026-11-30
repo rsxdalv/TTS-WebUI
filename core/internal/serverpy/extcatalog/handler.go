@@ -92,7 +92,7 @@ func only(o *Obj, keys ...string) error {
 
 var ops = map[string]string{
 	"list": http.MethodGet, "table": http.MethodGet, "picker": http.MethodGet,
-	"resolve": http.MethodGet, "uv-platform": http.MethodGet,
+	"resolve": http.MethodGet, "uv-platform": http.MethodGet, "catalog": http.MethodGet,
 	"parse": http.MethodPost, "add": http.MethodPost,
 	"install": http.MethodPost, "install-entry": http.MethodPost,
 	"uninstall": http.MethodPost, "check-dependencies": http.MethodPost,
@@ -128,6 +128,8 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			out[i] = e
 		}
 		writeJSON(w, 200, out)
+	case "catalog":
+		writeJSON(w, 200, s.Catalog(r.Context()))
 	case "resolve":
 		res, err := s.Resolve(q.Get("kind"), q.Get("extension_class"))
 		if err != nil {

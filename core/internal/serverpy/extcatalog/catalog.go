@@ -29,12 +29,13 @@ const (
 	externalFile = "extensions.external.json"
 )
 
-var catalogFile = filepath.Join("data", "extensions-catalog", "lib", "extensions.json")
-
 // Options configures a Store.
 type Options struct {
 	Root  string // project root: holds extensions.json, .venvs/, installer_scripts/
 	Token string // required; requests without it get 403
+	// NoEmbeddedCatalog stops the catalog files embedded in the binary (catalogdata/) from standing in for the
+	// clone on disk: a missing file is then an empty list. For tests that count entries.
+	NoEmbeddedCatalog bool
 	// Platform is the runtime installs run on (the main env's python and uv).
 	Platform platform.Platform
 	// UV is the platform own-venv entries (proxy: native) run on. Nil means
@@ -58,6 +59,10 @@ type Options struct {
 	Logf func(format string, args ...any)
 }
 
+// noEmbeddedByDefault is set by this package's tests (TestMain), whose lists count entries and start from an empty
+// root; a test that wants the embedded files sets Options.NoEmbeddedCatalog false after clearing it.
+var noEmbeddedByDefault bool
+
 // Store serves the extcatalog API for one project root.
 type Store struct {
 	opts    Options
@@ -68,6 +73,9 @@ type Store struct {
 func New(o Options) *Store {
 	if o.Logf == nil {
 		o.Logf = func(string, ...any) {}
+	}
+	if noEmbeddedByDefault {
+		o.NoEmbeddedCatalog = true
 	}
 	if o.Platform == nil {
 		// Installs run the python and uv on PATH, like a store with no prefix did.
@@ -140,7 +148,7 @@ func flattenTabs(doc *Obj) []*Obj {
 
 // Interface is get_interface_extensions: external > catalog > base.
 func (s *Store) Interface() []*Obj {
-	base, cat, ext := s.load(baseFile), s.load(catalogFile), s.load(externalFile)
+	base, cat, ext := s.load(baseFile), s.catalogLayer(), s.load(externalFile)
 	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)
 	return dedupe(append(all, s.audioDerived()...))
 }
@@ -148,8 +156,8 @@ func (s *Store) Interface() []*Obj {
 // Decorators is get_decorator_extensions: external > catalog > base.
 func (s *Store) Decorators() []*Obj {
 	var all []*Obj
-	for _, f := range []string{externalFile, catalogFile, baseFile} {
-		v, _ := s.load(f).Get("decorators")
+	for _, doc := range []*Obj{s.load(externalFile), s.catalogLayer(), s.load(baseFile)} {
+		v, _ := doc.Get("decorators")
 		all = append(all, entries(v)...)
 	}
 	return dedupe(all)

@@ -72,3 +72,21 @@ func TestExtensionStateMergesResolveOfEveryClass(t *testing.T) {
 		t.Errorf("bogus kind: %d", w.Code)
 	}
 }
+
+func TestExtensionCatalogIsRelayedFromTheCore(t *testing.T) {
+	f := newFakeCore(t)
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	r := httptest.NewRequest("GET", "/api/go-data/extensions/catalog", nil)
+	w := httptest.NewRecorder()
+	newExtensionCatalog(core).ServeHTTP(w, r)
+	if w.Code != 200 {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if got := f.requests(); len(got) != 1 || !strings.HasPrefix(got[0], "GET /api/extcatalog/catalog") {
+		t.Fatalf("forwarded: %v", got)
+	}
+	if w.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("Cache-Control %q", w.Header().Get("Cache-Control"))
+	}
+}

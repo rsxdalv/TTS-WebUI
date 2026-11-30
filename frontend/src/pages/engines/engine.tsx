@@ -30,8 +30,8 @@ type ExtState = {
   autostart: boolean;
 };
 
-/** The backend a view is drawn from: the Gradio engine for the Gradio tab and Mirror, the Gradio-free shim for the rest. */
-const needs = (s: StageId): "gradio" | "shim" => (s === "lite" || s === "custom" || s === "bundled" ? "shim" : "gradio");
+/** The backend a view is drawn from: the Gradio engine for the Gradio tab, Mirror and Bundled (its page calls the host's /api/gradio routes), the Gradio-free shim for the rest. */
+const needs = (s: StageId): "gradio" | "shim" => (s === "lite" || s === "custom" ? "shim" : "gradio");
 
 const EnginePage = () => {
   // /python/<name> (see enginePath: the dot of the package cannot be in a path)
@@ -47,6 +47,13 @@ const EnginePage = () => {
   const [stoppedByUser, setStoppedByUser] = React.useState(false);
   const [error, setError] = React.useState("");
   // null: the settings are open only while the engine is not installed; the button sets it
+  const alive = React.useRef(true);
+  React.useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [showSettings, setShowSettings] = React.useState<boolean | null>(null);
 
   const refreshInfo = React.useCallback(async () => {
@@ -99,7 +106,17 @@ const EnginePage = () => {
     setStoppedByUser(false);
     setPending(true);
     try {
-      await goSendJson("POST", `${base}/open?variant=${which}`, {});
+      type Answer = { state?: string; error?: string };
+      let a = await goSendJson<Answer>("POST", `${base}/open?variant=${which}`, {});
+      // The poll above watches the engine's default process, which does not change when the other one fails (or is
+      // already up): follow the process that was asked for until it is ready or has failed.
+      for (let i = 0; alive.current && (a.state === "starting" || a.state === "stopped") && i < 200; i++) {
+        await new Promise((r) => setTimeout(r, 1500));
+        a = await goGetJson<Answer>(`${base}?variant=${which}`);
+      }
+      if (a.state === "failed" || a.state === "exited")
+        setError(`${which === "shim" ? "The Gradio-free shim" : "The Gradio engine"} did not start${a.error ? `: ${a.error}` : "."}`);
+      if (alive.current) setPending(false);
     } catch (e) {
       setPending(false);
       setError(errorText(e));
@@ -226,12 +243,12 @@ const EnginePage = () => {
             <p className="max-w-md text-sm text-muted-foreground">{reason}</p>
             {starting ? (
               <p className="text-sm text-muted-foreground">Starting. The first start can take a minute.</p>
-            ) : (
+            ) : st.startable(stage.id) ? (
               <Button onClick={() => start(needs(stage.id))}>
                 <PlayIcon className="mr-1.5 h-4 w-4" aria-hidden />
                 Start {title}
               </Button>
-            )}
+            ) : null}
           </div>
         )}
         {shown && !reason && stage.id === "classic" && <FullscreenFrame title={`${title} (Gradio)`} src={st.gradioBase + "/"} padded />}

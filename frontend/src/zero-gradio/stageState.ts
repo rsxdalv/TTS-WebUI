@@ -45,12 +45,15 @@ export function useStageState(def: EngineDef) {
         if (listProblem(pages)) return listProblem(pages);
         if (!bundled) return "This extension brings no page of its own. Install one in Add-ons.";
         if (bundled.status !== "ok") return `The extension's page was not drawn: ${bundled.reasons.join("; ")}`;
-        return shim.kind === "up" || gradio.kind === "up" ? undefined : "Neither backend is running.";
+        // the page calls the host's /api/gradio routes, which are answered by the Gradio engine (and start it when asked)
+        return gradio.kind === "up" ? undefined : "The Gradio engine is not running.";
     }
   };
+  // Starting a backend only helps when a backend is what the view lacks: a page that is missing or refused, or the control port, is not fixed by it.
+  const startable = (id: StageId) => id !== "bundled" || (!!pages && !listProblem(pages) && bundled?.status === "ok");
   // The generated tab prefers the shim (a call there is a few ms, Gradio's queue costs about 100) and falls back to Gradio.
   const customBase = shim.kind === "up" ? shimBase : gradioBase;
-  return { gradio, shim, gradioBase, shimBase, customBase, bundled, why, defaultStage, fallback };
+  return { gradio, shim, gradioBase, shimBase, customBase, bundled, startable, why, defaultStage, fallback };
 }
 
 export type StageState = ReturnType<typeof useStageState>;

@@ -2,12 +2,12 @@ import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { SchemaView } from "../schema-ui/SchemaView";
-import { loadExtPages, type ExtPageRecord } from "./load";
+import { listProblem, loadExtPages, type ExtPagesResult } from "./load";
 import { describeApproval } from "./prepare";
 
-/** The installed extension pages, read when the page opens. `null` while it loads. */
-export function useExtPages(): ExtPageRecord[] | null {
-  const [records, setRecords] = React.useState<ExtPageRecord[] | null>(null);
+/** The installed extension pages, read when the page opens, and whether the list could be read. `null` while it loads. */
+export function useExtPages(): ExtPagesResult | null {
+  const [records, setRecords] = React.useState<ExtPagesResult | null>(null);
   React.useEffect(() => {
     let live = true;
     loadExtPages().then((r) => live && setRecords(r));
@@ -32,13 +32,18 @@ const Reasons = ({ title, reasons }: { title: string; reasons: string[] }) => (
 /** /react/ext-page/:id draws one page an extension brought, in the app's usual frame. */
 export default function ExtPage() {
   const id = useParams().id ?? "";
-  const records = useExtPages();
-  const rec = records?.find((r) => r.entry.id === id);
+  const result = useExtPages();
+  const problem = result ? listProblem(result) : "";
+  const rec = result?.pages.find((r) => r.entry.id === id);
   return (
     <Template title={rec?.entry.name ?? rec?.page?.title ?? id}>
       <div className="flex w-full flex-col gap-3">
-        {!records ? (
+        {!result ? (
           <div className="p-4 text-muted-foreground">Loading…</div>
+        ) : problem ? (
+          <div className="p-4 text-sm" data-testid="ext-pages-unavailable">
+            {problem}
+          </div>
         ) : !rec ? (
           <div className="p-4">
             There is no extension page "{id}". <Link to="/tools/extension-pages" className="underline">Extension pages</Link>

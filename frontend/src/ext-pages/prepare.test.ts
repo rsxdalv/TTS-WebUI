@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import logicDemo from "../schema-ui/pages/logic-demo.json";
 import demo from "../schema-ui/pages/demo.json";
-import { loadExtPage, loadExtPages } from "./load";
+import { listProblem, loadExtPage, loadExtPages } from "./load";
 import { describeApproval, prepareExtPage, type ExtPageEntry } from "./prepare";
 
 const privileges = { url: "/api/go-data/privileges", method: "GET" as const };
@@ -136,15 +136,32 @@ describe("loading", () => {
     expect(rec.reasons[0]).toMatch(/over/);
   });
 
-  it("lists nothing when there is no manifest, and one record per entry otherwise", async () => {
-    expect(await loadExtPages(async () => new Response("", { status: 404 }))).toEqual([]);
-    expect(await loadExtPages(async () => ok("<html>"))).toEqual([]);
+  it("says why the list is empty: the control port, an unreadable answer, or none installed", async () => {
+    const blocked = await loadExtPages(async () => new Response(JSON.stringify({ blocked: true }), { status: 403 }));
+    expect(blocked).toEqual({ state: "blocked", pages: [] });
+    expect(listProblem(blocked)).toMatch(/control port.*does not run them/);
+
+    const missing = await loadExtPages(async () => new Response("", { status: 404, statusText: "Not Found" }));
+    expect(missing.state).toBe("unreadable");
+    expect(listProblem(missing)).toContain("could not be read (404 Not Found)");
+
+    expect((await loadExtPages(async () => ok("<html>"))).state).toBe("unreadable");
+    expect((await loadExtPages(async () => ok(JSON.stringify({ pages: "x" })))).state).toBe("unreadable");
+    expect((await loadExtPages(async () => { throw new Error("network down"); })).detail).toBe("network down");
+
+    const none = await loadExtPages(async () => ok(JSON.stringify({ pages: [] })));
+    expect(none).toEqual({ state: "ok", pages: [] });
+    expect(listProblem(none)).toBe("");
+  });
+
+  it("gives one record per entry", async () => {
     const f = files({
       "/ext-page/manifest.json": JSON.stringify({ pages: [logicEntry(), logicEntry({ id: "broken", page: "/ext-page/files/broken/page.json", logic: undefined })] }),
       "/ext-page/files/logic-demo/page.json": JSON.stringify(logicDemo),
       "/ext-page/files/logic-demo/logic.js": "tts.define({fns:{}})",
     });
     const recs = await loadExtPages(f);
-    expect(recs.map((r) => [r.entry.id, r.status])).toEqual([["logic-demo", "ok"], ["broken", "failed"]]);
+    expect(recs.state).toBe("ok");
+    expect(recs.pages.map((r) => [r.entry.id, r.status])).toEqual([["logic-demo", "ok"], ["broken", "failed"]]);
   });
 });

@@ -45,16 +45,33 @@ export async function loadExtPage(entry: ExtPageEntry, fetchFn: Fetch = fetch): 
   }
 }
 
-/** The installed pages, each checked. No manifest, or an answer that is not the manifest, is an empty list. */
-export async function loadExtPages(fetchFn: Fetch = fetch): Promise<ExtPageRecord[]> {
+/**
+ * What reading the list came to. "blocked": the control port, which installs pages and does not run them (a 403).
+ * "unreadable": the host did not answer with a list (a build without the route, an error, no network): the page
+ * says so instead of "none installed".
+ */
+export type ExtPagesResult = { state: "ok" | "blocked" | "unreadable"; pages: ExtPageRecord[]; detail?: string };
+
+/** The installed pages, each checked, and whether the list could be read at all. */
+export async function loadExtPages(fetchFn: Fetch = fetch): Promise<ExtPagesResult> {
   let entries: ExtPageEntry[] = [];
   try {
     const res = await fetchFn(MANIFEST_URL, { cache: "no-store" });
-    if (!res.ok) return [];
+    if (res.status === 403) return { state: "blocked", pages: [] };
+    if (!res.ok) return { state: "unreadable", pages: [], detail: `${res.status} ${res.statusText}`.trim() };
     const body = (await res.json()) as { pages?: unknown };
-    if (Array.isArray(body.pages)) entries = body.pages as ExtPageEntry[];
-  } catch {
-    return [];
+    if (!Array.isArray(body.pages)) return { state: "unreadable", pages: [], detail: "the answer is not a list of pages" };
+    entries = body.pages as ExtPageEntry[];
+  } catch (e) {
+    return { state: "unreadable", pages: [], detail: String(e instanceof Error ? e.message : e) };
   }
-  return Promise.all(entries.map((e) => loadExtPage(e, fetchFn)));
+  return { state: "ok", pages: await Promise.all(entries.map((e) => loadExtPage(e, fetchFn))) };
+}
+
+/** The sentence for a list that is empty because it could not be read here, or "" when it can be. */
+export function listProblem(r: ExtPagesResult): string {
+  if (r.state === "blocked")
+    return "This is the control port. It installs and removes extension pages but does not run them, because their code would sit next to the installer. Open the app on its normal port to use them.";
+  if (r.state === "unreadable") return `The list of extension pages could not be read${r.detail ? ` (${r.detail})` : ""}.`;
+  return "";
 }

@@ -23,11 +23,13 @@ package react_ui_backend
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -119,22 +121,36 @@ func (p *extPages) read() []extPageEntry {
 	}
 	var out []extPageEntry
 	seen := map[string]bool{}
-	mods := &extModules{root: p.root}
 	for _, e := range f.Pages {
-		if !extModuleID.MatchString(e.ID) || seen[e.ID] {
-			continue
-		}
-		dir, ok := mods.resolveDir(e.Dir)
-		if !ok || !p.fileOK(dir, e.Page, ".json", true) || !p.fileOK(dir, e.Logic, ".js", false) {
-			continue
-		}
-		if !validExtPageEntry(&e) {
+		if p.problem(&e) != "" || seen[e.ID] {
 			continue
 		}
 		seen[e.ID] = true
 		out = append(out, e)
 	}
 	return out
+}
+
+// problem says why an entry is not served, or "" when it is: the one place the rules above are applied (the list the
+// pages are served from and the list the installer shows both use it).
+func (p *extPages) problem(e *extPageEntry) string {
+	if !extModuleID.MatchString(e.ID) {
+		return "the id is not lowercase letters, digits, . _ -"
+	}
+	dir, ok := (&extModules{root: p.root}).resolveDir(e.Dir)
+	if !ok {
+		return "the folder is missing or outside the install root"
+	}
+	if !p.fileOK(dir, e.Page, ".json", true) {
+		return "the page file is missing, not a .json file, a link out of its folder, or over 256 KiB"
+	}
+	if !p.fileOK(dir, e.Logic, ".js", false) {
+		return "the logic file is not a .js file, is missing, a link out of its folder, or over 256 KiB"
+	}
+	if !validExtPageEntry(e) {
+		return "an endpoint or a permission name in the record is not allowed"
+	}
+	return ""
 }
 
 // fileOK reports whether rel names a regular file of the allowed type inside dir (no symlink out), within the size limit.
@@ -167,39 +183,48 @@ func resolveInside(dir, rel string) (string, bool) {
 	return real, true
 }
 
-func validExtPageEntry(e *extPageEntry) bool {
+// extPageEntryProblems lists what is wrong with the record of a page, in words an installer can show; empty when it is fine.
+func extPageEntryProblems(e *extPageEntry) []string {
+	var out []string
 	if e.Pkg != "" && !extPagePkgName.MatchString(e.Pkg) {
-		return false
+		out = append(out, "pkg is not a package name")
 	}
 	for fn, ep := range e.Ext {
 		if !extPageFnName.MatchString(fn) {
-			return false
+			out = append(out, fmt.Sprintf("ext.%q is not a function name (letters, digits, _)", fn))
+			continue
 		}
 		method := ep.Method
 		if method == "" {
 			method = "POST"
 		}
-		if !extPageMethodSet[method] || !extPageEndpointAllowed(e.Pkg, method, ep.URL) {
-			return false
+		if !extPageMethodSet[method] {
+			out = append(out, fmt.Sprintf("ext.%s: the method must be GET or POST", fn))
+		} else if !extPageEndpointAllowed(e.Pkg, method, ep.URL) {
+			out = append(out, fmt.Sprintf("ext.%s: %s %s is not allowed: an endpoint must be a plain path under /<pkg>/ (the extension's own mount, so pkg must be set) or one of the routes the host lists for pages", fn, method, ep.URL))
 		}
 		for _, o := range ep.Omit {
 			if !extPageFnName.MatchString(o) {
-				return false
+				out = append(out, fmt.Sprintf("ext.%s: omit has a bad field name", fn))
 			}
 		}
 	}
-	for _, list := range [][]string{e.Permissions.Host, e.Permissions.Logic} {
+	for what, list := range map[string][]string{"permissions.host": e.Permissions.Host, "permissions.logic": e.Permissions.Logic} {
 		if len(list) > 64 {
-			return false
+			out = append(out, what+" has more than 64 names")
+			continue
 		}
 		for _, n := range list {
 			if !extPagePermName.MatchString(n) {
-				return false
+				out = append(out, fmt.Sprintf("%s: %q is not a capability name", what, n))
 			}
 		}
 	}
-	return true
+	sort.Strings(out)
+	return out
 }
+
+func validExtPageEntry(e *extPageEntry) bool { return len(extPageEntryProblems(e)) == 0 }
 
 // extPageEndpointAllowed: a clean absolute path with no query, fragment, dot segment or empty segment, that is either
 // under the extension's own mount or one of the host's listed routes.

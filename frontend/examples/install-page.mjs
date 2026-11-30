@@ -1,15 +1,17 @@
 // Builds an example extension page and installs it into an install root, so the app lists it:
 //
 //   node examples/install-page.mjs hello [--root DIR] [--yes]      (npm run example:page)
+//   node examples/install-page.mjs hello --out DIR                  builds the folder the Extension Installer page installs from
 //   node examples/install-page.mjs --list [--root DIR]
 //   node examples/install-page.mjs --remove <id> [--root DIR]
 //
 // The example is a folder ext-page-<name>/ next to this file with page.tsx (the page, built with the ui-json
 // compiler as untrusted), logic.js (optional, runs in the sandbox) and extension.json (the record: the endpoints the
 // page's ext: functions go to, and the permissions it asks for). The script checks the page, says what the page will
-// be allowed to do, and asks. Only then does it copy the two files to <root>/extensions-ui/<id>/ and add the record
+// be allowed to do, and asks. Only then does it copy the two files to <root>/extensions-pages/<id>/ and add the record
 // under "pages" in <root>/extensions.frontend.json, keeping its "modules". The root defaults to the repository root.
-// Reload the app's page afterwards. (Documentation/core-rewrite/EXT-PAGES.md.)
+// Reload the app's page afterwards. (Documentation/core-rewrite/EXT-PAGES.md.) The Extension Installer page (control port) does the
+// same from a built folder: `--out DIR` makes that folder (page.json, logic.js, extension.json) without installing anything.
 //
 // This is what the installer step for a real extension page does. The yes it asks is the user's approval: the record
 // it writes is all the page may ever use.
@@ -50,7 +52,7 @@ if (flag("--remove")) {
     process.exit(1);
   }
   writeList(list);
-  rmSync(path.join(root, "extensions-ui", id), { recursive: true, force: true });
+  rmSync(path.join(root, "extensions-pages", id), { recursive: true, force: true });
   console.log(`removed ${id}`);
   process.exit(0);
 }
@@ -99,7 +101,7 @@ const { describeApproval } = await import("data:text/javascript;base64," + Buffe
 const lines = describeApproval({ ...record, page: "", logic: hasLogic ? "logic.js" : undefined, permissions: { host: record.permissions?.host ?? [], logic: record.permissions?.logic ?? [] }, ext: record.ext ?? {} }, built.page);
 console.log(`\n"${record.name ?? record.id}" (${record.id}) will be able to:`);
 for (const l of lines) console.log(`  - ${l}`);
-if (!flag("--yes")) {
+if (!flag("--yes") && !value("--out")) {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const answer = (await rl.question("\nInstall it? [y/N] ")).trim().toLowerCase();
   rl.close();
@@ -109,7 +111,19 @@ if (!flag("--yes")) {
   }
 }
 
-const dest = path.join(root, "extensions-ui", record.id);
+const out = value("--out");
+if (out) {
+  // the built folder, for the Extension Installer page to check and install; nothing is installed here
+  const folder = path.resolve(out);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, "page.json"), JSON.stringify(built.page, null, 2) + "\n");
+  writeFileSync(path.join(folder, "extension.json"), JSON.stringify(record, null, 2) + "\n");
+  if (hasLogic) cpSync(path.join(dir, "logic.js"), path.join(folder, "logic.js"));
+  console.log(`built ${record.id} into ${folder}`);
+  process.exit(0);
+}
+
+const dest = path.join(root, "extensions-pages", record.id);
 rmSync(dest, { recursive: true, force: true });
 mkdirSync(dest, { recursive: true });
 writeFileSync(path.join(dest, "page.json"), JSON.stringify(built.page, null, 2) + "\n");
@@ -119,7 +133,7 @@ const list = readList();
 const entry = {
   id: record.id,
   name: record.name ?? record.id,
-  dir: `extensions-ui/${record.id}`,
+  dir: `extensions-pages/${record.id}`,
   page: "page.json",
   ...(hasLogic ? { logic: "logic.js" } : {}),
   ...(record.pkg ? { pkg: record.pkg } : {}),

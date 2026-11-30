@@ -15,7 +15,7 @@ A folder with two files, `page.json` (schema 1, built with `@tts-webui/ui-json`)
 `tts.define`), and a **record** in `<install root>/extensions.frontend.json`, under `"pages"` (the modules' list keeps its own key):
 
 ```json
-{"pages":[{"id":"ext-hello","name":"Hello","dir":"extensions-ui/ext-hello","page":"page.json","logic":"logic.js",
+{"pages":[{"id":"ext-hello","name":"Hello","dir":"extensions-pages/ext-hello","page":"page.json","logic":"logic.js",
            "pkg":"tts_webui_extension.hello",
            "ext":{"generate":{"url":"/tts_webui_extension.hello/generate","method":"POST","omit":["use_random_seed"]},
                   "privileges":{"url":"/api/go-data/privileges","method":"GET"}},
@@ -52,12 +52,30 @@ Its saved state is `localStorage` key `ext-page.<id>`, never another page's. Log
   of the install prompt (`ext-pages/describe.ts`).
 - `/react/ext-page/<id>`: the page in the app's usual frame, with "What this page is allowed to do" under it.
 
-## The installer step
+## Installing
 
-`frontend/examples/install-page.mjs` (`npm run example:page`, or `--list`, `--remove <id>`) is what the installer does for an extension page:
-it builds `page.tsx` as untrusted, refuses a page that needs more than its `extension.json` lists, **prints what the page will be able to do
-and asks**, and only on a yes copies `page.json` and `logic.js` to `<root>/extensions-ui/<id>/` and adds the record, keeping the modules. The
-wording is the app's own (`describe.ts`), so the prompt and the list say the same. `examples/ext-page-hello/` is the example.
+Installed pages live in `<root>/extensions-pages/<id>/` (not the add-ons' `extensions-ui`: a page and an add-on may share an id). The source is a
+**built folder**: `page.json`, `extension.json` (the record: id, name, pkg, ext, permissions; unknown keys are refused, so a typo like
+`permisions` cannot read as "asks for nothing") and optionally `logic.js`.
+
+**The Extension Installer page** (`/tools/extension-installer`, control port, section "Extension pages", `ext-pages/ExtPagesManager.tsx`):
+
+1. *Check* sends the folder's path to `POST /api/go-data/ext-pages/preview`. Go reads the three files (plain files only, no links, 256 KiB each), checks the
+   record (the rules above, with a message per fault) and the page header, and answers with the record, the page and a **digest** of all three files.
+2. The page runs `prepareExtPage` on that answer, the same function the app uses at load, so a page that would be refused when it loads is refused here, before
+   anything is written. The user sees what the page **will be able to do** (`describe.ts`): each endpoint with its method and URL, each `host:` capability, and
+   whether code runs. A folder with problems lists them, says "none of it is allowed", and offers no install.
+3. *Install with these permissions* sends the digest back to `POST .../install`. Go reads the folder again and installs only if the digest is the same (a folder
+   changed after the check is refused: "check it again"), writing the **bytes it hashed**, not a second read, and only those two files. The record is added under
+   `"pages"`, keeping the file's other keys. An existing page with the same id is replaced.
+4. *Remove…* asks again, then `POST .../remove` unlists the page and deletes `extensions-pages/<id>` only when that is the folder the installer made.
+
+`GET /api/go-data/ext-pages` lists every entry with why one is not served. Check, install and remove are Privileged (the control port); the list is open, like the
+add-ons'. The pages themselves stay `NormalOnly`: the control port installs them and does not run them, so its list page says so
+(`listProblem`: blocked, or "could not be read (status)", instead of "None installed").
+
+`frontend/examples/install-page.mjs` (`npm run example:page`) is the same from a script, for an author: it builds `page.tsx` as untrusted, prints the prompt and
+asks (`--yes` skips it), or `--out DIR` makes the built folder for the installer page, `--list` and `--remove <id>`. `examples/ext-page-hello/` is the example.
 
 ## What was run (2026-11-30)
 
@@ -72,19 +90,24 @@ wording is the app's own (`describe.ts`), so the prompt and the list say the sam
   were listed as rejected with the reason and drew nothing, no sandbox started; a fourth, whose record mapped `ext:` to
   `/api/extensions/uninstall`, was not listed at all.
 
+Installer page, in Chromium (the worktree's `gosrv` on a fresh root + `vite --port 3092`): a folder whose record maps `ext:` to `/api/extensions/uninstall`
+was refused with the reason and no install button; the good folder showed its prompt; after the folder's `logic.js` was changed on disk the install was refused
+("check it again") and nothing was written; the real install listed the page in the installer and in `/ext-page/manifest.json`; Keep/Remove worked and left an empty
+list and no folder. A faked 403 and a faked 500 on the manifest showed the control-port sentence and "could not be read (500 Server Error)" on the list and on a page's
+route. Go: 12 more tests (preview problems, digest, install keeps the other keys and copies two files, replace, remove only its own folder, the routes on both ports);
+frontend: 8 more (the prompt and when install is offered).
+
 ## Not done, and open
 
 - ~~The control port~~ done: the two `ext-page` patterns are `NormalOnly` (lane C's guard): the control port answers 403 `{blocked:true}` unless
   `proxy.block_add_ons_on_control` is off (`ext_pages_guard_test.go`). On the control port the page list reads as empty, because the loader treats a
   403 like no manifest.
-- **The Extension Installer page** (the launcher's UI) does not know pages exist. It should show `describeApproval` and write the record after
-  the user's yes; today only the script does.
-- **Where pages come from.** A catalog entry that carries a page (instead of a folder the script made), and an update that shows what changed in
-  the record (new endpoint, new permission) before it applies.
+- **Where pages come from.** The installer takes a folder path. A catalog entry that carries a page, or a zip, is not built. An *update* (same id, a changed
+  record) replaces without comparing: it should show what is new (a new endpoint or permission) and ask again.
+- **The path is typed.** There is no folder picker in the section (the Model Location setting has one in Go: `/api/go-data/folders`).
+- **The installer's own list of extensions** (engines) and this section are separate; an extension that is both an engine and brings a page installs twice.
 - **Capabilities.** `ext.call` is the only one. audio.cpp needs its own (`audiocpp.*`, the model list, outputs) and the host decides which a
   page may be granted; they would be added to the list in `extPageHostEndpoints` or as sandbox capabilities.
 - **A page served by a running engine** (`GET /<pkg>/ui/page.json`) instead of a folder: the record would name the URL under `/<pkg>/` and the
   host would fetch it; nothing in the checks changes.
-- A broken manifest answer or a network error shows "There is no extension page" on the page's route (the list is empty); it could say the
-  list could not be read.
 - Nav entries for individual pages (the registry of lane C does this for modules).

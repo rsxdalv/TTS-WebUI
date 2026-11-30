@@ -2,11 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
 import { useExtPages } from "./ExtPage";
+import { listProblem } from "./load";
 import { describeApproval } from "./prepare";
 
 /** /tools/extension-pages: the pages extensions brought, whether each one passed, and what each is allowed to do. */
 export default function ExtPagesList() {
-  const records = useExtPages();
+  const result = useExtPages();
+  const records = result?.pages ?? null;
+  const problem = result ? listProblem(result) : "";
   return (
     <Template title="Extension pages">
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
@@ -16,7 +19,12 @@ export default function ExtPagesList() {
           can do only what its record says, which was approved when it was installed.
         </p>
         {!records ? <p className="text-muted-foreground">Loading…</p> : null}
-        {records && !records.length ? <p className="text-sm">None installed.</p> : null}
+        {problem ? (
+          <p className="rounded-md border p-3 text-sm" data-testid="ext-pages-unavailable">
+            {problem}
+          </p>
+        ) : null}
+        {records && !problem && !records.length ? <p className="text-sm">None installed.</p> : null}
         {records?.map((r) => (
           <div key={r.entry.id} className="flex flex-col gap-2 rounded-md border p-3" data-testid={`ext-page-${r.entry.id}`}>
             <div className="flex flex-wrap items-baseline gap-3">

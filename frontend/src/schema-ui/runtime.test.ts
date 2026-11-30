@@ -159,6 +159,13 @@ describe("ext calls", () => {
 });
 
 describe("actions", () => {
+  it("an answer that is a list (Tortoise: one entry per chunk) adds each entry, in order, ahead of the old ones", async () => {
+    const h = harness(pageOf(["ext:generate"]), { generate: { url: "/g" } }, () => ({ body: [{ audio: "c1" }, { audio: "c2" }] }));
+    h.box.history = [{ audio: "old" }];
+    await h.generate();
+    expect(h.box.history).toEqual([{ audio: "c1" }, { audio: "c2" }, { audio: "old" }]);
+  });
+
   it("then: history.add puts what the call before it returned first in the history", async () => {
     const page = pageOf([{ call: "ext:generate", then: [{ call: "host:history.add" }] }]);
     const h = harness(page, { generate: { url: "/g", legacy: true } }, () => ({ body: { audio: "a1" } }));

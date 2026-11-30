@@ -134,10 +134,16 @@ export function makeActions(d: ActionDeps) {
   /** What `host:history.add` adds for an answer: its `history` field, or the answer itself. */
   const historyItem = (answer: unknown) => (isObj(answer) && "history" in answer ? answer.history : answer);
 
+  /** Puts an item first in the history; a list (one entry per chunk, as Tortoise answers) adds each entry, in order. */
+  const addHistory = (item: unknown) => {
+    if (item === null || item === undefined) return;
+    d.setHistory((h) => (Array.isArray(item) ? [...item, ...h] : [item, ...h]));
+  };
+
   const generate = async (state?: Record<string, any>) => {
     const answer = await callExt("generate", state);
     const item = historyItem(answer);
-    if (item !== null && item !== undefined) d.setHistory((h) => [item, ...h]);
+    addHistory(item);
     return item;
   };
 
@@ -153,7 +159,7 @@ export function makeActions(d: ActionDeps) {
       switch (name) {
         case "history.add": {
           const item = args && "item" in args ? args.item : historyItem(prev);
-          if (item !== null && item !== undefined) d.setHistory((h) => [item, ...h]);
+          addHistory(item);
           return item;
         }
         case "history.clear":

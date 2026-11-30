@@ -107,6 +107,25 @@ values of the page's settings" for a function the page itself uses, "May call ..
 
 `frontend/packages/ui-json/examples/audiocpp-tts.tsx` (lane A's sketch, with invented `host:audiocpp.*` names) is still refused by the host on purpose and is not this page.
 
+## The Tortoise page: a UI bundled for an engine, in the lightest tier
+
+`frontend/examples/ext-page-tortoise/` (`node examples/install-page.mjs tortoise`, or `--out DIR`) is the built-in Tortoise page written as a page file, with
+the same fields and ranges: model, speaker (menus from the engine), the four presets, the autoregressive and diffusion sliders, seed, candidates, Generate and the
+history. It is **page.json and a record only: no `logic.js`, no sandbox.** That is the tier an engine's own bundled UI wants: it is data the host draws and checks, and the
+record says what it may reach. It is the first piece of the "bundled" choice for `/python/tortoise_tts` (not linked to the engine page yet; id `tortoise-tts`, `pkg`
+`tts_webui_extension.tortoise_tts`, placed under Text-to-Speech).
+
+- **What it reaches:** the host's one-call routes `POST /api/gradio/tortoise`, `tortoise_refresh_voices`, `tortoise_refresh_models` and `tortoise_unload_model`
+  (now on `extPageHostEndpoints`). The engine's own mount `/<pkg>/…` is Gradio's two-step call API (POST, then an event stream), which one `ext:` call cannot make; the
+  host route does both steps, and answers the same whether the Gradio engine or the Gradio-free shim is behind it.
+- **A list answer** from `ext:generate` (Tortoise answers one entry per chunk) is now added to the history entry by entry, in order (`runtime.tsx`, `addHistory`).
+- **The record omits `refresh`** on the two menus: the Refresh button bumps that counter (the `<Data>` deps), and the engine's client refuses a key it does not know.
+  Unload sends `args: {}` for the same reason.
+- **History is `tortoise-tts`**, not `tortoise`: an untrusted page may only use `<id>` or `<id>.…`, so it cannot read the built-in page's items.
+- **Not carried over:** the tokenizer file upload, the folder-open buttons, "split prompt into lines by length" and the character counter of the prompt (no matching tags).
+- Tests: `src/ext-pages/tortoise.test.ts` builds the real folder as the installer does and runs `prepareExtPage`, the presets, the menus, Generate with a list answer and Unload.
+  **Not run:** a real generation, and the page in a browser against the live app.
+
 ## What was run (2026-11-30)
 
 - `go test ./react_ui_backend -run ExtPages`: 9 tests (listing, empty/bad manifest, only the two files, bad entries, 14 endpoint cases,

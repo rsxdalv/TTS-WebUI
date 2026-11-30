@@ -68,6 +68,12 @@ var extPageHostEndpoints = map[string]bool{
 	"GET /api/go-data/audiocpp/status":  true,
 	"POST /api/go-data/audiocpp/speech": true,
 	"POST /api/go-data/audiocpp/cancel": true,
+	// Tortoise (gradio.go, gradioEndpoints): the app's own one-call routes to the Tortoise engine, whichever backend
+	// answers them. The extension's own mount is Gradio's two-step call API, which a page's one `ext:` call cannot make.
+	"POST /api/gradio/tortoise":                true,
+	"POST /api/gradio/tortoise_refresh_voices": true,
+	"POST /api/gradio/tortoise_refresh_models": true,
+	"POST /api/gradio/tortoise_unload_model":   true,
 }
 
 type extPageEndpoint struct {

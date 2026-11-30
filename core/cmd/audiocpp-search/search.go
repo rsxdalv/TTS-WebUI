@@ -31,6 +31,8 @@ type Family struct {
 	Modes       []string  `json:"modes"`
 	Languages   []string  `json:"languages,omitempty"`
 	Voices      []string  `json:"voices,omitempty"`
+	Reference   bool      `json:"reference,omitempty"`
+	RefText     string    `json:"reference_text,omitempty"`
 	License     string    `json:"license,omitempty"`
 	Commercial  string    `json:"commercial_use,omitempty"`
 	Source      string    `json:"weights_source,omitempty"`

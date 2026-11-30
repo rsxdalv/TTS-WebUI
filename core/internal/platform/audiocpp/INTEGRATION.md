@@ -163,6 +163,15 @@ one) and the catalog card says it is not audio.cpp's own. Tests: `multi_test.go`
   clip the audio.cpp page cannot send yet, so they may produce a default voice or an error.
 - `load_options` are empty. A family that needs one (Pocket needs `language`) fails until a hand entry adds it.
 
+**Reference clips (voice cloning).** 44 of the 62 TTS families take a reference clip (the spec's `clone` task or its `speaker_reference` capability; the
+generated list has `reference: true`, `Model.Clone`). `POST speech` takes `reference` (a WAV, base64 or a `data:` URI, at most 5 MiB: the server's limit for an
+inline clip) and `reference_text` (its transcript). `Server.Speak` sends it as `voice_ref: {type: base64, data}` and leaves the voice out. The transcript goes
+only to a family whose spec lists a `reference_text` option (24 do, `f5_tts`, `glm_tts` and `zipvoice` require it): XTTS v2 refuses a request that has one
+(`reference_text` in the list is `optional` or `required`). The page cuts a picked file to 30 s, mono, 24 kHz in the browser (`referenceWav.ts`), so it is about
+1.4 MB. The `react_ui_backend` proxy allows 8 MiB for the speech route (1 MiB for the rest). Tests: `server_test.go` (reference, transcript only where taken),
+`handler_reference_test.go`. Real run: Pocket TTS Small cloned from a 5.6 s Kokoro clip (`AUDIOCPP_REAL_REFERENCE_MODEL`), 3.5 s out; the length was checked, nobody listened,
+and whether the voice follows the reference is not checked. XTTS v2 refuses without a clip (checked) and was not run with one after the transcript fix.
+
 Checked on 2026-11-30 (Windows, GTX 1070, Vulkan build, `real_install_test.go`): `LFM2.5-Audio-1.5B Q8_0` (4 GGUF files, from `LiquidAI/LFM2.5-Audio-1.5B-GGUF`, 1.7 GB) and
 `ZONOS3-Mini PTQ` (3 GGUF files, from `Zyphra/ZONOS3-Mini`, 1.1 GB) were installed from their generated entries with every checksum matching, and each generated a clip through
 the audio.cpp server given only the main GGUF (3.52 s and 3.47 s; the length was checked, nobody listened). `XTTS v2 Q8_0` (two GGUF files plus `mel_norms.bin`, from `onicubag/xTTSv2-GGUF`)

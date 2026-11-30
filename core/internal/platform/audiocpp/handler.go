@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"mime"
@@ -95,6 +96,10 @@ type ModelInfo struct {
 	Commercial string   `json:"commercial_use,omitempty"`
 	// Repo is the Hugging Face repository when it is not audio-cpp/audio.cpp-gguf.
 	Repo string `json:"repo,omitempty"`
+	// Clone is true when the model takes a reference clip (with no voices it needs one).
+	Clone bool `json:"clone,omitempty"`
+	// ReferenceText is "optional" or "required" when the model takes the reference clip's transcript.
+	ReferenceText string `json:"reference_text,omitempty"`
 	// Files is how many model (GGUF) files it has.
 	Files int `json:"model_files,omitempty"`
 }
@@ -130,7 +135,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Files: len(m.ModelFiles()),
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -141,6 +146,10 @@ type SpeechRequest struct {
 	Model string `json:"model"`
 	Input string `json:"input"`
 	Voice string `json:"voice"`
+	// Reference is a WAV of the voice to clone, base64 (a data: URI is fine); it replaces
+	// Voice. ReferenceText is its transcript.
+	Reference     string `json:"reference,omitempty"`
+	ReferenceText string `json:"reference_text,omitempty"`
 }
 
 // Result is the answer of POST speech: where the clip went.
@@ -155,10 +164,17 @@ type Result struct {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
+	return decodeLimit(w, r, v, maxBody)
+}
+
+// maxSpeechBody is a speech request with a reference clip: 5 MiB of WAV as base64.
+const maxSpeechBody = 8 << 20
+
+func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) error {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		return errors.New("Content-Type must be application/json")
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return errors.New("bad JSON body")
@@ -207,7 +223,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		var in SpeechRequest
-		if err := decode(w, r, &in); err != nil {
+		if err := decodeLimit(w, r, &in, maxSpeechBody); err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
@@ -215,7 +231,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, "the text is longer than 20000 characters")
 			return
 		}
-		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice})
+		var ref []byte
+		if in.Reference != "" {
+			b64 := in.Reference
+			if i := strings.Index(b64, ","); strings.HasPrefix(b64, "data:") && i > 0 {
+				b64 = b64[i+1:]
+			}
+			var err error
+			if ref, err = base64.StdEncoding.DecodeString(b64); err != nil {
+				writeErr(w, http.StatusBadRequest, "the reference is not base64")
+				return
+			}
+		}
+		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText})
 		switch {
 		case errors.Is(err, ErrCancelled):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "cancelled": true})

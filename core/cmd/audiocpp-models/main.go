@@ -55,7 +55,15 @@ type specFile struct {
 	Tasks       []string `json:"tasks"`
 	Modes       []string `json:"modes"`
 	Languages   []string `json:"languages"`
-	UI          struct {
+	// Capabilities maps a task to what it can do: "speaker_reference" is a reference clip.
+	Capabilities map[string]any `json:"capabilities"`
+	Options      struct {
+		Request []struct {
+			Name     string `json:"name"`
+			Required bool   `json:"required"`
+		} `json:"request"`
+	} `json:"options"`
+	UI struct {
 		Voices []string `json:"builtin_voices"`
 	} `json:"ui"`
 	Defaults struct {
@@ -106,10 +114,16 @@ type Family struct {
 	Modes       []string `json:"modes"`
 	Languages   []string `json:"languages,omitempty"`
 	Voices      []string `json:"voices,omitempty"`
-	License     string   `json:"license,omitempty"`
-	Commercial  string   `json:"commercial_use,omitempty"`
-	Source      string   `json:"weights_source,omitempty"`
-	Spec        string   `json:"spec,omitempty"`
+	// Reference is true when the family takes a reference clip of the voice to clone (the
+	// spec's "clone" task or its "speaker_reference" capability).
+	Reference bool `json:"reference,omitempty"`
+	// ReferenceText says whether the family takes the transcript of the reference clip
+	// ("optional" or "required"); a model that does not list the option refuses the request.
+	ReferenceText string `json:"reference_text,omitempty"`
+	License       string `json:"license,omitempty"`
+	Commercial    string `json:"commercial_use,omitempty"`
+	Source        string `json:"weights_source,omitempty"`
+	Spec          string `json:"spec,omitempty"`
 	// ThirdParty is true when a package is hosted outside the audio.cpp repo
 	// (a community or vendor repository): offered cards say so.
 	ThirdParty bool `json:"third_party,omitempty"`
@@ -393,6 +407,15 @@ func main() {
 		}
 		f := Family{Family: sp.Family, Name: sp.DisplayName, Description: oneLine(sp.Description), Status: sp.Status, Tasks: sp.Tasks,
 			Modes: sp.Modes, Languages: sp.Languages, Voices: sp.UI.Voices}
+		f.Reference = hasAll(sp.Tasks, []string{"clone"}) || speakerReference(sp.Capabilities)
+		for _, o := range sp.Options.Request {
+			if o.Name == "reference_text" {
+				f.ReferenceText = "optional"
+				if o.Required {
+					f.ReferenceText = "required"
+				}
+			}
+		}
 		if *all {
 			f.Spec = "https://github.com/" + ghRepo + "/blob/" + *tag + "/model_specs/" + d.Name
 		}
@@ -530,6 +553,20 @@ func hasAll(have, want []string) bool {
 		}
 	}
 	return true
+}
+
+// speakerReference is true when any task of the spec lists the speaker_reference capability.
+func speakerReference(caps map[string]any) bool {
+	for _, v := range caps {
+		if l, ok := v.([]any); ok {
+			for _, x := range l {
+				if x == "speaker_reference" {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }

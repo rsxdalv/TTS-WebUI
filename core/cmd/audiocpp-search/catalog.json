@@ -435,6 +435,8 @@
         "pl",
         "es"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Edge0/Audio8-TTS-Preview-0.6b",
@@ -734,6 +736,7 @@
       "languages": [
         "auto"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/tencent/AuK",
@@ -1159,6 +1162,8 @@
         "zh",
         "en"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "BreezeBlue Research and Non-Commercial License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/BreezeBlue/Breeze-TTS-2",
@@ -1483,6 +1488,7 @@
         "sw",
         "tr"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/ResembleAI/chatterbox",
@@ -2040,6 +2046,7 @@
         "ms",
         "vi"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/netease-youdao/Confucius4-TTS",
@@ -2153,6 +2160,8 @@
         "ru",
         "yue"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
@@ -2394,6 +2403,8 @@
       "languages": [
         "multilingual"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/dots-studio/dots.tts-soar",
@@ -2527,6 +2538,7 @@
       "languages": [
         "en"
       ],
+      "reference": true,
       "license": "LTX-2 Community License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/ResembleAI/Dramabox",
@@ -2571,6 +2583,7 @@
       "languages": [
         "en"
       ],
+      "reference": true,
       "license": "CC-BY-NC-SA-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/jordand/echo-tts-base",
@@ -2847,6 +2860,8 @@
         "en",
         "ar"
       ],
+      "reference": true,
+      "reference_text": "required",
       "license": "CC-BY-NC-4.0 (F5-TTS); CC-BY-NC-SA-4.0 (Habibi-TTS)",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/SWivid/F5-TTS",
@@ -3134,6 +3149,8 @@
         "zh",
         "en"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FireRedTeam/FireRedAudio",
@@ -3308,6 +3325,8 @@
         "ZH_Wu",
         "ZH_Yunnan"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FireRedTeam/FireRedTTS3",
@@ -3406,6 +3425,8 @@
       "languages": [
         "80+ languages"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Fish Audio Research License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/fishaudio/s2-pro",
@@ -3469,6 +3490,8 @@
       "languages": [
         "auto"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Fish Audio Community License v1.0",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/fishaudio/drama-3",
@@ -3922,6 +3945,8 @@
         "zh",
         "en"
       ],
+      "reference": true,
+      "reference_text": "required",
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/zai-org/GLM-TTS",
@@ -4470,6 +4495,8 @@
       "languages": [
         "100+ languages"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Boson Higgs TTS 3 Research and Non-Commercial License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/bosonai/higgs-tts-3-4b",
@@ -4954,6 +4981,7 @@
         "es",
         "ar"
       ],
+      "reference": true,
       "license": "bilibili Model Use License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/IndexTeam/IndexTTS-2",
@@ -5280,6 +5308,7 @@
       "languages": [
         "ja"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Aratako/Irodori-TTS-500M-v3",
@@ -5583,6 +5612,8 @@
         "Russian",
         "Spanish"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Stellon Labs Community License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/KittenML/kitten-tts-2",
@@ -6040,6 +6071,7 @@
         "english_female",
         "english_male"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kugelaudio/kugelaudio-0-open",
@@ -7053,6 +7085,8 @@
         "ja",
         "ko"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "spec": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/model_specs/m5_tts.json",
       "tags": [
         "commercial-unknown",
@@ -7387,6 +7421,7 @@
       "languages": [
         "language_agnostic"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/ASLP-lab/MeanVC2",
@@ -7652,6 +7687,8 @@
         "zh",
         "en"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny",
@@ -7746,6 +7783,8 @@
         "fr",
         "es"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B",
@@ -8359,6 +8398,7 @@
       "languages": [
         "language_agnostic"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Aratako/MioCodec-25Hz-44.1kHz-v2",
@@ -8439,6 +8479,7 @@
         "en",
         "ja"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Aratako/MioTTS-1.7B",
@@ -8519,6 +8560,7 @@
       "languages": [
         "en"
       ],
+      "reference": true,
       "license": "CC-BY-NC-SA-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/YatharthS/MiraTTS",
@@ -9010,6 +9052,7 @@
         "yue",
         "zh"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5",
@@ -9090,6 +9133,8 @@
         "tr",
         "zh"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Nano-100M",
@@ -9152,6 +9197,7 @@
         "en",
         "zh"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5",
@@ -9249,6 +9295,8 @@
         "en",
         "zh"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTSD-v1.0",
@@ -10108,6 +10156,8 @@
       "languages": [
         "600+ languages"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "CC-BY-NC",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/k2-fsa/OmniVoice",
@@ -10465,6 +10515,8 @@
         "uk",
         "zh"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "CC-BY-NC-SA-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/OuteAI/Llama-OuteTTS-1.0-1B",
@@ -11167,6 +11219,7 @@
       "languages": [
         "en"
       ],
+      "reference": true,
       "license": "NVIDIA Open Model License",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/nvidia/personaplex-7b-v1",
@@ -11368,6 +11421,8 @@
         "ask",
         "kaj"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/syvai/plapre-3",
@@ -11438,6 +11493,7 @@
       "voices": [
         "alba"
       ],
+      "reference": true,
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kyutai/pocket-tts",
@@ -11899,6 +11955,7 @@
       "voices": [
         "alba"
       ],
+      "reference": true,
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kyutai/pocket-tts",
@@ -12619,6 +12676,8 @@
         "es",
         "it"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base",
@@ -14036,6 +14095,7 @@
       "languages": [
         "language_agnostic"
       ],
+      "reference": true,
       "license": "GPL-3.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Plachta/Seed-VC",
@@ -14627,6 +14687,7 @@
         "fr",
         "de"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/samuel-vitorino/sopro-v2-turbo",
@@ -14970,6 +15031,7 @@
         "en",
         "yue"
       ],
+      "reference": true,
       "spec": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/model_specs/soulx_singer.json",
       "third_party": true,
       "tags": [
@@ -15611,6 +15673,7 @@
       "languages": [
         "language_agnostic"
       ],
+      "reference": true,
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/myshell-ai/OpenVoiceV2",
@@ -15780,6 +15843,7 @@
         "en",
         "zh"
       ],
+      "reference": true,
       "license": "CC-BY-NC-ND-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/RMSnow/Vevo2",
@@ -16249,6 +16313,7 @@
         "vi",
         "en"
       ],
+      "reference": true,
       "spec": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/model_specs/vieneu_v3_turbo.json",
       "third_party": true,
       "tags": [
@@ -16500,6 +16565,8 @@
         "ja",
         "ko"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/openbmb/VoxCPM-0.5B",
@@ -16575,6 +16642,7 @@
         "tr",
         "vi"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/openbmb/VoxCPM2",
@@ -16719,6 +16787,8 @@
         "en",
         "zh"
       ],
+      "reference": true,
+      "reference_text": "optional",
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/VoxDance-Lab/VoxMel-0.6B",
@@ -17004,6 +17074,7 @@
         "ja",
         "hi"
       ],
+      "reference": true,
       "spec": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/model_specs/xtts_v2.json",
       "third_party": true,
       "tags": [
@@ -17398,6 +17469,8 @@
         "en",
         "zh"
       ],
+      "reference": true,
+      "reference_text": "required",
       "license": "Not stated",
       "commercial_use": "Unclear",
       "weights_source": "https://huggingface.co/k2-fsa/ZipVoice",
@@ -17481,6 +17554,7 @@
         "zh",
         "ko"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Zyphra/ZONOS2",
@@ -17559,6 +17633,7 @@
         "zh",
         "ko"
       ],
+      "reference": true,
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Zyphra/ZONOS3-Mini",

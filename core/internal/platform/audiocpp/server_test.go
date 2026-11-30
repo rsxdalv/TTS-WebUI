@@ -54,8 +54,37 @@ func fakeServer() {
 			Model, Input, Voice string
 			BusyTimeoutMS       int    `json:"busy_timeout_ms"`
 			ResponseFormat      string `json:"response_format"`
+			VoiceRef            struct {
+				Type, Data string
+			} `json:"voice_ref"`
+			ReferenceText string `json:"reference_text"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		// AUDIOCPP_FAKE_NEEDREF=1: a cloning-only model, like XTTS v2.
+		if os.Getenv("AUDIOCPP_FAKE_NEEDREF") == "1" && req.VoiceRef.Data == "" {
+			w.WriteHeader(http.StatusInternalServerError)
+			fmt.Fprint(w, `{"error":{"message":"fake_clone: voice cloning requires a reference WAV (--voice-ref)"}}`)
+			return
+		}
+		if req.VoiceRef.Data != "" {
+			wav, err := base64.StdEncoding.DecodeString(req.VoiceRef.Data)
+			if req.VoiceRef.Type != "base64" || err != nil || string(wav) != "RIFFxxxxWAVEref" || req.Voice != "" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprintf(w, `{"error":{"message":"bad reference: type %q voice %q"}}`, req.VoiceRef.Type, req.Voice)
+				return
+			}
+			if os.Getenv("AUDIOCPP_FAKE_NOTEXT") == "1" {
+				if req.ReferenceText != "" {
+					w.WriteHeader(http.StatusInternalServerError)
+					fmt.Fprint(w, `{"error":{"message":"unknown request option: reference_text"}}`)
+					return
+				}
+			} else if req.ReferenceText != "what was said" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"error":{"message":"the transcript did not arrive"}}`)
+				return
+			}
+		}
 		if busy.Load() {
 			wait := time.Duration(req.BusyTimeoutMS) * time.Millisecond
 			time.Sleep(wait)
@@ -367,5 +396,44 @@ func TestParseWAVReadsRateAndPCM(t *testing.T) {
 		if _, _, err := parseWAV(bad); err == nil {
 			t.Errorf("%q parsed", bad)
 		}
+	}
+}
+
+// A reference clip is sent inline as voice_ref in place of the voice, with its transcript; a
+// model that only clones needs it, and a bad one is refused before the server is asked.
+func TestAReferenceClipReplacesTheVoice(t *testing.T) {
+	t.Setenv("AUDIOCPP_FAKE_NEEDREF", "1")
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", SampleRate: 24000, Clone: true, ReferenceText: "optional",
+		Voices: []string{"alba"}, DefaultVoice: "alba", Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	ctx := context.Background()
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello"}); err == nil || !strings.Contains(err.Error(), "requires a reference WAV") {
+		t.Errorf("without a reference: %v", err)
+	}
+	clip, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Voice: "alba", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: " what was said "})
+	if err != nil || len(clip.WAV) == 0 || clip.Voice != "reference clip" {
+		t.Errorf("with a reference: %v, voice %q", err, clip.Voice)
+	}
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Reference: []byte("not a wav at all")}); err == nil || !strings.Contains(err.Error(), "not a WAV") {
+		t.Errorf("a reference that is not a WAV: %v", err)
+	}
+	big := append([]byte("RIFFxxxxWAVE"), make([]byte, MaxReference)...)
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Reference: big}); err == nil || !strings.Contains(err.Error(), "at most 5 MB") {
+		t.Errorf("a reference over 5 MB: %v", err)
+	}
+	if x := (SpeakRequest{}).extra(m); x != nil {
+		t.Errorf("no reference, extra = %v", x)
+	}
+}
+
+// A model that does not list reference_text refuses a request that has it, so the transcript is
+// only sent to a model that takes it.
+func TestTheTranscriptGoesOnlyToAModelThatTakesIt(t *testing.T) {
+	t.Setenv("AUDIOCPP_FAKE_NOTEXT", "1")
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", SampleRate: 24000, Clone: true,
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: "what was said"}); err != nil {
+		t.Errorf("a model without the option was sent the transcript: %v", err)
 	}
 }

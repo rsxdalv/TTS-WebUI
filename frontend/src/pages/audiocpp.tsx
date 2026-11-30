@@ -7,6 +7,7 @@ import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
+import { referenceClip } from "../functions/referenceWav";
 
 type Model = {
   id: string;
@@ -17,6 +18,10 @@ type Model = {
   default_voice: string;
   size_mb: number;
   license: string;
+  /** The model clones a voice from a reference clip; with no voices it needs one. */
+  clone?: boolean;
+  /** "optional" or "required" when the model takes the reference clip's transcript; absent when it does not. */
+  reference_text?: string;
 };
 
 type Status = {
@@ -184,6 +189,10 @@ const Generate = ({
   const [note, setNote] = React.useState("");
   const [error, setError] = React.useState("");
   const [clip, setClip] = React.useState<Clip | null>(null);
+  const [refFile, setRefFile] = React.useState<File | null>(null);
+  const [refText, setRefText] = React.useState("");
+  // A cloning model with no built-in voices usually cannot speak without a reference clip.
+  const needsRef = !!model.clone && model.voices.length === 0;
 
   const generate = async () => {
     setBusy(true);
@@ -195,11 +204,15 @@ const Generate = ({
     );
     setClip(null);
     try {
+      const ref = model.clone && refFile ? await referenceClip(refFile) : null;
       setClip(
         await goSendJson<Clip>("POST", "/api/go-data/audiocpp/speech", {
           model: model.id,
           input: text,
-          voice: voice || model.default_voice,
+          voice: ref ? "" : voice || model.default_voice,
+          ...(ref
+            ? { reference: ref.base64, reference_text: model.reference_text ? refText.trim() : "" }
+            : {}),
         })
       );
       setNote("");
@@ -248,6 +261,7 @@ const Generate = ({
               onChange={(e) => {
                 setId(e.target.value);
                 setVoice(""); // each model has its own voices
+                setRefFile(null);
               }}
             >
               {models.map((m) => (
@@ -258,6 +272,7 @@ const Generate = ({
             </select>
           </div>
         )}
+        {model.voices.length > 0 && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="audiocpp-voice">Voice</Label>
           <select
@@ -285,7 +300,41 @@ const Generate = ({
             )}
           </select>
         </div>
+        )}
       </div>
+      {model.clone && (
+        <div className="flex flex-col gap-1.5 rounded-md border p-3">
+          <Label htmlFor="audiocpp-ref">
+            {needsRef
+              ? "Reference voice (this model has no built-in voices, so it usually needs a clip)"
+              : "Reference voice (optional: replaces the voice above)"}
+          </Label>
+          <input
+            id="audiocpp-ref"
+            type="file"
+            accept="audio/*"
+            className="text-sm"
+            onChange={(e) => setRefFile(e.target.files?.[0] ?? null)}
+          />
+          <span className="text-xs text-muted-foreground">
+            6 to 30 seconds of clean speech: wav, mp3, flac or ogg. Longer clips are cut to 30 s. The clip is
+            sent to the audio.cpp server on this machine and is not saved.
+          </span>
+          {refFile && model.reference_text && (
+            <>
+              <Label htmlFor="audiocpp-ref-text">
+                What the clip says ({model.reference_text === "required" ? "this model needs it" : "optional"})
+              </Label>
+              <Textarea
+                id="audiocpp-ref-text"
+                rows={2}
+                value={refText}
+                onChange={(e) => setRefText(e.target.value)}
+              />
+            </>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="audiocpp-text">Text</Label>
         <Textarea

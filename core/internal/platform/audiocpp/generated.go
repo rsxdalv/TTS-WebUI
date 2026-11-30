@@ -26,6 +26,9 @@ type genFamily struct {
 	Name        string       `json:"name"`
 	Description string       `json:"description"`
 	Status      string       `json:"status"`
+	Tasks       []string     `json:"tasks"`
+	Reference   bool         `json:"reference"`
+	RefText     string       `json:"reference_text"`
 	Modes       []string     `json:"modes"`
 	Languages   []string     `json:"languages"`
 	Voices      []string     `json:"voices"`
@@ -86,23 +89,25 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 			}
 			base := "https://huggingface.co/" + repo + "/resolve/" + rev + "/"
 			m := Model{
-				Package:      "audiocpp_" + p.ID,
-				ID:           strings.ReplaceAll(p.ID, "_", "-"),
-				Name:         p.Name + " (audio.cpp)",
-				Family:       f.Family,
-				Dir:          p.ID,
-				GGUF:         p.GGUF,
-				GGUFs:        p.GGUFs,
-				Voices:       f.Voices,
-				License:      licenseLine(f),
-				Description:  f.Description,
-				Status:       f.Status,
-				Languages:    f.Languages,
-				Commercial:   f.Commercial,
-				SampleRate:   0, // not in the spec: read from the first clip's header
-				Mode:         "offline",
-				Verified:     false,
-				DefaultVoice: "",
+				Package:       "audiocpp_" + p.ID,
+				ID:            strings.ReplaceAll(p.ID, "_", "-"),
+				Name:          p.Name + " (audio.cpp)",
+				Family:        f.Family,
+				Dir:           p.ID,
+				GGUF:          p.GGUF,
+				GGUFs:         p.GGUFs,
+				Voices:        f.Voices,
+				License:       licenseLine(f),
+				Description:   f.Description,
+				Status:        f.Status,
+				Clone:         f.Reference || hasTask(f.Tasks, "clone"),
+				ReferenceText: f.RefText,
+				Languages:     f.Languages,
+				Commercial:    f.Commercial,
+				SampleRate:    0, // not in the spec: read from the first clip's header
+				Mode:          "offline",
+				Verified:      false,
+				DefaultVoice:  "",
 			}
 			if repo != doc.Repo {
 				m.Repo = repo
@@ -122,6 +127,15 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 		}
 	}
 	return out, nil
+}
+
+func hasTask(tasks []string, t string) bool {
+	for _, x := range tasks {
+		if x == t {
+			return true
+		}
+	}
+	return false
 }
 
 func escapePath(p string) string {

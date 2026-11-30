@@ -56,9 +56,15 @@ type Model struct {
 	// Description, Status, Languages and Commercial come from the generated list and
 	// make the catalog card.
 	Description string
-	Status      string
-	Languages   []string
-	Commercial  string
+	// Clone is true when the family clones a voice from a reference clip (its spec lists the
+	// "clone" task). Some need one (no built-in voices), the rest take one instead of a voice.
+	Clone bool
+	// ReferenceText is "optional" or "required" when the model takes the transcript of the
+	// reference clip, "" when it does not (it refuses a request that sends one).
+	ReferenceText string
+	Status        string
+	Languages     []string
+	Commercial    string
 }
 
 func (m Model) mode() string {

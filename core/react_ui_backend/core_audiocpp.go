@@ -22,6 +22,9 @@ func init() {
 	})
 }
 
+// maxSpeechBody matches the control API's limit for a speech request with a reference clip.
+const maxSpeechBody = 8 << 20
+
 func newAudioCpp(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var path string
@@ -39,7 +42,12 @@ func newAudioCpp(core *Core) http.Handler {
 			if !requireJSON(w, r) {
 				return
 			}
-			b, ok := readBody(w, r)
+			// A speech request may carry a reference clip (up to 5 MiB of WAV, as base64).
+			limit := int64(maxCoreBody)
+			if path == "/api/audiocpp/speech" {
+				limit = maxSpeechBody
+			}
+			b, ok := readBodyLimit(w, r, limit)
 			if !ok {
 				return
 			}

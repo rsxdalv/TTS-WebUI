@@ -328,6 +328,26 @@ type SpeakRequest struct {
 	Model string // a Model.ID
 	Input string
 	Voice string // "" = the model's default
+	// Reference is a WAV of the voice to clone (at most 5 MiB: the server's limit for an
+	// inline reference). It replaces Voice. ReferenceText is its transcript: sent only to a
+	// model that takes it (Model.ReferenceText), because the others refuse the request.
+	Reference     []byte
+	ReferenceText string
+}
+
+// MaxReference is what the audio.cpp server takes as an inline reference clip.
+const MaxReference = 5 << 20
+
+// extra are the request fields the reference clip adds to /v1/audio/speech.
+func (r SpeakRequest) extra(m Model) map[string]any {
+	if len(r.Reference) == 0 {
+		return nil
+	}
+	x := map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
+	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
+		x["reference_text"] = t
+	}
+	return x
 }
 
 // Clip is the audio of a finished generation.
@@ -355,7 +375,17 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if voice == "" {
 		voice = m.DefaultVoice
 	}
+	if len(r.Reference) > 0 {
+		if len(r.Reference) > MaxReference {
+			return Clip{}, fmt.Errorf("the reference clip is %d MB: audio.cpp takes at most 5 MB inline", len(r.Reference)>>20)
+		}
+		if len(r.Reference) < 12 || string(r.Reference[:4]) != "RIFF" || string(r.Reference[8:12]) != "WAVE" {
+			return Clip{}, errors.New("the reference clip is not a WAV file")
+		}
+		voice = "" // a reference replaces the model's own voice
+	}
 	switch {
+	case len(r.Reference) > 0: // the reference is the voice
 	case len(m.Voices) == 0 && voice != "":
 		return Clip{}, fmt.Errorf("%q has no built-in voices (the audio.cpp spec lists none): leave the voice empty", m.ID)
 	case len(m.Voices) > 0 && !m.HasVoice(voice):
@@ -388,11 +418,11 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	var pcm []byte
 	rate := m.rate()
 	if m.mode() == "offline" {
-		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input)
+		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, r.extra(m))
 	} else {
-		pcm, err = s.stream(gctx, base, m, voice, r.Input)
+		pcm, err = s.stream(gctx, base, m, voice, r.Input, r.extra(m))
 		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
-			rate = s.rateOf(gctx, base, m, voice)
+			rate = s.rateOf(gctx, base, m, voice, r.extra(m))
 		}
 	}
 	if gctx.Err() != nil {
@@ -407,7 +437,27 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if len(pcm) == 0 {
 		return Clip{}, errors.New("the audio.cpp server returned no audio")
 	}
-	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voice}, nil
+	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voiceLabel(voice, r)}, nil
+}
+
+// voiceLabel is what the saved clip says about its voice.
+func voiceLabel(voice string, r SpeakRequest) string {
+	if len(r.Reference) > 0 {
+		return "reference clip"
+	}
+	return voice
+}
+
+// withFields is a with b added.
+func withFields(a, b map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		out[k] = v
+	}
+	return out
 }
 
 // speechBody is the request body of /v1/audio/speech; the voice is left out for a
@@ -427,9 +477,9 @@ func speechBody(m Model, voice, input string, extra map[string]any) []byte {
 // whole asks for the whole clip as a WAV (a model in offline mode has no stream) and
 // returns its PCM and the rate in its header. Closing the request does not stop an
 // offline run: Speak's settle step stops the server when it does not go idle.
-func (s *Server) whole(ctx context.Context, base string, m Model, voice, input string) ([]byte, int, error) {
+func (s *Server) whole(ctx context.Context, base string, m Model, voice, input string, extra map[string]any) ([]byte, int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech",
-		bytes.NewReader(speechBody(m, voice, input, map[string]any{"response_format": "wav"})))
+		bytes.NewReader(speechBody(m, voice, input, withFields(extra, map[string]any{"response_format": "wav"}))))
 	if err != nil {
 		return nil, 0, err
 	}
@@ -494,14 +544,14 @@ func parseWAV(b []byte) ([]byte, int, error) {
 // rateOf is the sample rate of a streaming model whose rate is not pinned: the
 // stream carries bare PCM, so the first time one is used a one-word clip is asked for
 // as a WAV and its header is read. The answer is kept for the life of the process.
-func (s *Server) rateOf(ctx context.Context, base string, m Model, voice string) int {
+func (s *Server) rateOf(ctx context.Context, base string, m Model, voice string, extra map[string]any) int {
 	s.mu.Lock()
 	if r, ok := s.rates[m.ID]; ok {
 		s.mu.Unlock()
 		return r
 	}
 	s.mu.Unlock()
-	_, rate, err := s.whole(ctx, base, m, voice, "Hello.")
+	_, rate, err := s.whole(ctx, base, m, voice, "Hello.", extra)
 	if err != nil || rate <= 0 {
 		return m.rate() // 24000: what every model checked so far streams
 	}
@@ -521,8 +571,8 @@ func (m Model) rate() int {
 	return 24000
 }
 
-func (s *Server) stream(ctx context.Context, base string, m Model, voice, input string) ([]byte, error) {
-	body := speechBody(m, voice, input, map[string]any{"response_format": "pcm", "stream_format": "sse"})
+func (s *Server) stream(ctx context.Context, base string, m Model, voice, input string, extra map[string]any) ([]byte, error) {
+	body := speechBody(m, voice, input, withFields(extra, map[string]any{"response_format": "pcm", "stream_format": "sse"}))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech", bytes.NewReader(body))
 	if err != nil {
 		return nil, err

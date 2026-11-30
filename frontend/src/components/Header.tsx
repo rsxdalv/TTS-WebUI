@@ -9,7 +9,7 @@ import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedG
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, useOnnxEngines } from "../functions/onnxEngines";
-import { onnxMenu, onnxSubmenu } from "../functions/mergedOnnx";
+import { onnxMenu } from "../functions/mergedOnnx";
 import {
   AudioCppModel,
   audioCppModelHref,
@@ -300,11 +300,6 @@ export const routes: Route[] = [
     subroutes: reactGroups,
   },
   {
-    href: "/merged",
-    text: "Merged",
-    // The models of the original UI and the engines of the catalog in one list: added by useMenuRoutes (withMerged).
-  },
-  {
     href: "/folded",
     text: "Folded",
     // Demo: one entry per model family, and under it the ways to run it (variants)
@@ -427,10 +422,7 @@ const mergedGroupRoutes = (
     href: e.href,
     text: e.title,
     ...(e.tags ? { tags: e.tags } : {}),
-    ...(() => {
-      const sub = onnxSubmenu(e, submenuOf(e)) ?? submenuOf(e);
-      return sub.length > 0 ? { subroutes: sub } : {};
-    })(),
+    ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
   });
   const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
   return [
@@ -461,17 +453,7 @@ const withMerged = (
 ): Route[] => {
   const groups = mergedGroups(tabs, audioCpp, onnx);
   return routes.map((r) => {
-    if (r.href === "/merged") {
-      return {
-        ...r,
-        subroutes: groups.map((g) => ({
-          href: `/merged#${g.id}`,
-          text: g.title,
-          subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `/merged#${g.id}-more`),
-        })),
-      };
-    }
-    const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
+    const g =MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
     return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
   });
 };

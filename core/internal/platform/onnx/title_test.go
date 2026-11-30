@@ -71,7 +71,7 @@ func TestEnginesNameInstalledModelsReadably(t *testing.T) {
 	if k.Name != "Kitten mini 0.8 (en)" || k.Family != "kitten" || k.Language != "en" {
 		t.Errorf("kitten: %+v", k)
 	}
-	if pi.Name != "Piper en_US, amy, low, int8" || pi.Family != "piper" || pi.Language != "en_US" {
+	if pi.Name != "Piper en_US, amy, low, int8" || pi.Family != "piper" || pi.Language != "en_US" || pi.Voice != "amy, low" || pi.Precision != "int8" {
 		t.Errorf("piper: %+v", pi)
 	}
 }

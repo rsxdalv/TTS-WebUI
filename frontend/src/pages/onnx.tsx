@@ -4,6 +4,7 @@ import { Template } from "../components/Template";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import type { OnnxEngine as Engine } from "../functions/onnxEngines";
+import { familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 
 type Clip = {
   folder: string;
@@ -98,6 +99,20 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
   const [clip, setClip] = React.useState<Clip | null>(null);
   const abort = React.useRef<AbortController | null>(null);
   const engine = engines.find((e) => e.package === pkg) ?? engines[0];
+  // A family of catalog voices (Piper) is one choice in Engine and has pickers of its own, not a long list.
+  const family = familyEngines(engines, engine);
+  const pick = pickers(family, engine);
+  const options = engines.filter((e, i) => {
+    const f = folderOf(e);
+    if (!f) return true;
+    if (f === folderOf(engine)) return e.package === engine.package; // the chosen one stands for its family
+    return engines.findIndex((x) => folderOf(x) === f) === i; // the first one does for another
+  });
+  const choose = (e?: Engine) => {
+    if (!e) return;
+    setPkg(e.package);
+    setVoice(0); // each engine has its own voices
+  };
 
   const trimmed = text.trim();
   const length = [...trimmed].length;
@@ -147,24 +162,53 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
 
   return (
     <section className="flex flex-col gap-4 border rounded-sm p-4">
-      {engines.length > 1 && (
+      {options.length > 1 && (
         <label className="flex flex-col gap-1">
           Engine
-          <select
-            className={field}
-            value={engine.package}
-            onChange={(e) => {
-              setPkg(e.target.value);
-              setVoice(0); // each engine has its own voices
-            }}
-          >
-            {engines.map((e) => (
+          <select className={field} value={engine.package} onChange={(e) => choose(engines.find((x) => x.package === e.target.value))}>
+            {options.map((e) => (
               <option key={e.package} value={e.package}>
-                {e.name}
+                {folderOf(e) ? `${folderOf(e)![0].toUpperCase()}${folderOf(e)!.slice(1)} (${familyEngines(engines, e).length})` : e.name}
               </option>
             ))}
           </select>
         </label>
+      )}
+      {family.length > 0 && (
+        <div className="grid grid-cols-3 gap-3">
+          <label className="flex flex-col gap-1">
+            Language
+            <select className={field} value={engine.language || "other"} onChange={(e) => choose(pick.pick(e.target.value))}>
+              {pick.languages.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            Model voice
+            <select
+              className={field}
+              value={engine.voice ?? engine.name}
+              onChange={(e) => choose(pick.pick(engine.language || "other", e.target.value, engine.precision || "default"))}
+            >
+              {pick.voices.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1">
+            Precision
+            <select
+              className={field}
+              value={engine.precision || "default"}
+              onChange={(e) => choose(pick.pick(engine.language || "other", engine.voice ?? engine.name, e.target.value))}
+            >
+              {pick.precisions.map((p) => (
+                <option key={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
       <label className="flex flex-col gap-1">
         <span className="flex items-baseline justify-between">
@@ -268,12 +312,21 @@ const Generate = ({ engines, initial }: { engines: Engine[]; initial?: string })
 /** What each engine is, below the form: the facts that do not need a place in it. */
 const Details = ({ engines }: { engines: Engine[] }) => (
   <ul className="text-sm text-gray-600 list-disc pl-5">
-    {engines.map((e) => (
+    {engines.filter((e) => !folderOf(e)).map((e) => (
       <li key={e.package}>
         {e.name}: {e.installed ? "installed" : "not installed"}
         {e.language ? `, ${e.language}` : ""}, {e.voices > 0 ? `${e.voices} voices` : "voices not known"}, license {e.license}.
       </li>
     ))}
+    {[...new Set(engines.flatMap((e) => folderOf(e) ?? []))].map((f) => {
+      const list = engines.filter((e) => folderOf(e) === f);
+      return (
+        <li key={f}>
+          {f[0].toUpperCase() + f.slice(1)}: {list.filter((e) => e.installed).length} of {list.length} installed in{" "}
+          {new Set(list.map((e) => e.language)).size} language(s), license {list[0].license}.
+        </li>
+      );
+    })}
   </ul>
 );
 

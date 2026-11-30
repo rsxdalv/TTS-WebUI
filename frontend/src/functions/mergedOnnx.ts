@@ -2,7 +2,7 @@ import type { MergedEntry, MergedGroup, MergedVariant } from "./merged";
 import { onnxEngineHref, type OnnxEngine } from "./onnxEngines";
 
 /**
- * The ONNX engines in /merged: another build of a model the catalog already has
+ * The ONNX engines in the merged lists: another build of a model the catalog already has
  * (a variant after the Python ones), or an entry of their own. Named runtime first
  * like the other variants: "ONNX · React page" (the platform's own page, /onnx/<package>).
  */
@@ -24,14 +24,7 @@ const KITTEN_PKG = "tts_webui_extension.kitten_tts";
 const buildOf = (e: OnnxEngine): string | undefined =>
   ONNX_BUILD_OF[e.package] ?? (e.family === "kitten" ? KITTEN_PKG : undefined);
 
-/**
- * The folder an engine goes in when it has no entry to join: its family ("piper") for a model installed from the
- * catalog, so hundreds of voices are one folder and not hundreds of entries. None for a pinned one or one whose
- * family is not known (it is an entry of its own).
- */
-const folderOf = (e: OnnxEngine): string | undefined => (!buildOf(e) && e.user && e.family ? e.family : undefined);
-
-/** A folder family that is another build of an entry the catalog already has: its voices go in that entry's submenu. */
+/** A folder family that is another build of an entry the catalog already has: its link goes in that entry's submenu. */
 const FOLDER_JOINS: Record<string, string> = { piper: "tts_webui_extension.piper_tts" };
 
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
@@ -39,78 +32,61 @@ const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 /** The pinned model is "ONNX · React page"; a model installed from the catalog says which one, as several join an entry. */
 const variantLabel = (e: OnnxEngine) => (e.user ? `ONNX · ${e.name}` : ONNX_REACT);
 
-/** A variant of a folder's entry: the voice's name within its language, and the language it is listed under. */
-export type OnnxVariant = MergedVariant & { language?: string };
-/** An entry that is a folder of voices of one family (see onnxSubmenu). */
-export type OnnxFolderEntry = MergedEntry & { folder?: string; onnxVoices?: OnnxVariant[] };
-
 export const onnxVariant = (e: OnnxEngine): MergedVariant => ({
   id: `onnx-${e.package}`,
   label: variantLabel(e),
   href: onnxEngineHref(e.package),
 });
 
-/** "Piper en_US, amy, low" in the en_US folder is "amy, low". */
-const voiceName = (e: OnnxEngine) => {
-  const at = e.language ? e.name.indexOf(`${e.language}, `) : -1;
-  return at >= 0 ? e.name.slice(at + e.language.length + 2) : e.name;
-};
+/** The model of a family the link opens: the first installed one, else the first. */
+const firstOf = (list: OnnxEngine[]) => list.find((e) => e.installed) ?? list[0];
 
-const folderVariant = (e: OnnxEngine): OnnxVariant => ({
-  id: `onnx-${e.package}`,
-  label: voiceName(e),
-  href: onnxEngineHref(e.package),
-  language: e.language || "other",
+/** One link for a whole family (hundreds of Piper voices): its page picks the language, voice and precision. */
+const familyVariant = (family: string, list: OnnxEngine[]): MergedVariant => ({
+  id: `onnx-family-${family}`,
+  label: `ONNX · ${cap(family)}`,
+  href: onnxEngineHref(firstOf(list).package),
 });
 
-const folderEntry = (family: string, engines: OnnxEngine[]): OnnxFolderEntry => {
-  const languages = new Set(engines.map((e) => e.language || "other"));
+/** The engines the page's pickers choose among: the installed ones of the same family, for a family that has pickers. */
+export const familyEngines = (engines: OnnxEngine[], of: OnnxEngine): OnnxEngine[] => {
+  const f = folderOf(of);
+  return f ? engines.filter((e) => folderOf(e) === f) : [];
+};
+
+/**
+ * The choices of a family, each narrowing the next: the languages, the voices of the chosen language, the builds of
+ * the chosen voice. Each list is sorted, a build without a mark is "default". Picking one moves to the first engine
+ * that fits, so a change of language lands on a voice that exists.
+ */
+export const pickers = (list: OnnxEngine[], current: OnnxEngine) => {
+  const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b));
+  const lang = (e: OnnxEngine) => e.language || "other";
+  const inLang = list.filter((e) => lang(e) === lang(current));
+  const ofVoice = inLang.filter((e) => (e.voice ?? e.name) === (current.voice ?? current.name));
   return {
-    title: `${cap(family)} (ONNX)`,
-    description: `${engines.length} ${engines.length === 1 ? "voice" : "voices"} · ${languages.size} ${languages.size === 1 ? "language" : "languages"}`,
-    href: "/onnx",
-    variants: engines.map(folderVariant),
-    onnx: engines.map((e) => e.package),
-    kind: "engine",
-    folder: family,
+    languages: uniq(list.map(lang)),
+    voices: uniq(inLang.map((e) => e.voice ?? e.name)),
+    precisions: uniq(ofVoice.map((e) => e.precision || "default")),
+    /** The engine for a choice: the same voice and build when it exists, else the nearest. */
+    pick: (language: string, voice?: string, precision?: string): OnnxEngine | undefined => {
+      const l = list.filter((e) => lang(e) === language);
+      const v = voice === undefined ? l : l.filter((e) => (e.voice ?? e.name) === voice);
+      const p = precision === undefined ? v : v.filter((e) => (e.precision || "default") === precision);
+      return p[0] ?? v[0] ?? l[0];
+    },
   };
 };
 
-/** A node of the sidebar below an entry: a link, or a folder of links. */
-export type OnnxNode = { href: string; text: string; subroutes?: OnnxNode[] };
+/** The family an engine is picked from on its page (Piper), if any: the voices of a catalog model with no entry to join. */
+export const folderOf = (e: OnnxEngine): string | undefined => (!buildOf(e) && e.user && e.family ? e.family : undefined);
 
-/** The voices of a folder by language, languages in order, each voice a link. */
-const languageNodes = (family: string, variants: { language?: string; label: string; href: string }[]): OnnxNode[] => {
-  const by = new Map<string, OnnxNode[]>();
-  for (const v of variants) {
-    const l = v.language || "other";
-    by.set(l, [...(by.get(l) ?? []), { href: v.href, text: v.label }]);
-  }
-  return [...by.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([l, voices]) => ({
-      href: `/onnx#${family}-${l}`,
-      text: `${l} (${voices.length})`,
-      subroutes: voices.sort((a, b) => a.text.localeCompare(b.text)),
-    }));
-};
+/** A node of the sidebar below an entry. */
+export type OnnxNode = { href: string; text: string };
 
 /**
- * What is under a folder entry in the menu: its voices by language. Null for an entry that is not a folder (it has
- * the ordinary submenu).
- */
-export const onnxSubmenu = (e: MergedEntry, base: { href: string; text: string }[] = []): OnnxNode[] | null => {
-  const { folder: f, onnxVoices } = e as OnnxFolderEntry;
-  if (!f) return null;
-  if (!onnxVoices) return languageNodes(f, e.variants as OnnxVariant[]);
-  // the voices join an entry that has its own ways to open (its variants): the folder is one more item after them
-  const own = base.length > 0 ? base : e.variants.map((v) => ({ href: v.href, text: v.label }));
-  return [...own, { href: `/onnx#${f}`, text: `ONNX · ${cap(f)} (${onnxVoices.length})`, subroutes: languageNodes(f, onnxVoices) }];
-};
-
-/**
- * What is under the ONNX entry of the menu: a link per model, except the voices of a family (Piper), which are one
- * folder with the languages in it.
+ * What is under the ONNX entry of the menu: a link per model, except a family of catalog voices (Piper), which is one
+ * link; its page has the pickers.
  */
 export const onnxMenu = (engines: OnnxEngine[]): OnnxNode[] => {
   const folders = new Map<string, OnnxEngine[]>();
@@ -120,16 +96,14 @@ export const onnxMenu = (engines: OnnxEngine[]): OnnxNode[] => {
     if (f) folders.set(f, [...(folders.get(f) ?? []), e]);
     else out.push({ href: onnxEngineHref(e.package), text: e.name });
   }
-  for (const [f, list] of folders) {
-    out.push({ href: `/onnx#${f}`, text: `${cap(f)} (${list.length})`, subroutes: languageNodes(f, list.map(folderVariant)) });
-  }
+  for (const [f, list] of folders) out.push({ href: familyVariant(f, list).href, text: `${cap(f)} (${list.length})` });
   return out;
 };
 
 /**
  * Adds the engines to the merged groups, in place: a variant (and its package in the entry's `onnx` list, which
  * is where its install state is read from) on the entry it is a build of (a Kitten model joins Kitten TTS); the
- * models of one family installed from the catalog (Piper) in one folder entry; else an entry of its own at the end of
+ * models of one family installed from the catalog (Piper) as one link on the entry of that name, or one entry; else an entry of its own at the end of
  * Text-to-Speech, where the ONNX platform's speech models belong.
  */
 export const addOnnx = (groups: MergedGroup[], engines: OnnxEngine[]) => {
@@ -159,10 +133,20 @@ export const addOnnx = (groups: MergedGroup[], engines: OnnxEngine[]) => {
   for (const [family, list] of folders) {
     const pkg = FOLDER_JOINS[family];
     const target = pkg ? groups.flatMap((g) => g.entries).find((x) => x.pkg === pkg) : undefined;
+    const variant = familyVariant(family, list);
     if (target) {
-      Object.assign(target, { folder: family, onnxVoices: list.map(folderVariant) });
+      target.variants.push(variant);
       target.onnx = [...(target.onnx ?? []), ...list.map((e) => e.package)];
-    } else lonely.push(folderEntry(family, list));
+    } else {
+      lonely.push({
+        title: `${cap(family)} (ONNX)`,
+        description: `${list.length} ${list.length === 1 ? "voice" : "voices"}`,
+        href: variant.href,
+        variants: [variant],
+        onnx: list.map((e) => e.package),
+        kind: "engine",
+      });
+    }
   }
   if (lonely.length === 0) return;
   const tts = groups.find((g) => g.id === "text-to-speech");

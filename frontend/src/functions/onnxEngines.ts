@@ -18,6 +18,9 @@ export type OnnxEngine = {
   user?: boolean;
   /** What the sidebar groups by: "kitten", "piper", another voice collection, or the kind. */
   family?: string;
+  /** Of a catalog model: its voice with the quality ("amy, low"), and its build ("" = default, "int8"). */
+  voice?: string;
+  precision?: string;
 };
 
 /** The page of one engine: /onnx/<package>. */

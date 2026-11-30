@@ -95,6 +95,10 @@ type Engine struct {
 	// Family is what the sidebar groups by: "kitten", "piper", another vits
 	// collection, or the kind. Language is its language (a Piper voice: en_US).
 	Family string `json:"family"`
+	// Voice is the voice of a model installed from the catalog with its quality ("amy, low"), and
+	// Precision its build ("" = the default, "int8"): the page picks them apart, a Piper voice has several.
+	Voice     string `json:"voice,omitempty"`
+	Precision string `json:"precision,omitempty"`
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
@@ -106,7 +110,7 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
-			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m)})
+			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m)})
 	}
 	return out
 }

@@ -52,6 +52,23 @@ func FamilyOf(m Model) string {
 	return m.Kind
 }
 
+// voiceOf is the voice and quality of a model installed from the catalog ("amy, low"); "" for the others.
+func voiceOf(m Model) string {
+	if !m.User || m.Archive.URL == "" {
+		return ""
+	}
+	e := modelcatalog.ParseName(path.Base(m.Archive.URL))
+	return joinNonEmpty(", ", e.Voice, e.Quality)
+}
+
+// precisionOf is the build of a model installed from the catalog ("int8", "fp16"), "" when it has no mark.
+func precisionOf(m Model) string {
+	if !m.User || m.Archive.URL == "" {
+		return ""
+	}
+	return modelcatalog.ParseName(path.Base(m.Archive.URL)).Precision
+}
+
 func joinNonEmpty(sep string, parts ...string) string {
 	var out []string
 	for _, p := range parts {

@@ -4,7 +4,7 @@ import gradio as gr
 
 
 class IconButton(gr.Button):
-    _type = "button"
+    _type = "iconbutton"  # what Gradio calls it in /config
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)

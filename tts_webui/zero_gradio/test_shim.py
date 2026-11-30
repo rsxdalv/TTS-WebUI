@@ -180,6 +180,18 @@ class ShimConfig(unittest.TestCase):
         self.assertEqual(out["selected"], "two")
         self.assertEqual(out["inner"], [1, 1])
 
+    def test_an_icon_button_is_an_iconbutton_like_gradios_config(self):
+        out = run_shim(
+            """
+            from gradio_iconbutton import IconButton
+            with gr.Blocks() as b2:
+                IconButton("refresh", size="sm")
+            print(json.dumps({"c": b2.config()["components"]}))
+            """
+        )["c"]
+        self.assertEqual(out[0]["type"], "iconbutton")
+        self.assertEqual(out[0]["props"]["value"], "refresh")
+
     def test_something_the_shim_lacks_is_named(self):
         out = run_shim(
             """

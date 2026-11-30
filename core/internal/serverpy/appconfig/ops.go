@@ -21,6 +21,7 @@ import (
 //	extension-disable  {package_name}            -> {changed, disabled:true,  info}
 //	extension-toggle   {package_name}            -> {changed:true, disabled, info}
 //	extension-autostart {package_name, enabled}  -> {changed, enabled}
+//	extension-ui-stage {package_name, ui_stage}  -> {changed, ui_stage}   ("" removes the override)
 //	set-value          {namespace, key, value}   -> {changed}
 //	replace-section    {namespace, values}       -> {changed}
 //
@@ -197,6 +198,68 @@ func (s *Store) SetExtensionAutostart(name string, enabled bool) (bool, error) {
 	return changed, err
 }
 
+// UIStages are the values an engine's ui_stage may take (extcatalog.ValidStage is the same list).
+var UIStages = []string{"classic", "mirror", "lite", "custom", "bundled"}
+
+// SetExtensionUIStage sets the local override of the stage name opens on (extensions.ui_stage.<name>); "" removes it.
+// It reports whether the file changed. The override wins over the catalog's choice in both directions.
+func (s *Store) SetExtensionUIStage(name, stage string) (bool, error) {
+	if err := checkPackage(name); err != nil {
+		return false, err
+	}
+	if stage != "" && !contains(anyStrings(UIStages), stage) {
+		return false, &invalidError{fmt.Sprintf("ui_stage %q is not one of %s", stage, strings.Join(UIStages, ", "))}
+	}
+	var changed bool
+	err := s.update(func(doc *object) (bool, error) {
+		sec, err := section(doc, "extensions")
+		if err != nil {
+			return false, err
+		}
+		cur, has := sec.get("ui_stage")
+		o, isObj := cur.(*object)
+		if has && !isObj {
+			if stage == "" {
+				return false, nil // a wrong type is ignored when read; leave it
+			}
+			return false, &invalidError{"config.extensions.ui_stage is not an object"}
+		}
+		if !has {
+			o = &object{}
+		}
+		old, existed := o.get(name)
+		if stage == "" {
+			if !existed {
+				return false, nil
+			}
+			kept := o.Items[:0:0]
+			for _, it := range o.Items {
+				if it.Key != name {
+					kept = append(kept, it)
+				}
+			}
+			o.Items = kept
+		} else {
+			if existed && old == stage {
+				return false, nil
+			}
+			o.set(name, stage)
+		}
+		sec.set("ui_stage", o)
+		changed = true
+		return true, nil
+	})
+	return changed, err
+}
+
+func anyStrings(l []string) []any {
+	out := make([]any, len(l))
+	for i, v := range l {
+		out[i] = v
+	}
+	return out
+}
+
 // SetValue sets doc[namespace][key] = value (value is any JSON value), creating
 // the namespace when absent. Values are never logged (they may be secrets).
 func (s *Store) SetValue(namespace, key string, value any) error {
@@ -254,7 +317,7 @@ func (s *Store) serveOps(w http.ResponseWriter, r *http.Request) {
 	}
 	op := strings.TrimPrefix(r.URL.Path, OpsPrefix)
 	switch op {
-	case "extension-enable", "extension-disable", "extension-toggle", "extension-autostart", "set-value", "replace-section":
+	case "extension-enable", "extension-disable", "extension-toggle", "extension-autostart", "extension-ui-stage", "set-value", "replace-section":
 	default:
 		writeErr(w, http.StatusNotFound, "not found")
 		return
@@ -363,6 +426,23 @@ func (s *Store) runOp(op string, body *object) (map[string]any, error) {
 			return nil, err
 		}
 		return map[string]any{"changed": changed, "enabled": enabled}, nil
+	case "extension-ui-stage":
+		if err := fields(body, "package_name", "ui_stage"); err != nil {
+			return nil, err
+		}
+		name, err := strField(body, "package_name")
+		if err != nil {
+			return nil, err
+		}
+		stage, ok := mustGet(body, "ui_stage").(string)
+		if !ok {
+			return nil, &invalidError{"ui_stage must be a string"}
+		}
+		changed, err := s.SetExtensionUIStage(name, stage)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"changed": changed, "ui_stage": stage}, nil
 	case "set-value":
 		if err := fields(body, "namespace", "key", "value"); err != nil {
 			return nil, err

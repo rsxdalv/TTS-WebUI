@@ -9,7 +9,7 @@ type ExtensionLists struct {
 	Autostart          []string // native extensions started with the WebUI
 	DisabledDecorators []string // decorator packages and decorator function names
 	// UIStage is the local override of an engine's starting stage ("extensions":
-	// {"ui_stage": {"<package>": "classic|mirror|lite|custom"}}). Values are not
+	// {"ui_stage": {"<package>": "classic|mirror|lite|custom|bundled"}}). Values are not
 	// checked here; extcatalog ignores one it does not know.
 	UIStage map[string]string
 }

@@ -72,3 +72,37 @@ func TestExtensionListsReadTheStageOverride(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+func TestSetExtensionUIStageWritesAndClearsTheOverride(t *testing.T) {
+	s, _ := newStore(t)
+	if c, err := s.SetExtensionUIStage("a.b", "bundled"); err != nil || !c {
+		t.Fatalf("set: %v %v", c, err)
+	}
+	if c, _ := s.SetExtensionUIStage("a.b", "bundled"); c {
+		t.Fatal("the same value changed the file")
+	}
+	if _, err := s.SetExtensionUIStage("c.d", "lite"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.ExtensionLists()
+	if err != nil || !reflect.DeepEqual(got.UIStage, map[string]string{"a.b": "bundled", "c.d": "lite"}) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if c, _ := s.SetExtensionUIStage("a.b", ""); !c {
+		t.Fatal("clear")
+	}
+	if c, _ := s.SetExtensionUIStage("a.b", ""); c {
+		t.Fatal("clearing nothing changed the file")
+	}
+	if got, _ = s.ExtensionLists(); !reflect.DeepEqual(got.UIStage, map[string]string{"c.d": "lite"}) {
+		t.Fatalf("after clear: %+v", got)
+	}
+	for _, bad := range []string{"nonsense", "Bundled", "lite "} {
+		if _, err := s.SetExtensionUIStage("a.b", bad); err == nil || !IsInvalid(err) {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+	if _, err := s.SetExtensionUIStage("bad name", "lite"); err == nil {
+		t.Error("a bad package name was accepted")
+	}
+}

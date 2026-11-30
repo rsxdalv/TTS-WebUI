@@ -103,10 +103,16 @@ export const NPZVoiceDropdown = ({
   );
 };
 
-async function reloadOldGenerationDropdown() {
-  const response = await fetch("/api/gradio/reload_old_generation_dropdown", {
-    method: "POST",
-  });
-
-  return await response.json();
+/** The saved prompts; none when the Bark engine is not installed or not running (the error body is not a list). */
+async function reloadOldGenerationDropdown(): Promise<string[]> {
+  try {
+    const response = await fetch("/api/gradio/reload_old_generation_dropdown", {
+      method: "POST",
+    });
+    if (!response.ok) return [];
+    const options = await response.json();
+    return Array.isArray(options) ? options : [];
+  } catch {
+    return [];
+  }
 }

@@ -19,6 +19,7 @@ import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
 import { useExtPageNav } from "../ext-pages/menu";
+import { enginePageHref } from "../functions/enginePath";
 
 export type Route = {
   href: string;
@@ -109,7 +110,7 @@ const reactGroups: Route[] = [
     text: "Speech-to-Text",
     subroutes: [
       {
-        href: "/tools/engine?pkg=tts_webui_extension.whisper",
+        href: enginePageHref("tts_webui_extension.whisper"),
         text: "Whisper",
       },
     ],
@@ -159,11 +160,11 @@ const reactGroups: Route[] = [
     text: "Conversational AI",
     subroutes: [
       {
-        href: "/tools/engine?pkg=tts_webui_extension.kimi_audio",
+        href: enginePageHref("tts_webui_extension.kimi_audio"),
         text: "Kimi Audio",
       },
       {
-        href: "/tools/engine?pkg=tts_webui_extension.mimo_audio",
+        href: enginePageHref("tts_webui_extension.mimo_audio"),
         text: "MiMo-Audio",
       },
     ],
@@ -357,7 +358,7 @@ const withEngineTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
                   subroutes: g.children
                     .filter((t) => t.pkg)
                     .map((t) => ({
-                      href: `/tools/engine?pkg=${encodeURIComponent(t.pkg!)}`,
+                      href: enginePageHref(t.pkg!),
                       text: t.label,
                       ...(t.tags ? { tags: t.tags } : {}),
                     })),

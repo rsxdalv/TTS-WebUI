@@ -5,6 +5,7 @@ import { ENGINES, STAGES, stageHref } from "../../zero-gradio/registry";
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useStageState } from "../../zero-gradio/stageState";
 import { BackendAddresses, BackendStatus } from "../../zero-gradio/StageView";
+import { enginePageHref } from "../../functions/enginePath";
 
 /**
  * /zero-gradio/<engine>: the stages of one engine, which of them can be shown right now, and the two backends. It
@@ -34,7 +35,7 @@ const ZeroGradioEnginePage = () => {
           <div className="flex flex-wrap items-center gap-3" data-testid="offer">
             {/* a stage that can be shown opens as it is; otherwise the engine page starts the engine and lands on it */}
             <Link
-              to={startReason ? `/tools/engine?pkg=${encodeURIComponent(def.pkg)}` : stageHref(def.id, start.id)}
+              to={startReason ? enginePageHref(def.pkg) : stageHref(def.id, start.id)}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
             >
               {startReason ? `Start and open ${start.name}` : `Open ${start.name}`}

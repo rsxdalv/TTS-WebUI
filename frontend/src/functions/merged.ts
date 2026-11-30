@@ -3,6 +3,7 @@ import type { GradioTab } from "./gradioTabs";
 import { STAGES, registered, stageHref } from "../zero-gradio/registry";
 import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
 import type { OnnxEngine } from "./onnxEngines";
+import { enginePageHref } from "./enginePath";
 import { addOnnx, onnxStates } from "./mergedOnnx";
 import { FAMILIES, familyAboutHref } from "../data/families";
 
@@ -47,7 +48,7 @@ export type MergedEntry = {
 
 export type MergedGroup = { id: string; title: string; entries: MergedEntry[] };
 
-export const enginePageHref = (pkg: string): string => `/tools/engine?pkg=${encodeURIComponent(pkg)}`;
+export { enginePageHref };
 
 /** The catalog's group (its label slug) -> the model group it belongs with. Others stay a group of their own. */
 const CATALOG_GROUP: Record<string, string> = {

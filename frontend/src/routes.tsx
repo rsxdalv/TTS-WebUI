@@ -260,6 +260,7 @@ export const AppRoutes = () => (
       <Route path="/gradio/:group/:tab" element={<LegacyGradioRedirect />} />
       <Route path="/tools/engines" element={<EnginesIndex />} />
       <Route path="/tools/engine" element={<EnginePage />} />
+      <Route path="/tools/engine/:slug" element={<EnginePage />} />
       {/* The old addresses of the Engines pages. */}
       <Route path="/engines" element={<RedirectKeepingSearch to="/tools/engines" />} />
       <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />

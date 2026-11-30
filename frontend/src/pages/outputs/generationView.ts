@@ -1,5 +1,6 @@
 import { MODEL_GROUPS, Model } from "../../data/models";
 import { GenerationRaw } from "../../types/Generation";
+import { enginePageHref } from "../../functions/enginePath";
 
 /**
  * What a History card shows about a generation, worked out from its metadata
@@ -219,7 +220,7 @@ export const sourceOf = (g: GenerationRaw): SourceLink | null => {
     const m = modelOfType(type, pool) ?? pool[0];
     if (m) return { href: m.href, label: m.title };
     return {
-      href: `/tools/engine?pkg=${encodeURIComponent(pkg)}`,
+      href: enginePageHref(pkg),
       label: pkg.replace(/^tts_webui_extension\./, "").replace(/_/g, " "),
     };
   }

@@ -1,3 +1,4 @@
+import { enginePageHref } from "../functions/enginePath";
 /**
  * The models the Home page and the three list pages (Text-to-Speech, Audio/Music
  * Generation, Audio Conversion) show, as data: one card each.
@@ -99,7 +100,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Whisper",
         description: "Whisper allows transcribing audio files.",
-        href: "/tools/engine?pkg=tts_webui_extension.whisper",
+        href: enginePageHref("tts_webui_extension.whisper"),
         projectLink: "https://github.com/rsxdalv/tts_webui_extension.whisper",
         pkg: ext("whisper"),
         tags: ["Transcription"],
@@ -193,7 +194,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Kimi Audio",
         description:
           "Kimi Audio is a powerful text-to-speech and speech-to-text model by Moonshot AI.",
-        href: "/tools/engine?pkg=tts_webui_extension.kimi_audio",
+        href: enginePageHref("tts_webui_extension.kimi_audio"),
         projectLink: "https://github.com/moonshotai/Kimi-Audio",
         pkg: ext("kimi_audio"),
         tags: ["Speech-to-text", "Text-to-speech"],
@@ -201,7 +202,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "MiMo-Audio",
         description: "MiMo-Audio is an audio language model from Xiaomi.",
-        href: "/tools/engine?pkg=tts_webui_extension.mimo_audio",
+        href: enginePageHref("tts_webui_extension.mimo_audio"),
         projectLink: "https://github.com/XiaomiMiMo/MiMo-Audio",
         pkg: ext("mimo_audio"),
         tags: ["Audio language model"],

@@ -12,6 +12,7 @@ import { STAGES, stageHref, type StageId } from "../zero-gradio/registry";
 import { parseSpaceId, spaceHref } from "../functions/hfSpace";
 import hfSpaces from "./hf-spaces.json";
 import type { ModelGroupId } from "./models";
+import { enginePageHref } from "../functions/enginePath";
 
 export type Variant = {
   id: string;
@@ -118,7 +119,7 @@ export const FAMILIES: Family[] = [
         label: "Python · Gradio tab",
         runtime: "Python engine (own venv)",
         blurb: "The same engine drawn by Gradio's own page, in its own process.",
-        href: "/tools/engine?pkg=tts_webui_extension.kokoro",
+        href: enginePageHref("tts_webui_extension.kokoro"),
         pkg: ext("kokoro"),
       },
       ...zeroGradioVariants("kokoro", ext("kokoro")),

@@ -2,6 +2,7 @@ import React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { useGradioTabs } from "../functions/gradioTabs";
+import { enginePageHref } from "../functions/enginePath";
 
 /**
  * The old addresses of the Gradio UI: /gradio, /gradio/<group>, /gradio/<group>/<tab>
@@ -13,7 +14,7 @@ const LegacyGradioRedirect = () => {
   const { group = "", tab: tabSlug } = useParams();
   const tabs = useGradioTabs(group !== "");
   if (group === "") return <Navigate to="/" replace />;
-  if (group === "kokoro") return <Navigate to="/tools/engine?pkg=tts_webui_extension.kokoro" replace />;
+  if (group === "kokoro") return <Navigate to={enginePageHref("tts_webui_extension.kokoro")} replace />;
   if (!tabs) {
     return (
       <Template title="Gradio">
@@ -27,7 +28,7 @@ const LegacyGradioRedirect = () => {
     .find((g) => g.slug === group)
     ?.children.find((t) => t.slug === tabSlug);
   return found?.pkg ? (
-    <Navigate to={`/tools/engine?pkg=${encodeURIComponent(found.pkg)}`} replace />
+    <Navigate to={enginePageHref(found.pkg)} replace />
   ) : (
     <Navigate to="/" replace />
   );

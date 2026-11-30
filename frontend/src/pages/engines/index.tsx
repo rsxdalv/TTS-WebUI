@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { errorText, goGetJson } from "../../functions/goData";
 import { LauncherExtensionsLink } from "../../components/LauncherExtensionsLink";
+import { enginePageHref } from "../../functions/enginePath";
 
 type Engine = { package: string; name: string; description: string };
 
@@ -35,7 +36,7 @@ const EnginesPage = () => {
             <li key={e.package} className="border rounded-sm p-3">
               <Link
                 className="font-semibold underline"
-                to={`/tools/engine?pkg=${encodeURIComponent(e.package)}`}
+                to={enginePageHref(e.package)}
               >
                 {e.name || e.package}
               </Link>

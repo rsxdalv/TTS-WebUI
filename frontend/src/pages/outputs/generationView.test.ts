@@ -100,7 +100,7 @@ describe("generationView", () => {
       );
       // An engine with no page of its own gets its engine page.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.some_new_engine" } }))).toEqual({
-        href: "/tools/engine?pkg=tts_webui_extension.some_new_engine",
+        href: "/tools/engine/some_new_engine",
         label: "some new engine",
       });
       expect(sourceOf(gen({ _source: { package: "bad package!" }, _type: "zzz" }))).toBeNull();

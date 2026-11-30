@@ -284,6 +284,8 @@ export const routes: Route[] = [
     href: "/tools",
     text: "Tools",
     subroutes: [
+      // the engines installed in their own venv: open one to start, stop or manage it
+      { href: "/python", text: "Engines" },
       {
         href: "/extensions/huggingface_cache_manager",
         text: "Huggingface Cache Manager",

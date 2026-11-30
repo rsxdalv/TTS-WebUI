@@ -1,7 +1,6 @@
 import React from "react";
-import { Template } from "../../components/Template";
-import { Button } from "../../components/ui/button";
-import { SimpleMarkdown } from "../../components/SimpleMarkdown";
+import { Button } from "../ui/button";
+import { SimpleMarkdown } from "../SimpleMarkdown";
 import {
   errorText,
   goGetJson,
@@ -17,8 +16,11 @@ const q = (params: Record<string, string | number>) =>
     Object.entries(params).map(([k, v]) => [k, String(v)])
   ).toString();
 
-/** The logs of installer_scripts/logs: list, read, search, analyse, delete. */
-const LogViewerPage = () => {
+/**
+ * Settings > Logs: the logs of installer_scripts/logs: list, read, search, analyse, delete. It was the Log Viewer
+ * page of the Tools menu (/tools/log_viewer, which now opens this section).
+ */
+export const LogsSettings = () => {
   const [kind, setKind] = React.useState<Kind>("all");
   const [files, setFiles] = React.useState<LogFile[]>([]);
   const [stats, setStats] = React.useState("");
@@ -109,9 +111,13 @@ const LogViewerPage = () => {
   ];
 
   return (
-    <Template title="Log Viewer">
-      <div className="flex flex-col gap-3 p-4">
-        <div className="flex gap-2">
+    <div className="flex w-full flex-col gap-3">
+      <div>
+        <h2 className="text-lg font-semibold">Logs</h2>
+        <p className="text-sm text-muted-foreground">The app's logs: all logs, pip installs and pip uninstalls.</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-2">
           {tabs.map(([k, label]) => (
             <Button
               key={k}
@@ -127,8 +133,8 @@ const LogViewerPage = () => {
         </div>
         {error && <div className="text-red-600">{error}</div>}
         {status && <div className="text-sm text-gray-600">{status}</div>}
-        <div className="flex gap-4 flex-wrap md:flex-nowrap">
-          <div className="flex flex-col gap-2 w-full md:w-1/3">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2 w-full">
             <SimpleMarkdown text={stats} />
             <select
               className="border rounded-sm px-2 py-1"
@@ -158,7 +164,7 @@ const LogViewerPage = () => {
               </div>
             )}
           </div>
-          <div className="flex flex-col gap-2 w-full md:w-2/3">
+          <div className="flex flex-col gap-2 w-full">
             {kind !== "all" && analysis && (
               <SimpleMarkdown
                 text={analysis}
@@ -187,15 +193,13 @@ const LogViewerPage = () => {
               </Button>
             </div>
             <textarea
-              className="border rounded-sm p-2 font-mono text-xs h-128 w-full"
+              className="border rounded-sm bg-background p-2 font-mono text-xs h-80 w-full"
               readOnly
               value={content}
             />
           </div>
         </div>
       </div>
-    </Template>
+    </div>
   );
 };
-
-export default LogViewerPage;

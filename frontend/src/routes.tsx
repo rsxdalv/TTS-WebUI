@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 import { RegisteredPage } from "./ext-host/RegisteredPage";
 
@@ -62,7 +62,6 @@ const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 const EngineStagePage = lazy(() => import("./pages/engines/stage"));
-const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 
 /** The outputs pages. */
@@ -228,7 +227,8 @@ export const AppRoutes = () => (
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
-      <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
+      {/* The Log Viewer is a Settings section now; its old address opens it. */}
+      <Route path="/tools/log_viewer" element={<Navigate to="/settings/logs" replace />} />
       {/* These two moved to Settings. */}
 
       {/* Settings is a window, not a page: these open it (on the section) over the home page. */}

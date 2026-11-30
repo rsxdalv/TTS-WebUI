@@ -63,12 +63,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
         tags: ["Python"],
       },
       {
-        title: "Log Viewer",
-        description: "The app's logs: all logs, pip installs and pip uninstalls.",
-        href: "/tools/log_viewer",
-        tags: ["Logs"],
-      },
-      {
         title: "YouTube Tutorials",
         description: "Tutorial videos for Chatterbox, ACE-Step, Bark and the extensions.",
         href: "/tools/youtube_tutorials",

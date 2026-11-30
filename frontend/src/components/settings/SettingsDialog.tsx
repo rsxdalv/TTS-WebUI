@@ -1,5 +1,5 @@
 import React from "react";
-import { BotIcon, HardDriveIcon, InfoIcon, NetworkIcon, PaletteIcon, RocketIcon, ServerIcon } from "lucide-react";
+import { BotIcon, HardDriveIcon, InfoIcon, NetworkIcon, PaletteIcon, RocketIcon, ScrollTextIcon, ServerIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
 import { AboutSettings } from "./AboutSettings";
@@ -7,6 +7,7 @@ import { AppearanceSettings } from "./AppearanceSettings";
 import { AssistantSettings } from "./AssistantSettings";
 import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { LauncherSettings } from "./LauncherSettings";
+import { LogsSettings } from "./LogsSettings";
 import { ServerSettings } from "./ServerSettings";
 import { StorageSettings } from "./StorageSettings";
 import { SettingsSectionContext } from "./SettingsForm";
@@ -24,6 +25,7 @@ const SECTIONS = [
   { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
   { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings /> },
   { id: "launcher", label: "Launcher", icon: RocketIcon, render: () => <LauncherSettings /> },
+  { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
 ] as const;

@@ -1,6 +1,6 @@
 import React from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ChevronLeftIcon, LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
+import { useParams, useSearchParams } from "react-router-dom";
+import { LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { enginePkgOfSlug } from "../../functions/enginePath";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
@@ -142,20 +142,14 @@ const EnginePage = () => {
   return (
     <Template title={shown ? `${title} · ${stageTitle(stage)}` : title}>
       <div className="flex w-full max-w-6xl flex-col gap-3">
-        <Link to="/python" className="inline-flex w-fit items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground">
-          <ChevronLeftIcon className="h-3.5 w-3.5" />
-          Python engines
-        </Link>
-
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border bg-card p-3" data-testid="engine-bar">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span
-              className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${up ? "bg-green-500" : starting ? "bg-amber-400" : failed ? "bg-red-500" : "bg-gray-400"}`}
-              aria-hidden
-            />
-            <h1 className="truncate text-lg font-semibold leading-none">{title}</h1>
-            <span className="text-sm text-muted-foreground">{status}</span>
-          </div>
+          {/* the sidebar and the tab title say which engine; the dot says what it is doing */}
+          <span
+            className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${up ? "bg-green-500" : starting ? "bg-amber-400" : failed ? "bg-red-500" : "bg-gray-400"}`}
+            role="img"
+            aria-label={`${title} is ${status}`}
+            title={`${title}: ${status}`}
+          />
           {/* stopped: the card below has the Start button */}
           {shown && (up || starting) && (
             <Button size="sm" variant="outline" disabled={starting && !up} onClick={stop}>

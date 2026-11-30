@@ -3,7 +3,7 @@
     "broken": [
       {
         "package_name": "tts_webui_extension.audiocraft_plus",
-        "name": "AudioCraft Plus (uv)",
+        "name": "AudioCraft Plus",
         "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft_plus@main",
         "description": "AudioCraft Plus is an all-in-one WebUI for the original AudioCraft, adding many quality features on top.",
         "extension_type": "interface",

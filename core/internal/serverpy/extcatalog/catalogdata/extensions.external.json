@@ -73,7 +73,7 @@
       },
       {
         "package_name": "tts_webui_extension.omnivoice",
-        "name": "Omnivoice (uv)",
+        "name": "Omnivoice",
         "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.omnivoice@main",
         "description": "State-of-the-art massive multilingual zero-shot text-to-speech model supporting 600+ languages with voice cloning and voice design.",
         "extension_type": "interface",
@@ -104,7 +104,7 @@
       },
       {
         "package_name": "tts_webui_extension.foundation1",
-        "name": "Foundation-1 (uv)",
+        "name": "Foundation-1",
         "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.foundation1@main",
         "description": "Foundation-1 music generation model by RoyalCities, built on stable-audio-tools",
         "extension_type": "interface",

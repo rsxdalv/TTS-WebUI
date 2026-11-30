@@ -194,7 +194,7 @@
             {
                 "package_name": "tts_webui_extension.tortoise_tts",
                 "recommended": true,
-                "name": "Tortoise TTS (uv)",
+                "name": "Tortoise TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tortoise_tts@main",
                 "description": "Tortoise TTS is a high-quality text-to-speech model with voice cloning capabilities",
                 "extension_type": "interface",
@@ -337,7 +337,7 @@
             },
             {
                 "package_name": "tts_webui_extension.gpt_sovits",
-                "name": "GPT-SoVITS (uv)",
+                "name": "GPT-SoVITS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.gpt_sovits@main",
                 "description": "GPT-SoVITS: A TTS solution powered by GPT and SoftVC VITS Singing Voice Conversion.",
                 "extension_type": "interface",
@@ -366,7 +366,7 @@
             },
             {
                 "package_name": "tts_webui_extension.openvoice",
-                "name": "OpenVoice (uv)",
+                "name": "OpenVoice",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.openvoice@main",
                 "description": "OpenVoice: A versatile instant voice cloning approach",
                 "extension_type": "interface",
@@ -451,7 +451,7 @@
             },
             {
                 "package_name": "tts_webui_extension.index_tts",
-                "name": "Index TTS (uv)",
+                "name": "Index TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.index_tts@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",

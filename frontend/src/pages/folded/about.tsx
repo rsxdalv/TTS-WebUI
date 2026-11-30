@@ -64,7 +64,7 @@ const LinkCard = ({ link }: { link: AboutLink }) => {
   );
 };
 
-/** /folded/<family>/about: what the model is and where to read more (links open on other sites). */
+/** /about/<family>: what the model is and where to read more (links open on other sites). */
 const FoldedAbout = () => {
   const id = useParams().family ?? "";
   const family = FAMILIES.find((f) => f.id === id);

@@ -152,7 +152,7 @@ describe("audio.cpp models", () => {
 describe("auxOf and submenuOf", () => {
   it("gives a family's About page and Hugging Face Spaces to the package that runs it", () => {
     const aux = auxOf("tts_webui_extension.kokoro");
-    expect(aux.about).toEqual({ label: "About Kokoro", href: "/folded/kokoro/about" });
+    expect(aux.about).toEqual({ label: "About Kokoro", href: "/about/kokoro" });
     expect(aux.spaces.length).toBeGreaterThan(0);
     expect(aux.spaces.every((v) => v.id.startsWith("space-") && v.label.startsWith("HF Space"))).toBe(true);
   });

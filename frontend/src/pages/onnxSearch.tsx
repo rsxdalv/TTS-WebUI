@@ -9,9 +9,11 @@ import { OnnxEngine, refreshOnnxEngines } from "../functions/onnxEngines";
 /**
  * The ONNX model searcher: a page for the standalone catalog server
  * (core/cmd/onnx-models), which lists ONNX speech and audio models live from
- * the sherpa-onnx GitHub releases and Hugging Face's model search. For now it
- * talks to that server directly, on its own port; it is not part of the Go
- * server of this app yet.
+ * the sherpa-onnx GitHub releases and Hugging Face's model search. For now the
+ * search talks to that server directly, on its own port (it is not part of this
+ * app's Go server yet: see core/cmd/onnx-models/README.md). Installing and removing
+ * a model go to this app's own server (/api/go-data/onnx/install, uninstall), which
+ * only accepts them on the control port.
  *   go run ./cmd/onnx-models            (in core/)
  */
 const DEFAULT_SERVER = "http://127.0.0.1:8099";

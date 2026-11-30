@@ -75,3 +75,25 @@ Kitten nano 0.8 int8, "Hello from the ONNX platform.": 63,007 samples, wav writt
 ## Decision (answered)
 
 Rob allowed running the checksummed binary from a scratch folder only (2026-11-25).
+
+## Update 2026-11-30: models on demand, several engines (decided with Rob)
+
+The first design pinned one model in Go and one catalog entry in `extensions.json` per model. That does not scale to the
+hundreds of Kitten and Piper voices the sherpa-onnx `tts-models` release holds, so it changed:
+
+- **No forward declaration.** A model is installed on demand from a live catalog (`core/cmd/onnx-models`, see its README),
+  by archive name, with the sha256 GitHub lists for the file (an install without one is refused). What was installed is
+  written to its own `entry.json` (the model, the engine, the files found in the archive); the package id is
+  `onnx:<archive name>`. Only the curated Kitten nano stays pinned.
+- **Several engines side by side.** A model names the sherpa-onnx version it needs (`Model.Engine`); the catalog shows it as
+  a "needs engine" tag. The default (v1.13.8) stays in `runtime/`, others go to `runtimes/<version>/`; the engine is
+  installed first when a model needs one that is missing. v1.13.8 is what Kitten and Piper run on (v2.x breaks them);
+  v2.0.3 is pinned but no model type lists it yet, and it was not run.
+- **Kinds own their command line.** `kitten` and `vits` (Piper) so far; each says its options, its speed option and how to
+  find its files. Kokoro, Matcha and the other tasks (speech to text, ...) are listed with the reason they are not offered.
+- **Where it runs:** installing is a control-port action (it can put an engine on the machine); removing a model is local-only.
+- **Sherpa-onnx only** for now. Hugging Face models are searchable but need their own engine (many are for transformers.js
+  or Python onnxruntime), which is not built.
+
+Run on 2026-11-30: Kitten micro and mini and Piper amy-low (normal and int8) installed from the live listing and generated
+clips; the Install button was clicked through a real launcher build. Details: `core/internal/platform/onnx/INTEGRATION.md`.

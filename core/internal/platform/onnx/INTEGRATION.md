@@ -111,3 +111,21 @@ the engine. Found and fixed on the way: the install route was not marked privile
 normal port); it now answers on the control port only (`core_onnx.go`, `TestOnnxInstallIsPrivileged`), and the page says so
 on the normal port (`PrivilegeNotice`). A page reload during an install (a Vite hot reload caused by another session's edit)
 cancelled it cleanly: "Cancelled ... install again to continue". Not run: Kitten through the page, other browsers.
+
+### Status after the on-demand work (2026-11-30): what is wired, what is not
+
+Wired into the app's own server (the launcher, the control API and port 3000's routes):
+`GET/POST /api/go-data/onnx/{engines,speech,install,uninstall}` (install is a control-port action, uninstall local-only), the
+engine list with the user-installed models, the ONNX page and the sidebar (Text-to-Speech group and the ONNX entry), and the
+refusal to remove the platform while a catalog model uses it.
+
+**Not wired: the search.** The catalog (`modelcatalog`, `cmd/onnx-models`, README there) is still a separate process on
+`127.0.0.1:8099`; the Onnx searcher page calls it directly (editable "Catalog server" field), so searching needs
+`go run ./cmd/onnx-models` running next to the app, and the page shows "Failed to fetch" without it. Mounting the catalog
+handler inside the launcher (it is a plain `http.Handler`; the pinned-URL and `Annotate` hooks are already in-process
+functions) and pointing the page at a route of the app is the remaining step. Installing, listing and generating do not
+need the catalog server: it only supplies the name, URL and sha256 the page posts to install.
+
+Stale texts to fix with the next Go change (comments only, left alone so the dev loop is not restarted): the package doc of
+`modelcatalog` still says a model is only installable once pinned; `frontend/src/pages/onnxSearch.tsx` says the page "is not
+part of the Go server".

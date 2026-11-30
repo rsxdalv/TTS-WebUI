@@ -93,6 +93,10 @@ type ModelInfo struct {
 	Mode       string   `json:"mode"`
 	Languages  []string `json:"languages,omitempty"`
 	Commercial string   `json:"commercial_use,omitempty"`
+	// Repo is the Hugging Face repository when it is not audio-cpp/audio.cpp-gguf.
+	Repo string `json:"repo,omitempty"`
+	// Files is how many model (GGUF) files it has.
+	Files int `json:"model_files,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -126,6 +130,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
+			Repo: m.Repo, Files: len(m.ModelFiles()),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a

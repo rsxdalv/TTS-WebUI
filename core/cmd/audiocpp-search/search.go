@@ -89,7 +89,7 @@ func load(raw []byte) (*Catalog, error) {
 			if p.Files == nil {
 				p.Files = []File{}
 			}
-			p.RepoURL ="https://huggingface.co/" + p.Repo + "/tree/" + p.Revision
+			p.RepoURL = "https://huggingface.co/" + p.Repo + "/tree/" + p.Revision
 			for k := range p.Files {
 				p.Files[k].URL = "https://huggingface.co/" + p.Repo + "/resolve/" + p.Revision + "/" + escapePath(p.Files[k].Path)
 			}

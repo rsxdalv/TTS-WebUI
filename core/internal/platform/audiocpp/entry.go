@@ -141,7 +141,11 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 		emit(e.Label() + " is not an audio.cpp model this version knows")
 		return false
 	}
-	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face audio-cpp/audio.cpp-gguf", e.Label(), len(m.Files), m.SizeMB()))
+	repo := m.Repo
+	if repo == "" {
+		repo = "audio-cpp/audio.cpp-gguf"
+	}
+	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face %s", e.Label(), len(m.Files), m.SizeMB(), repo))
 	for _, b := range m.Bundles {
 		emit(fmt.Sprintf("and %s (%d MB, from %s)", b.Name, b.Size>>20, b.URL))
 	}
@@ -160,7 +164,13 @@ func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.Ent
 		return platform.EntryStatus{}
 	}
 	if _, err := os.Stat(filepath.Join(dir, ModelFile)); err == nil {
-		if _, err := os.Stat(filepath.Join(dir, m.GGUF)); err == nil {
+		all := true
+		for _, g := range m.ModelFiles() {
+			if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(g))); err != nil {
+				all = false
+			}
+		}
+		if all {
 			return platform.EntryStatus{Installed: true}
 		}
 	}

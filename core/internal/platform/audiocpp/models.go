@@ -14,12 +14,20 @@ type File struct {
 // Model is one audio.cpp model the catalog offers. Its catalog entry names it by
 // package_name and requires the audiocpp platform.
 type Model struct {
-	Package      string // package_name of the catalog entry
-	ID           string // the id the server config gives it ("model" in a request)
-	Name         string
-	Family       string // audio.cpp family
-	Dir          string // models/<Dir>/
-	GGUF         string // the GGUF's file name in Dir
+	Package string // package_name of the catalog entry
+	ID      string // the id the server config gives it ("model" in a request)
+	Name    string
+	Family  string // audio.cpp family
+	Dir     string // models/<Dir>/
+	GGUF    string // the GGUF's file name in Dir: the main file, the one the server is given
+	// GGUFs are all the model's GGUF files when it has several (the backbone and its
+	// codec, speaker encoder, projector ...), GGUF first. The server finds the others
+	// next to the main one, so all of them must be in Dir. Empty for a one-file model.
+	GGUFs []string
+	// Repo is the Hugging Face repository the files come from when it is not the main
+	// audio-cpp/audio.cpp-gguf one (another audio-cpp repository, or a community or vendor
+	// one). Empty for the main repository.
+	Repo         string
 	LoadOptions  map[string]any
 	SampleRate   int // of the PCM the server streams (16-bit mono)
 	Voices       []string
@@ -176,6 +184,14 @@ func ModelByID(id string) (Model, bool) {
 		}
 	}
 	return Model{}, false
+}
+
+// ModelFiles are the GGUF files of the model, the main one first.
+func (m Model) ModelFiles() []string {
+	if len(m.GGUFs) > 0 {
+		return m.GGUFs
+	}
+	return []string{m.GGUF}
 }
 
 // SizeMB is what the model's files add up to.

@@ -13,9 +13,10 @@
 //	go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev <hf commit> -out cmd/audiocpp-search/catalog.json
 //
 // A package is "offered" when the current platform can install and run it without more
-// knowledge than the file list: it is the family's default package, has exactly one
-// .gguf (the model; sidecar files are fine), every file has a sha256 and it is at most
-// -max-mb. Every other package stays in the file; its tags and why_not say what is
+// knowledge than the file list: it is the family's default package, is a GGUF package
+// (one or several GGUF files: the first is the one the server is given, the others sit
+// next to it), every file has a sha256 and it is at most -max-mb (default: no limit).
+// Every other package stays in the file; its tags and why_not say what is
 // special about it (test model, broken, third party, gated, several GGUF files, ...).
 package main
 
@@ -337,8 +338,9 @@ func main() {
 	third := flag.Bool("third-party", false, "also list packages hosted outside "+hfRepo+" (community and vendor repos), each read at a commit written into the file")
 	all := flag.Bool("all", false, "every family and task, every package (any format, community repos, several GGUF files), families without a package kept: the searcher's catalog")
 	pin := flag.String("pin", "", "comma-separated repo@commit for repos other than "+hfRepo+", to reproduce an earlier run")
+	pinFile := flag.String("pin-file", "", "an earlier output whose repos and commits are pinned the same way (so two files agree on every repo)")
 	outFile := flag.String("out", "models.generated.json", "output file")
-	maxMB := flag.Int("max-mb", 3072, "a default package larger than this is not marked offered (it stays listed)")
+	maxMB := flag.Int("max-mb", 0, "a default package larger than this many MB is not marked offered (0: no limit; every package stays listed)")
 	flag.Parse()
 	if *rev == "" {
 		must(fmt.Errorf("-rev is required: a fixed Hugging Face commit"))
@@ -348,6 +350,19 @@ func main() {
 	for _, kv := range strings.Split(*pin, ",") {
 		if r, c, ok := strings.Cut(kv, "@"); ok {
 			pins[r] = c
+		}
+	}
+	if *pinFile != "" {
+		b, err := os.ReadFile(*pinFile)
+		must(err)
+		var prev Doc
+		must(json.Unmarshal(b, &prev))
+		for _, f := range prev.Families {
+			for _, p := range f.Packages {
+				if p.Repo != "" && p.Revision != "" {
+					pins[p.Repo] = p.Revision
+				}
+			}
 		}
 	}
 	src := newSource(pins)
@@ -608,14 +623,14 @@ func build(p specPackage, src *source, repo, commit string, gated bool, maxMB in
 	}
 	switch {
 	case why != "":
-	case len(ggufs) > 1:
-		why = fmt.Sprintf("%d .gguf files: the platform writes one model file per entry", len(ggufs))
 	case maxMB > 0 && out.SizeMB > maxMB:
 		why = fmt.Sprintf("%d MB is more than the %d MB a card offers without asking first", out.SizeMB, maxMB)
 	case p.Format != "gguf":
 		why = "not a GGUF package (" + p.Format + ")"
 	}
-	if len(ggufs) == 1 {
+	if len(ggufs) > 0 {
+		// The first GGUF in the spec's file list is the model's main file (the backbone, the
+		// language model): the server is given that one and finds the others next to it.
 		out.GGUF = ggufs[0]
 	}
 	if len(ggufs) > 1 {

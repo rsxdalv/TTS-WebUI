@@ -200,20 +200,28 @@ func (s *Store) audioDerived() []*Obj {
 			desc += " It lists no built-in voices."
 		}
 		desc += " License: " + m.License + "."
+		repo := "audio-cpp/audio.cpp-gguf"
+		if m.Repo != "" {
+			repo = m.Repo
+			desc += " Hosted by " + m.Repo + " on Hugging Face, not in audio.cpp's own repository."
+		}
+		if len(m.GGUFs) > 1 {
+			desc += fmt.Sprintf(" It has %d model files, all downloaded together.", len(m.GGUFs))
+		}
 		if !m.Verified {
 			desc += " Not checked in this app: the install verifies its sha256, but whether it runs, how it sounds and which options it needs are unknown (status upstream: " + m.Status + ")."
 		}
 		e := map[string]any{
 			"package_name":               m.Package,
 			"name":                       m.Name,
-			"requirements":               "audio.cpp GGUF model files (pinned, sha256 checked)",
+			"requirements":               "audio.cpp GGUF model files from " + repo + " (pinned, sha256 checked)",
 			"description":                desc,
 			"extension_type":             "interface",
 			"extension_class":            "audiocpp",
 			"author":                     "audio.cpp",
 			"extension_author":           "audio.cpp",
 			"license":                    m.License,
-			"website":                    "https://huggingface.co/audio-cpp/audio.cpp-gguf",
+			"website":                    "https://huggingface.co/" + repo,
 			"extension_website":          "https://github.com/0xShug0/audio.cpp",
 			"extension_platform_version": "0.0.1",
 			"requires":                   []string{audiocpp.Name},

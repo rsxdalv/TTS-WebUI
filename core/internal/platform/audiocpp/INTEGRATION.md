@@ -117,24 +117,38 @@ two places, merged in `models.go` (`Models`):
 | File | What | Who writes it |
 |---|---|---|
 | `models.go` (`handModels`) | models somebody ran in this app: voices, load options, sample rate, eSpeak. `Verified: true`, and `Source` names the generated package it replaces | by hand |
-| `models.generated.json` (embedded by `generated.go`) | every TTS family of audio.cpp's `model_specs` that has GGUF packages in the `audio-cpp/audio.cpp-gguf` repo: files with url, size and sha256, voices (`ui.builtin_voices`), languages, modes, upstream status, licence and commercial use (from `docs/model_licenses.md`) | `core/cmd/audiocpp-models` |
+| `models.generated.json` (embedded by `generated.go`) | every TTS family of audio.cpp's `model_specs` that has GGUF packages, in the `audio-cpp/audio.cpp-gguf` repo or in another Hugging Face repository (community and vendor repos, each package with its own `repo` and `revision`): files with url, size and sha256, voices (`ui.builtin_voices`), languages, modes, upstream status, licence and commercial use (from `docs/model_licenses.md`) | `core/cmd/audiocpp-models` |
 
-Regenerate with (needs the network; GitHub raw files and the Hugging Face tree API, about 45 s):
+Regenerate with (needs the network; GitHub raw files and the Hugging Face tree API, about 2 minutes; it retries on a rate limit and refuses to
+write a file after a request that still failed):
 
 ```
 cd core
-go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -out internal/platform/audiocpp/models.generated.json
+go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file cmd/audiocpp-search/catalog.json -out internal/platform/audiocpp/models.generated.json
 ```
+
+`-pin-file` takes the commit of every other repository from an earlier output (here the searcher's catalog, so both files agree); without it
+each other repository is read at its main branch of that day and the commit is written into the file (`-pin repo@commit` also works).
+The same tool writes the searcher's catalog (`-all`, see `core/cmd/audiocpp-search`).
 
 The tag and the Hugging Face commit are arguments and are written into the file: nothing is resolved at run time and the sha256 of every
 file is a reviewed line of a diff. The output has no timestamps, so a rerun with the same arguments changes nothing. Moving to a new
 audio.cpp release means a new tag, a new commit, a new server pin in `pin.go`, and a read of the diff.
 
-**What is offered.** A package gets a catalog card (`offer: true`) when it is the family's default package, has exactly one `.gguf` (sidecar files
-are fine), every file has a sha256 in the listing, and it is at most 3072 MB (`-max-mb`). The rest stay in the file with `why_not`, for a
-variants view: 119 packages in 39 families, 23 offered (two of which the hand-written Pocket and Kokoro replace). 24 more TTS families have
-no GGUF in that repo (safetensors or other repositories) and are listed under `skipped_families`. Not offered because of size: Breeze (4.8 GB),
-Fish Audio (6 GB), Maya1, DramaBox (18 GB), MiniMax H3 (31 GB) and others; MiniMax also has a small file with no sha256 in the listing.
+**What is offered.** A package gets a catalog card (`offer: true`) when it is the family's default package, is a GGUF package whose files are all
+listed with a sha256 (small files the listing has no sha256 for are hashed by the generator at the pinned commit), and is at most `-max-mb`
+(default 0: no limit; the card shows the size, and the platform has no disk-space check yet). One GGUF file or several. The rest stay in the
+file with `why_not` and `tags` (`broken`, `gated`, `third-party`, `not-gguf`, `multi-gguf`, ...). Today: 212 packages in 62 TTS families, one
+offered per family (62); `mira_tts` has no package. 23 of the offered ones are hosted outside `audio-cpp/audio.cpp-gguf`, 6 have several GGUF
+files (LFM2.5-Audio, LFM3-Audio, XTTS v2, ZONOS2, ZONOS3, MiniMax H3), and 23 are over 3 GB (DramaBox 18 GB, Fish Drama 3 23 GB, MiniMax H3 31 GB).
+Offered does not mean usable: cloning-only families need a reference clip the page cannot send yet, and nobody has run most of them.
+
+**Several GGUF files and other repositories.** `Model.GGUF` is the main file (the first `.gguf` of the spec's file list: the backbone, the
+language model) and `Model.GGUFs` all of them. The server is given the main file as `path`; audio.cpp finds the others next to it (the ZONOS2 and
+ZONOS3 docs say so: "pass the backbone file itself", and the server docs call `path` "an existing GGUF file or the complete package directory").
+`EntryStatus` is installed only when every GGUF is there. A package with its own `repo` and `revision` is downloaded from
+`https://huggingface.co/<repo>/resolve/<revision>/<path>`, sha256 checked like any other; `Model.Repo` names the repository (empty for the main
+one) and the catalog card says it is not audio.cpp's own. Tests: `multi_test.go`; opt-in real run: `real_install_test.go`.
 
 **Catalog cards.** `extcatalog.Store.audioDerived` makes a card for each model in `ModelList()` that `extensions.json` has no entry for
 (`Interface()` appends them last, so a hand-written entry wins on `package_name`). The card says plainly that a generated model is
@@ -148,6 +162,11 @@ Fish Audio (6 GB), Maya1, DramaBox (18 GB), MiniMax H3 (31 GB) and others; MiniM
 - Voice: a model with no `builtin_voices` takes none (the request has no `voice`; one is refused). Most families that clone voices need a reference
   clip the audio.cpp page cannot send yet, so they may produce a default voice or an error.
 - `load_options` are empty. A family that needs one (Pocket needs `language`) fails until a hand entry adds it.
+
+Checked on 2026-11-30 (Windows, GTX 1070, Vulkan build, `real_install_test.go`): `LFM2.5-Audio-1.5B Q8_0` (4 GGUF files, from `LiquidAI/LFM2.5-Audio-1.5B-GGUF`, 1.7 GB) and
+`ZONOS3-Mini PTQ` (3 GGUF files, from `Zyphra/ZONOS3-Mini`, 1.1 GB) were installed from their generated entries with every checksum matching, and each generated a clip through
+the audio.cpp server given only the main GGUF (3.52 s and 3.47 s; the length was checked, nobody listened). `XTTS v2 Q8_0` (two GGUF files plus `mel_norms.bin`, from `onicubag/xTTSv2-GGUF`)
+installed too, and the server refused to speak: "voice cloning requires a reference WAV", the known reference-clip limit, not a loader problem. The other generated models are untried.
 
 Checked on 2026-11-29 (Windows, GTX 1070, Vulkan build): the catalog lists the 21 generated cards in the launcher's Extensions page; installed
 `Pocket TTS Small 18M` (110 MB) from its card (checksums match) and generated a 3.76 s clip, 24 kHz, through the app's speech route, which

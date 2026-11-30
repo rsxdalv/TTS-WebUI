@@ -36,11 +36,16 @@ type genFamily struct {
 }
 
 type genPackage struct {
-	ID    string    `json:"id"`
-	Name  string    `json:"name"`
-	GGUF  string    `json:"gguf"`
-	Files []genFile `json:"files"`
-	Offer bool      `json:"offer"`
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	GGUF  string   `json:"gguf"`
+	GGUFs []string `json:"ggufs"`
+	// Repo and Revision are set when the package is not in the file's own repository:
+	// its files are read from that repository at that commit.
+	Repo     string    `json:"repo"`
+	Revision string    `json:"revision"`
+	Files    []genFile `json:"files"`
+	Offer    bool      `json:"offer"`
 }
 
 type genFile struct {
@@ -53,21 +58,33 @@ type genFile struct {
 // generatedModels are the packages the generated list offers, except those a
 // hand-written model already stands for.
 func generatedModels(hand []Model) []Model {
-	var doc genDoc
-	if err := json.Unmarshal(generatedJSON, &doc); err != nil {
+	out, err := modelsFromJSON(generatedJSON, hand)
+	if err != nil {
 		panic("audiocpp: models.generated.json: " + err.Error())
+	}
+	return out
+}
+
+func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
+	var doc genDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
 	}
 	taken := map[string]bool{}
 	for _, m := range hand {
 		taken[m.Source] = true
 	}
-	base := "https://huggingface.co/" + doc.Repo + "/resolve/" + doc.Revision + "/"
 	var out []Model
 	for _, f := range doc.Families {
 		for _, p := range f.Packages {
 			if !p.Offer || taken[p.ID] || p.GGUF == "" {
 				continue
 			}
+			repo, rev := doc.Repo, doc.Revision
+			if p.Repo != "" {
+				repo, rev = p.Repo, p.Revision
+			}
+			base := "https://huggingface.co/" + repo + "/resolve/" + rev + "/"
 			m := Model{
 				Package:      "audiocpp_" + p.ID,
 				ID:           strings.ReplaceAll(p.ID, "_", "-"),
@@ -75,6 +92,7 @@ func generatedModels(hand []Model) []Model {
 				Family:       f.Family,
 				Dir:          p.ID,
 				GGUF:         p.GGUF,
+				GGUFs:        p.GGUFs,
 				Voices:       f.Voices,
 				License:      licenseLine(f),
 				Description:  f.Description,
@@ -85,6 +103,9 @@ func generatedModels(hand []Model) []Model {
 				Mode:         "offline",
 				Verified:     false,
 				DefaultVoice: "",
+			}
+			if repo != doc.Repo {
+				m.Repo = repo
 			}
 			if len(f.Voices) > 0 {
 				m.DefaultVoice = f.Voices[0]
@@ -100,7 +121,7 @@ func generatedModels(hand []Model) []Model {
 			out = append(out, m)
 		}
 	}
-	return out
+	return out, nil
 }
 
 func escapePath(p string) string {

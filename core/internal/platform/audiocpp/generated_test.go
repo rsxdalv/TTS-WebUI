@@ -26,8 +26,17 @@ func TestGeneratedModelsAreCompleteAndDistinct(t *testing.T) {
 			t.Errorf("%s: %+v", m.Package, m)
 		}
 		hasGGUF := false
+		for _, g := range m.ModelFiles() {
+			found := false
+			for _, f := range m.Files {
+				found = found || f.Rel == g
+			}
+			if !found {
+				t.Errorf("%s: GGUF %s is not in its files", m.Package, g)
+			}
+		}
 		for _, f := range m.Files {
-			if !sha64.MatchString(f.SHA256) || !strings.HasPrefix(f.URL, "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/") || f.Size <= 0 || strings.Contains(f.Rel, "..") {
+			if !sha64.MatchString(f.SHA256) || !strings.HasPrefix(f.URL, "https://huggingface.co/") || f.Size <= 0 || strings.Contains(f.Rel, "..") {
 				t.Errorf("%s: file %+v", m.Package, f)
 			}
 			hasGGUF = hasGGUF || f.Rel == m.GGUF

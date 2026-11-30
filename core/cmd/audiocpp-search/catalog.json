@@ -45,7 +45,7 @@
           ],
           "size_mb": 5898,
           "offer": false,
-          "why_not": "5898 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_turbo_bf16",
@@ -63,8 +63,7 @@
             }
           ],
           "size_mb": 9622,
-          "offer": false,
-          "why_not": "9622 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "ace_step_base_q8_0",
@@ -82,7 +81,7 @@
           ],
           "size_mb": 5898,
           "offer": false,
-          "why_not": "5898 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_base_bf16",
@@ -100,7 +99,7 @@
           ],
           "size_mb": 9622,
           "offer": false,
-          "why_not": "9622 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_xl_turbo_bf16",
@@ -123,7 +122,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "14569 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_xl_sft_bf16",
@@ -146,7 +145,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "14569 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_xl_turbo_q8dit",
@@ -169,7 +168,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "10214 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ace_step_xl_sft_q8dit",
@@ -192,7 +191,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "10214 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -553,8 +552,7 @@
           "size_mb": 5202,
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
-          "offer": false,
-          "why_not": "5202 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "audio_flamingo_next_q8_0",
@@ -574,7 +572,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "8881 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "audio_flamingo_next_bf16",
@@ -594,7 +592,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "15779 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "audio_flamingo_3_q4_k",
@@ -614,7 +612,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "5206 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "audio_flamingo_3_q8_0",
@@ -634,7 +632,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "8885 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "audio_flamingo_3_bf16",
@@ -654,7 +652,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "15783 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "music_flamingo_2601_q8_0",
@@ -674,7 +672,7 @@
           "repo": "audio-cpp/Audio-Flamingo-GGUF",
           "revision": "66729357574c7bbe27667620ce23dc17b0397035",
           "offer": false,
-          "why_not": "8881 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -716,8 +714,7 @@
             }
           ],
           "size_mb": 5891,
-          "offer": false,
-          "why_not": "5891 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -788,8 +785,7 @@
           "size_mb": 5849,
           "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
           "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
-          "offer": false,
-          "why_not": "5849 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "auk_base_f16",
@@ -921,7 +917,7 @@
           "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
           "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
           "offer": false,
-          "why_not": "5849 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "auk_flash_f16",
@@ -1053,7 +1049,7 @@
           "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
           "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
           "offer": false,
-          "why_not": "7113 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "auk_qwen_q8_0",
@@ -1097,7 +1093,7 @@
           "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
           "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
           "offer": false,
-          "why_not": "4067 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "auk_vae_f32",
@@ -1188,7 +1184,7 @@
           ],
           "size_mb": 3619,
           "offer": false,
-          "why_not": "3619 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "breeze_tts_2_q8_0",
@@ -1206,8 +1202,7 @@
             }
           ],
           "size_mb": 4844,
-          "offer": false,
-          "why_not": "4844 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "breeze_tts_2_bf16",
@@ -1225,7 +1220,7 @@
           ],
           "size_mb": 7002,
           "offer": false,
-          "why_not": "7002 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1534,7 +1529,7 @@
           ],
           "size_mb": 3570,
           "offer": false,
-          "why_not": "3570 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "chatterbox_safetensors",
@@ -1606,7 +1601,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "7135 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -1764,8 +1759,7 @@
             }
           ],
           "size_mb": 3943,
-          "offer": false,
-          "why_not": "3943 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "cohere_transcribe_q8_0",
@@ -1906,7 +1900,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3902 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "confucius4_r2t2_q4_k_m",
@@ -2013,7 +2007,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3902 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -2070,8 +2064,7 @@
             }
           ],
           "size_mb": 7813,
-          "offer": false,
-          "why_not": "7813 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -2114,7 +2107,7 @@
           ],
           "size_mb": 19046,
           "offer": false,
-          "why_not": "19046 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "controlfoley_large_44k_q8_0",
@@ -2132,8 +2125,7 @@
             }
           ],
           "size_mb": 11974,
-          "offer": false,
-          "why_not": "11974 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -2203,7 +2195,7 @@
           ],
           "size_mb": 6670,
           "offer": false,
-          "why_not": "6670 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -2444,7 +2436,7 @@
           ],
           "size_mb": 4566,
           "offer": false,
-          "why_not": "4566 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "dots_tts_mf_q8_0",
@@ -2480,7 +2472,7 @@
           ],
           "size_mb": 4569,
           "offer": false,
-          "why_not": "4569 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "dots_tts_edit_q8_0",
@@ -2516,7 +2508,7 @@
           ],
           "size_mb": 4566,
           "offer": false,
-          "why_not": "4566 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -2560,8 +2552,7 @@
             }
           ],
           "size_mb": 18065,
-          "offer": false,
-          "why_not": "18065 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -2635,7 +2626,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "5289 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -2776,7 +2767,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3273 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "edda_v0_2_large_safetensors",
@@ -3167,7 +3158,7 @@
           ],
           "size_mb": 23864,
           "offer": false,
-          "why_not": "23864 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "firered_audio_q8_0",
@@ -3185,8 +3176,7 @@
             }
           ],
           "size_mb": 13327,
-          "offer": false,
-          "why_not": "13327 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -3342,7 +3332,7 @@
           ],
           "size_mb": 11696,
           "offer": false,
-          "why_not": "11696 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fireredtts3_instruct_q8_0",
@@ -3360,8 +3350,7 @@
             }
           ],
           "size_mb": 3956,
-          "offer": false,
-          "why_not": "3956 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "fireredtts3_base_orig",
@@ -3379,7 +3368,7 @@
           ],
           "size_mb": 11731,
           "offer": false,
-          "why_not": "11731 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fireredtts3_base_q8_0",
@@ -3397,7 +3386,7 @@
           ],
           "size_mb": 3986,
           "offer": false,
-          "why_not": "3986 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3442,8 +3431,7 @@
             }
           ],
           "size_mb": 6025,
-          "offer": false,
-          "why_not": "6025 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "fish_audio_s2_pro_bf16",
@@ -3461,7 +3449,7 @@
           ],
           "size_mb": 9755,
           "offer": false,
-          "why_not": "9755 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3513,8 +3501,7 @@
           "tags": [
             "third-party"
           ],
-          "offer": false,
-          "why_not": "23463 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "fish_drama3_q3_experts_q8_backbone",
@@ -3537,7 +3524,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "19383 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fish_drama3_q2_experts_q8_backbone",
@@ -3560,7 +3547,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "16263 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fish_drama3_q4_backbone",
@@ -3583,7 +3570,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "22288 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fish_drama3_small_iq3_xxs",
@@ -3606,7 +3593,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "9976 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3966,8 +3953,7 @@
           "tags": [
             "third-party"
           ],
-          "offer": false,
-          "why_not": "4905 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -4264,7 +4250,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4419 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "granite_speech5_2b_q8_0",
@@ -4282,8 +4268,7 @@
             }
           ],
           "size_mb": 3144,
-          "offer": false,
-          "why_not": "3144 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -4386,8 +4371,7 @@
             }
           ],
           "size_mb": 7304,
-          "offer": false,
-          "why_not": "7304 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "heartmula_f16",
@@ -4405,7 +4389,7 @@
           ],
           "size_mb": 10685,
           "offer": false,
-          "why_not": "10685 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -4466,7 +4450,7 @@
           ],
           "size_mb": 5118,
           "offer": false,
-          "why_not": "5118 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -4511,8 +4495,7 @@
             }
           ],
           "size_mb": 4859,
-          "offer": false,
-          "why_not": "4859 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "higgs_audio_tts_4b_bf16",
@@ -4530,7 +4513,7 @@
           ],
           "size_mb": 8107,
           "offer": false,
-          "why_not": "8107 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -4758,7 +4741,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3940 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -4867,8 +4850,7 @@
           "size_mb": 4869,
           "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
           "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
-          "offer": false,
-          "why_not": "4869 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "index_echo_s2tt_2b_q8_0",
@@ -4928,7 +4910,7 @@
           "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
           "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
           "offer": false,
-          "why_not": "18380 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_echo_s2tt_9b_q8_0",
@@ -4948,7 +4930,7 @@
           "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
           "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
           "offer": false,
-          "why_not": "10686 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -5001,8 +4983,7 @@
             }
           ],
           "size_mb": 3465,
-          "offer": false,
-          "why_not": "3465 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "index_tts2_f16",
@@ -5020,7 +5001,7 @@
           ],
           "size_mb": 4431,
           "offer": false,
-          "why_not": "4431 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_orig",
@@ -5038,7 +5019,7 @@
           ],
           "size_mb": 7710,
           "offer": false,
-          "why_not": "7710 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_safetensors",
@@ -5182,7 +5163,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "7709 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "index_tts2_5_q8_0",
@@ -5200,7 +5181,7 @@
           ],
           "size_mb": 3340,
           "offer": false,
-          "why_not": "3340 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_5_f16",
@@ -5218,7 +5199,7 @@
           ],
           "size_mb": 4336,
           "offer": false,
-          "why_not": "4336 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_5_orig",
@@ -5236,7 +5217,7 @@
           ],
           "size_mb": 7519,
           "offer": false,
-          "why_not": "7519 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -5664,7 +5645,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4390 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "kitten_tts2_q8_v2",
@@ -5717,7 +5698,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3130 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "kitten_tts2_q4",
@@ -5788,8 +5769,7 @@
             }
           ],
           "size_mb": 3188,
-          "offer": false,
-          "why_not": "3188 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "kitten_tts2_20261021_q4_0",
@@ -6084,7 +6064,7 @@
           ],
           "size_mb": 16489,
           "offer": false,
-          "why_not": "16489 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "kugelaudio_0_open_q8_0",
@@ -6102,8 +6082,7 @@
             }
           ],
           "size_mb": 9300,
-          "offer": false,
-          "why_not": "9300 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "kugelaudio_0_open_q4_k",
@@ -6121,7 +6100,7 @@
           ],
           "size_mb": 5467,
           "offer": false,
-          "why_not": "5467 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -6207,7 +6186,7 @@
           "repo": "audio-cpp/LatentSync-1.6-GGUF",
           "revision": "937b95aa98518dff8728541a8a38b94985d90dd1",
           "offer": false,
-          "why_not": "5195 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -6253,6 +6232,7 @@
           "precision": "q8_0",
           "format": "gguf",
           "default": true,
+          "gguf": "LFM2.5-Audio-1.5B-Q8_0.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-Q8_0.gguf",
             "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf",
@@ -6292,14 +6272,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "lfm2_audio_1_5b_f16",
           "name": "LFM2.5-Audio-1.5B F16 GGUF",
           "precision": "f16",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-F16.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-F16.gguf",
             "mmproj-LFM2.5-Audio-1.5B-F16.gguf",
@@ -6340,13 +6320,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm2_audio_1_5b_q4_0",
           "name": "LFM2.5-Audio-1.5B Q4_0 GGUF",
           "precision": "q4_0",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-Q4_0.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-Q4_0.gguf",
             "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf",
@@ -6387,13 +6368,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm2_audio_1_5b_jp_q8_0",
           "name": "LFM2.5-Audio-1.5B-JP Q8_0 GGUF",
           "precision": "q8_0",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
             "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
@@ -6434,13 +6416,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm2_audio_1_5b_jp_f16",
           "name": "LFM2.5-Audio-1.5B-JP F16 GGUF",
           "precision": "f16",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-F16.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-JP-F16.gguf",
             "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf",
@@ -6481,13 +6464,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm2_audio_1_5b_jp_f32",
           "name": "LFM2.5-Audio-1.5B-JP F32 GGUF",
           "precision": "f32",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-F32.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-JP-F32.gguf",
             "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf",
@@ -6528,13 +6512,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm2_audio_1_5b_jp_q4_0",
           "name": "LFM2.5-Audio-1.5B-JP Q4_0 GGUF",
           "precision": "q4_0",
           "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
           "ggufs": [
             "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
             "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
@@ -6575,7 +6560,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -6671,6 +6656,7 @@
           "precision": "q8_0",
           "format": "gguf",
           "default": true,
+          "gguf": "LFM3-Audio-2B-Q8_0.gguf",
           "ggufs": [
             "LFM3-Audio-2B-Q8_0.gguf",
             "mmproj-LFM3-Audio-2B-Q8_0.gguf"
@@ -6696,14 +6682,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "lfm3_audio_2b_f16",
           "name": "LFM3-Audio-2B F16 GGUF",
           "precision": "f16",
           "format": "gguf",
+          "gguf": "LFM3-Audio-2B-F16.gguf",
           "ggufs": [
             "LFM3-Audio-2B-F16.gguf",
             "mmproj-LFM3-Audio-2B-F16.gguf"
@@ -6730,13 +6716,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm3_audio_2b_bf16",
           "name": "LFM3-Audio-2B BF16 GGUF",
           "precision": "bf16",
           "format": "gguf",
+          "gguf": "LFM3-Audio-2B-BF16.gguf",
           "ggufs": [
             "LFM3-Audio-2B-BF16.gguf",
             "mmproj-LFM3-Audio-2B-BF16.gguf"
@@ -6763,13 +6750,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm3_audio_2b_q4_k_m",
           "name": "LFM3-Audio-2B Q4_K_M GGUF (Q8_0 mmproj)",
           "precision": "q4_k_m",
           "format": "gguf",
+          "gguf": "LFM3-Audio-2B-Q4_K_M.gguf",
           "ggufs": [
             "LFM3-Audio-2B-Q4_K_M.gguf",
             "mmproj-LFM3-Audio-2B-Q8_0.gguf"
@@ -6796,13 +6784,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm3_audio_2b_q4_0",
           "name": "LFM3-Audio-2B Q4_0 GGUF (Q8_0 mmproj)",
           "precision": "q4_0",
           "format": "gguf",
+          "gguf": "LFM3-Audio-2B-Q4_0.gguf",
           "ggufs": [
             "LFM3-Audio-2B-Q4_0.gguf",
             "mmproj-LFM3-Audio-2B-Q8_0.gguf"
@@ -6829,7 +6818,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -6876,6 +6865,7 @@
           "precision": "q8_0",
           "format": "gguf",
           "default": true,
+          "gguf": "d1-Omni-2B-Q8_0.gguf",
           "ggufs": [
             "d1-Omni-2B-Q8_0.gguf",
             "mmproj-d1-Omni-2B-Q8_0.gguf"
@@ -6901,14 +6891,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "lfm_d1_omni_2b_f16",
           "name": "d1-Omni-2B F16",
           "precision": "f16",
           "format": "gguf",
+          "gguf": "d1-Omni-2B-F16.gguf",
           "ggufs": [
             "d1-Omni-2B-F16.gguf",
             "mmproj-d1-Omni-2B-F16.gguf"
@@ -6935,13 +6925,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "lfm_d1_omni_2b_bf16",
           "name": "d1-Omni-2B BF16",
           "precision": "bf16",
           "format": "gguf",
+          "gguf": "d1-Omni-2B-BF16.gguf",
           "ggufs": [
             "d1-Omni-2B-BF16.gguf",
             "mmproj-d1-Omni-2B-BF16.gguf"
@@ -6968,7 +6959,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -7003,6 +6994,7 @@
           "precision": "native",
           "format": "gguf",
           "default": true,
+          "gguf": "Wan2.2-S2V-Support-Q4_K_S-F16.gguf",
           "ggufs": [
             "Wan2.2-S2V-Support-Q4_K_S-F16.gguf",
             "Wan2.2-S2V-VAE-F16.gguf",
@@ -7034,8 +7026,7 @@
           "tags": [
             "multi-gguf"
           ],
-          "offer": false,
-          "why_not": "3 .gguf files: the platform writes one model file per entry"
+          "offer": true
         }
       ]
     },
@@ -7224,7 +7215,7 @@
           "repo": "audio-cpp/Magenta-RealTime-2-GGUF",
           "revision": "16ebc99233e394fdb673ca1de94f1c81b560b5a0",
           "offer": false,
-          "why_not": "5612 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "magenta_realtime_2_base_q8_0",
@@ -7244,7 +7235,7 @@
           "repo": "audio-cpp/Magenta-RealTime-2-GGUF",
           "revision": "16ebc99233e394fdb673ca1de94f1c81b560b5a0",
           "offer": false,
-          "why_not": "3495 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -7359,8 +7350,7 @@
             }
           ],
           "size_mb": 6373,
-          "offer": false,
-          "why_not": "6373 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "maya1_q8_0",
@@ -7378,7 +7368,7 @@
           ],
           "size_mb": 3853,
           "offer": false,
-          "why_not": "3853 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -7622,7 +7612,7 @@
           ],
           "size_mb": 11013,
           "offer": false,
-          "why_not": "11013 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "midashenglm_gen_q8_0",
@@ -7640,8 +7630,7 @@
             }
           ],
           "size_mb": 3224,
-          "offer": false,
-          "why_not": "3224 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -7690,8 +7679,7 @@
           "size_mb": 19242,
           "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
           "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
-          "offer": false,
-          "why_not": "19242 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "ming3_audio_tiny_q8_0",
@@ -7711,7 +7699,7 @@
           "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
           "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
           "offer": false,
-          "why_not": "13032 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "ming3_audio_tiny_q4_k",
@@ -7731,7 +7719,7 @@
           "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
           "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
           "offer": false,
-          "why_not": "9504 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -7841,6 +7829,7 @@
           "precision": "q4_k",
           "format": "gguf",
           "default": true,
+          "gguf": "text_encoder_q4_k.gguf",
           "ggufs": [
             "text_encoder_q4_k.gguf",
             "dit.gguf",
@@ -7925,14 +7914,14 @@
           "tags": [
             "multi-gguf"
           ],
-          "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "minimax_h3_q4_k_int8_dit",
           "name": "MiniMax-H3 Q4_K GGUF + INT8 ConvRot DiT",
           "precision": "q4_k",
           "format": "gguf",
+          "gguf": "text_encoder_q4_k.gguf",
           "ggufs": [
             "text_encoder_q4_k.gguf",
             "dit_int8.gguf",
@@ -8018,7 +8007,7 @@
             "multi-gguf"
           ],
           "offer": false,
-          "why_not": "4 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -8053,6 +8042,7 @@
           "precision": "q4_0",
           "format": "gguf",
           "default": true,
+          "gguf": "language_model_q4_0.gguf",
           "ggufs": [
             "language_model_q4_0.gguf",
             "rvq_depth_decoder_q8_0.gguf",
@@ -8146,14 +8136,14 @@
           "tags": [
             "multi-gguf"
           ],
-          "offer": false,
-          "why_not": "5 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "minimax_music3_q8_0",
           "name": "MiniMax Music 3 Q8_0 GGUF",
           "precision": "q8_0",
           "format": "gguf",
+          "gguf": "language_model_q8_0.gguf",
           "ggufs": [
             "language_model_q8_0.gguf",
             "rvq_depth_decoder_q8_0.gguf",
@@ -8248,13 +8238,14 @@
             "multi-gguf"
           ],
           "offer": false,
-          "why_not": "5 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "minimax_music3_bf16",
           "name": "MiniMax Music 3 BF16 GGUF",
           "precision": "bf16",
           "format": "gguf",
+          "gguf": "language_model_bf16.gguf",
           "ggufs": [
             "language_model_bf16.gguf",
             "rvq_depth_decoder_bf16.gguf",
@@ -8349,7 +8340,7 @@
             "multi-gguf"
           ],
           "offer": false,
-          "why_not": "5 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -8490,7 +8481,7 @@
           ],
           "size_mb": 3355,
           "offer": false,
-          "why_not": "3355 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "miotts_1_7b_orig",
@@ -8508,7 +8499,7 @@
           ],
           "size_mb": 3355,
           "offer": false,
-          "why_not": "3355 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -8872,8 +8863,7 @@
             }
           ],
           "size_mb": 3815,
-          "offer": false,
-          "why_not": "3815 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "moss_soundeffect_bf16",
@@ -8891,7 +8881,7 @@
           ],
           "size_mb": 6320,
           "offer": false,
-          "why_not": "6320 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9044,8 +9034,7 @@
             }
           ],
           "size_mb": 7164,
-          "offer": false,
-          "why_not": "7164 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "moss_tts_local_v1_5_bf16",
@@ -9063,7 +9052,7 @@
           ],
           "size_mb": 12748,
           "offer": false,
-          "why_not": "12748 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9194,8 +9183,7 @@
           "tags": [
             "third-party"
           ],
-          "offer": false,
-          "why_not": "12573 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "moss_tts_v15_q4_k_codec_f16",
@@ -9218,7 +9206,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "8829 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "moss_tts_v15_bf16_codec_f16",
@@ -9241,7 +9229,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "19593 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9292,8 +9280,7 @@
           "tags": [
             "third-party"
           ],
-          "offer": false,
-          "why_not": "12437 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "moss_ttsd_q4_k_codec_f16",
@@ -9316,7 +9303,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "9723 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "moss_ttsd_bf16_codec_f16",
@@ -9339,7 +9326,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "19337 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9382,8 +9369,7 @@
             }
           ],
           "size_mb": 5743,
-          "offer": false,
-          "why_not": "5743 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -9523,8 +9509,7 @@
             }
           ],
           "size_mb": 7839,
-          "offer": false,
-          "why_not": "7839 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "mulacover_f16",
@@ -9542,7 +9527,7 @@
           ],
           "size_mb": 12761,
           "offer": false,
-          "why_not": "12761 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9622,7 +9607,7 @@
           ],
           "size_mb": 5212,
           "offer": false,
-          "why_not": "5212 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -9869,6 +9854,7 @@
           "precision": "iq4_nl",
           "format": "gguf",
           "default": true,
+          "gguf": "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
           "ggufs": [
             "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
             "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
@@ -9894,14 +9880,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "nemotron_transcribe_q4_k",
           "name": "Nemotron 3.5 Transcribe 30B-A4B Q4_K experts",
           "precision": "q4_k",
           "format": "gguf",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
           "ggufs": [
             "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
             "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
@@ -9928,13 +9914,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "nemotron_transcribe_q3_k",
           "name": "Nemotron 3.5 Transcribe 30B-A4B Q3_K experts",
           "precision": "q3_k",
           "format": "gguf",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
           "ggufs": [
             "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
             "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
@@ -9961,13 +9948,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "nemotron_transcribe_q2_k",
           "name": "Nemotron 3.5 Transcribe 30B-A4B Q2_K experts",
           "precision": "q2_k",
           "format": "gguf",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
           "ggufs": [
             "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
             "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
@@ -9994,7 +9982,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -10246,7 +10234,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3116 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "voicetut_tts_q8_0",
@@ -10340,7 +10328,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "6394 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (rknn)"
         },
         {
           "id": "omnivoice_generator_front_rk3588",
@@ -10388,7 +10376,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "6314 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (rknn)"
         }
       ]
     },
@@ -10792,7 +10780,7 @@
           ],
           "size_mb": 3704,
           "offer": false,
-          "why_not": "3704 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "owsm_v4_medium_1b_q8_0",
@@ -11021,8 +11009,7 @@
             }
           ],
           "size_mb": 3859,
-          "offer": false,
-          "why_not": "3859 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "owsm_ctc_v4_1b_q8_0",
@@ -11204,8 +11191,7 @@
             }
           ],
           "size_mb": 7496,
-          "offer": false,
-          "why_not": "7496 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "personaplex_7b_v1_q8_0",
@@ -11223,7 +11209,7 @@
           ],
           "size_mb": 10437,
           "offer": false,
-          "why_not": "10437 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -12225,7 +12211,7 @@
           ],
           "size_mb": 3898,
           "offer": false,
-          "why_not": "3898 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_asr_0_6b_q8_0",
@@ -12315,7 +12301,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3898 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "qwen3_asr_0_6b_safetensors",
@@ -12409,7 +12395,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3902 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwencleo_asr_safetensors",
@@ -12481,7 +12467,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3902 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -12680,7 +12666,7 @@
           ],
           "size_mb": 4008,
           "offer": false,
-          "why_not": "4008 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_base_orig",
@@ -12698,7 +12684,7 @@
           ],
           "size_mb": 4333,
           "offer": false,
-          "why_not": "4333 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_customvoice_q8_0",
@@ -12734,7 +12720,7 @@
           ],
           "size_mb": 3985,
           "offer": false,
-          "why_not": "3985 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_voicedesign_q8_0",
@@ -12770,7 +12756,7 @@
           ],
           "size_mb": 3985,
           "offer": false,
-          "why_not": "3985 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_0_6b_base_q8_0",
@@ -12872,7 +12858,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4333 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         },
         {
           "id": "qwen3_tts_0_6b_base_speech_decoder_rk3588",
@@ -13158,8 +13144,7 @@
           "size_mb": 5379,
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
-          "offer": false,
-          "why_not": "5379 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "sam_audio_small_bf16",
@@ -13219,7 +13204,7 @@
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
           "offer": false,
-          "why_not": "7882 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "sam_audio_base_bf16",
@@ -13239,7 +13224,7 @@
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
           "offer": false,
-          "why_not": "3945 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "sam_audio_base_q8_0",
@@ -13279,7 +13264,7 @@
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
           "offer": false,
-          "why_not": "14688 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "sam_audio_large_bf16",
@@ -13299,7 +13284,7 @@
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
           "offer": false,
-          "why_not": "7348 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "sam_audio_large_q8_0",
@@ -13319,7 +13304,7 @@
           "repo": "audio-cpp/SAM-Audio-GGUF",
           "revision": "d429aa7d3a8a5a41ad05d83a57177a98e596ee7f",
           "offer": false,
-          "why_not": "4796 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -14097,7 +14082,7 @@
           ],
           "size_mb": 3461,
           "offer": false,
-          "why_not": "3461 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "seed_vc_mlx_orig",
@@ -14115,7 +14100,7 @@
           ],
           "size_mb": 6678,
           "offer": false,
-          "why_not": "6678 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "seed_vc_mlx_safetensors",
@@ -14301,7 +14286,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "6674 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -14964,7 +14949,7 @@
           "repo": "audio-cpp/SoulX-FlashHead-GGUF",
           "revision": "cc83157045008de647a4ba11ca5ed19e66caa575",
           "offer": false,
-          "why_not": "4071 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -15120,8 +15105,7 @@
             }
           ],
           "size_mb": 3416,
-          "offer": false,
-          "why_not": "3416 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "stable_audio_3_medium_f16",
@@ -15139,7 +15123,7 @@
           ],
           "size_mb": 5564,
           "offer": false,
-          "why_not": "5564 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "stable_audio_3_small_music_q8_0",
@@ -15821,8 +15805,7 @@
             }
           ],
           "size_mb": 3091,
-          "offer": false,
-          "why_not": "3091 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vevo2_f16",
@@ -15840,7 +15823,7 @@
           ],
           "size_mb": 4788,
           "offer": false,
-          "why_not": "4788 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vevo2_orig",
@@ -15858,7 +15841,7 @@
           ],
           "size_mb": 7104,
           "offer": false,
-          "why_not": "7104 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -15899,6 +15882,7 @@
           "precision": "native",
           "format": "gguf",
           "default": true,
+          "gguf": "vibeasr-vae-encoder-i8_s.gguf",
           "ggufs": [
             "vibeasr-vae-encoder-i8_s.gguf",
             "vibeasr-lm-i2_s-embed-q6_k.gguf"
@@ -15936,8 +15920,7 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "offer": true
         }
       ]
     },
@@ -15982,8 +15965,7 @@
             }
           ],
           "size_mb": 3075,
-          "offer": false,
-          "why_not": "3075 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vibevoice_1_5b_bf16",
@@ -16001,7 +15983,7 @@
           ],
           "size_mb": 5168,
           "offer": false,
-          "why_not": "5168 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vibevoice_7b_q8_0",
@@ -16021,7 +16003,7 @@
           "repo": "audio-cpp/VibeVoice-7B-GGUF",
           "revision": "4bad716c078324abfaf3cc35c4774e6a16877694",
           "offer": false,
-          "why_not": "10091 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -16064,8 +16046,7 @@
             }
           ],
           "size_mb": 9401,
-          "offer": false,
-          "why_not": "9401 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vibevoice_asr_f16",
@@ -16083,7 +16064,7 @@
           ],
           "size_mb": 16556,
           "offer": false,
-          "why_not": "16556 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -16139,8 +16120,7 @@
           "size_mb": 9401,
           "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
           "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
-          "offer": false,
-          "why_not": "9401 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vibevoice_asr_streaming_7b_bf16",
@@ -16160,7 +16140,7 @@
           "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
           "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
           "offer": false,
-          "why_not": "16556 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vibevoice_asr_streaming_7b_q4_k",
@@ -16180,7 +16160,7 @@
           "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
           "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
           "offer": false,
-          "why_not": "5587 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vibevoice_asr_streaming_1_5b_q8_0",
@@ -16203,7 +16183,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "3188 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vibevoice_asr_streaming_1_5b_bf16",
@@ -16226,7 +16206,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "5382 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vibevoice_asr_streaming_1_5b_q4_k",
@@ -16641,7 +16621,7 @@
           ],
           "size_mb": 4551,
           "offer": false,
-          "why_not": "4551 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "voxcpm2_orig",
@@ -16659,7 +16639,7 @@
           ],
           "size_mb": 4730,
           "offer": false,
-          "why_not": "4730 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "voxcpm2_vocalrender_pro",
@@ -16677,7 +16657,7 @@
           ],
           "size_mb": 9102,
           "offer": false,
-          "why_not": "9102 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "voxcpm2_safetensors",
@@ -16719,7 +16699,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "4371 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "not a GGUF package (safetensors)"
         }
       ]
     },
@@ -16836,8 +16816,7 @@
             }
           ],
           "size_mb": 4868,
-          "offer": false,
-          "why_not": "4868 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "voxtral_realtime_q4_k",
@@ -16873,7 +16852,7 @@
           ],
           "size_mb": 8463,
           "offer": false,
-          "why_not": "8463 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -16925,8 +16904,7 @@
             }
           ],
           "size_mb": 7658,
-          "offer": false,
-          "why_not": "7658 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "voxtral_4b_tts_2603_q8_0",
@@ -16944,7 +16922,7 @@
           ],
           "size_mb": 4504,
           "offer": false,
-          "why_not": "4504 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -17041,6 +17019,7 @@
           "precision": "q8_0",
           "format": "gguf",
           "default": true,
+          "gguf": "xtts-v2-gpt-q8_0.gguf",
           "ggufs": [
             "xtts-v2-gpt-q8_0.gguf",
             "xtts-v2-vocoder-f16.gguf"
@@ -17072,14 +17051,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "xtts_v2_gguf",
           "name": "XTTS v2 GGUF (Original)",
           "precision": "orig",
           "format": "gguf",
+          "gguf": "xtts-v2-gpt.gguf",
           "ggufs": [
             "xtts-v2-gpt.gguf",
             "xtts-v2-vocoder-f16.gguf"
@@ -17112,13 +17091,14 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "xtts_v2_gguf_q4_k_m",
           "name": "XTTS v2 GGUF (Q4_K_M)",
           "precision": "q4_k_m",
           "format": "gguf",
+          "gguf": "xtts-v2-gpt-q4_k_m.gguf",
           "ggufs": [
             "xtts-v2-gpt-q4_k_m.gguf",
             "xtts-v2-vocoder-f16.gguf"
@@ -17151,7 +17131,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "2 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -17221,8 +17201,7 @@
           "size_mb": 4069,
           "repo": "audio-cpp/Yue2-3B-GGUF",
           "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
-          "offer": false,
-          "why_not": "4069 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "yue2_main_bf16",
@@ -17266,7 +17245,7 @@
           "repo": "audio-cpp/Yue2-3B-GGUF",
           "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
           "offer": false,
-          "why_not": "6927 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "yue2_main_q4_0",
@@ -17519,6 +17498,7 @@
           "precision": "q8_0",
           "format": "gguf",
           "default": true,
+          "gguf": "zonos2-q8_0.gguf",
           "ggufs": [
             "zonos2-q8_0.gguf",
             "dac.gguf",
@@ -17551,8 +17531,7 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "3 .gguf files: the platform writes one model file per entry"
+          "offer": true
         }
       ]
     },
@@ -17597,6 +17576,7 @@
           "precision": "q4_0",
           "format": "gguf",
           "default": true,
+          "gguf": "backbone-ptq.gguf",
           "ggufs": [
             "backbone-ptq.gguf",
             "zac-keep2.gguf",
@@ -17629,14 +17609,14 @@
             "multi-gguf",
             "third-party"
           ],
-          "offer": false,
-          "why_not": "3 .gguf files: the platform writes one model file per entry"
+          "offer": true
         },
         {
           "id": "zonos3_mini_ptq_raw_reference",
           "name": "ZONOS3-Mini PTQ + raw-reference encoder",
           "precision": "q4_0",
           "format": "gguf",
+          "gguf": "backbone-ptq.gguf",
           "ggufs": [
             "backbone-ptq.gguf",
             "zac-keep2.gguf",
@@ -17684,7 +17664,7 @@
             "third-party"
           ],
           "offer": false,
-          "why_not": "5 .gguf files: the platform writes one model file per entry"
+          "why_not": "a variant of the family's default package"
         }
       ]
     }

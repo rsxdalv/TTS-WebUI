@@ -5,6 +5,529 @@
   "hf_revision": "047ec541cc3f7e50c583acd56e0177ae286c4078",
   "families": [
     {
+      "family": "audio8_tts",
+      "name": "Audio8 TTS",
+      "description": "Audio8 TTS Realistic and Preview 0.6B DualAR text-to-speech model with expressive multilingual speech across yue, zh, nl, en, fr, de, it, ja, ko, pl, and es, automatic language handling, and rapid voice cloning from short reference samples.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "auto",
+        "yue",
+        "zh",
+        "nl",
+        "en",
+        "fr",
+        "de",
+        "it",
+        "ja",
+        "ko",
+        "pl",
+        "es"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Edge0/Audio8-TTS-Preview-0.6b",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "audio8_tts_realistic_0_6b_q8_0",
+          "name": "Audio8 TTS Realistic 0.6B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "audio8-tts-realistic-0.6b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "audio8-tts-realistic-0.6b-q8_0.gguf",
+              "path": "audio8-tts-realistic-0.6b-q8_0.gguf",
+              "sha256": "e8a2402b50341b12316f94e78afd8b69d38010c5d3ba3878d64ca8f9ea90a930",
+              "size": 1429460800
+            }
+          ],
+          "size_mb": 1363,
+          "repo": "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF",
+          "revision": "b57015b9e916ede150f4b168b4b882be37ad723f",
+          "offer": true
+        },
+        {
+          "id": "audio8_tts_realistic_0_6b_bf16",
+          "name": "Audio8 TTS Realistic 0.6B BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "audio8-tts-realistic-0.6b-bf16.gguf",
+          "files": [
+            {
+              "rel": "audio8-tts-realistic-0.6b-bf16.gguf",
+              "path": "audio8-tts-realistic-0.6b-bf16.gguf",
+              "sha256": "77b1025faec0ef371d2c332f25bf1df5fae9f5c51f3b342f99cdf197e71a1394",
+              "size": 1890480128
+            }
+          ],
+          "size_mb": 1802,
+          "repo": "audio-cpp/Audio8-TTS-Realistic-0.6b-GGUF",
+          "revision": "b57015b9e916ede150f4b168b4b882be37ad723f",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "audio8_tts_preview_0_6b_q8_0",
+          "name": "Audio8 TTS Preview 0.6B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "audio8-tts-preview-0.6b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "audio8-tts-preview-0.6b-q8_0.gguf",
+              "path": "audio8-tts-preview-0.6b-q8_0.gguf",
+              "sha256": "7fa4d2ce5ef37a0a2526cad814bb271b1255d50681297ba56407c6307148652f",
+              "size": 1429545312
+            }
+          ],
+          "size_mb": 1363,
+          "repo": "js-byte/Audio8-TTS-Preview-0.6b-GGUF",
+          "revision": "788f6fdb0bbdbbc407c63f3265cea9875b4a7c14",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "auk",
+      "name": "AuK",
+      "description": "Tencent AuK base and AuK-Flash speech generation and editing models.",
+      "status": "experimental",
+      "tasks": [
+        "tts",
+        "clone",
+        "edit"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "auto"
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/tencent/AuK",
+      "third_party": true,
+      "tags": [
+        "experimental"
+      ],
+      "packages": [
+        {
+          "id": "auk_base_f32",
+          "name": "AuK Base F32",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "gguf": "auk-base-f32.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-base-f32.gguf",
+              "path": "auk-base-f32.gguf",
+              "sha256": "a0ab5bffe8db0c8a9b54ec357ec8a4bd3d3d991a796859d4b9ad55e2b17af93b",
+              "size": 6122226368
+            }
+          ],
+          "size_mb": 5849,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": true
+        },
+        {
+          "id": "auk_base_f16",
+          "name": "AuK Base F16",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "auk-base-f16.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-base-f16.gguf",
+              "path": "auk-base-f16.gguf",
+              "sha256": "d7efc034ef18aa6d5080cb8a3a67731df31aeae7f73d68b19400503db89bd586",
+              "size": 3061149120
+            }
+          ],
+          "size_mb": 2930,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_base_q8_0",
+          "name": "AuK Base Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "auk-base-q8_0.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-base-q8_0.gguf",
+              "path": "auk-base-q8_0.gguf",
+              "sha256": "dcf96485cf4d44f8dd84eb190348aa3354117380c95e9b3d90b1f4c797503a39",
+              "size": 1639358080
+            }
+          ],
+          "size_mb": 1574,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_flash_f32",
+          "name": "AuK-Flash F32",
+          "precision": "f32",
+          "format": "gguf",
+          "gguf": "auk-flash-f32.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-flash-f32.gguf",
+              "path": "auk-flash-f32.gguf",
+              "sha256": "8c1592b6aa12eeb4155e060c21efa9caf681e7c0cfd1afc45a11907d69dc0c55",
+              "size": 6122226368
+            }
+          ],
+          "size_mb": 5849,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_flash_f16",
+          "name": "AuK-Flash F16",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "auk-flash-f16.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-flash-f16.gguf",
+              "path": "auk-flash-f16.gguf",
+              "sha256": "f9ad537dbe1f207943a42ee48dad070fb91b62c7b812e0a124f16dfba72dc092",
+              "size": 3061149120
+            }
+          ],
+          "size_mb": 2930,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_flash_q8_0",
+          "name": "AuK-Flash Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "auk-flash-q8_0.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-flash-q8_0.gguf",
+              "path": "auk-flash-q8_0.gguf",
+              "sha256": "ec6aab06181307a4e7ba9e22d21532338d9f673162e8933c4cc2d9d6dac45e33",
+              "size": 1639358080
+            }
+          ],
+          "size_mb": 1574,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_qwen_bf16",
+          "name": "AuK Qwen BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "qwen2.5-omni-3b-bf16.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "qwen2.5-omni-3b-bf16.gguf",
+              "path": "qwen2.5-omni-3b-bf16.gguf",
+              "sha256": "d1807b5849ac7b814c78b68ad4571aa181aa59280ef69dee222e5f6bb834368d",
+              "size": 7447373760
+            }
+          ],
+          "size_mb": 7113,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_qwen_q8_0",
+          "name": "AuK Qwen Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "qwen2.5-omni-3b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "qwen2.5-omni-3b-q8_0.gguf",
+              "path": "qwen2.5-omni-3b-q8_0.gguf",
+              "sha256": "732861a7d938d08770f98d4732ee32982ee042c6c7161eed48db5569a8a620c3",
+              "size": 4253964480
+            }
+          ],
+          "size_mb": 4067,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "auk_vae_f32",
+          "name": "AuK VAE F32",
+          "precision": "f32",
+          "format": "gguf",
+          "gguf": "auk-vae-f32.gguf",
+          "files": [
+            {
+              "rel": "config/auk-base.yaml",
+              "path": "config/auk-base.yaml",
+              "sha256": "04d5cbae386342c5d031bcf53be594b167ec488ae82434e1d1d43fea7315a77b",
+              "size": 1310
+            },
+            {
+              "rel": "config/auk-flash.yaml",
+              "path": "config/auk-flash.yaml",
+              "sha256": "65149f38c90003f4b73a6bd5ea74911a67fc1512740e402dad923d27a35e2e17",
+              "size": 1322
+            },
+            {
+              "rel": "tokenizer/tokenizer.json",
+              "path": "tokenizer/tokenizer.json",
+              "sha256": "8441917e39ae0244e06d704b95b3124795cec478e297f9afac39ba670d7e9d99",
+              "size": 11421870
+            },
+            {
+              "rel": "tokenizer/tokenizer_config.json",
+              "path": "tokenizer/tokenizer_config.json",
+              "sha256": "569aa7a9171e36dfff80f0a7550ab0c9c09e46ac840fea5030641417394fb0d2",
+              "size": 6469
+            },
+            {
+              "rel": "auk-vae-f32.gguf",
+              "path": "auk-vae-f32.gguf",
+              "sha256": "401e96baa1ac958d66fbe2c8cf5d25105c995c46dd46247c879e6114ef503abd",
+              "size": 637364224
+            }
+          ],
+          "size_mb": 618,
+          "repo": "audio-cpp/AuK-Base-and-Flash-GGUF",
+          "revision": "2814a16a49b822a5709e11a78cfd7c1662f19b61",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "breeze_tts",
       "name": "BreezeTTS 2",
       "description": "BreezeTTS 2 native GGUF package for instruction-conditioned text-to-speech and prompt-audio voice cloning with T5Gemma text conditioning, Qwen-style acoustic code generation, depth codebook decoding, and Mimi waveform decoding.",
@@ -25,11 +548,16 @@
       "license": "BreezeBlue Research and Non-Commercial License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/BreezeBlue/Breeze-TTS-2",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
       "packages": [
         {
           "id": "breeze_tts_2_q4_0",
           "name": "BreezeTTS 2 Q4_0 GGUF",
           "precision": "q4_0",
+          "format": "gguf",
           "gguf": "breeze-tts-2-q4_0.gguf",
           "files": [
             {
@@ -41,12 +569,13 @@
           ],
           "size_mb": 3619,
           "offer": false,
-          "why_not": "3619 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "breeze_tts_2_q8_0",
           "name": "BreezeTTS 2 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "breeze-tts-2-q8_0.gguf",
           "files": [
@@ -58,13 +587,13 @@
             }
           ],
           "size_mb": 4844,
-          "offer": false,
-          "why_not": "4844 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "breeze_tts_2_bf16",
           "name": "BreezeTTS 2 BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "breeze-tts-2-bf16.gguf",
           "files": [
             {
@@ -76,7 +605,7 @@
           ],
           "size_mb": 7002,
           "offer": false,
-          "why_not": "7002 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -117,11 +646,15 @@
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/ResembleAI/chatterbox",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "chatterbox_q8_0",
           "name": "Chatterbox Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "chatterbox-q8_0.gguf",
           "files": [
@@ -139,6 +672,7 @@
           "id": "chatterbox_f16",
           "name": "Chatterbox F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "chatterbox-f16.gguf",
           "files": [
             {
@@ -150,7 +684,7 @@
           ],
           "size_mb": 3570,
           "offer": false,
-          "why_not": "3570 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -171,11 +705,16 @@
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/ResembleAI/chatterbox-turbo",
+      "tags": [
+        "test-model",
+        "testing"
+      ],
       "packages": [
         {
           "id": "chatterbox_turbo_q8_0",
           "name": "Chatterbox Turbo Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "chatterbox-turbo-q8_0.gguf",
           "files": [
@@ -187,15 +726,23 @@
             }
           ],
           "size_mb": 666,
+          "tags": [
+            "test-model"
+          ],
           "offer": true
         },
         {
           "id": "chatterbox_turbo_f16",
           "name": "Chatterbox Turbo F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "chatterbox-turbo-f16.gguf",
           "files": null,
           "size_mb": 0,
+          "tags": [
+            "broken",
+            "test-model"
+          ],
           "offer": false,
           "why_not": "the listing has no Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf"
         }
@@ -233,11 +780,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/netease-youdao/Confucius4-TTS",
+      "tags": [
+        "experimental"
+      ],
       "packages": [
         {
           "id": "confucius4_tts_orig",
           "name": "Confucius4-TTS Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "confucius4-tts-orig.gguf",
           "files": [
@@ -249,8 +800,7 @@
             }
           ],
           "size_mb": 7813,
-          "offer": false,
-          "why_not": "7813 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -281,11 +831,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "cosyvoice3_q8_0",
           "name": "CosyVoice3 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "cosyvoice3-q8_0.gguf",
           "files": [
@@ -303,6 +857,7 @@
           "id": "cosyvoice3_f32",
           "name": "CosyVoice3 F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "cosyvoice3-f32.gguf",
           "files": [
             {
@@ -314,7 +869,7 @@
           ],
           "size_mb": 6670,
           "offer": false,
-          "why_not": "6670 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -337,11 +892,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/dots-studio/dots.tts-soar",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "dots_tts_soar_q8_0",
           "name": "DotTTS SOAR Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "dots-tts-soar-q8_0.gguf",
           "files": [
@@ -359,6 +918,7 @@
           "id": "dots_tts_soar_bf16",
           "name": "DotTTS SOAR BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "dots-tts-soar-bf16.gguf",
           "files": [
             {
@@ -370,12 +930,13 @@
           ],
           "size_mb": 4566,
           "offer": false,
-          "why_not": "4566 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "dots_tts_mf_q8_0",
           "name": "DotTTS MeanFlow Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "dots-tts-mf-q8_0.gguf",
           "files": [
             {
@@ -393,6 +954,7 @@
           "id": "dots_tts_mf_bf16",
           "name": "DotTTS MeanFlow BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "dots-tts-mf-bf16.gguf",
           "files": [
             {
@@ -404,12 +966,13 @@
           ],
           "size_mb": 4569,
           "offer": false,
-          "why_not": "4569 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "dots_tts_edit_q8_0",
           "name": "DotTTS Edit Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "dots-tts-edit-q8_0.gguf",
           "files": [
             {
@@ -427,6 +990,7 @@
           "id": "dots_tts_edit_bf16",
           "name": "DotTTS Edit BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "dots-tts-edit-bf16.gguf",
           "files": [
             {
@@ -438,7 +1002,7 @@
           ],
           "size_mb": 4566,
           "offer": false,
-          "why_not": "4566 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -460,11 +1024,16 @@
       "license": "LTX-2 Community License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/ResembleAI/Dramabox",
+      "tags": [
+        "commercial-conditional",
+        "experimental"
+      ],
       "packages": [
         {
           "id": "dramabox_q8_0",
           "name": "DramaBox Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "dramabox-q8_0.gguf",
           "files": [
@@ -476,8 +1045,363 @@
             }
           ],
           "size_mb": 18065,
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "echo_tts",
+      "name": "Echo-TTS",
+      "description": "Echo-TTS is an English zero-shot voice-cloning TTS model packaged for audio.cpp. A 2.8B diffusion transformer generates 80-D latents in PCA space which the Fish S1-DAC decodes to 44.1 kHz audio. Generation is a fixed 29.72 s window (640 latents).",
+      "status": "experimental",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license": "CC-BY-NC-SA-4.0",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/jordand/echo-tts-base",
+      "third_party": true,
+      "tags": [
+        "experimental",
+        "noncommercial",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "echo_tts_q8_0",
+          "name": "Echo-TTS Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "echo-tts-q8_0.gguf",
+          "files": [
+            {
+              "rel": "echo-tts-q8_0.gguf",
+              "path": "echo-tts-q8_0.gguf",
+              "sha256": "e26e19ee87fa06d46d2a63b09d9e91e805fd486099e327911219bdc1e7f9ecbd",
+              "size": 3028207456
+            }
+          ],
+          "size_mb": 2887,
+          "repo": "dignome/Echo-TTS",
+          "revision": "919681c9906c88963352d5f96e0f732ddd3989ce",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "echo_tts_f16",
+          "name": "Echo-TTS F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "echo-tts-f16.gguf",
+          "files": [
+            {
+              "rel": "echo-tts-f16.gguf",
+              "path": "echo-tts-f16.gguf",
+              "sha256": "d57310ac953c2477f259926ff10e71d9b7f360b0bf590ca65637cc72acdff5bd",
+              "size": 5546617696
+            }
+          ],
+          "size_mb": 5289,
+          "repo": "dignome/Echo-TTS",
+          "revision": "919681c9906c88963352d5f96e0f732ddd3989ce",
+          "tags": [
+            "third-party"
+          ],
           "offer": false,
-          "why_not": "18065 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "f5_tts",
+      "name": "F5-TTS",
+      "description": "Community F5-TTS flow-matching diffusion transformer for zero-shot voice cloning, including Arabic via the Habibi-TTS finetune (SWivid). Text conv conditioner, RoPE DiT, CFM sampler, Vocos vocoder.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "license": "CC-BY-NC-4.0 (F5-TTS); CC-BY-NC-SA-4.0 (Habibi-TTS)",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/SWivid/F5-TTS",
+      "third_party": true,
+      "tags": [
+        "community",
+        "noncommercial",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "habibi_unified",
+          "name": "Habibi-TTS Unified (Arabic, multi-dialect)",
+          "precision": "orig",
+          "format": "gguf",
+          "default": true,
+          "gguf": "habibi-unified-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-unified-orig.gguf",
+              "path": "habibi-unified/habibi-unified-orig.gguf",
+              "sha256": "cde3d020727fd8a8f973fe06fe859be0135f805573e2303bfd87075b6577461f",
+              "size": 1403189792
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-unified/vocab.txt",
+              "sha256": "49b8f3f126a0cb8146cd5a974cd48866acc4b292f8b59546fd51957f83251d5b",
+              "size": 11920
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "vocos_mel_24khz",
+          "name": "Vocos mel 24kHz vocoder (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "vocos-mel-24khz-orig.gguf",
+          "files": [
+            {
+              "rel": "vocos-mel-24khz-orig.gguf",
+              "path": "vocos-mel-24khz/vocos-mel-24khz-orig.gguf",
+              "sha256": "1a2e7cbf0b7e5b278dd1ed91b92eb9699bcae4070c9ae735cd987e2e5b1aa429",
+              "size": 54351520
+            }
+          ],
+          "size_mb": 51,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_alg",
+          "name": "Habibi-TTS ALG specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-alg-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-alg-orig.gguf",
+              "path": "habibi-alg/habibi-alg-orig.gguf",
+              "sha256": "e115893f6d76e061faa20d0aad20957ce8b822470b21b623fb0ccfb870ea78df",
+              "size": 1403126752
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-alg/vocab.txt",
+              "sha256": "a959e14efa69a068f1bd14ad5c335a82e3bcad5083ebd1c72f5c4eb3925f5c4e",
+              "size": 11792
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_egy",
+          "name": "Habibi-TTS EGY specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-egy-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-egy-orig.gguf",
+              "path": "habibi-egy/habibi-egy-orig.gguf",
+              "sha256": "4bf92dc6f192dea643260f6b945ccca16c0fa4aa1124cc08fc76c8b98930f401",
+              "size": 1403231392
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-egy/vocab.txt",
+              "sha256": "ceed48f51f0211ffbb8b36007ead3c9b8698fbda9709f184fd712bd3dcd095c5",
+              "size": 11983
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_irq",
+          "name": "Habibi-TTS IRQ specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-irq-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-irq-orig.gguf",
+              "path": "habibi-irq/habibi-irq-orig.gguf",
+              "sha256": "3152192e07523d4165f705930b5f66307f9dc87bc6334ff68783b617af30aea9",
+              "size": 1403150784
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-irq/vocab.txt",
+              "sha256": "55484bc3dda8b8e6a7fbf04261b47a8788d4b553a85b93dc46dac6fd39c9fd88",
+              "size": 11829
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_mar",
+          "name": "Habibi-TTS MAR specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-mar-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-mar-orig.gguf",
+              "path": "habibi-mar/habibi-mar-orig.gguf",
+              "sha256": "1845a1160aa1503f0f8672571b6b71e3913c66a215216f41cadd0f0b459a6c86",
+              "size": 1403141120
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-mar/vocab.txt",
+              "sha256": "a49a0b74e12cb91de49a636f59c4045e3a1683d389fa6c223b53024faa9afbea",
+              "size": 11813
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_msa",
+          "name": "Habibi-TTS MSA specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-msa-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-msa-orig.gguf",
+              "path": "habibi-msa/habibi-msa-orig.gguf",
+              "sha256": "509b407af48c27041e493f2cf940058d952d0de7c51cf012ffc9f565a52e2f7b",
+              "size": 1403059072
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-msa/vocab.txt",
+              "sha256": "4de4460ff1ef7cb40c2e564bc1ee2f3198164d10ce71380290986e483ba7e19c",
+              "size": 11698
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_sau",
+          "name": "Habibi-TTS SAU specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-sau-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-sau-orig.gguf",
+              "path": "habibi-sau/habibi-sau-orig.gguf",
+              "sha256": "e2f01d1aa7ed19a5854bd36fa088bf8a0d6be2c5050819b2cbf5ead4ee636b3d",
+              "size": 1403137024
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-sau/vocab.txt",
+              "sha256": "9bd4755a39ee21eafe78f54d6c32ae939f900775427f447598430c795c04362f",
+              "size": 11807
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "habibi_uae",
+          "name": "Habibi-TTS UAE specialized checkpoint (GGUF)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "habibi-uae-orig.gguf",
+          "files": [
+            {
+              "rel": "habibi-uae-orig.gguf",
+              "path": "habibi-uae/habibi-uae-orig.gguf",
+              "sha256": "800c45d361f0901635b55923770fe8748783e9284e50062076785c91ff012b51",
+              "size": 1403147264
+            },
+            {
+              "rel": "vocab.txt",
+              "path": "habibi-uae/vocab.txt",
+              "sha256": "6f249cb7a0fcef576d4e0281a9998b30a92048a72616f84020238bf743810d79",
+              "size": 11823
+            }
+          ],
+          "size_mb": 1338,
+          "repo": "trklou/audio.cpp",
+          "revision": "4c220adc169f56a2012125aaab1ae821d790f6ca",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -503,11 +1427,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FireRedTeam/FireRedAudio",
+      "tags": [
+        "experimental"
+      ],
       "packages": [
         {
           "id": "firered_audio_orig",
           "name": "FireRedAudio Orig GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "firered-audio-orig.gguf",
           "files": [
             {
@@ -519,12 +1447,13 @@
           ],
           "size_mb": 23864,
           "offer": false,
-          "why_not": "23864 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "firered_audio_q8_0",
           "name": "FireRedAudio Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "firered-audio-q8_0.gguf",
           "files": [
@@ -536,8 +1465,7 @@
             }
           ],
           "size_mb": 13327,
-          "offer": false,
-          "why_not": "13327 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         }
       ]
     },
@@ -604,11 +1532,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/FireRedTeam/FireRedTTS3",
+      "tags": [
+        "experimental"
+      ],
       "packages": [
         {
           "id": "fireredtts3_instruct_orig",
           "name": "FireRedTTS3 Instruct Orig GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "fireredtts3-instruct-orig.gguf",
           "files": [
             {
@@ -620,12 +1552,13 @@
           ],
           "size_mb": 11696,
           "offer": false,
-          "why_not": "11696 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fireredtts3_instruct_q8_0",
           "name": "FireRedTTS3 Instruct Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "fireredtts3-instruct-q8_0.gguf",
           "files": [
@@ -637,13 +1570,13 @@
             }
           ],
           "size_mb": 3956,
-          "offer": false,
-          "why_not": "3956 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "fireredtts3_base_orig",
           "name": "FireRedTTS3 Base Orig GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "fireredtts3-base-orig.gguf",
           "files": [
             {
@@ -655,12 +1588,13 @@
           ],
           "size_mb": 11731,
           "offer": false,
-          "why_not": "11731 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "fireredtts3_base_q8_0",
           "name": "FireRedTTS3 Base Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "fireredtts3-base-q8_0.gguf",
           "files": [
             {
@@ -672,7 +1606,7 @@
           ],
           "size_mb": 3986,
           "offer": false,
-          "why_not": "3986 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -695,11 +1629,16 @@
       "license": "Fish Audio Research License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/fishaudio/s2-pro",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
       "packages": [
         {
           "id": "fish_audio_s2_pro_q8_0",
           "name": "Fish Audio S2 Pro Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "fish-audio-s2-pro-q8_0.gguf",
           "files": [
@@ -711,13 +1650,13 @@
             }
           ],
           "size_mb": 6025,
-          "offer": false,
-          "why_not": "6025 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "fish_audio_s2_pro_bf16",
           "name": "Fish Audio S2 Pro BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "fish-audio-s2-pro-bf16.gguf",
           "files": [
             {
@@ -729,7 +1668,258 @@
           ],
           "size_mb": 9755,
           "offer": false,
-          "why_not": "9755 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "fish_drama3",
+      "name": "Fish Audio Drama 3",
+      "description": "Fish Audio Drama 3 native MoE speech generation, voice cloning, and continuation.",
+      "status": "experimental",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "auto"
+      ],
+      "license": "Fish Audio Community License v1.0",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/fishaudio/drama-3",
+      "third_party": true,
+      "tags": [
+        "commercial-conditional",
+        "experimental",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "fish_drama3_q4_experts_q8_backbone",
+          "name": "Drama 3 Q4_K experts / Q8_0 backbone",
+          "precision": "q4_k",
+          "format": "gguf",
+          "default": true,
+          "gguf": "drama-3-backbone-8bit-experts-Q4_K_S.gguf",
+          "files": [
+            {
+              "rel": "drama-3-backbone-8bit-experts-Q4_K_S.gguf",
+              "path": "drama-3-backbone-8bit-experts-Q4_K_S.gguf",
+              "sha256": "4ffc1028e0133497a551c5661a6b709639c4ac0da38b8d421ee51f52ab4b0574",
+              "size": 24603394560
+            }
+          ],
+          "size_mb": 23463,
+          "repo": "Jmica/Drama-3-GGUF",
+          "revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "fish_drama3_q3_experts_q8_backbone",
+          "name": "Drama 3 Q3_K experts / Q8_0 backbone",
+          "precision": "q3_k_s",
+          "format": "gguf",
+          "gguf": "drama-3-backbone-8bit-experts-Q3_K_S.gguf",
+          "files": [
+            {
+              "rel": "drama-3-backbone-8bit-experts-Q3_K_S.gguf",
+              "path": "drama-3-backbone-8bit-experts-Q3_K_S.gguf",
+              "sha256": "c3f86b7e831e05769f21561950d6604d48edda684aa123b7ca763314fc5a6223",
+              "size": 20325204480
+            }
+          ],
+          "size_mb": 19383,
+          "repo": "Jmica/Drama-3-GGUF",
+          "revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "fish_drama3_q2_experts_q8_backbone",
+          "name": "Drama 3 Q2_K experts / Q8_0 backbone",
+          "precision": "q2_k",
+          "format": "gguf",
+          "gguf": "drama-3-backbone-8bit-experts-Q2_K.gguf",
+          "files": [
+            {
+              "rel": "drama-3-backbone-8bit-experts-Q2_K.gguf",
+              "path": "drama-3-backbone-8bit-experts-Q2_K.gguf",
+              "sha256": "5cb86588eff6404f4482830cfd3d69713f27115c02530a29f772535262fb7826",
+              "size": 17053647360
+            }
+          ],
+          "size_mb": 16263,
+          "repo": "Jmica/Drama-3-GGUF",
+          "revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "fish_drama3_q4_backbone",
+          "name": "Drama 3 Q4_K experts / Q4_K backbone",
+          "precision": "q4_k",
+          "format": "gguf",
+          "gguf": "drama-3-backbone-4bit-experts-Q4_K_S.gguf",
+          "files": [
+            {
+              "rel": "drama-3-backbone-4bit-experts-Q4_K_S.gguf",
+              "path": "drama-3-backbone-4bit-experts-Q4_K_S.gguf",
+              "sha256": "5f71c8b52dc50ceaeb4c1fc99ba30db1333c0fbbaa4d6934fa6c7c7a3c9d3f62",
+              "size": 23371670016
+            }
+          ],
+          "size_mb": 22288,
+          "repo": "Jmica/Drama-3-GGUF",
+          "revision": "060acc8e5d9e5d16baf647c775dfe1a1438f5f35",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "fish_drama3_small_iq3_xxs",
+          "name": "Drama3-small IQ3_XXS",
+          "precision": "iq3_xxs",
+          "format": "gguf",
+          "gguf": "drama3-small-IQ3_XXS.gguf",
+          "files": [
+            {
+              "rel": "drama3-small-IQ3_XXS.gguf",
+              "path": "drama3-small-IQ3_XXS.gguf",
+              "sha256": "97d773973d756141a65432b08de76fd4bedbb44e8b98805755130e02d7fe2561",
+              "size": 10460748576
+            }
+          ],
+          "size_mb": 9976,
+          "repo": "pentacoxian-dev/drama3-small-GGUF",
+          "revision": "4a3078e885344bb9b24d511cec389d2726854d15",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "glm_tts",
+      "name": "GLM-TTS",
+      "description": "Community Chinese-English zero-shot speech synthesis and voice cloning with native Llama, Whisper-VQ, Flow/DiT, CAMPPlus, and HiFT execution.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/zai-org/GLM-TTS",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "glm_tts_q8_0",
+          "name": "GLM-TTS mixed Q8_0/F16 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "Text to audio (TTS)/GLM-TTS_Q8.gguf",
+          "files": [
+            {
+              "rel": "Text to audio (TTS)/GLM-TTS_Q8.gguf",
+              "path": "Text to audio (TTS)/GLM-TTS_Q8.gguf",
+              "sha256": "11407571ee39817d67490be66bee3c7205e10c06f5750e980192f838e15c3554",
+              "size": 5143764640
+            }
+          ],
+          "size_mb": 4905,
+          "repo": "mirek190/audio.cpp",
+          "revision": "94bbade143c5f62c0c842ef5b2119f7880fa9ee4",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "gradium_phonon",
+      "name": "Gradium Phonon",
+      "description": "Gradium's Phonon text-to-speech: a small flow-matching language model with a Mimi decoder, a descendant of Kyutai's pocket-tts, for real-time local synthesis on CPU and GPU with prepared voices.",
+      "status": "experimental",
+      "tasks": [
+        "tts"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "voices": [
+        "default"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/gradium/phonon-31m-en",
+      "third_party": true,
+      "tags": [
+        "experimental",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "gradium_phonon_31m_en_q8_0",
+          "name": "Phonon 31m English Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "phonon-31m-en-q8_0.gguf",
+          "files": [
+            {
+              "rel": "phonon-31m-en-q8_0.gguf",
+              "path": "phonon-31m-en-q8_0.gguf",
+              "sha256": "0545ad0c500015477b4fbef004810d8d1ba6aca5ccc7cbcde1dc9c7ba9556b05",
+              "size": 85204768
+            },
+            {
+              "rel": "default-voice.safetensors",
+              "path": "default-voice.safetensors",
+              "sha256": "f739e8c4c76ee7f92e7c94a82002748c8cd22e99582ac49f7b9b94cd63786e18",
+              "size": 256136
+            }
+          ],
+          "size_mb": 81,
+          "repo": "gradium/phonon-31m-en-audiocpp",
+          "revision": "2431a0781d54814ea1ddb067849a8c6f24f4aaae",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
         }
       ]
     },
@@ -752,11 +1942,16 @@
       "license": "Boson Higgs TTS 3 Research and Non-Commercial License",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/bosonai/higgs-tts-3-4b",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
       "packages": [
         {
           "id": "higgs_audio_tts_4b_q8_0",
           "name": "Higgs Audio v3 TTS 4B Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "higgs-audio-v3-tts-4b-q8_0.gguf",
           "files": [
@@ -768,13 +1963,13 @@
             }
           ],
           "size_mb": 4859,
-          "offer": false,
-          "why_not": "4859 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "higgs_audio_tts_4b_bf16",
           "name": "Higgs Audio v3 TTS 4B BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "higgs-audio-v3-tts-4b-bf16.gguf",
           "files": [
             {
@@ -786,7 +1981,7 @@
           ],
           "size_mb": 8107,
           "offer": false,
-          "why_not": "8107 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -813,11 +2008,16 @@
       "license": "bilibili Model Use License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/IndexTeam/IndexTTS-2",
+      "tags": [
+        "commercial-conditional",
+        "supported"
+      ],
       "packages": [
         {
           "id": "index_tts2_q8_0",
           "name": "IndexTTS2 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "index-tts2-q8_0.gguf",
           "files": [
@@ -829,13 +2029,13 @@
             }
           ],
           "size_mb": 3465,
-          "offer": false,
-          "why_not": "3465 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "index_tts2_f16",
           "name": "IndexTTS2 F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "index-tts2-f16.gguf",
           "files": [
             {
@@ -847,12 +2047,13 @@
           ],
           "size_mb": 4431,
           "offer": false,
-          "why_not": "4431 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_orig",
           "name": "IndexTTS2 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "index-tts2-orig.gguf",
           "files": [
             {
@@ -864,12 +2065,13 @@
           ],
           "size_mb": 7710,
           "offer": false,
-          "why_not": "7710 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_5_q8_0",
           "name": "IndexTTS2.5 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "index-tts2_5-q8_0.gguf",
           "files": [
             {
@@ -881,12 +2083,13 @@
           ],
           "size_mb": 3340,
           "offer": false,
-          "why_not": "3340 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_5_f16",
           "name": "IndexTTS2.5 F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "index-tts2_5-f16.gguf",
           "files": [
             {
@@ -898,12 +2101,13 @@
           ],
           "size_mb": 4336,
           "offer": false,
-          "why_not": "4336 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "index_tts2_5_orig",
           "name": "IndexTTS2.5 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "index-tts2_5-orig.gguf",
           "files": [
             {
@@ -915,7 +2119,7 @@
           ],
           "size_mb": 7519,
           "offer": false,
-          "why_not": "7519 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -936,11 +2140,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/owensong/Inflect-Micro-v2",
+      "tags": [
+        "community"
+      ],
       "packages": [
         {
           "id": "inflect_micro_v2_orig",
           "name": "Inflect Micro v2 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "inflect-micro-v2-orig.gguf",
           "files": [
@@ -976,11 +2184,15 @@
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Aratako/Irodori-TTS-500M-v3",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "irodori_tts_v4_small_q8_0",
           "name": "Irodori-TTS v4.1 Small Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "irodori-tts-v4-small-q8_0.gguf",
           "files": [
@@ -998,6 +2210,7 @@
           "id": "irodori_tts_v4_1_anime_q8_0",
           "name": "Irodori-TTS v4.1 Anime Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "irodori-tts-v4.1-anime-q8_0.gguf",
           "files": [
             {
@@ -1015,6 +2228,7 @@
           "id": "irodori_tts_v4_small_f16",
           "name": "Irodori-TTS v4.1 Small F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "irodori-tts-v4-small-f16.gguf",
           "files": [
             {
@@ -1032,6 +2246,7 @@
           "id": "irodori_tts_600m_v3_voicedesign_q8_0",
           "name": "Irodori-TTS 600M v3 VoiceDesign Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "irodori-tts-600m-v3-voicedesign-q8_0.gguf",
           "files": [
             {
@@ -1049,6 +2264,7 @@
           "id": "irodori_tts_600m_v3_voicedesign_f16",
           "name": "Irodori-TTS 600M v3 VoiceDesign F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "irodori-tts-600m-v3-voicedesign-f16.gguf",
           "files": [
             {
@@ -1066,6 +2282,7 @@
           "id": "irodori_tts_500m_v3_q8_0",
           "name": "Irodori-TTS 500M v3 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "irodori-tts-500m-v3-q8_0.gguf",
           "files": [
             {
@@ -1083,6 +2300,7 @@
           "id": "irodori_tts_v4_1_small_mf_q8_0",
           "name": "Irodori-TTS v4.1 Small MeanFlow Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "irodori-tts-v4.1-small-mf-q8_0.gguf",
           "files": [
             {
@@ -1100,6 +2318,7 @@
           "id": "irodori_tts_v4_1_small_mf_f16",
           "name": "Irodori-TTS v4.1 Small MeanFlow F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "irodori-tts-v4.1-small-mf-f16.gguf",
           "files": [
             {
@@ -1117,6 +2336,7 @@
           "id": "irodori_tts_500m_v3_f16",
           "name": "Irodori-TTS 500M v3 F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "irodori-tts-500m-v3-f16.gguf",
           "files": [
             {
@@ -1159,11 +2379,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/KittenML/kitten-tts-mini-0.8",
+      "tags": [
+        "community"
+      ],
       "packages": [
         {
           "id": "kitten_tts_mini_0_8_orig",
           "name": "KittenTTS Mini 0.8 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "kitten-tts-mini-0.8-orig.gguf",
           "files": [
@@ -1261,11 +2485,177 @@
       "license": "Stellon Labs Community License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/KittenML/kitten-tts-2",
+      "third_party": true,
+      "tags": [
+        "commercial-conditional",
+        "experimental",
+        "third-party"
+      ],
       "packages": [
+        {
+          "id": "kitten_tts2_bf16",
+          "name": "Kitten TTS 2 BF16 GGUF (Previous Checkpoint)",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "kitten-tts2-bf16-multilingual.gguf",
+          "files": [
+            {
+              "rel": "kitten-tts2-bf16-multilingual.gguf",
+              "path": "kitten-tts2-bf16-multilingual.gguf",
+              "sha256": "1e1d37f2eaa17a6248ffa12f088ed89ae162844f185a7da5e57704b0c1dff18e",
+              "size": 4603407040
+            },
+            {
+              "rel": "LICENSE",
+              "path": "LICENSE",
+              "sha256": "f2429d9172b1e192102ab07552d7ca86c981f13598cbe3b51cc1fbd94604e1a3",
+              "size": 12478
+            },
+            {
+              "rel": "NOTICE",
+              "path": "NOTICE",
+              "sha256": "d8d3652f8ff8ebe338fe1259e02659a67ce8dc65f34dca53ce6896fbf07560d8",
+              "size": 2255
+            },
+            {
+              "rel": "native/LICENSE",
+              "path": "native/LICENSE",
+              "sha256": "4248e910a928849fe5815a0f9236e17fa07768d95b9193212752c464b93d6caa",
+              "size": 1067
+            },
+            {
+              "rel": "speaker/LICENSE",
+              "path": "speaker/LICENSE",
+              "sha256": "14d7016ad68e7394d6e6b78d96cc2ae431c905287b89674cfdf021e79e62b8ba",
+              "size": 1061
+            },
+            {
+              "rel": "SHA256SUMS",
+              "path": "SHA256SUMS",
+              "sha256": "ae8039b0e806d7770b7c62566825a72e3d692bb34dfbdcdc400f2991cf47c81f",
+              "size": 1232
+            }
+          ],
+          "size_mb": 4390,
+          "repo": "dignome/kitten_tts2",
+          "revision": "895debc13b2c104d7e89c9c71a57f8f1e7173b12",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "kitten_tts2_q8_v2",
+          "name": "Kitten TTS 2 Q8 GGUF (Previous Checkpoint)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "kitten-tts2-q8-v2-multilingual.gguf",
+          "files": [
+            {
+              "rel": "kitten-tts2-q8-v2-multilingual.gguf",
+              "path": "kitten-tts2-q8-v2-multilingual.gguf",
+              "sha256": "a9c14096dc9aac53ac38658ac41d0c296d0b5d24cfc26b1dd5a38e8dba0e2cfe",
+              "size": 3282201248
+            },
+            {
+              "rel": "LICENSE",
+              "path": "LICENSE",
+              "sha256": "f2429d9172b1e192102ab07552d7ca86c981f13598cbe3b51cc1fbd94604e1a3",
+              "size": 12478
+            },
+            {
+              "rel": "NOTICE",
+              "path": "NOTICE",
+              "sha256": "d8d3652f8ff8ebe338fe1259e02659a67ce8dc65f34dca53ce6896fbf07560d8",
+              "size": 2255
+            },
+            {
+              "rel": "native/LICENSE",
+              "path": "native/LICENSE",
+              "sha256": "4248e910a928849fe5815a0f9236e17fa07768d95b9193212752c464b93d6caa",
+              "size": 1067
+            },
+            {
+              "rel": "speaker/LICENSE",
+              "path": "speaker/LICENSE",
+              "sha256": "14d7016ad68e7394d6e6b78d96cc2ae431c905287b89674cfdf021e79e62b8ba",
+              "size": 1061
+            },
+            {
+              "rel": "SHA256SUMS",
+              "path": "SHA256SUMS",
+              "sha256": "ae8039b0e806d7770b7c62566825a72e3d692bb34dfbdcdc400f2991cf47c81f",
+              "size": 1232
+            }
+          ],
+          "size_mb": 3130,
+          "repo": "dignome/kitten_tts2",
+          "revision": "895debc13b2c104d7e89c9c71a57f8f1e7173b12",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "kitten_tts2_q4",
+          "name": "Kitten TTS 2 Hybrid Q4 GGUF (Previous Checkpoint, Experimental)",
+          "precision": "q4_0",
+          "format": "gguf",
+          "gguf": "kitten-tts2-q4-multilingual.gguf",
+          "files": [
+            {
+              "rel": "kitten-tts2-q4-multilingual.gguf",
+              "path": "kitten-tts2-q4-multilingual.gguf",
+              "sha256": "179af8729c562ed1a3bbad7f08841ec7c0409c6ad753b381b1ea76531f7c01e3",
+              "size": 2273735456
+            },
+            {
+              "rel": "LICENSE",
+              "path": "LICENSE",
+              "sha256": "f2429d9172b1e192102ab07552d7ca86c981f13598cbe3b51cc1fbd94604e1a3",
+              "size": 12478
+            },
+            {
+              "rel": "NOTICE",
+              "path": "NOTICE",
+              "sha256": "d8d3652f8ff8ebe338fe1259e02659a67ce8dc65f34dca53ce6896fbf07560d8",
+              "size": 2255
+            },
+            {
+              "rel": "native/LICENSE",
+              "path": "native/LICENSE",
+              "sha256": "4248e910a928849fe5815a0f9236e17fa07768d95b9193212752c464b93d6caa",
+              "size": 1067
+            },
+            {
+              "rel": "speaker/LICENSE",
+              "path": "speaker/LICENSE",
+              "sha256": "14d7016ad68e7394d6e6b78d96cc2ae431c905287b89674cfdf021e79e62b8ba",
+              "size": 1061
+            },
+            {
+              "rel": "SHA256SUMS",
+              "path": "SHA256SUMS",
+              "sha256": "ae8039b0e806d7770b7c62566825a72e3d692bb34dfbdcdc400f2991cf47c81f",
+              "size": 1232
+            }
+          ],
+          "size_mb": 2168,
+          "repo": "dignome/kitten_tts2",
+          "revision": "895debc13b2c104d7e89c9c71a57f8f1e7173b12",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
         {
           "id": "kitten_tts2_20261021_q8_0",
           "name": "Kitten TTS 2 2026-10-21 Q8 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "kitten-tts2-20261021-q8_0.gguf",
           "files": [
@@ -1277,13 +2667,13 @@
             }
           ],
           "size_mb": 3188,
-          "offer": false,
-          "why_not": "3188 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "kitten_tts2_20261021_q4_0",
           "name": "Kitten TTS 2 2026-10-21 Q4 GGUF (BF16 Embedding)",
           "precision": "q4_0",
+          "format": "gguf",
           "gguf": "kitten-tts2-20261021-q4_0.gguf",
           "files": [
             {
@@ -1381,11 +2771,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/hexgrad/Kokoro-82M",
+      "tags": [
+        "community"
+      ],
       "packages": [
         {
           "id": "kokoro_82m_q8_0",
           "name": "Kokoro 82M Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "kokoro-82m-q8_0.gguf",
           "files": [
@@ -1403,6 +2797,7 @@
           "id": "kokoro_82m_bf16",
           "name": "Kokoro 82M BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "kokoro-82m-bf16.gguf",
           "files": [
             {
@@ -1465,11 +2860,15 @@
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kugelaudio/kugelaudio-0-open",
+      "tags": [
+        "experimental"
+      ],
       "packages": [
         {
           "id": "kugelaudio_0_open_bf16",
           "name": "KugelAudio-0-Open BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "kugelaudio-0-open-bf16.gguf",
           "files": [
             {
@@ -1481,12 +2880,13 @@
           ],
           "size_mb": 16489,
           "offer": false,
-          "why_not": "16489 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "kugelaudio_0_open_q8_0",
           "name": "KugelAudio-0-Open Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "kugelaudio-0-open-q8_0.gguf",
           "files": [
@@ -1498,13 +2898,13 @@
             }
           ],
           "size_mb": 9300,
-          "offer": false,
-          "why_not": "9300 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "kugelaudio_0_open_q4_k",
           "name": "KugelAudio-0-Open Q4_K GGUF",
           "precision": "q4_k",
+          "format": "gguf",
           "gguf": "kugelaudio-0-open-q4_k.gguf",
           "files": [
             {
@@ -1516,7 +2916,637 @@
           ],
           "size_mb": 5467,
           "offer": false,
-          "why_not": "5467 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "lfm2_audio",
+      "name": "LFM2.5-Audio",
+      "description": "Liquid AI's LFM2.5-Audio, loaded from the llama.cpp-format GGUF components Liquid publishes. ASR: a FastConformer encoder feeds an LFM2 hybrid short-conv/attention backbone. TTS: the backbone generates audio frames through a depthformer, and an LFM2 detokenizer and ISTFT turn them into 24 kHz audio. S2S: a spoken question goes in as for ASR, and the reply comes out as interleaved text and audio.",
+      "status": "experimental",
+      "tasks": [
+        "asr",
+        "tts",
+        "s2s"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "voices": [
+        "us_male",
+        "us_female",
+        "uk_male",
+        "uk_female"
+      ],
+      "license": "LFM Open License v1.0",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/LiquidAI/LFM2.5-Audio-1.5B",
+      "third_party": true,
+      "tags": [
+        "commercial-conditional",
+        "experimental",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "lfm2_audio_1_5b_q8_0",
+          "name": "LFM2.5-Audio-1.5B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "LFM2.5-Audio-1.5B-Q8_0.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-Q8_0.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "path": "LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "sha256": "fce1362831bad25de69a9a83d5016adf64e9a83bb5f9f97c092256ba8236f7d0",
+              "size": 1246253280
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "sha256": "8f943619aa95cfb6218347ffd97edc4c485e76b6a839c899a4d9617db1939c67",
+              "size": 293443936
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "sha256": "3063b8ebfe08e231353506a23e765a4016db31fbb9cdd2881f3283a390313f23",
+              "size": 205742272
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-Q8_0.gguf",
+              "sha256": "74f7f648699dcd819bb1eca8e80dfeed5a83684395c443d876b25bb3bcac15e3",
+              "size": 76957632
+            }
+          ],
+          "size_mb": 1737,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-GGUF",
+          "revision": "7d525f883a077e20afb782f2ff618edcae0e39e4",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "lfm2_audio_1_5b_f16",
+          "name": "LFM2.5-Audio-1.5B F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-F16.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-F16.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-F16.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-F16.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-F16.gguf",
+              "path": "LFM2.5-Audio-1.5B-F16.gguf",
+              "sha256": "60c8b3c36e52ee75deeccf036297f4a0f2bd156375fe866f1552cca8711ac5fe",
+              "size": 2343325920
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-F16.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-F16.gguf",
+              "sha256": "71330d7820768417d950f2dce42227896c7f6146917453957a63ba765decf621",
+              "size": 458806624
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-F16.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-F16.gguf",
+              "sha256": "203ce137dafd19132aa4f536faaf44494ea93274d0e665a160aa044f76692440",
+              "size": 387159232
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-F16.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-F16.gguf",
+              "sha256": "465a08ae25120a40399156658e50f9d6f6685d62e8a49ef5eb6c178b09a8888e",
+              "size": 142699392
+            }
+          ],
+          "size_mb": 3177,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-GGUF",
+          "revision": "7d525f883a077e20afb782f2ff618edcae0e39e4",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm2_audio_1_5b_q4_0",
+          "name": "LFM2.5-Audio-1.5B Q4_0 GGUF",
+          "precision": "q4_0",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-Q4_0.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-Q4_0.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "path": "LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "sha256": "3583bee853be20331ca342b0593fefd8acc43fb61a41ec6f1a1dc7465823e0d8",
+              "size": 695750880
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "sha256": "6b483682c263b100f8cc8022d61507e446b1d320b9febc328e7960f72d03f7ea",
+              "size": 219511136
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "sha256": "423cfcb054f41b69a5706226c243abc96d2531c3aff1121f7a2ed17149b79c95",
+              "size": 108986560
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-Q4_0.gguf",
+              "sha256": "01ec6afe4578bb1e02a4d43d87e7e5827d6b3d94d2d36912ee931b9c3050f1c1",
+              "size": 50546112
+            }
+          ],
+          "size_mb": 1025,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-GGUF",
+          "revision": "7d525f883a077e20afb782f2ff618edcae0e39e4",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm2_audio_1_5b_jp_q8_0",
+          "name": "LFM2.5-Audio-1.5B-JP Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "path": "LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "sha256": "f7fda7dce0e7246480406ce814eb19e499fc86255f3a33ed19e6cd329b1a4c09",
+              "size": 1246253248
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "sha256": "710b339f336488b97800761b26a843c326fba6e390c532bcb6dcd5fa34dcf521",
+              "size": 293443840
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "sha256": "e8b13a4b6964c3e7c12aa0c9b6d3a98ebc5128cca01292660cf7a893a5c3b7c6",
+              "size": 205742368
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-JP-Q8_0.gguf",
+              "sha256": "744a50aacb44a573b64bb33c5b764afb3b1dd88542f7f25dfd8272a7dcc52627",
+              "size": 74584224
+            }
+          ],
+          "size_mb": 1735,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF",
+          "revision": "64b96718b341dbd5650f9e85627cecdcbd4ac61b",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm2_audio_1_5b_jp_f16",
+          "name": "LFM2.5-Audio-1.5B-JP F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-F16.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-JP-F16.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "path": "LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "sha256": "ca026dba030641f98e20758f658fa1c69fb94778b48a61ee753767fb99ae96c0",
+              "size": 2343325888
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "sha256": "eb175b6824eb2cf3908aabedd7a1df171a51bde34c503eefe622eb0d574f348c",
+              "size": 432067840
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "sha256": "21d0035603e31b75cfca03b9b06182ebb3542be1bcbf0ec4b7168e69d7c312db",
+              "size": 387159328
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-JP-F16.gguf",
+              "sha256": "99939053188821f95d8a7e35adc8c8a325a857efde7b83e1096f05835fbcda42",
+              "size": 140325984
+            }
+          ],
+          "size_mb": 3149,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF",
+          "revision": "64b96718b341dbd5650f9e85627cecdcbd4ac61b",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm2_audio_1_5b_jp_f32",
+          "name": "LFM2.5-Audio-1.5B-JP F32 GGUF",
+          "precision": "f32",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-F32.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-JP-F32.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "path": "LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "sha256": "4c94c6f8752c9ef56a4fc7c4d4a0d9dcc4dfcc63336c4507add41852616363bb",
+              "size": 4683747520
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "sha256": "e63b2bf19316e08f50f8be87e639e769b4fa335dadb003c04d2e7a5b68bc71f7",
+              "size": 727799040
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "sha256": "10b3b99867516e85e6d52ea998bc5472b20473bcd91d5c96f5fc3c970ff839f6",
+              "size": 774182176
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-JP-F32.gguf",
+              "sha256": "c2cb699c453dc72f73f71403ff786e2e6b5627ad34c53beca30c7e4641feb758",
+              "size": 280575072
+            }
+          ],
+          "size_mb": 6166,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF",
+          "revision": "64b96718b341dbd5650f9e85627cecdcbd4ac61b",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm2_audio_1_5b_jp_q4_0",
+          "name": "LFM2.5-Audio-1.5B-JP Q4_0 GGUF",
+          "precision": "q4_0",
+          "format": "gguf",
+          "gguf": "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+          "ggufs": [
+            "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+            "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+            "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+            "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "path": "LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "sha256": "d74e971956010953f5fbdf46ea8c4db6873b1b13a7893c4830f39f2ce7bba313",
+              "size": 695750848
+            },
+            {
+              "rel": "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "path": "mmproj-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "sha256": "5730a8407b06c04efa55049a48709818fa8c5bf66921a07eb9eb94c34bd62cc4",
+              "size": 219511040
+            },
+            {
+              "rel": "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "path": "vocoder-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "sha256": "d00983edd937e3dc53727319f5c5cf7f53c278545a3935b4affff6a230947398",
+              "size": 108986656
+            },
+            {
+              "rel": "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "path": "tokenizer-LFM2.5-Audio-1.5B-JP-Q4_0.gguf",
+              "sha256": "d776c8b615971ee21a2465ad573fcd4c348b568d16b83e6a7ce70ead74a889ec",
+              "size": 48172704
+            }
+          ],
+          "size_mb": 1022,
+          "repo": "LiquidAI/LFM2.5-Audio-1.5B-JP-GGUF",
+          "revision": "64b96718b341dbd5650f9e85627cecdcbd4ac61b",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "lfm3_audio",
+      "name": "LFM3-Audio",
+      "description": "Liquid AI's LFM3-Audio-2B, from the llama.cpp-format GGUFs Liquid publishes or the upstream safetensors directory. ASR: a log-mel LFM2 encoder feeds an LFM3 hybrid conv/attention backbone. TTS: the backbone drives a bidirectional MaskGIT depth decoder (12 codebooks, 12.5 Hz) and the LiquidCodec decoder and ISTFT give 24 kHz audio. S2S: a spoken question in, interleaved text and audio out, with client-held multi-turn history.",
+      "status": "experimental",
+      "tasks": [
+        "asr",
+        "tts",
+        "s2s"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "ar",
+        "da",
+        "de",
+        "el",
+        "es",
+        "fi",
+        "fr",
+        "he",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "sv",
+        "tr",
+        "zh"
+      ],
+      "voices": [
+        "arabic_female",
+        "arabic_male",
+        "danish_female",
+        "danish_male",
+        "german_female",
+        "german_male",
+        "greek_female",
+        "greek_male",
+        "british_english_female",
+        "british_english_male",
+        "american_english_female",
+        "american_english_male",
+        "finnish_female",
+        "finnish_male",
+        "french_female",
+        "french_male",
+        "hebrew_female",
+        "hebrew_male",
+        "italian_female",
+        "italian_male",
+        "japanese_female",
+        "japanese_male",
+        "korean_female",
+        "korean_male",
+        "dutch_female",
+        "dutch_male",
+        "polish_female",
+        "polish_male",
+        "portuguese_female",
+        "portuguese_male",
+        "spanish_female",
+        "spanish_male",
+        "swedish_female",
+        "swedish_male",
+        "turkish_female",
+        "turkish_male",
+        "chinese_female",
+        "chinese_male"
+      ],
+      "license": "LFM Open License v1.0",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/LiquidAI/LFM3-Audio-2B",
+      "third_party": true,
+      "tags": [
+        "commercial-conditional",
+        "experimental",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "lfm3_audio_2b_q8_0",
+          "name": "LFM3-Audio-2B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "LFM3-Audio-2B-Q8_0.gguf",
+          "ggufs": [
+            "LFM3-Audio-2B-Q8_0.gguf",
+            "mmproj-LFM3-Audio-2B-Q8_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM3-Audio-2B-Q8_0.gguf",
+              "path": "LFM3-Audio-2B-Q8_0.gguf",
+              "sha256": "d4e36902ba8f0ee7b333596030a59d650f88ac76660b4d9ba5ff77c3c2258fc0",
+              "size": 1846236704
+            },
+            {
+              "rel": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "path": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "sha256": "26601e904245a85bd8f3cf320a629e897cfc01c1d09369e8b4fd951f13024d3e",
+              "size": 337862080
+            }
+          ],
+          "size_mb": 2082,
+          "repo": "LiquidAI/LFM3-Audio-2B-GGUF",
+          "revision": "fcfae9027c00a6f3f872c48a841cfeb77e2b5a1c",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "lfm3_audio_2b_f16",
+          "name": "LFM3-Audio-2B F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "LFM3-Audio-2B-F16.gguf",
+          "ggufs": [
+            "LFM3-Audio-2B-F16.gguf",
+            "mmproj-LFM3-Audio-2B-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM3-Audio-2B-F16.gguf",
+              "path": "LFM3-Audio-2B-F16.gguf",
+              "sha256": "aaac1e611220b38fb73da44118480acafab0c1076acd25a99088f35960b6f47d",
+              "size": 3466624544
+            },
+            {
+              "rel": "mmproj-LFM3-Audio-2B-F16.gguf",
+              "path": "mmproj-LFM3-Audio-2B-F16.gguf",
+              "sha256": "bd0fce0670c96e405a753f996701dee6568bc6a1318a80091d74fb58f7510d79",
+              "size": 570846400
+            }
+          ],
+          "size_mb": 3850,
+          "repo": "LiquidAI/LFM3-Audio-2B-GGUF",
+          "revision": "fcfae9027c00a6f3f872c48a841cfeb77e2b5a1c",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm3_audio_2b_bf16",
+          "name": "LFM3-Audio-2B BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "LFM3-Audio-2B-BF16.gguf",
+          "ggufs": [
+            "LFM3-Audio-2B-BF16.gguf",
+            "mmproj-LFM3-Audio-2B-BF16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM3-Audio-2B-BF16.gguf",
+              "path": "LFM3-Audio-2B-BF16.gguf",
+              "sha256": "80948b38aa7b9c86c8afdc74ad785d73ed6929f8912212b6679d06858eaf3a15",
+              "size": 3466624544
+            },
+            {
+              "rel": "mmproj-LFM3-Audio-2B-BF16.gguf",
+              "path": "mmproj-LFM3-Audio-2B-BF16.gguf",
+              "sha256": "c20fced222c6b7e7bcd32eb0480fad5108f9ea26cadca4f106fac37747868ed9",
+              "size": 570846400
+            }
+          ],
+          "size_mb": 3850,
+          "repo": "LiquidAI/LFM3-Audio-2B-GGUF",
+          "revision": "fcfae9027c00a6f3f872c48a841cfeb77e2b5a1c",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm3_audio_2b_q4_k_m",
+          "name": "LFM3-Audio-2B Q4_K_M GGUF (Q8_0 mmproj)",
+          "precision": "q4_k_m",
+          "format": "gguf",
+          "gguf": "LFM3-Audio-2B-Q4_K_M.gguf",
+          "ggufs": [
+            "LFM3-Audio-2B-Q4_K_M.gguf",
+            "mmproj-LFM3-Audio-2B-Q8_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM3-Audio-2B-Q4_K_M.gguf",
+              "path": "LFM3-Audio-2B-Q4_K_M.gguf",
+              "sha256": "9a773289bd321ed879cd3a76545f6aca506e403851a45fb315420aee45625be2",
+              "size": 1099626016
+            },
+            {
+              "rel": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "path": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "sha256": "26601e904245a85bd8f3cf320a629e897cfc01c1d09369e8b4fd951f13024d3e",
+              "size": 337862080
+            }
+          ],
+          "size_mb": 1370,
+          "repo": "LiquidAI/LFM3-Audio-2B-GGUF",
+          "revision": "fcfae9027c00a6f3f872c48a841cfeb77e2b5a1c",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "lfm3_audio_2b_q4_0",
+          "name": "LFM3-Audio-2B Q4_0 GGUF (Q8_0 mmproj)",
+          "precision": "q4_0",
+          "format": "gguf",
+          "gguf": "LFM3-Audio-2B-Q4_0.gguf",
+          "ggufs": [
+            "LFM3-Audio-2B-Q4_0.gguf",
+            "mmproj-LFM3-Audio-2B-Q8_0.gguf"
+          ],
+          "files": [
+            {
+              "rel": "LFM3-Audio-2B-Q4_0.gguf",
+              "path": "LFM3-Audio-2B-Q4_0.gguf",
+              "sha256": "112e4acb79be79dcd8df5749495614817e51c064cd9ca576aead02b64b2b7584",
+              "size": 1049613856
+            },
+            {
+              "rel": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "path": "mmproj-LFM3-Audio-2B-Q8_0.gguf",
+              "sha256": "26601e904245a85bd8f3cf320a629e897cfc01c1d09369e8b4fd951f13024d3e",
+              "size": 337862080
+            }
+          ],
+          "size_mb": 1323,
+          "repo": "LiquidAI/LFM3-Audio-2B-GGUF",
+          "revision": "fcfae9027c00a6f3f872c48a841cfeb77e2b5a1c",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1543,11 +3573,16 @@
         "ja",
         "ko"
       ],
+      "tags": [
+        "commercial-unknown",
+        "experimental"
+      ],
       "packages": [
         {
           "id": "m5_tts_50m_voiceclone_f16",
           "name": "M5-TTS 50M VoiceClone F16",
           "precision": "f16",
+          "format": "gguf",
           "default": true,
           "gguf": "m5-tts-50m-voiceclone-f16.gguf",
           "files": [
@@ -1565,6 +3600,7 @@
           "id": "m5_tts_50m_voiceclone_q8_0",
           "name": "M5-TTS 50M VoiceClone Q8_0",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "m5-tts-50m-voiceclone-q8_0.gguf",
           "files": [
             {
@@ -1582,6 +3618,7 @@
           "id": "m5_tts_50m_customvoice_f16",
           "name": "M5-TTS 50M CustomVoice F16",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "m5-tts-50m-customvoice-f16.gguf",
           "files": [
             {
@@ -1599,6 +3636,7 @@
           "id": "m5_tts_50m_customvoice_q8_0",
           "name": "M5-TTS 50M CustomVoice Q8_0",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "m5-tts-50m-customvoice-q8_0.gguf",
           "files": [
             {
@@ -1643,11 +3681,15 @@
       "license": "NVIDIA Open Model License",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/nvidia/magpie_tts_multilingual_357m",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "magpie_tts_orig",
           "name": "MagpieTTS Multilingual 357M Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "magpie-tts-multilingual-357m-orig.gguf",
           "files": [
             {
@@ -1665,6 +3707,7 @@
           "id": "magpie_tts_q8_0",
           "name": "MagpieTTS Multilingual 357M Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "magpie-tts-multilingual-357m-q8_0.gguf",
           "files": [
@@ -1698,11 +3741,15 @@
       "license": "Apache-2.0 (Maya1); MIT (SNAC)",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/maya-research/maya1",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "maya1_orig",
           "name": "Maya1 Original-Precision GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "maya1-orig.gguf",
           "files": [
@@ -1714,13 +3761,13 @@
             }
           ],
           "size_mb": 6373,
-          "offer": false,
-          "why_not": "6373 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "maya1_q8_0",
           "name": "Maya1 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "maya1-q8_0.gguf",
           "files": [
             {
@@ -1732,7 +3779,168 @@
           ],
           "size_mb": 3853,
           "offer": false,
-          "why_not": "3853 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "ming3_audio",
+      "name": "Ming 3.0 Audio Tiny",
+      "description": "Whisper audio encoder and hybrid KDA/MLA mixture-of-experts Thinker, with a separate continuous-latent Talker for spoken responses.",
+      "status": "experimental",
+      "tasks": [
+        "asr",
+        "s2s",
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/inclusionAI/Ming-3.0-audio-tiny",
+      "third_party": true,
+      "tags": [
+        "experimental"
+      ],
+      "packages": [
+        {
+          "id": "ming3_audio_tiny_bf16",
+          "name": "Ming 3.0 Audio Tiny BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "gguf": "ming-3.0-audio-tiny-bf16.gguf",
+          "files": [
+            {
+              "rel": "ming-3.0-audio-tiny-bf16.gguf",
+              "path": "ming-3.0-audio-tiny-bf16.gguf",
+              "sha256": "0a73ca8c4011c30ed2ed3129f18baf42734b8e71d666d4cc222362c91112e720",
+              "size": 20177585376
+            }
+          ],
+          "size_mb": 19242,
+          "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
+          "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
+          "offer": true
+        },
+        {
+          "id": "ming3_audio_tiny_q8_0",
+          "name": "Ming 3.0 Audio Tiny Q8_0 Experts",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "ming-3.0-audio-tiny-q8_0.gguf",
+          "files": [
+            {
+              "rel": "ming-3.0-audio-tiny-q8_0.gguf",
+              "path": "ming-3.0-audio-tiny-q8_0.gguf",
+              "sha256": "dd7fa9ac06bab553e28bba20074c03a7ff294dc13b364742e5c1c8f665a29a2f",
+              "size": 13665928416
+            }
+          ],
+          "size_mb": 13032,
+          "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
+          "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "ming3_audio_tiny_q4_k",
+          "name": "Ming 3.0 Audio Tiny Q4_K Experts",
+          "precision": "q4_k",
+          "format": "gguf",
+          "gguf": "ming-3.0-audio-tiny-q4_k.gguf",
+          "files": [
+            {
+              "rel": "ming-3.0-audio-tiny-q4_k.gguf",
+              "path": "ming-3.0-audio-tiny-q4_k.gguf",
+              "sha256": "bcb01252e011736a7167637a9e0fb379bf81145004aa0be0b9a3c3fd402d75bf",
+              "size": 9966699744
+            }
+          ],
+          "size_mb": 9504,
+          "repo": "audio-cpp/Ming-3.0-Audio-Tiny-GGUF",
+          "revision": "f7ada3dbe5b7808a8a8a31266d26a6743b1d2512",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "ming3_tts",
+      "name": "Ming 3.0 TTS 0.5B",
+      "description": "Multilingual continuous-latent speech synthesis with a Qwen backbone, flow-matching acoustic head, CAMPPlus speaker conditioning and an audio VAE.",
+      "status": "supported",
+      "tasks": [
+        "tts",
+        "clone",
+        "design"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "de",
+        "fr",
+        "es"
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/inclusionAI/Ming-3.0-tts-0.5B",
+      "third_party": true,
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "ming_3_0_tts_0_5b_bf16",
+          "name": "Ming 3.0 TTS 0.5B BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "gguf": "ming-3.0-tts-0.5b-bf16.gguf",
+          "files": [
+            {
+              "rel": "ming-3.0-tts-0.5b-bf16.gguf",
+              "path": "ming-3.0-tts-0.5b-bf16.gguf",
+              "sha256": "43f108a4e6bb54af13071d0cb345a094e0b011b3b8318d8fb2c61753733f5312",
+              "size": 2998284288
+            }
+          ],
+          "size_mb": 2859,
+          "repo": "audio-cpp/Ming-3.0-TTS-0.5B-GGUF",
+          "revision": "2eb8d37c7f10672e69c8aa33091baa04c461b66c",
+          "offer": true
+        },
+        {
+          "id": "ming_3_0_tts_0_5b_q8_0",
+          "name": "Ming 3.0 TTS 0.5B Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "ming-3.0-tts-0.5b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "ming-3.0-tts-0.5b-q8_0.gguf",
+              "path": "ming-3.0-tts-0.5b-q8_0.gguf",
+              "sha256": "fcf2aa25e8e9cf2065a936e506581735c64d6255fb7869f09fbb61a2dde09aa1",
+              "size": 1742280896
+            }
+          ],
+          "size_mb": 1661,
+          "repo": "audio-cpp/Ming-3.0-TTS-0.5B-GGUF",
+          "revision": "2eb8d37c7f10672e69c8aa33091baa04c461b66c",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1755,13 +3963,74 @@
       "license": "MiniMax H3 Community License",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/MiniMaxAI/MiniMax-H3",
+      "tags": [
+        "commercial-conditional",
+        "experimental",
+        "multi-gguf"
+      ],
       "packages": [
         {
           "id": "minimax_h3_q4_k",
           "name": "MiniMax-H3 Q4_K GGUF",
           "precision": "q4_k",
+          "format": "gguf",
           "default": true,
+          "gguf": "text_encoder_q4_k.gguf",
+          "ggufs": [
+            "text_encoder_q4_k.gguf",
+            "dit.gguf",
+            "audio_vae_folded_f16.gguf",
+            "video_vae.gguf"
+          ],
           "files": [
+            {
+              "rel": "configuration.json",
+              "path": "MiniMax-H3-Q4-GGUF/configuration.json",
+              "sha256": "5a10ab279cf9fe25d65a1813f0785c08e33d9db550053ae5f8456cdfa44b87c6",
+              "size": 34
+            },
+            {
+              "rel": "FL2VA/processor/chat_template.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/chat_template.json",
+              "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce",
+              "size": 5499
+            },
+            {
+              "rel": "FL2VA/processor/merges.txt",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/merges.txt",
+              "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+              "size": 1671839
+            },
+            {
+              "rel": "FL2VA/processor/preprocessor_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/preprocessor_config.json",
+              "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+              "size": 390
+            },
+            {
+              "rel": "FL2VA/processor/tokenizer.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/tokenizer.json",
+              "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+              "size": 7032403
+            },
+            {
+              "rel": "FL2VA/processor/tokenizer_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/tokenizer_config.json",
+              "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+              "size": 11003
+            },
+            {
+              "rel": "FL2VA/processor/video_preprocessor_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/video_preprocessor_config.json",
+              "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+              "size": 385
+            },
+            {
+              "rel": "FL2VA/processor/vocab.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/vocab.json",
+              "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+              "size": 2776833
+            },
             {
               "rel": "text_encoder_q4_k.gguf",
               "path": "MiniMax-H3-Q4-GGUF/text_encoder_q4_k.gguf",
@@ -1787,15 +4056,73 @@
               "size": 1374245472
             }
           ],
-          "size_mb": 30929,
-          "offer": false,
-          "why_not": "MiniMax-H3-Q4-GGUF/FL2VA/processor/vocab.json has no sha256 in the listing"
+          "size_mb": 30940,
+          "tags": [
+            "multi-gguf"
+          ],
+          "offer": true
         },
         {
           "id": "minimax_h3_q4_k_int8_dit",
           "name": "MiniMax-H3 Q4_K GGUF + INT8 ConvRot DiT",
           "precision": "q4_k",
+          "format": "gguf",
+          "gguf": "text_encoder_q4_k.gguf",
+          "ggufs": [
+            "text_encoder_q4_k.gguf",
+            "dit_int8.gguf",
+            "audio_vae_folded_f16.gguf",
+            "video_vae.gguf"
+          ],
           "files": [
+            {
+              "rel": "configuration.json",
+              "path": "MiniMax-H3-Q4-GGUF/configuration.json",
+              "sha256": "5a10ab279cf9fe25d65a1813f0785c08e33d9db550053ae5f8456cdfa44b87c6",
+              "size": 34
+            },
+            {
+              "rel": "FL2VA/processor/chat_template.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/chat_template.json",
+              "sha256": "5c72a170d2a4a1a3bc5adad2e689ae28138a9700e5b8c96c0266331e86c0acce",
+              "size": 5499
+            },
+            {
+              "rel": "FL2VA/processor/merges.txt",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/merges.txt",
+              "sha256": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+              "size": 1671839
+            },
+            {
+              "rel": "FL2VA/processor/preprocessor_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/preprocessor_config.json",
+              "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+              "size": 390
+            },
+            {
+              "rel": "FL2VA/processor/tokenizer.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/tokenizer.json",
+              "sha256": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+              "size": 7032403
+            },
+            {
+              "rel": "FL2VA/processor/tokenizer_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/tokenizer_config.json",
+              "sha256": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+              "size": 11003
+            },
+            {
+              "rel": "FL2VA/processor/video_preprocessor_config.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/video_preprocessor_config.json",
+              "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+              "size": 385
+            },
+            {
+              "rel": "FL2VA/processor/vocab.json",
+              "path": "MiniMax-H3-Q4-GGUF/FL2VA/processor/vocab.json",
+              "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+              "size": 2776833
+            },
             {
               "rel": "text_encoder_q4_k.gguf",
               "path": "MiniMax-H3-Q4-GGUF/text_encoder_q4_k.gguf",
@@ -1821,9 +4148,12 @@
               "size": 1374245472
             }
           ],
-          "size_mb": 32760,
+          "size_mb": 32771,
+          "tags": [
+            "multi-gguf"
+          ],
           "offer": false,
-          "why_not": "MiniMax-H3-Q4-GGUF/FL2VA/processor/vocab.json has no sha256 in the listing"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1846,11 +4176,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Aratako/MioTTS-1.7B",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "miotts_1_7b_q8_0",
           "name": "MioTTS 1.7B Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "miotts-1.7b-q8_0.gguf",
           "files": [
@@ -1868,6 +4202,7 @@
           "id": "miotts_1_7b_bf16",
           "name": "MioTTS 1.7B BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "miotts-1.7b-bf16.gguf",
           "files": [
             {
@@ -1879,12 +4214,13 @@
           ],
           "size_mb": 3355,
           "offer": false,
-          "why_not": "3355 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "miotts_1_7b_orig",
           "name": "MioTTS 1.7B Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "miotts-1.7b-orig.gguf",
           "files": [
             {
@@ -1896,7 +4232,7 @@
           ],
           "size_mb": 3355,
           "offer": false,
-          "why_not": "3355 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1948,11 +4284,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Local-Transformer-v1.5",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "moss_tts_local_v1_5_q8_0",
           "name": "MOSS-TTS-Local v1.5 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "moss-tts-local-v1.5-q8_0.gguf",
           "files": [
@@ -1964,13 +4304,13 @@
             }
           ],
           "size_mb": 7164,
-          "offer": false,
-          "why_not": "7164 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "moss_tts_local_v1_5_bf16",
           "name": "MOSS-TTS-Local v1.5 BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "moss-tts-local-v1.5-bf16.gguf",
           "files": [
             {
@@ -1982,7 +4322,7 @@
           ],
           "size_mb": 12748,
           "offer": false,
-          "why_not": "12748 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -2023,11 +4363,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-Nano-100M",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "moss_tts_nano_100m_q8_0",
           "name": "MOSS-TTS-Nano 100M Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "moss-tts-nano-100m-q8_0.gguf",
           "files": [
@@ -2045,6 +4389,7 @@
           "id": "moss_tts_nano_100m_bf16",
           "name": "MOSS-TTS-Nano 100M BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "moss-tts-nano-100m-bf16.gguf",
           "files": [
             {
@@ -2055,6 +4400,198 @@
             }
           ],
           "size_mb": 317,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "moss_tts_v15",
+      "name": "MOSS-TTS-v1.5",
+      "description": "8B delay-pattern MOSS-TTS: zero-shot voice cloning from a short reference, 24 kHz, with an explicit duration budget.",
+      "status": "experimental",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTS-v1.5",
+      "third_party": true,
+      "tags": [
+        "experimental",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "moss_tts_v15_q8_0_codec_f16",
+          "name": "MOSS-TTS-v1.5 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "moss_tts_v15_q8_0_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_tts_v15_q8_0_codec_f16.gguf",
+              "path": "moss_tts_v15_q8_0_codec_f16.gguf",
+              "sha256": "2cc439a9574c6541621351fbeef924c7cfc0abcfef454549a070ac0fc44af08a",
+              "size": 13184125376
+            }
+          ],
+          "size_mb": 12573,
+          "repo": "christopherthompson81/MOSS-TTS-v1.5-GGUF",
+          "revision": "a8acc93aef7acc2e74eafe3a70833b33a92fd38a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "moss_tts_v15_q4_k_codec_f16",
+          "name": "MOSS-TTS-v1.5 Q4_K GGUF",
+          "precision": "q4_k",
+          "format": "gguf",
+          "gguf": "moss_tts_v15_q4_k_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_tts_v15_q4_k_codec_f16.gguf",
+              "path": "moss_tts_v15_q4_k_codec_f16.gguf",
+              "sha256": "c33951b9cf49c21c8af8a73176c20f688687ca1a5b8c0a84b6edd19a5feef7cd",
+              "size": 9258125760
+            }
+          ],
+          "size_mb": 8829,
+          "repo": "christopherthompson81/MOSS-TTS-v1.5-GGUF",
+          "revision": "a8acc93aef7acc2e74eafe3a70833b33a92fd38a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "moss_tts_v15_bf16_codec_f16",
+          "name": "MOSS-TTS-v1.5 BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "moss_tts_v15_bf16_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_tts_v15_bf16_codec_f16.gguf",
+              "path": "moss_tts_v15_bf16_codec_f16.gguf",
+              "sha256": "d1faa04be0497b5b9885247296744ce3832c4ec5bae1322fdc6b4903ec99b175",
+              "size": 20545374656
+            }
+          ],
+          "size_mb": 19593,
+          "repo": "christopherthompson81/MOSS-TTS-v1.5-GGUF",
+          "revision": "a8acc93aef7acc2e74eafe3a70833b33a92fd38a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "moss_ttsd",
+      "name": "MOSS-TTSD",
+      "description": "8B delay-pattern dialogue TTS: speaker-tagged conversation in one take, with per-speaker zero-shot voice cloning. 24 kHz, 16 codebooks.",
+      "status": "experimental",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-TTSD-v1.0",
+      "third_party": true,
+      "tags": [
+        "experimental",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "moss_ttsd_q8_0_codec_f16",
+          "name": "MOSS-TTSD Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "moss_ttsd_q8_0_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_ttsd_q8_0_codec_f16.gguf",
+              "path": "moss_ttsd_q8_0_codec_f16.gguf",
+              "sha256": "2f923247e89e79496686961eae8ae0321eb91bb7b30ea19f75e339edf4224576",
+              "size": 13041314784
+            }
+          ],
+          "size_mb": 12437,
+          "repo": "christopherthompson81/MOSS-TTSD-GGUF",
+          "revision": "84c3a5cbbf5fbd395bb311de9e4a73738adebf92",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "moss_ttsd_q4_k_codec_f16",
+          "name": "MOSS-TTSD Q4_K GGUF (f16 heads)",
+          "precision": "q4_k",
+          "format": "gguf",
+          "gguf": "moss_ttsd_q4_k_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_ttsd_q4_k_codec_f16.gguf",
+              "path": "moss_ttsd_q4_k_codec_f16.gguf",
+              "sha256": "68e3ba9b612f726de4af1896002e66ca4382e6ecb5c517e02e21a27a8a6e68a3",
+              "size": 10195508192
+            }
+          ],
+          "size_mb": 9723,
+          "repo": "christopherthompson81/MOSS-TTSD-GGUF",
+          "revision": "84c3a5cbbf5fbd395bb311de9e4a73738adebf92",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "moss_ttsd_bf16_codec_f16",
+          "name": "MOSS-TTSD BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "moss_ttsd_bf16_codec_f16.gguf",
+          "files": [
+            {
+              "rel": "moss_ttsd_bf16_codec_f16.gguf",
+              "path": "moss_ttsd_bf16_codec_f16.gguf",
+              "sha256": "3aaf30ae71e77bce7f2591020cc1cc6a067f583d7ace7c729252c3004a075d59",
+              "size": 20276612064
+            }
+          ],
+          "size_mb": 19337,
+          "repo": "christopherthompson81/MOSS-TTSD-GGUF",
+          "revision": "84c3a5cbbf5fbd395bb311de9e4a73738adebf92",
+          "tags": [
+            "third-party"
+          ],
           "offer": false,
           "why_not": "a variant of the family's default package"
         }
@@ -2078,11 +4615,16 @@
       "license": "NeuTTS Open License v1.0",
       "commercial_use": "Conditional",
       "weights_source": "https://huggingface.co/neuphonic/neutts-2e",
+      "tags": [
+        "commercial-conditional",
+        "supported"
+      ],
       "packages": [
         {
           "id": "neutts_2e_orig",
           "name": "NeuTTS 2E Original-Precision GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "neutts-2e-orig.gguf",
           "files": [
@@ -2118,11 +4660,18 @@
       "license": "CC-BY-NC",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/k2-fsa/OmniVoice",
+      "third_party": true,
+      "tags": [
+        "noncommercial",
+        "supported",
+        "third-party"
+      ],
       "packages": [
         {
           "id": "omnivoice_q8_0",
           "name": "OmniVoice Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "omnivoice-q8_0.gguf",
           "files": [
@@ -2140,6 +4689,7 @@
           "id": "omnivoice_bf16",
           "name": "OmniVoice BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "omnivoice-bf16.gguf",
           "files": [
             {
@@ -2157,6 +4707,7 @@
           "id": "omnivoice_f16",
           "name": "OmniVoice F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "omnivoice-f16.gguf",
           "files": [
             {
@@ -2169,6 +4720,124 @@
           "size_mb": 1563,
           "offer": false,
           "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "voicetut_tts_q8_0",
+          "name": "VoiceTut-TTS Egyptian Arabic Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "voicetut-tts-q8_0.gguf",
+          "files": [
+            {
+              "rel": "voicetut-tts-q8_0.gguf",
+              "path": "voicetut-tts-q8_0.gguf",
+              "sha256": "995a1fc8973cf376b490231aa107bd22ab1f5da003e89d11ada48f6d5058f67a",
+              "size": 1350264224
+            }
+          ],
+          "size_mb": 1287,
+          "repo": "mohammedaly22/VoiceTut-TTS-GGUF",
+          "revision": "615457bb2e9043f468e012c159146b28fa8f5959",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "voicetut_tts_f16",
+          "name": "VoiceTut-TTS Egyptian Arabic F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "gguf": "voicetut-tts-f16.gguf",
+          "files": [
+            {
+              "rel": "voicetut-tts-f16.gguf",
+              "path": "voicetut-tts-f16.gguf",
+              "sha256": "e621b1512d9d75d1c515c8dbb589b4f173758d6df5cea3781b3a2c4791693486",
+              "size": 1639524576
+            }
+          ],
+          "size_mb": 1563,
+          "repo": "mohammedaly22/VoiceTut-TTS-GGUF",
+          "revision": "615457bb2e9043f468e012c159146b28fa8f5959",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "outetts",
+      "name": "Llama-OuteTTS 1.0",
+      "description": "Llama-based open-weight TTS model for 23-language speech synthesis with one-shot voice cloning from short reference audio and automatic word-alignment support.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "ar",
+        "be",
+        "bn",
+        "de",
+        "en",
+        "es",
+        "fa",
+        "fr",
+        "hu",
+        "it",
+        "ja",
+        "ka",
+        "ko",
+        "lt",
+        "lv",
+        "nl",
+        "pl",
+        "pt",
+        "ru",
+        "sw",
+        "ta",
+        "uk",
+        "zh"
+      ],
+      "license": "CC-BY-NC-SA-4.0",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/OuteAI/Llama-OuteTTS-1.0-1B",
+      "third_party": true,
+      "tags": [
+        "community",
+        "noncommercial",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "outetts_1_0_1b_q8_0",
+          "name": "Llama-OuteTTS 1.0 1B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf",
+          "files": [
+            {
+              "rel": "Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf",
+              "path": "Text to audio (TTS)/Llama-OuteTTS-1.0-1B_Q8.gguf",
+              "sha256": "b05292715569bbd1662520b8a2dc465a74ccf602f0872359888abdd70f5f91e2",
+              "size": 3029895456
+            }
+          ],
+          "size_mb": 2889,
+          "repo": "mirek190/audio.cpp",
+          "revision": "94bbade143c5f62c0c842ef5b2119f7880fa9ee4",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
         }
       ]
     },
@@ -2189,11 +4858,16 @@
       "license": "MIT",
       "commercial_use": "Unclear",
       "weights_source": "https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/lessac/medium",
+      "tags": [
+        "commercial-unknown",
+        "community"
+      ],
       "packages": [
         {
           "id": "piper_lessac_medium_orig",
           "name": "Piper Lessac Medium Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "piper-en-us-lessac-medium-orig.gguf",
           "files": [
@@ -2235,11 +4909,15 @@
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/syvai/plapre-3",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "plapre_3_bf16",
           "name": "Plapre 3 BF16",
           "precision": "bf16",
+          "format": "gguf",
           "default": true,
           "gguf": "plapre-3-bf16.gguf",
           "files": [
@@ -2257,6 +4935,7 @@
           "id": "plapre_3_f32",
           "name": "Plapre 3 F32",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "plapre-3-f32.gguf",
           "files": [
             {
@@ -2299,11 +4978,15 @@
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kyutai/pocket-tts",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "pocket_tts_english_q8_0",
           "name": "PocketTTS English Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "pocket-tts-english-q8_0.gguf",
           "files": [
@@ -2327,6 +5010,7 @@
           "id": "pocket_tts_english_bf16",
           "name": "PocketTTS English BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-english-bf16.gguf",
           "files": [
             {
@@ -2350,6 +5034,7 @@
           "id": "pocket_tts_french_q8_0",
           "name": "PocketTTS French Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "pocket-tts-french-q8_0.gguf",
           "files": [
             {
@@ -2373,6 +5058,7 @@
           "id": "pocket_tts_french_bf16",
           "name": "PocketTTS French BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-french-bf16.gguf",
           "files": [
             {
@@ -2396,6 +5082,7 @@
           "id": "pocket_tts_german_q8_0",
           "name": "PocketTTS German Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "pocket-tts-german-q8_0.gguf",
           "files": [
             {
@@ -2413,6 +5100,7 @@
           "id": "pocket_tts_german_bf16",
           "name": "PocketTTS German BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-german-bf16.gguf",
           "files": [
             {
@@ -2430,6 +5118,7 @@
           "id": "pocket_tts_italian_q8_0",
           "name": "PocketTTS Italian Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "pocket-tts-italian-q8_0.gguf",
           "files": [
             {
@@ -2447,6 +5136,7 @@
           "id": "pocket_tts_italian_bf16",
           "name": "PocketTTS Italian BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-italian-bf16.gguf",
           "files": [
             {
@@ -2464,6 +5154,7 @@
           "id": "pocket_tts_portuguese_q8_0",
           "name": "PocketTTS Portuguese Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "pocket-tts-portuguese-q8_0.gguf",
           "files": [
             {
@@ -2481,6 +5172,7 @@
           "id": "pocket_tts_portuguese_bf16",
           "name": "PocketTTS Portuguese BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-portuguese-bf16.gguf",
           "files": [
             {
@@ -2498,6 +5190,7 @@
           "id": "pocket_tts_spanish_q8_0",
           "name": "PocketTTS Spanish Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "pocket-tts-spanish-q8_0.gguf",
           "files": [
             {
@@ -2515,6 +5208,7 @@
           "id": "pocket_tts_spanish_bf16",
           "name": "PocketTTS Spanish BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "pocket-tts-spanish-bf16.gguf",
           "files": [
             {
@@ -2552,11 +5246,15 @@
       "license": "CC-BY-4.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/kyutai/pocket-tts",
+      "tags": [
+        "experimental"
+      ],
       "packages": [
         {
           "id": "pocket_tts_small_english_18m_refl_f32",
           "name": "PocketTTS Small English 18m ReFL F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "default": true,
           "gguf": "english-18m-refl-f32.gguf",
           "files": [
@@ -2580,6 +5278,7 @@
           "id": "pocket_tts_small_english_18m_f32",
           "name": "PocketTTS Small English 18m F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "english-18m-f32.gguf",
           "files": [
             {
@@ -2603,6 +5302,7 @@
           "id": "pocket_tts_small_english_7m_refl_f32",
           "name": "PocketTTS Small English 7m ReFL F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "english-7m-refl-f32.gguf",
           "files": [
             {
@@ -2626,6 +5326,7 @@
           "id": "pocket_tts_small_english_7m_f32",
           "name": "PocketTTS Small English 7m F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "english-7m-f32.gguf",
           "files": [
             {
@@ -2649,6 +5350,7 @@
           "id": "pocket_tts_small_english_2m_refl_f32",
           "name": "PocketTTS Small English 2m ReFL F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "english-2m-refl-f32.gguf",
           "files": [
             {
@@ -2672,6 +5374,7 @@
           "id": "pocket_tts_small_english_2m_f32",
           "name": "PocketTTS Small English 2m F32 GGUF",
           "precision": "f32",
+          "format": "gguf",
           "gguf": "english-2m-f32.gguf",
           "files": [
             {
@@ -2722,11 +5425,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "qwen3_tts_1_7b_base_q8_0",
           "name": "Qwen3 TTS 12Hz 1.7B Base Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf",
           "files": [
@@ -2744,6 +5451,7 @@
           "id": "qwen3_tts_1_7b_base_bf16",
           "name": "Qwen3 TTS 12Hz 1.7B Base BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-base-bf16.gguf",
           "files": [
             {
@@ -2755,12 +5463,13 @@
           ],
           "size_mb": 4008,
           "offer": false,
-          "why_not": "4008 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_base_orig",
           "name": "Qwen3 TTS 12Hz 1.7B Base Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-base-orig.gguf",
           "files": [
             {
@@ -2772,12 +5481,13 @@
           ],
           "size_mb": 4333,
           "offer": false,
-          "why_not": "4333 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_customvoice_q8_0",
           "name": "Qwen3 TTS 12Hz 1.7B CustomVoice Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
           "files": [
             {
@@ -2795,6 +5505,7 @@
           "id": "qwen3_tts_1_7b_customvoice_bf16",
           "name": "Qwen3 TTS 12Hz 1.7B CustomVoice BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-customvoice-bf16.gguf",
           "files": [
             {
@@ -2806,12 +5517,13 @@
           ],
           "size_mb": 3985,
           "offer": false,
-          "why_not": "3985 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_1_7b_voicedesign_q8_0",
           "name": "Qwen3 TTS 12Hz 1.7B VoiceDesign Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf",
           "files": [
             {
@@ -2829,6 +5541,7 @@
           "id": "qwen3_tts_1_7b_voicedesign_bf16",
           "name": "Qwen3 TTS 12Hz 1.7B VoiceDesign BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf",
           "files": [
             {
@@ -2840,12 +5553,13 @@
           ],
           "size_mb": 3985,
           "offer": false,
-          "why_not": "3985 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "qwen3_tts_0_6b_base_q8_0",
           "name": "Qwen3 TTS 12Hz 0.6B Base Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-0.6b-base-q8_0.gguf",
           "files": [
             {
@@ -2863,6 +5577,7 @@
           "id": "qwen3_tts_0_6b_base_bf16",
           "name": "Qwen3 TTS 12Hz 0.6B Base BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "qwen3-tts-12hz-0.6b-base-bf16.gguf",
           "files": [
             {
@@ -2875,6 +5590,710 @@
           "size_mb": 2399,
           "offer": false,
           "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "sanotts",
+      "name": "sanoTTS Nano",
+      "description": "Very small multilingual text-to-speech across fourteen languages. Two graphs: the nano lineage (duration student, contextual acoustic student to mel-100, noise-fed ConvNeXt-1D decoder with an iSTFT head; voices heart 2.27M and heart-nano 294k, English, 24 kHz) and the deterministic piperlite lineage (duration student, acoustic student to a 192-channel latent, optionally through a calibration adapter, then a 3-stage ConvTranspose1d decoder with dilated residual banks; voices amy, hfc and kristin for English, vi, id, cs, de, es, fr, it, pt, ro, ru, tr, ne and hi at 1.1-1.8M parameters, 22.05 kHz). Uses an external eSpeak-ng phonemizer.",
+      "status": "community",
+      "tasks": [
+        "tts"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "vi",
+        "id",
+        "cs",
+        "de",
+        "es",
+        "fr",
+        "it",
+        "pt",
+        "ro",
+        "ru",
+        "tr",
+        "ne",
+        "hi"
+      ],
+      "license": "GPL-3.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ampixa/sanoTTS",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party",
+        "tiny"
+      ],
+      "packages": [
+        {
+          "id": "sanotts_heart_nano_orig",
+          "name": "sanoTTS heart-nano 294k FP32 GGUF",
+          "precision": "orig",
+          "format": "gguf",
+          "default": true,
+          "gguf": "heart-nano-f32.gguf",
+          "files": [
+            {
+              "rel": "heart-nano-f32.gguf",
+              "path": "gguf/heart-nano-f32.gguf",
+              "sha256": "9e9fddfc10c26e89f080c548be4778f191a3fb0ba877f35e05baf67da42f7476",
+              "size": 1197376
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/config.json",
+              "sha256": "58eabea7a1156d436bf30731a47c86c3f1ec02623ee2a545a7cf042a8517b4dd",
+              "size": 489
+            }
+          ],
+          "size_mb": 1,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "sanotts_heart_orig",
+          "name": "sanoTTS heart 2.27M FP32 GGUF",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "heart-f32.gguf",
+          "files": [
+            {
+              "rel": "heart-f32.gguf",
+              "path": "gguf/heart/heart-f32.gguf",
+              "sha256": "b2096b1931f7a3ee238e1fc7794502ec6e10a33f0848fd05bb2c1ee90cb9398c",
+              "size": 9109600
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/heart/config.json",
+              "sha256": "0b3ffed9db2975352d662b4648006e1e6dfde9892bd30dcac6fea3d013607dd6",
+              "size": 489
+            }
+          ],
+          "size_mb": 8,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_amy_orig",
+          "name": "sanoTTS amy 1.46M FP32 GGUF (English, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "amy-f32.gguf",
+          "files": [
+            {
+              "rel": "amy-f32.gguf",
+              "path": "gguf/amy/amy-f32.gguf",
+              "sha256": "d0e0a8dc2d2a1eab15e1093d3fcfe9cb3cad03e36a7e890487b75480312dcf2a",
+              "size": 5837824
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/amy/config.json",
+              "sha256": "f974432ca8bab93ea07abcee768c649a4e4ee0cfe1b1e88efa886e68702073a4",
+              "size": 2660
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_hfc_orig",
+          "name": "sanoTTS hfc 1.83M FP32 GGUF (English, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "hfc-f32.gguf",
+          "files": [
+            {
+              "rel": "hfc-f32.gguf",
+              "path": "gguf/hfc/hfc-f32.gguf",
+              "sha256": "0cfdf86140c83822bf5d5c1aecffa1081bb98c6b0b6c15ab3493426d50315629",
+              "size": 7358208
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/hfc/config.json",
+              "sha256": "efe89a538552742252b1a94e404d30bcebe907829669298b5783ca3b874a745f",
+              "size": 2722
+            }
+          ],
+          "size_mb": 7,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_kristin_orig",
+          "name": "sanoTTS kristin 1.40M FP32 GGUF (English, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "kristin-f32.gguf",
+          "files": [
+            {
+              "rel": "kristin-f32.gguf",
+              "path": "gguf/kristin/kristin-f32.gguf",
+              "sha256": "7ae11f19a04e38ae4844d5d198a0f91f245676a1c44edc55e3430ecafca5365c",
+              "size": 5607296
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/kristin/config.json",
+              "sha256": "299f51b020fc0982da562e30befd7d88fdb9a384d2783721e314bc473bc1b494",
+              "size": 2700
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_vi_orig",
+          "name": "sanoTTS vi 1.57M FP32 GGUF (Vietnamese, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "vi-f32.gguf",
+          "files": [
+            {
+              "rel": "vi-f32.gguf",
+              "path": "gguf/vi/vi-f32.gguf",
+              "sha256": "a0bb03936b3f1be81e412e24d620cf273f9999264c89ecdb8fffc6b9f6200a58",
+              "size": 6282752
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/vi/config.json",
+              "sha256": "d72b29f8c5dad7e442ba7fdf40232d6fd7cab0a9afd306e6d8ab2894ca0722f0",
+              "size": 2661
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_id_orig",
+          "name": "sanoTTS id 1.56M FP32 GGUF (Indonesian, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "id-f32.gguf",
+          "files": [
+            {
+              "rel": "id-f32.gguf",
+              "path": "gguf/id/id-f32.gguf",
+              "sha256": "6eb7c447e31e337987a05c71c00e5d9dfd06368f8cc012fbe9b0cacbb1b77488",
+              "size": 6269312
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/id/config.json",
+              "sha256": "e93d194707cd96a810c455d18ac78398457cc6452c897dcdeb5f7592cb4e248b",
+              "size": 2749
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_cs_orig",
+          "name": "sanoTTS cs 1.57M FP32 GGUF (Czech, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "cs-f32.gguf",
+          "files": [
+            {
+              "rel": "cs-f32.gguf",
+              "path": "gguf/cs/cs-f32.gguf",
+              "sha256": "de03447471ff055c9e61e1bb39b2bc3bda8edd89e84c270f5caf4d326371c5c4",
+              "size": 6296352
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/cs/config.json",
+              "sha256": "02e1e77796be139bb4dea3d1e0784a717a8d3e86463aa8e69ef3595de94822a3",
+              "size": 2727
+            }
+          ],
+          "size_mb": 6,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_de_orig",
+          "name": "sanoTTS de 1.57M FP32 GGUF (German, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "de-f32.gguf",
+          "files": [
+            {
+              "rel": "de-f32.gguf",
+              "path": "gguf/de/de-f32.gguf",
+              "sha256": "267c56420162d949994912eef5e1c3b4543fcf915b94258ca4bc1066a2f8d39b",
+              "size": 6285472
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/de/config.json",
+              "sha256": "6847f38cb3028d1d5854123a879660efba959a2e24b980cb37b2ae1fe0eabb17",
+              "size": 2638
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_es_orig",
+          "name": "sanoTTS es 1.56M FP32 GGUF (Spanish, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "es-f32.gguf",
+          "files": [
+            {
+              "rel": "es-f32.gguf",
+              "path": "gguf/es/es-f32.gguf",
+              "sha256": "2d7815e340ad0d95c8f27acbf4ca2bbe8e872e5fe1f7db2b65b6dfe5b0a25ce6",
+              "size": 6275872
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/es/config.json",
+              "sha256": "09b7a90a284e36ffaf0e066bbd87f80cfe284bbb7f53cb5b47bdaae121223206",
+              "size": 2638
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_fr_orig",
+          "name": "sanoTTS fr 1.57M FP32 GGUF (French, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "fr-f32.gguf",
+          "files": [
+            {
+              "rel": "fr-f32.gguf",
+              "path": "gguf/fr/fr-f32.gguf",
+              "sha256": "00270dfec1b04c38119e18cd601a18f54344d192b4cdbda750f42ae70e39a161",
+              "size": 6285472
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/fr/config.json",
+              "sha256": "925a7bb3337f0d0d86076d53601e8de5273dad11d6736446e423453066dcb157",
+              "size": 2664
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_it_orig",
+          "name": "sanoTTS it 1.57M FP32 GGUF (Italian, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "it-f32.gguf",
+          "files": [
+            {
+              "rel": "it-f32.gguf",
+              "path": "gguf/it/it-f32.gguf",
+              "sha256": "e462520e040405b6b0b69bb5f5d31a1edb422c608f8883182685a6573570b331",
+              "size": 6286112
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/it/config.json",
+              "sha256": "020842d2b0e35184413d5c9eddc081b8f6220d938adab5483246d5de2c220133",
+              "size": 2702
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_pt_orig",
+          "name": "sanoTTS pt 1.57M FP32 GGUF (Portuguese (Brazil), piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "pt-f32.gguf",
+          "files": [
+            {
+              "rel": "pt-f32.gguf",
+              "path": "gguf/pt/pt-f32.gguf",
+              "sha256": "aa80b204bc6ebaad799e03e3db013b141974aad2d1088cd614bb44203aeac55e",
+              "size": 6285472
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/pt/config.json",
+              "sha256": "afeae6f79747d31f0110c40f629e06457301bb7f3e43ce17b60a2e5d1c85e376",
+              "size": 2757
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_ro_orig",
+          "name": "sanoTTS ro 1.57M FP32 GGUF (Romanian, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "ro-f32.gguf",
+          "files": [
+            {
+              "rel": "ro-f32.gguf",
+              "path": "gguf/ro/ro-f32.gguf",
+              "sha256": "d15a3b02b57a0f5d2ed4bd0cd530e5284f99b3f2a9808847a593c46764fa28ee",
+              "size": 6284832
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/ro/config.json",
+              "sha256": "43513008d42f78f3e9a2666ff3d89d9f7ba43b1c0ec79c31b6932aa6cefe8a08",
+              "size": 2664
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_ru_orig",
+          "name": "sanoTTS ru 1.57M FP32 GGUF (Russian, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "ru-f32.gguf",
+          "files": [
+            {
+              "rel": "ru-f32.gguf",
+              "path": "gguf/ru/ru-f32.gguf",
+              "sha256": "9e84e999f1a14ae25cee0070bba70cb92a11fc83a2185422756573bf6cd0b6ed",
+              "size": 6291232
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/ru/config.json",
+              "sha256": "3cdc42083c7a14da864c650df6dfc7dff47919f5a54ad5722ffa65ecda20e11b",
+              "size": 2625
+            }
+          ],
+          "size_mb": 6,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_tr_orig",
+          "name": "sanoTTS tr 1.56M FP32 GGUF (Turkish, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "tr-f32.gguf",
+          "files": [
+            {
+              "rel": "tr-f32.gguf",
+              "path": "gguf/tr/tr-f32.gguf",
+              "sha256": "0edf477899dbdaf2009cf87c2cf4fd601ebdb2c1063414bcea11d79e4dd46534",
+              "size": 6273312
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/tr/config.json",
+              "sha256": "7895212d23ba27df600192e53b50a83de53231eab661c71a628be2a5a034a35f",
+              "size": 2664
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_ne_orig",
+          "name": "sanoTTS ne 1.47M FP32 GGUF (Nepali, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "ne-f32.gguf",
+          "files": [
+            {
+              "rel": "ne-f32.gguf",
+              "path": "gguf/ne/ne-f32.gguf",
+              "sha256": "4933083abfe7031a2db8af3d88162fa00e30ae69da3a8a3a9efb9c4196ac46fb",
+              "size": 5924640
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/ne/config.json",
+              "sha256": "334d33da82e46f4a39505fa4adde1696ff5c9772b3c023bf996c1e5338411309",
+              "size": 2754
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "sanotts_hi_orig",
+          "name": "sanoTTS hi 1.50M FP32 GGUF (Hindi, piperlite)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "hi-f32.gguf",
+          "files": [
+            {
+              "rel": "hi-f32.gguf",
+              "path": "gguf/hi/hi-f32.gguf",
+              "sha256": "0c1ec8e0ac281e405874c1068962bad41a8609f2e6c5c5fbfca9ecc2dcb4a504",
+              "size": 6024096
+            },
+            {
+              "rel": "config.json",
+              "path": "gguf/hi/config.json",
+              "sha256": "0f4a254235b91de1370519497493a3d118df43acdd3a1922a2069b9c518114d9",
+              "size": 2784
+            }
+          ],
+          "size_mb": 5,
+          "repo": "ampixa/sanoTTS",
+          "revision": "72ad9e997d03724e100aa0ca86200cd67ab5e8f2",
+          "tags": [
+            "tiny",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "soprano_tts",
+      "name": "Soprano",
+      "description": "Soprano is an ultra-lightweight (~80M) English-only text-to-speech model. Syntax uses a 17-layer Qwen3-style causal LM (hidden 512, vocab 8192) that autoregressively emits per-frame 512-dimensional features; a non-iterative Vocos-style decoder (ConvNeXt backbone + single ISTFT head, n_fft 2048 / hop 512) turns those features into 32 kHz audio. No diffusion refinement is performed in the decoder.",
+      "status": "community",
+      "tasks": [
+        "tts"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ekwek/Soprano-1.1-80M",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "soprano_1_1_80m_q8_0",
+          "name": "Soprano-1.1-80M Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "soprano-1.1-80m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "soprano-1.1-80m-q8_0.gguf",
+              "path": "Soprano-1.1-80M-GGUF/soprano-1.1-80m-q8_0.gguf",
+              "sha256": "4758ad908395dc73a1b973d9a29ce96941f4328594d1c6c1223e7b7710a6a131",
+              "size": 123162336
+            }
+          ],
+          "size_mb": 117,
+          "repo": "WalkingCat/Soprano-1.1-80M-GGUF",
+          "revision": "36c6f47cf91421b7f0cf3d862d28ae2e41aab3f2",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "soprano_1_1_80m_bf16",
+          "name": "Soprano-1.1-80M BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "soprano-1.1-80m-bf16.gguf",
+          "files": [
+            {
+              "rel": "soprano-1.1-80m-bf16.gguf",
+              "path": "Soprano-1.1-80M-GGUF/soprano-1.1-80m-bf16.gguf",
+              "sha256": "46c60cdf5b8e5a3b26bfd185c0870826c05b533979ea7c1d399a9ffb76a50a54",
+              "size": 221809792
+            }
+          ],
+          "size_mb": 211,
+          "repo": "WalkingCat/Soprano-1.1-80M-GGUF",
+          "revision": "36c6f47cf91421b7f0cf3d862d28ae2e41aab3f2",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "sopro_tts",
+      "name": "Sopro V2 Turbo",
+      "description": "Community Sopro V2 Turbo (samuel-vitorino/sopro-v2-turbo): a 120M zero-shot voice-cloning TTS. SentencePiece text tokenizer, style-prefix conditioned autoregressive semantic LM over FSQ tokens, rectified-flow acoustic DiT and a Vocos ISTFT vocoder at 24 kHz.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "pt",
+        "fr",
+        "de"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/samuel-vitorino/sopro-v2-turbo",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "sopro_v2_turbo_f16",
+          "name": "Sopro V2 Turbo F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "default": true,
+          "gguf": "sopro-v2-turbo-f16.gguf",
+          "files": [
+            {
+              "rel": "sopro-v2-turbo-f16.gguf",
+              "path": "sopro-v2-turbo-f16.gguf",
+              "sha256": "4cbf818ee5e86952ac125d1a0645e7d7b03fcbdfb8fc87ad2076597bd2a700ee",
+              "size": 317653216
+            }
+          ],
+          "size_mb": 302,
+          "repo": "samuel-vitorino/sopro-v2-turbo",
+          "revision": "c12d0dc7c4a33b3cb6ea3d11ceb70bc60c7c6312",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
         }
       ]
     },
@@ -2926,11 +6345,15 @@
       "license": "BigScience OpenRAIL-M",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/Supertone/supertonic-3",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "supertonic_3_q8_0",
           "name": "Supertonic 3 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "supertonic-3-q8_0.gguf",
           "files": [
             {
@@ -2948,6 +6371,7 @@
           "id": "supertonic_3_f16",
           "name": "Supertonic 3 F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "supertonic-3-f16.gguf",
           "files": [
             {
@@ -2965,6 +6389,7 @@
           "id": "supertonic_3_orig",
           "name": "Supertonic 3 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "default": true,
           "gguf": "supertonic-3-orig.gguf",
           "files": [
@@ -2976,6 +6401,58 @@
             }
           ],
           "size_mb": 433,
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "tiny_voca",
+      "name": "tiny-voca",
+      "description": "A 4.5M-parameter English text-to-speech model with two voices and its own phonemizer (dizione). No external phonemizer is needed.",
+      "status": "community",
+      "tasks": [
+        "tts"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "voices": [
+        "M2",
+        "F2"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/n4ze3m/tiny-voca",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "tiny_voca_orig",
+          "name": "tiny-voca Original-Dtype GGUF",
+          "precision": "orig",
+          "format": "gguf",
+          "default": true,
+          "gguf": "tiny-voca-orig.gguf",
+          "files": [
+            {
+              "rel": "tiny-voca-orig.gguf",
+              "path": "gguf/tiny-voca-orig.gguf",
+              "sha256": "6940a20162d7e6a31141ad42aaa552b4fdb5182edeff9402e5ffaf66adfd72a0",
+              "size": 23568000
+            }
+          ],
+          "size_mb": 22,
+          "repo": "n4ze3m/tiny-voca",
+          "revision": "5fe06641d0afecb3c04bc9faca2cf64d9b2b1600",
+          "tags": [
+            "third-party"
+          ],
           "offer": true
         }
       ]
@@ -3003,11 +6480,16 @@
       "license": "CC-BY-NC-ND-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/RMSnow/Vevo2",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
       "packages": [
         {
           "id": "vevo2_q8_0",
           "name": "Vevo2 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "vevo2-q8_0.gguf",
           "files": [
@@ -3019,13 +6501,13 @@
             }
           ],
           "size_mb": 3091,
-          "offer": false,
-          "why_not": "3091 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vevo2_f16",
           "name": "Vevo2 F16 GGUF",
           "precision": "f16",
+          "format": "gguf",
           "gguf": "vevo2-f16.gguf",
           "files": [
             {
@@ -3037,12 +6519,13 @@
           ],
           "size_mb": 4788,
           "offer": false,
-          "why_not": "4788 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "vevo2_orig",
           "name": "Vevo2 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "vevo2-orig.gguf",
           "files": [
             {
@@ -3054,7 +6537,7 @@
           ],
           "size_mb": 7104,
           "offer": false,
-          "why_not": "7104 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3077,11 +6560,16 @@
       "license": "MIT",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/microsoft/VibeVoice-1.5B",
+      "third_party": true,
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "vibevoice_1_5b_q8_0",
           "name": "VibeVoice 1.5B Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "vibevoice-1.5b-q8_0.gguf",
           "files": [
@@ -3093,13 +6581,13 @@
             }
           ],
           "size_mb": 3075,
-          "offer": false,
-          "why_not": "3075 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "vibevoice_1_5b_bf16",
           "name": "VibeVoice 1.5B BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "vibevoice-1.5b-bf16.gguf",
           "files": [
             {
@@ -3111,7 +6599,157 @@
           ],
           "size_mb": 5168,
           "offer": false,
-          "why_not": "5168 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vibevoice_7b_q8_0",
+          "name": "VibeVoice 7B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "vibevoice-7b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-7b-q8_0.gguf",
+              "path": "vibevoice-7b-q8_0.gguf",
+              "sha256": "9cda67577f55258d1621cfe306bebcf3e36892fb8c030aa53bf890aa45f4b9fd",
+              "size": 10581659618
+            }
+          ],
+          "size_mb": 10091,
+          "repo": "audio-cpp/VibeVoice-7B-GGUF",
+          "revision": "4bad716c078324abfaf3cc35c4774e6a16877694",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "vieneu_v3_turbo",
+      "name": "VieNeu-TTS v3 Turbo",
+      "description": "On-device Vietnamese/English TTS (48 kHz) with instant voice cloning from 3-5 s of reference audio, by Phạm Nguyễn Ngọc Bảo (pnnbao97). Takes SEA-G2P phonemes as text input.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "third_party": true,
+      "tags": [
+        "commercial-unknown",
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "vieneu_v3_turbo_q8_0",
+          "name": "VieNeu-TTS v3 Turbo Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "vieneu-v3-turbo-q8_0.gguf",
+          "files": [
+            {
+              "rel": "vieneu-v3-turbo-q8_0.gguf",
+              "path": "gguf/vieneu-v3-turbo-q8_0.gguf",
+              "sha256": "a60569e5d7dd6f24cbb7bb2e7c472bb988ad19563a4e78f0cc67cc53fd189bb4",
+              "size": 187917664
+            },
+            {
+              "rel": "voices/manifest.json",
+              "path": "gguf/voices/manifest.json",
+              "sha256": "c11561e2b31636c1cd6d7244894342d37e03283171f9cfc4bd9fbb782debda7e",
+              "size": 3855
+            },
+            {
+              "rel": "voices/minh_quan_pro/ref_codes.txt",
+              "path": "gguf/voices/minh_quan_pro/ref_codes.txt",
+              "sha256": "3e4e64aaaf657e68e906e16fdb7955e596f5b4ff94ef77dbd2313469312e5b2d",
+              "size": 4348
+            },
+            {
+              "rel": "voices/minh_quan_pro/speaker.emb.txt",
+              "path": "gguf/voices/minh_quan_pro/speaker.emb.txt",
+              "sha256": "f7bdb7235f5e3c14f9a45e60da8700df9b05eb6f880adf1cc143458c3c12b281",
+              "size": 2206
+            }
+          ],
+          "size_mb": 179,
+          "repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo",
+          "revision": "61b85e3d937fbbacb387714180e8182823512523",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "vieneu_v3_turbo_bf16",
+          "name": "VieNeu-TTS v3 Turbo BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "gguf": "vieneu-v3-turbo-bf16.gguf",
+          "files": [
+            {
+              "rel": "vieneu-v3-turbo-bf16.gguf",
+              "path": "gguf/vieneu-v3-turbo-bf16.gguf",
+              "sha256": "c9c23d51989382e27730077c2373023bcfb0891db63a1efec97fd73b4bd6b7dc",
+              "size": 292024704
+            },
+            {
+              "rel": "voices/manifest.json",
+              "path": "gguf/voices/manifest.json",
+              "sha256": "c11561e2b31636c1cd6d7244894342d37e03283171f9cfc4bd9fbb782debda7e",
+              "size": 3855
+            },
+            {
+              "rel": "voices/minh_quan_pro/ref_codes.txt",
+              "path": "gguf/voices/minh_quan_pro/ref_codes.txt",
+              "sha256": "3e4e64aaaf657e68e906e16fdb7955e596f5b4ff94ef77dbd2313469312e5b2d",
+              "size": 4348
+            },
+            {
+              "rel": "voices/minh_quan_pro/speaker.emb.txt",
+              "path": "gguf/voices/minh_quan_pro/speaker.emb.txt",
+              "sha256": "f7bdb7235f5e3c14f9a45e60da8700df9b05eb6f880adf1cc143458c3c12b281",
+              "size": 2206
+            }
+          ],
+          "size_mb": 278,
+          "repo": "pnnbao-ump/VieNeu-TTS-v3-Turbo",
+          "revision": "61b85e3d937fbbacb387714180e8182823512523",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vietneu_tts_v3_turbo_q8_0",
+          "name": "VieNeu-TTS v3 Turbo Q8_0 GGUF (first community port, July 2026 weights)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "model.gguf",
+          "files": [
+            {
+              "rel": "model.gguf",
+              "path": "model.gguf",
+              "sha256": "40aa7282ab00e0e7911e00ca49268c674318ec8ce20947c85516c483ec3a8bb7",
+              "size": 170482368
+            }
+          ],
+          "size_mb": 162,
+          "repo": "phuocnguyen90/VieNeu-TTS-v3-Turbo-GGUF",
+          "revision": "dedc3ddd2d6ce768fffdfe7237eeefdd1698a1a6",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3137,11 +6775,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/openbmb/VoxCPM-0.5B",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "voxcpm1_0_5b_q8_0",
           "name": "VoxCPM 0.5B Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "voxcpm-0.5b-q8_0-audiovae-f16.gguf",
           "files": [
@@ -3207,11 +6849,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/openbmb/VoxCPM2",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "voxcpm2_q8_0",
           "name": "VoxCPM2 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "default": true,
           "gguf": "voxcpm2-q8_0.gguf",
           "files": [
@@ -3229,6 +6875,7 @@
           "id": "voxcpm2_bf16",
           "name": "VoxCPM2 BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "gguf": "voxcpm2-bf16.gguf",
           "files": [
             {
@@ -3240,12 +6887,13 @@
           ],
           "size_mb": 4551,
           "offer": false,
-          "why_not": "4551 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "voxcpm2_orig",
           "name": "VoxCPM2 Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "voxcpm2-orig.gguf",
           "files": [
             {
@@ -3257,12 +6905,13 @@
           ],
           "size_mb": 4730,
           "offer": false,
-          "why_not": "4730 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         },
         {
           "id": "voxcpm2_vocalrender_pro",
           "name": "VocalRender-Pro (VoxCPM2) Original-Dtype GGUF",
           "precision": "orig",
+          "format": "gguf",
           "gguf": "finetune/vocalrender-pro-orig.gguf",
           "files": [
             {
@@ -3274,7 +6923,7 @@
           ],
           "size_mb": 9102,
           "offer": false,
-          "why_not": "9102 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3297,11 +6946,15 @@
       "license": "Apache-2.0",
       "commercial_use": "Yes",
       "weights_source": "https://huggingface.co/VoxDance-Lab/VoxMel-0.6B",
+      "tags": [
+        "supported"
+      ],
       "packages": [
         {
           "id": "voxmel_tts_06b_f16",
           "name": "VoxMel 0.6B F16",
           "precision": "f16",
+          "format": "gguf",
           "default": true,
           "gguf": "voxmel-tts-0.6b-f16.gguf",
           "files": [
@@ -3319,6 +6972,7 @@
           "id": "voxmel_tts_06b_q8_0",
           "name": "VoxMel 0.6B Q8_0",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "voxmel-tts-0.6b-q8_0.gguf",
           "files": [
             {
@@ -3360,11 +7014,16 @@
       "license": "CC-BY-NC-4.0",
       "commercial_use": "No",
       "weights_source": "https://huggingface.co/mistralai/Voxtral-4B-TTS-2603",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
       "packages": [
         {
           "id": "voxtral_4b_tts_2603_bf16",
           "name": "Voxtral 4B TTS 2603 BF16 GGUF",
           "precision": "bf16",
+          "format": "gguf",
           "default": true,
           "gguf": "voxtral-4b-tts-2603-bf16.gguf",
           "files": [
@@ -3376,13 +7035,13 @@
             }
           ],
           "size_mb": 7658,
-          "offer": false,
-          "why_not": "7658 MB is more than the 3072 MB a card offers without asking first"
+          "offer": true
         },
         {
           "id": "voxtral_4b_tts_2603_q8_0",
           "name": "Voxtral 4B TTS 2603 Q8_0 GGUF",
           "precision": "q8_0",
+          "format": "gguf",
           "gguf": "voxtral-4b-tts-2603-q8_0.gguf",
           "files": [
             {
@@ -3394,36 +7053,460 @@
           ],
           "size_mb": 4504,
           "offer": false,
-          "why_not": "4504 MB is more than the 3072 MB a card offers without asking first"
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "xtts_v2",
+      "name": "XTTS v2",
+      "description": "Coqui XTTS v2 cross-lingual text-to-speech with voice cloning: GPT-2 mel-code generator, perceiver conditioning resampler, HiFi-GAN decoder, and speaker encoder.",
+      "status": "community",
+      "tasks": [
+        "tts"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "pl",
+        "tr",
+        "ru",
+        "nl",
+        "cs",
+        "ar",
+        "zh-cn",
+        "hu",
+        "ko",
+        "ja",
+        "hi"
+      ],
+      "third_party": true,
+      "tags": [
+        "commercial-unknown",
+        "community",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "xtts_v2_gguf_q8_0",
+          "name": "XTTS v2 GGUF (Q8_0)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "xtts-v2-gpt-q8_0.gguf",
+          "ggufs": [
+            "xtts-v2-gpt-q8_0.gguf",
+            "xtts-v2-vocoder-f16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "xtts-v2-gpt-q8_0.gguf",
+              "path": "q8_0/xtts-v2-gpt-q8_0.gguf",
+              "sha256": "4ab27baa84418c974e3a8aadfba4f5af2cda5e912df8c7b4e40c9cfaf030328c",
+              "size": 491865632
+            },
+            {
+              "rel": "xtts-v2-vocoder-f16.gguf",
+              "path": "q8_0/xtts-v2-vocoder-f16.gguf",
+              "sha256": "974fa63a7331b17c76ac706b9eee66514da68ab2b3b4d0d53d53ebd9cf330a8f",
+              "size": 76195712
+            },
+            {
+              "rel": "mel_norms.bin",
+              "path": "q8_0/mel_norms.bin",
+              "sha256": "c8d1452681391f3a4ea084d606b8f560f555fcb4f3ac9274839b75d12bd1af7e",
+              "size": 320
+            }
+          ],
+          "size_mb": 541,
+          "repo": "onicubag/xTTSv2-GGUF",
+          "revision": "e7e11a2d65a7a1b1284a7dd6433d278a6b86f703",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "xtts_v2_gguf",
+          "name": "XTTS v2 GGUF (Original)",
+          "precision": "orig",
+          "format": "gguf",
+          "gguf": "xtts-v2-gpt.gguf",
+          "ggufs": [
+            "xtts-v2-gpt.gguf",
+            "xtts-v2-vocoder-f16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "xtts-v2-gpt.gguf",
+              "path": "xtts-v2-gpt.gguf",
+              "sha256": "79a9c2e631a597b3d75a345047fd28a19618c59a480241ccba763dfec91e0486",
+              "size": 1677101792
+            },
+            {
+              "rel": "xtts-v2-vocoder-f16.gguf",
+              "path": "xtts-v2-vocoder-f16.gguf",
+              "sha256": "784e6c0510f4e7344fe5620698c08d39b3d8989c44ef70e233a9aabc290aa87c",
+              "size": 76195712
+            },
+            {
+              "rel": "mel_norms.bin",
+              "path": "mel_norms.bin",
+              "sha256": "c8d1452681391f3a4ea084d606b8f560f555fcb4f3ac9274839b75d12bd1af7e",
+              "size": 320
+            }
+          ],
+          "size_mb": 1672,
+          "repo": "onicubag/xTTSv2-GGUF",
+          "revision": "e7e11a2d65a7a1b1284a7dd6433d278a6b86f703",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "xtts_v2_gguf_q4_k_m",
+          "name": "XTTS v2 GGUF (Q4_K_M)",
+          "precision": "q4_k_m",
+          "format": "gguf",
+          "gguf": "xtts-v2-gpt-q4_k_m.gguf",
+          "ggufs": [
+            "xtts-v2-gpt-q4_k_m.gguf",
+            "xtts-v2-vocoder-f16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "xtts-v2-gpt-q4_k_m.gguf",
+              "path": "q4_k_m/xtts-v2-gpt-q4_k_m.gguf",
+              "sha256": "732b1b8b38ca6c3ca36480a101a1bc5db18990af6c1824cf68833d7984690782",
+              "size": 290444352
+            },
+            {
+              "rel": "xtts-v2-vocoder-f16.gguf",
+              "path": "q4_k_m/xtts-v2-vocoder-f16.gguf",
+              "sha256": "784e6c0510f4e7344fe5620698c08d39b3d8989c44ef70e233a9aabc290aa87c",
+              "size": 76195712
+            },
+            {
+              "rel": "mel_norms.bin",
+              "path": "q4_k_m/mel_norms.bin",
+              "sha256": "c8d1452681391f3a4ea084d606b8f560f555fcb4f3ac9274839b75d12bd1af7e",
+              "size": 320
+            }
+          ],
+          "size_mb": 349,
+          "repo": "onicubag/xTTSv2-GGUF",
+          "revision": "e7e11a2d65a7a1b1284a7dd6433d278a6b86f703",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "zipvoice",
+      "name": "ZipVoice",
+      "description": "Community ZipVoice / ZipVoice-Distill flow-matching TTS with a TTSZipformer backbone (U-Net downsampling stacks, compact relative position attention), duration prediction from prompt ratio, Euler solver with t-shift and classifier-free guidance, and Vocos mel-24kHz vocoder (k2-fsa/ZipVoice).",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "license": "Not stated",
+      "commercial_use": "Unclear",
+      "weights_source": "https://huggingface.co/k2-fsa/ZipVoice",
+      "third_party": true,
+      "tags": [
+        "commercial-unknown",
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "zipvoice_distill_gguf",
+          "name": "ZipVoice-Distill GGUF (local conversion)",
+          "precision": "orig",
+          "format": "gguf",
+          "default": true,
+          "gguf": "zipvoice-distill-orig.gguf",
+          "files": [
+            {
+              "rel": "zipvoice-distill-orig.gguf",
+              "path": "zipvoice-distill-orig.gguf",
+              "sha256": "bfffb145569f215391663b412d52417e1456d8f6779d3bc34b12f152148923f7",
+              "size": 552696704
+            }
+          ],
+          "size_mb": 527,
+          "repo": "davidxifeng/zipvoice-gguf",
+          "revision": "cf07ad4c9f87cf4b5cd99e140d6935b157c41347",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "zipvoice_distill_q8_0",
+          "name": "ZipVoice-Distill GGUF (Q8_0)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "zipvoice-distill-q8_0.gguf",
+          "files": [
+            {
+              "rel": "zipvoice-distill-q8_0.gguf",
+              "path": "zipvoice-distill-q8_0.gguf",
+              "sha256": "827c9dd7701890cdde19c1a267e8e5577cdeeaa699f5fec01742873c6dea7121",
+              "size": 158356128
+            }
+          ],
+          "size_mb": 151,
+          "repo": "davidxifeng/zipvoice-gguf",
+          "revision": "cf07ad4c9f87cf4b5cd99e140d6935b157c41347",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "zonos2",
+      "name": "ZONOS2",
+      "description": "Zyphra ZONOS2: a 28-layer GQA/MoE TTS backbone (16 experts, EDA router) over 9 delayed 1024-entry DAC codebooks, decoded by the 44.1 kHz Descript Audio Codec, with ECAPA speaker-embedding cloning.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "ja",
+        "zh",
+        "ko"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Zyphra/ZONOS2",
+      "third_party": true,
+      "tags": [
+        "community",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "zonos2_q8_0",
+          "name": "ZONOS2 Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "zonos2-q8_0.gguf",
+          "ggufs": [
+            "zonos2-q8_0.gguf",
+            "dac.gguf",
+            "spk-encoder.gguf"
+          ],
+          "files": [
+            {
+              "rel": "zonos2-q8_0.gguf",
+              "path": "zonos2-q8_0.gguf",
+              "sha256": "42dbdc642936bee4c9b0ed3045eadd815aba2166038d41b9abd04d683e911fb4",
+              "size": 8541770624
+            },
+            {
+              "rel": "dac.gguf",
+              "path": "dac.gguf",
+              "sha256": "b5330fc112cfac5e7bae511a5083915ce5028899de4d7a4193dcc5874063532c",
+              "size": 254172448
+            },
+            {
+              "rel": "spk-encoder.gguf",
+              "path": "spk-encoder.gguf",
+              "sha256": "284849980047a811e2c2a13ce7527c8a6a286021df152e5325533d783240eb6d",
+              "size": 24299552
+            }
+          ],
+          "size_mb": 8411,
+          "repo": "Zyphra/ZONOS2-GGUF",
+          "revision": "75c877ec8ac86dda42bfc0e9968c87f29e10ef57",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "zonos3",
+      "name": "ZONOS3-Mini",
+      "description": "Zyphra ZONOS3-Mini: a GDN/attention latent-MoE TTS backbone with Full AttnRes over 10 delayed 4096-entry codebooks and a 44.1 kHz MR-iSTFT decoder, with speaker-embedding and raw-reference cloning.",
+      "status": "community",
+      "tasks": [
+        "tts",
+        "clone"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "ja",
+        "zh",
+        "ko"
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Zyphra/ZONOS3-Mini",
+      "third_party": true,
+      "tags": [
+        "community",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "zonos3_mini_ptq",
+          "name": "ZONOS3-Mini PTQ",
+          "precision": "q4_0",
+          "format": "gguf",
+          "default": true,
+          "gguf": "backbone-ptq.gguf",
+          "ggufs": [
+            "backbone-ptq.gguf",
+            "zac-keep2.gguf",
+            "spk-encoder.gguf"
+          ],
+          "files": [
+            {
+              "rel": "backbone-ptq.gguf",
+              "path": "gguf/backbone-ptq.gguf",
+              "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec",
+              "size": 663150624
+            },
+            {
+              "rel": "zac-keep2.gguf",
+              "path": "gguf/zac-keep2.gguf",
+              "sha256": "834e5b70b88294afc3c702a478487e0664dcc6b574c16fc6167d72444aabeafd",
+              "size": 452325440
+            },
+            {
+              "rel": "spk-encoder.gguf",
+              "path": "gguf/spk-encoder.gguf",
+              "sha256": "9539f340b70be246005403b9c254732e180e85e0b3c57fb1973f0d6bc6c59bdc",
+              "size": 45385728
+            }
+          ],
+          "size_mb": 1107,
+          "repo": "Zyphra/ZONOS3-Mini",
+          "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "zonos3_mini_ptq_raw_reference",
+          "name": "ZONOS3-Mini PTQ + raw-reference encoder",
+          "precision": "q4_0",
+          "format": "gguf",
+          "gguf": "backbone-ptq.gguf",
+          "ggufs": [
+            "backbone-ptq.gguf",
+            "zac-keep2.gguf",
+            "spk-encoder.gguf",
+            "zac-encoder.gguf",
+            "ssl-teacher.gguf"
+          ],
+          "files": [
+            {
+              "rel": "backbone-ptq.gguf",
+              "path": "gguf/backbone-ptq.gguf",
+              "sha256": "66fceb6d73a8c30bde80249e4112bb308380ab7f3384fa11c8e4048115e4ceec",
+              "size": 663150624
+            },
+            {
+              "rel": "zac-keep2.gguf",
+              "path": "gguf/zac-keep2.gguf",
+              "sha256": "834e5b70b88294afc3c702a478487e0664dcc6b574c16fc6167d72444aabeafd",
+              "size": 452325440
+            },
+            {
+              "rel": "spk-encoder.gguf",
+              "path": "gguf/spk-encoder.gguf",
+              "sha256": "9539f340b70be246005403b9c254732e180e85e0b3c57fb1973f0d6bc6c59bdc",
+              "size": 45385728
+            },
+            {
+              "rel": "zac-encoder.gguf",
+              "path": "gguf/zac-encoder.gguf",
+              "sha256": "4c4335196486fd24cc56b24a40ac4548f8cc58a6400bce8e4af4e72160b18053",
+              "size": 4034646368
+            },
+            {
+              "rel": "ssl-teacher.gguf",
+              "path": "gguf/ssl-teacher.gguf",
+              "sha256": "59e4f150e1ccdf54e6349b06605c2274f2262139678688025b6614f1393e415a",
+              "size": 1548700000
+            }
+          ],
+          "size_mb": 6431,
+          "repo": "Zyphra/ZONOS3-Mini",
+          "revision": "2921b8821772b0bd10a04456863d21abf9d2f283",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     }
   ],
   "skipped_families": [
-    "audio8_tts",
-    "auk",
-    "echo_tts",
-    "f5_tts",
-    "fish_drama3",
-    "glm_tts",
-    "gradium_phonon",
-    "lfm2_audio",
-    "lfm3_audio",
-    "ming3_audio",
-    "ming3_tts",
-    "mira_tts",
-    "moss_tts_v15",
-    "moss_ttsd",
-    "outetts",
-    "sanotts",
-    "soprano_tts",
-    "sopro_tts",
-    "tiny_voca",
-    "vieneu_v3_turbo",
-    "xtts_v2",
-    "zipvoice",
-    "zonos2",
-    "zonos3"
+    "mira_tts"
   ],
+  "skipped_why": {
+    "mira_tts": "the spec lists no packages"
+  },
   "license_doc": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/docs/model_licenses.md"
 }

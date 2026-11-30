@@ -4,7 +4,7 @@ import { Template } from "../components/Template";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import type { OnnxEngine as Engine } from "../functions/onnxEngines";
-import { familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
+import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 
 type Clip = {
   folder: string;
@@ -176,39 +176,46 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
         </label>
       )}
       {family.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1">
-            Language
-            <select className={field} value={engine.language || "other"} onChange={(e) => choose(pick.pick(e.target.value))}>
-              {pick.languages.map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            Model voice
-            <select
-              className={field}
-              value={engine.voice ?? engine.name}
-              onChange={(e) => choose(pick.pick(engine.language || "other", e.target.value, engine.precision || "default"))}
-            >
-              {pick.voices.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            Precision
-            <select
-              className={field}
-              value={engine.precision || "default"}
-              onChange={(e) => choose(pick.pick(engine.language || "other", engine.voice ?? engine.name, e.target.value))}
-            >
-              {pick.precisions.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </label>
+        <div className="flex flex-wrap gap-3">
+          {/* a picker with one choice (Kitten has one language) says nothing: it is not shown */}
+          {pick.languages.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              Language
+              <select className={field} value={engine.language || "other"} onChange={(e) => choose(pick.pick(e.target.value))}>
+                {pick.languages.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pick.voices.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              {pick.voiceLabel}
+              <select
+                className={field}
+                value={choiceOf(engine)}
+                onChange={(e) => choose(pick.pick(engine.language || "other", e.target.value, engine.precision || "default"))}
+              >
+                {pick.voices.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pick.precisions.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              Precision
+              <select
+                className={field}
+                value={engine.precision || "default"}
+                onChange={(e) => choose(pick.pick(engine.language || "other", choiceOf(engine), e.target.value))}
+              >
+                {pick.precisions.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       )}
       <label className="flex flex-col gap-1">

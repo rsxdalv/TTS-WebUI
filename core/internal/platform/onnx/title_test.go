@@ -68,10 +68,35 @@ func TestEnginesNameInstalledModelsReadably(t *testing.T) {
 		got[e.Package] = e
 	}
 	k, pi := got["onnx:kitten-mini-en-v0_8"], got["onnx:vits-piper-en_US-amy-low-int8"]
-	if k.Name != "Kitten mini 0.8 (en)" || k.Family != "kitten" || k.Language != "en" {
+	if k.Name != "Kitten mini 0.8 (en)" || k.Family != "kitten" || k.Language != "en" || k.Size != "mini 0.8" || k.Precision != "" || k.Voice != "" {
 		t.Errorf("kitten: %+v", k)
 	}
 	if pi.Name != "Piper en_US, amy, low, int8" || pi.Family != "piper" || pi.Language != "en_US" || pi.Voice != "amy, low" || pi.Precision != "int8" {
 		t.Errorf("piper: %+v", pi)
+	}
+}
+
+// The pinned Kitten nano and the Kitten models installed from the catalog describe themselves the same way
+// (family, size, precision), so the sidebar and the page treat them as one family.
+func TestPinnedKittenDescribesItselfLikeTheCatalogOnes(t *testing.T) {
+	nano, ok := ModelFor("tts_webui_onnx.kitten_nano")
+	if !ok {
+		t.Fatal("no pinned nano")
+	}
+	if got := FamilyOf(nano); got != "kitten" {
+		t.Errorf("family %q", got)
+	}
+	if got := sizeOf(nano); got != "nano 0.8" {
+		t.Errorf("size %q", got)
+	}
+	if got := precisionOf(nano); got != "int8" {
+		t.Errorf("precision %q", got)
+	}
+	if got := voiceOf(nano); got != "" {
+		t.Errorf("voice %q", got)
+	}
+	piper := Model{Kind: "vits", User: true, Archive: Archive{URL: DefaultModelPrefixes[0] + "vits-piper-en_US-amy-low.tar.bz2"}}
+	if got := sizeOf(piper); got != "" {
+		t.Errorf("a Piper voice has no size: %q", got)
 	}
 }

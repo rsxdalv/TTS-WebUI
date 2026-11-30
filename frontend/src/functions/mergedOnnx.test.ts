@@ -69,24 +69,28 @@ const user = (pkg: string, name: string, family: string, language: string): Onnx
   family,
   language,
 });
-const micro = user("onnx:kitten-micro-en-v0_8", "Kitten micro 0.8 (en)", "kitten", "en");
-const mini = user("onnx:kitten-mini-en-v0_8", "Kitten mini 0.8 (en)", "kitten", "en");
+// the Kitten family as the server lists it: the pinned nano (not a user model) and the catalog ones say the same things
+const nano = { ...engine("tts_webui_onnx.kitten_nano", "Kitten TTS nano 0.8 (ONNX)", true), family: "kitten", size: "nano 0.8", precision: "int8" };
+const micro = { ...user("onnx:kitten-micro-en-v0_8", "Kitten micro 0.8 (en)", "kitten", "en"), size: "micro 0.8" };
+const mini = { ...user("onnx:kitten-mini-en-v0_8", "Kitten mini 0.8 (en)", "kitten", "en"), size: "mini 0.8" };
 const amy = { ...user("onnx:vits-piper-en_US-amy-low", "Piper en_US, amy, low", "piper", "en_US"), voice: "amy, low" };
 const amy8 = { ...user("onnx:vits-piper-en_US-amy-low-int8", "Piper en_US, amy, low, int8", "piper", "en_US"), voice: "amy, low", precision: "int8" };
 const thorsten = { ...user("onnx:vits-piper-de_DE-thorsten-low", "Piper de_DE, thorsten, low", "piper", "de_DE"), voice: "thorsten, low" };
 
 describe("addOnnx, models installed from the catalog", () => {
-  it("puts the Kitten models in the Kitten TTS entry, each named, the pinned nano keeping its label", () => {
+  it("puts the Kitten sizes, the pinned nano with them, in the Kitten TTS entry as one link", () => {
     const g = groups();
-    addOnnx(g, [kitten, micro, mini]);
+    addOnnx(g, [nano, micro, mini]);
     expect(g[0].entries).toHaveLength(1);
-    expect(g[0].entries[0].variants.map((v) => v.label)).toEqual([
-      "Python · Gradio tab",
-      ONNX_REACT,
-      "ONNX · Kitten micro 0.8 (en)",
-      "ONNX · Kitten mini 0.8 (en)",
-    ]);
-    expect(g[0].entries[0].onnx).toEqual([kitten.package, micro.package, mini.package]);
+    expect(g[0].entries[0].variants.map((v) => v.label)).toEqual(["Python · Gradio tab", "ONNX · Kitten"]);
+    expect(g[0].entries[0].variants[1].href).toBe("/onnx/tts_webui_onnx.kitten_nano");
+    expect(g[0].entries[0].onnx).toEqual([nano.package, micro.package, mini.package]);
+  });
+
+  it("opens the first installed Kitten size from the link", () => {
+    const g = groups();
+    addOnnx(g, [{ ...nano, installed: false }, micro, mini]);
+    expect(g[0].entries[0].variants[1].href).toBe("/onnx/onnx%3Akitten-micro-en-v0_8");
   });
 
   it("makes one Piper entry of all the voices, with one link, not an entry or a link each", () => {
@@ -118,9 +122,13 @@ describe("addOnnx, models installed from the catalog", () => {
 });
 
 describe("onnxMenu", () => {
-  it("lists the pinned and Kitten models flat and the Piper voices as one link", () => {
-    const m = onnxMenu([kitten, micro, amy, amy8, thorsten]);
-    expect(m.map((n) => n.text)).toEqual(["Kitten TTS nano (ONNX)", "Kitten micro 0.8 (en)", "Piper (3)"]);
+  it("lists the Kitten sizes as one link and the Piper voices as one link", () => {
+    const m = onnxMenu([nano, micro, mini, amy, amy8, thorsten]);
+    expect(m.map((n) => n.text)).toEqual(["Kitten (3)", "Piper (3)"]);
+  });
+
+  it("lists a model whose family the server did not say by its name", () => {
+    expect(onnxMenu([kitten, micro]).map((n) => n.text)).toEqual(["Kitten TTS nano (ONNX)", "Kitten (1)"]);
   });
 
   it("is flat when there is no folder family", () => {
@@ -132,10 +140,25 @@ describe("onnxMenu", () => {
 });
 
 describe("pickers", () => {
-  const all = [kitten, micro, amy, amy8, thorsten];
-  it("picks among the engines of the family only, and nothing for a Kitten model", () => {
+  const all = [nano, micro, mini, amy, amy8, thorsten];
+  it("picks among the engines of the family only", () => {
     expect(familyEngines(all, amy).map((e) => e.package)).toEqual([amy.package, amy8.package, thorsten.package]);
-    expect(familyEngines(all, micro)).toEqual([]);
+    expect(familyEngines(all, micro).map((e) => e.package)).toEqual([nano.package, micro.package, mini.package]);
+    expect(familyEngines([kitten], kitten)).toEqual([]);
+  });
+
+  it("picks the Kitten size in the order of the sizes, the pinned nano with the catalog ones", () => {
+    const p = pickers(familyEngines(all, micro), micro);
+    expect(p.voiceLabel).toBe("Size");
+    expect(p.languages).toEqual(["en"]);
+    expect(p.voices).toEqual(["nano 0.8", "micro 0.8", "mini 0.8"]);
+    expect(p.precisions).toEqual(["default"]);
+    expect(p.pick("en", "nano 0.8")?.package).toBe(nano.package);
+    expect(p.pick("en", "mini 0.8", "int8")?.package).toBe(mini.package);
+  });
+
+  it("calls the second picker Model voice for Piper", () => {
+    expect(pickers(familyEngines(all, amy), amy).voiceLabel).toBe("Model voice");
   });
 
   it("narrows languages, voices and builds one by one, a build without a mark being default", () => {

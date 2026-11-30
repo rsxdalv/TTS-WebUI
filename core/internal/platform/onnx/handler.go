@@ -99,6 +99,9 @@ type Engine struct {
 	// Precision its build ("" = the default, "int8"): the page picks them apart, a Piper voice has several.
 	Voice     string `json:"voice,omitempty"`
 	Precision string `json:"precision,omitempty"`
+	// Size is the size of a model of a family that has sizes, with its version ("nano 0.8"): the
+	// pinned Kitten nano and the micro and mini installed from the catalog are one family.
+	Size string `json:"size,omitempty"`
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
@@ -110,7 +113,7 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
-			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m)})
+			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m)})
 	}
 	return out
 }

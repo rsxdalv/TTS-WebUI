@@ -17,15 +17,21 @@ export const ONNX_BUILD_OF: Record<string, string> = {
   "tts_webui_onnx.kitten_nano": "tts_webui_extension.kitten_tts",
 };
 
-/** The Kitten TTS entry: every ONNX model of the kitten family (nano, micro, mini) is another build of it. */
-const KITTEN_PKG = "tts_webui_extension.kitten_tts";
+/**
+ * The extension package of the entry an engine is another build of, for an engine whose family the server did not
+ * say (an older one): the pinned ones by name. An engine with a family is picked from its family (see folderOf).
+ */
+const buildOf = (e: OnnxEngine): string | undefined => (e.family ? undefined : ONNX_BUILD_OF[e.package]);
 
-/** The extension package of the entry an engine is another build of, if any: the pinned ones by name, a Kitten model by family. */
-const buildOf = (e: OnnxEngine): string | undefined =>
-  ONNX_BUILD_OF[e.package] ?? (e.family === "kitten" ? KITTEN_PKG : undefined);
-
-/** A folder family that is another build of an entry the catalog already has: its link goes in that entry's submenu. */
-const FOLDER_JOINS: Record<string, string> = { piper: "tts_webui_extension.piper_tts" };
+/**
+ * A family that is another build of an entry the catalog already has: its one link goes in that entry's submenu.
+ * Kitten is one family whether the model is the pinned nano or micro/mini installed from the catalog: they run
+ * the same way and the page picks the size.
+ */
+const FOLDER_JOINS: Record<string, string> = {
+  piper: "tts_webui_extension.piper_tts",
+  kitten: "tts_webui_extension.kitten_tts",
+};
 
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
@@ -41,7 +47,7 @@ export const onnxVariant = (e: OnnxEngine): MergedVariant => ({
 /** The model of a family the link opens: the first installed one, else the first. */
 const firstOf = (list: OnnxEngine[]) => list.find((e) => e.installed) ?? list[0];
 
-/** One link for a whole family (hundreds of Piper voices): its page picks the language, voice and precision. */
+/** One link for a whole family (hundreds of Piper voices, the Kitten sizes): its page picks language, voice or size, and precision. */
 const familyVariant = (family: string, list: OnnxEngine[]): MergedVariant => ({
   id: `onnx-family-${family}`,
   label: `ONNX · ${cap(family)}`,
@@ -54,32 +60,44 @@ export const familyEngines = (engines: OnnxEngine[], of: OnnxEngine): OnnxEngine
   return f ? engines.filter((e) => folderOf(e) === f) : [];
 };
 
+/** What the second picker chooses: the voice of a Piper model, the size of a Kitten one, else the model itself. */
+export const choiceOf = (e: OnnxEngine) => e.voice || e.size || e.name;
+
+const SIZES = ["nano", "micro", "mini", "small", "base", "large"];
+/** Sizes in the order of their size, anything else alphabetical. */
+const bySize = (a: string, b: string) => {
+  const r = (s: string) => SIZES.indexOf(s.split(" ")[0]);
+  return (r(a) < 0 ? SIZES.length : r(a)) - (r(b) < 0 ? SIZES.length : r(b)) || a.localeCompare(b);
+};
+
 /**
  * The choices of a family, each narrowing the next: the languages, the voices of the chosen language, the builds of
  * the chosen voice. Each list is sorted, a build without a mark is "default". Picking one moves to the first engine
  * that fits, so a change of language lands on a voice that exists.
  */
 export const pickers = (list: OnnxEngine[], current: OnnxEngine) => {
-  const uniq = (xs: string[]) => [...new Set(xs)].sort((a, b) => a.localeCompare(b));
+  const uniq = (xs: string[]) => [...new Set(xs)].sort(bySize);
   const lang = (e: OnnxEngine) => e.language || "other";
   const inLang = list.filter((e) => lang(e) === lang(current));
-  const ofVoice = inLang.filter((e) => (e.voice ?? e.name) === (current.voice ?? current.name));
+  const ofVoice = inLang.filter((e) => choiceOf(e) === choiceOf(current));
   return {
     languages: uniq(list.map(lang)),
-    voices: uniq(inLang.map((e) => e.voice ?? e.name)),
+    /** What the second picker is called. */
+    voiceLabel: current.size ? "Size" : "Model voice",
+    voices: uniq(inLang.map(choiceOf)),
     precisions: uniq(ofVoice.map((e) => e.precision || "default")),
     /** The engine for a choice: the same voice and build when it exists, else the nearest. */
     pick: (language: string, voice?: string, precision?: string): OnnxEngine | undefined => {
       const l = list.filter((e) => lang(e) === language);
-      const v = voice === undefined ? l : l.filter((e) => (e.voice ?? e.name) === voice);
+      const v = voice === undefined ? l : l.filter((e) => choiceOf(e) === voice);
       const p = precision === undefined ? v : v.filter((e) => (e.precision || "default") === precision);
       return p[0] ?? v[0] ?? l[0];
     },
   };
 };
 
-/** The family an engine is picked from on its page (Piper), if any: the voices of a catalog model with no entry to join. */
-export const folderOf = (e: OnnxEngine): string | undefined => (!buildOf(e) && e.user && e.family ? e.family : undefined);
+/** The family an engine is picked from on its page (Piper, Kitten), if the server says one: its link is one for the family. */
+export const folderOf = (e: OnnxEngine): string | undefined => e.family || undefined;
 
 /** A node of the sidebar below an entry. */
 export type OnnxNode = { href: string; text: string };
@@ -102,8 +120,8 @@ export const onnxMenu = (engines: OnnxEngine[]): OnnxNode[] => {
 
 /**
  * Adds the engines to the merged groups, in place: a variant (and its package in the entry's `onnx` list, which
- * is where its install state is read from) on the entry it is a build of (a Kitten model joins Kitten TTS); the
- * models of one family installed from the catalog (Piper) as one link on the entry of that name, or one entry; else an entry of its own at the end of
+ * is where its install state is read from) on the entry it is a build of; the models of one family (Piper voices,
+ * the Kitten sizes) as one link on the entry of that family (Kitten TTS, Piper TTS), or one entry; else an entry of its own at the end of
  * Text-to-Speech, where the ONNX platform's speech models belong.
  */
 export const addOnnx = (groups: MergedGroup[], engines: OnnxEngine[]) => {

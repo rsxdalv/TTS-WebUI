@@ -138,3 +138,9 @@ A model installed from the catalog has a readable title worked out from its arch
 the voices of any other family into one folder entry ("Piper (ONNX)") with a folder per language, and `/onnx`'s submenu likewise;
 a model with no family stays an entry of its own. Checked in the running dev app with the five models installed here.
 Not done: the `/merged` page lists a folder's voices flat (fine for a handful, not for hundreds).
+
+Kitten is one family like Piper: the engine list says `size` ("nano 0.8", "micro 0.8", "mini 0.8") for the pinned nano and the catalog
+models alike (`sizeOf`, `voiceOf`, `precisionOf` read the archive's name, so a pinned model describes itself the same way); the
+sidebar has one "ONNX · Kitten" link (in Kitten TTS) and one "Kitten (3)" under ONNX, and the page picks the size (and the build,
+when a size has several). A picker with one choice is not shown. The speech contract is the same for every Kitten model
+(`{package, input, voice, speed}`, the kitten options, 8 voices as for nano: not verified for micro and mini).

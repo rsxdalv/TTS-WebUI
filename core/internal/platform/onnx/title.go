@@ -52,21 +52,37 @@ func FamilyOf(m Model) string {
 	return m.Kind
 }
 
-// voiceOf is the voice and quality of a model installed from the catalog ("amy, low"); "" for the others.
+// The three below read the archive's name, so a pinned model (the Kitten nano's archive is
+// kitten-nano-en-v0_8-int8) says the same things as one installed from the catalog.
+
+// voiceOf is the voice and quality of a model ("amy, low"); "" for a family with no voices (Kitten).
 func voiceOf(m Model) string {
-	if !m.User || m.Archive.URL == "" {
+	if m.Archive.URL == "" {
 		return ""
 	}
 	e := modelcatalog.ParseName(path.Base(m.Archive.URL))
 	return joinNonEmpty(", ", e.Voice, e.Quality)
 }
 
-// precisionOf is the build of a model installed from the catalog ("int8", "fp16"), "" when it has no mark.
+// precisionOf is the build of a model ("int8", "fp16"), "" when it has no mark.
 func precisionOf(m Model) string {
-	if !m.User || m.Archive.URL == "" {
+	if m.Archive.URL == "" {
 		return ""
 	}
 	return modelcatalog.ParseName(path.Base(m.Archive.URL)).Precision
+}
+
+// sizeOf is the size of a model of a family that comes in sizes, with its version ("nano 0.8",
+// "mini 0.8"); "" for the others (a Piper voice has a quality instead, in voiceOf).
+func sizeOf(m Model) string {
+	if m.Archive.URL == "" {
+		return ""
+	}
+	e := modelcatalog.ParseName(path.Base(m.Archive.URL))
+	if e.Kind != "kitten" {
+		return ""
+	}
+	return joinNonEmpty(" ", e.Variant, strings.ReplaceAll(strings.TrimPrefix(e.Version, "v"), "_", "."))
 }
 
 func joinNonEmpty(sep string, parts ...string) string {

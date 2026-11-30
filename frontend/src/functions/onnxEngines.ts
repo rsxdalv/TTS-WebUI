@@ -21,6 +21,8 @@ export type OnnxEngine = {
   /** Of a catalog model: its voice with the quality ("amy, low"), and its build ("" = default, "int8"). */
   voice?: string;
   precision?: string;
+  /** Of a family that has sizes (Kitten, pinned or installed): "nano 0.8", "mini 0.8". */
+  size?: string;
 };
 
 /** The page of one engine: /onnx/<package>. */

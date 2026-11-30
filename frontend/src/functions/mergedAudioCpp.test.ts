@@ -42,13 +42,23 @@ describe("audio.cpp models that are not installed", () => {
     expect(g.entries[0].audiocpp).toEqual([pocketEn.id]);
   });
 
-  it("still show as a variant of the model they are a build of", () => {
+  it("are not listed as a variant of the model they are a build of either", () => {
     const g = mergeModelsAndEngines(
       [{ id: "text-to-speech", title: "Text-to-Speech", models: [{ title: "Kokoro", description: "", href: "/k", pkg: "p.kokoro" }] }],
       null,
       [cpp("kokoro-q4", "kokoro_tts", "Kokoro q4 (audio.cpp)", { installed: false, build_of: "p.kokoro" })]
     ).find((x) => x.id === "text-to-speech")!;
     expect(g.entries).toHaveLength(1);
+    expect(g.entries[0].audiocpp).toBeUndefined();
+    expect(g.entries[0].variants).toHaveLength(1);
+  });
+
+  it("show as a variant once installed", () => {
+    const g = mergeModelsAndEngines(
+      [{ id: "text-to-speech", title: "Text-to-Speech", models: [{ title: "Kokoro", description: "", href: "/k", pkg: "p.kokoro" }] }],
+      null,
+      [cpp("kokoro-q4", "kokoro_tts", "Kokoro q4 (audio.cpp)", { build_of: "p.kokoro" })]
+    ).find((x) => x.id === "text-to-speech")!;
     expect(g.entries[0].audiocpp).toEqual(["kokoro-q4"]);
   });
 });

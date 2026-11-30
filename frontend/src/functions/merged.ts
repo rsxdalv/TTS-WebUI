@@ -128,11 +128,11 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
 });
 
 /**
- * The audio.cpp models the merged lists show: the installed ones, and the ones that are another build of a model the
- * lists have (a variant of its entry, installed or not). The platform knows dozens of models; one that is not installed
- * and has no entry to join is not listed: models are installed through the Extensions pages.
+ * The audio.cpp models the merged lists show: the installed ones, whether a build of a model the lists have (a variant of
+ * its entry) or a model of its own. The platform knows dozens of models; the others are installed through the
+ * Extensions pages, and listed once they are.
  */
-export const listedAudioCpp = (models: AudioCppModel[]): AudioCppModel[] => models.filter((m) => m.installed || m.build_of);
+export const listedAudioCpp = (models: AudioCppModel[]): AudioCppModel[] => models.filter((m) => m.installed);
 
 /**
  * The merged list: a group per model group with its models first, then the

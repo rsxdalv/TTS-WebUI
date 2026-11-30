@@ -1,9 +1,13 @@
 # onnx-models: a live catalog of ONNX speech and audio models
 
-A standalone mini server (`go run ./cmd/onnx-models`, in `core/`; `127.0.0.1:8099`). **It is not part of the app's own
-server yet**: the app's *Onnx searcher* page (`/onnx-search`, `frontend/src/pages/onnxSearch.tsx`) talks to it on its
-own port, and shows "Failed to fetch" when it is not running. Installing a model is **not** done here: the app does it
-(`POST /api/go-data/onnx/install`, see `core/internal/platform/onnx/INTEGRATION.md`); this server only lists.
+The catalog behind the app's *Onnx searcher* page (`/onnx-search`, `frontend/src/pages/onnxSearch.tsx`). **Inside the app**
+it is mounted by the onnx platform (`Platform.CatalogServer`, `onnx.CatalogPrefix`): the control API serves it at
+`/api/onnx/catalog/...` (loopback and token like the rest) and port 3000's routes relay it at
+`/api/go-data/onnx/catalog/...`, which is where the page reads by default; the lists are cached under
+`platforms/onnx/catalog/`. This command runs the **same catalog standalone** (`go run ./cmd/onnx-models`, in `core/`;
+`127.0.0.1:8099`, CORS open to GET) for trying it without the app: type its address into the page's catalog field.
+Installing a model is not done by the catalog: the app does it (`POST /api/go-data/onnx/install`, see
+`core/internal/platform/onnx/INTEGRATION.md`); the catalog only lists.
 
 Code: `core/internal/platform/onnx/modelcatalog/` (the listing, parsing, search and HTTP handler, no dependency on the
 app) and `core/cmd/onnx-models/main.go` (flags and wiring, plus `onnx.Annotate`, the one place it knows the app).
@@ -34,8 +38,9 @@ GET  /facets                counts by task, origin, family, kind, language, prec
 POST /refresh               ask the sources now
 ```
 
-GET answers carry `Access-Control-Allow-Origin: *` (the list is public data; the app's page is another origin). `POST
-/refresh` does not. Sort: `name`, `downloads`, `likes`, `size`, `-size`, `updated`. An entry of unknown size (every
+GET answers carry `Access-Control-Allow-Origin: *` (the list is public data; it matters for the standalone server, the
+app's route is same-origin). `POST /refresh` does not. Through the app, the reads are open and the refresh is local-only (it
+makes the server ask GitHub and Hugging Face). Sort: `name`, `downloads`, `likes`, `size`, `-size`, `updated`. An entry of unknown size (every
 Hugging Face repo) passes `max_mb` and sorts last by size.
 
 ## What the app adds (`onnx.Annotate`)
@@ -45,7 +50,7 @@ The catalog cannot know what the app can run, so the app annotates each entry: `
 (why it cannot run). Today only sherpa-onnx text-to-speech of the **Kitten** and **Piper (not fp16)** kinds are runnable;
 the rest is listed with its reason. Entries whose archive is already pinned in `pin.go` are marked `pinned`.
 
-## Flags
+## Flags (the standalone command; inside the app the defaults apply: every release, Hugging Face, 1 h)
 
 `-addr`, `-ttl` (default 1 h), `-cache-dir`, `-releases` (comma separated tags; `""` = none), `-no-hf`, `-hf-limit`.
 `GITHUB_TOKEN` and `HF_TOKEN` raise the rate limits; nothing is sent to either besides the query.

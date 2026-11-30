@@ -9,14 +9,15 @@ import { OnnxEngine, refreshOnnxEngines } from "../functions/onnxEngines";
 /**
  * The ONNX model searcher: a page for the standalone catalog server
  * (core/cmd/onnx-models), which lists ONNX speech and audio models live from
- * the sherpa-onnx GitHub releases and Hugging Face's model search. For now the
- * search talks to that server directly, on its own port (it is not part of this
- * app's Go server yet: see core/cmd/onnx-models/README.md). Installing and removing
- * a model go to this app's own server (/api/go-data/onnx/install, uninstall), which
- * only accepts them on the control port.
- *   go run ./cmd/onnx-models            (in core/)
+ * the sherpa-onnx GitHub releases and Hugging Face's model search. The catalog is
+ * part of this app's Go server (/api/go-data/onnx/catalog, see
+ * core/cmd/onnx-models/README.md); a standalone `go run ./cmd/onnx-models` (in
+ * core/) can be typed into the catalog field instead. Installing and removing a
+ * model go to this app's own server (/api/go-data/onnx/install, uninstall); install
+ * is only accepted on the control port.
  */
-const DEFAULT_SERVER = "http://127.0.0.1:8099";
+/** The catalog is part of this app's Go server (relayed from the control API). A standalone `go run ./cmd/onnx-models` can be typed in the field instead. */
+const DEFAULT_SERVER = "/api/go-data/onnx/catalog";
 
 type Entry = {
   name: string;
@@ -125,7 +126,7 @@ const OnnxSearchPage = () => {
         .catch((e) => {
           if (ctl.signal.aborted) return;
           setResult(null);
-          setError(`${errorText(e)} Is the catalog server running on ${base}? (go run ./cmd/onnx-models, in core/)`);
+          setError(`${errorText(e)} Is the catalog reachable at ${base}? (It is part of the app's Go server: restart it after an update. A standalone one: go run ./cmd/onnx-models, in core/.)`);
         });
     }, 350);
     return () => {
@@ -298,8 +299,8 @@ const OnnxSearchPage = () => {
         </div>
 
         <label className="text-sm flex gap-2 items-center">
-          Catalog server
-          <input className={`${field} w-72`} value={server} onChange={(e) => setServer(e.target.value)} />
+          Catalog (this app's own, or a standalone onnx-models server's address)
+          <input className={`${field} w-80`} value={server} onChange={(e) => setServer(e.target.value)} />
         </label>
 
         {error && <div className="text-red-600 whitespace-pre-wrap">{error}</div>}

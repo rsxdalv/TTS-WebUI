@@ -119,13 +119,11 @@ Wired into the app's own server (the launcher, the control API and port 3000's r
 engine list with the user-installed models, the ONNX page and the sidebar (Text-to-Speech group and the ONNX entry), and the
 refusal to remove the platform while a catalog model uses it.
 
-**Not wired: the search.** The catalog (`modelcatalog`, `cmd/onnx-models`, README there) is still a separate process on
-`127.0.0.1:8099`; the Onnx searcher page calls it directly (editable "Catalog server" field), so searching needs
-`go run ./cmd/onnx-models` running next to the app, and the page shows "Failed to fetch" without it. Mounting the catalog
-handler inside the launcher (it is a plain `http.Handler`; the pinned-URL and `Annotate` hooks are already in-process
-functions) and pointing the page at a route of the app is the remaining step. Installing, listing and generating do not
-need the catalog server: it only supplies the name, URL and sha256 the page posts to install.
-
-Stale texts to fix with the next Go change (comments only, left alone so the dev loop is not restarted): the package doc of
-`modelcatalog` still says a model is only installable once pinned; `frontend/src/pages/onnxSearch.tsx` says the page "is not
-part of the Go server".
+**The search is wired too (2026-11-30, later the same day).** The live catalog (`modelcatalog`, README in `cmd/onnx-models/`)
+is mounted by the platform: `Platform.CatalogServer()` builds it (the nine sherpa-onnx releases and Hugging Face, lists cached in
+`platforms/onnx/catalog/`, `GITHUB_TOKEN`/`HF_TOKEN` read if set), `Handler` serves it at `/api/onnx/catalog/...` behind the
+same loopback and token check, and `core_onnx.go` relays `GET /api/go-data/onnx/catalog/{path...}` and `POST .../catalog/refresh`
+(local-only). The Onnx searcher page reads `/api/go-data/onnx/catalog` by default; its "Catalog" field can still point at a
+standalone `cmd/onnx-models`. Run through a scratch launcher build: 4019 models from the app's own route, Kitten micro found
+with "Runs on sherpa-onnx v1.13.8" and an Install button, refresh from loopback worked. Tests: `TestHandlerServesTheCatalog`,
+`TestCatalogServerHasEverySource` (onnx), `TestOnnxCatalogRelay`, `TestOnnxCatalogTiers` (react_ui_backend).

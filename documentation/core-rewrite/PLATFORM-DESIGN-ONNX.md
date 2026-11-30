@@ -92,6 +92,8 @@ hundreds of Kitten and Piper voices the sherpa-onnx `tts-models` release holds, 
 - **Kinds own their command line.** `kitten` and `vits` (Piper) so far; each says its options, its speed option and how to
   find its files. Kokoro, Matcha and the other tasks (speech to text, ...) are listed with the reason they are not offered.
 - **Where it runs:** installing is a control-port action (it can put an engine on the machine); removing a model is local-only.
+- **The catalog is part of the app's server** (the onnx platform mounts it on the control API; port 3000 relays it); the same
+  code also runs standalone as `cmd/onnx-models`.
 - **Sherpa-onnx only** for now. Hugging Face models are searchable but need their own engine (many are for transformers.js
   or Python onnxruntime), which is not built.
 

@@ -6,7 +6,10 @@ package react_ui_backend
 // saves the clip in outputs/. Cancelling the request (the browser's Cancel, or a
 // closed tab) cancels the generation: the program is killed and nothing is saved.
 
-import "net/http"
+import (
+	"net/http"
+	"strings"
+)
 
 func init() {
 	RegisterClaim(Claim{
@@ -16,13 +19,18 @@ func init() {
 			"POST /api/go-data/onnx/speech",
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
+			// the live model catalog of the onnx platform (models, model, pin, files, facets)
+			"GET /api/go-data/onnx/catalog/{path...}",
+			"POST /api/go-data/onnx/catalog/refresh",
 		},
 		// An install can put a program on the machine (the engine it needs), so it is
 		// done on the control port only; removing a model deletes files of this app's
 		// own folder, like the other local-only actions.
 		Privileged: []string{"POST /api/go-data/onnx/install"},
-		LocalOnly:  []string{"POST /api/go-data/onnx/uninstall"},
-		Handler:    func(d Deps) http.Handler { return newONNX(d.Core) },
+		// The catalog's reads are public data; its refresh makes the server ask GitHub and
+		// Hugging Face again, so it is for this computer only.
+		LocalOnly: []string{"POST /api/go-data/onnx/uninstall", "POST /api/go-data/onnx/catalog/refresh"},
+		Handler:   func(d Deps) http.Handler { return newONNX(d.Core) },
 	})
 }
 
@@ -34,16 +42,30 @@ var onnxPaths = map[string]string{
 	"POST /api/go-data/onnx/uninstall": "/api/onnx/uninstall",
 }
 
+const (
+	onnxCatalogFront = "/api/go-data/onnx/catalog/"
+	onnxCatalogCore  = "/api/onnx/catalog/"
+)
+
 func newONNX(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path, ok := onnxPaths[r.Method+" "+r.URL.Path]
+		catalog := strings.HasPrefix(r.URL.Path, onnxCatalogFront)
+		if catalog {
+			// the catalog answers its own routes (models?q=..., facets, files?name=...): same path under the
+			// control API, with the query
+			path, ok = onnxCatalogCore+strings.TrimPrefix(r.URL.EscapedPath(), onnxCatalogFront), true
+			if r.URL.RawQuery != "" {
+				path += "?" + r.URL.RawQuery
+			}
+		}
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
 		contentType := ""
 		var body []byte
-		if r.Method == http.MethodPost {
+		if r.Method == http.MethodPost && !catalog { // the catalog's one POST, refresh, has no body
 			if !requireJSON(w, r) {
 				return
 			}

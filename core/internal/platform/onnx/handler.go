@@ -28,10 +28,16 @@ const Prefix = "/api/onnx/"
 //	POST /api/onnx/speech      generate and save: {package, input, voice, speed}
 //	POST /api/onnx/install     install a catalog model on demand: {name, url, sha256, size}; streams progress
 //	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
+//	GET  /api/onnx/catalog/... the live model catalog (CatalogServer): models, model, pin, files, facets, and POST refresh
 //
 // A request that is cancelled (the browser went away or pressed Cancel) kills
 // the program, and nothing is saved.
 type Handler struct {
+	// Catalog answers CatalogPrefix; nil = the platform's own CatalogServer, made on
+	// the first request (tests put a fake one here).
+	Catalog     http.Handler
+	catalogOnce sync.Once
+
 	busy  sync.Mutex // one install at a time
 	p     *Platform
 	token string
@@ -120,6 +126,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "forbidden")
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, CatalogPrefix) {
+		h.catalog().ServeHTTP(w, r)
+		return
+	}
 	switch strings.TrimPrefix(r.URL.Path, Prefix) {
 	case "engines":
 		if r.Method != http.MethodGet {
@@ -152,6 +162,18 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeErr(w, http.StatusNotFound, "not found")
 	}
+}
+
+// catalog is the handler of CatalogPrefix, with the prefix taken off (the catalog
+// has its own routes at /models, /facets ...).
+func (h *Handler) catalog() http.Handler {
+	h.catalogOnce.Do(func() {
+		if h.Catalog == nil {
+			h.Catalog = h.p.CatalogServer().Handler()
+		}
+		h.Catalog = http.StripPrefix(strings.TrimSuffix(CatalogPrefix, "/"), h.Catalog)
+	})
+	return h.Catalog
 }
 
 // InstallRequest is the body of POST install.

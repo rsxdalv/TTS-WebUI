@@ -4,9 +4,11 @@
 // cached, and every asset name is parsed into a family, language, voice and
 // precision so it can be filtered.
 //
-// It is standalone on purpose: nothing here imports the server or the launcher,
-// and nothing is pinned. A model is only installable once someone turns an entry
-// into a reviewed Model in internal/platform/onnx/pin.go (see PinSnippet).
+// It does not import the app: the onnx platform mounts it (Platform.CatalogServer)
+// and cmd/onnx-models runs it alone. Listing installs nothing: the app installs a
+// model on demand from an entry (name, URL, sha256), and Server.Annotate is where the
+// app says which engine an entry needs and whether it can run it. PinSnippet is the
+// start of a pin.go entry for a model to be curated by hand.
 package modelcatalog
 
 import (

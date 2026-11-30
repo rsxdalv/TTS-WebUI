@@ -328,3 +328,48 @@ func TestHandlerRefusesToRemovePinned(t *testing.T) {
 		t.Fatalf("a pinned model is managed on the Extensions page: %d %s", w.Code, w.Body)
 	}
 }
+
+// The catalog is mounted under the control API: behind the same token, with the
+// prefix taken off, and the platform's own CatalogServer lists every source and
+// annotates (no network: nothing is asked until a request comes).
+func TestHandlerServesTheCatalog(t *testing.T) {
+	d := newOnDemand(t)
+	h := NewHandler(d.p, "tok", nil)
+	h.Catalog = (&modelcatalog.Server{Providers: []modelcatalog.Provider{fakeProvider{}}, Annotate: Annotate}).Handler()
+
+	if w := call(h, "GET", "/api/onnx/catalog/models", "", ""); w.Code != 403 {
+		t.Fatalf("the catalog is behind the token too: %d", w.Code)
+	}
+	w := call(h, "GET", "/api/onnx/catalog/models?q=amy", "", "tok")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "vits-piper-en_US-amy-low.tar.bz2") ||
+		!strings.Contains(w.Body.String(), `"engine": "sherpa-onnx v1.13.8"`) || !strings.Contains(w.Body.String(), `"runnable": true`) {
+		t.Fatalf("models: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "GET", "/api/onnx/catalog/facets", "", "tok"); w.Code != 200 || !strings.Contains(w.Body.String(), `"tts": 1`) {
+		t.Fatalf("facets: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "GET", "/api/onnx/catalog/nope", "", "tok"); w.Code != 404 {
+		t.Fatalf("unknown catalog route: %d", w.Code)
+	}
+}
+
+type fakeProvider struct{}
+
+func (fakeProvider) Name() string { return "fake" }
+func (fakeProvider) Get(context.Context, bool) (modelcatalog.Snapshot, error) {
+	e := modelcatalog.ParseName("vits-piper-en_US-amy-low.tar.bz2")
+	e.Origin, e.Task = "sherpa-onnx", modelcatalog.TaskTTS
+	return modelcatalog.Snapshot{Source: "fake", Entries: []modelcatalog.Entry{e}}, nil
+}
+
+func TestCatalogServerHasEverySource(t *testing.T) {
+	d := newOnDemand(t)
+	srv := d.p.CatalogServer()
+	if want := len(modelcatalog.SherpaReleases) + 1; len(srv.Providers) != want || srv.HF == nil || srv.Annotate == nil {
+		t.Fatalf("%d providers, want the %d sherpa-onnx releases and Hugging Face; hf=%v annotate=%v", len(srv.Providers), want-1, srv.HF != nil, srv.Annotate != nil)
+	}
+	d.p.models = []Model{{Package: "p", Archive: Archive{URL: "https://x/pinned.tar.bz2"}}}
+	if !srv.PinnedURLs()["https://x/pinned.tar.bz2"] {
+		t.Error("pinned models are marked in the catalog")
+	}
+}

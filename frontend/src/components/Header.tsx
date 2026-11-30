@@ -97,12 +97,14 @@ export const routes: Route[] = [
     href: "/tools/extension-catalog",
     text: "Extensions",
     subroutes: [
-      // the engines installed in their own venv: open one to start, stop or manage it
+      // the engines by what runs the models: Python (the extensions in their own venv: open one to start, stop or
+      // manage it) and the ones with no Python, which the OpenAI-style endpoints, ONNX and audio.cpp platforms have
+      // (their models open from there)
       {
-        href: "/python",
+        href: "/engines",
         text: "Engines",
-        // the engines with no Python: what the OpenAI-style endpoints, ONNX and audio.cpp platforms have (their models open from there)
         subroutes: [
+          { href: "/python", text: "Python" },
           { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },

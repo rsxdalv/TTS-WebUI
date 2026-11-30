@@ -10,8 +10,8 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     pages: [
       {
         title: "Engines",
-        description: "The installed engines. Open one to start, stop or manage it.",
-        href: "/python",
+        description: "What runs the models: Python engines, OpenAI, ONNX and audio.cpp.",
+        href: "/engines",
         tags: ["Extensions"],
       },
       {

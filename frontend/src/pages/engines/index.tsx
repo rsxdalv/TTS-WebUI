@@ -22,7 +22,7 @@ const EnginesPage = () => {
   }, []);
 
   return (
-    <Template title="Engines">
+    <Template title="Python engines">
       <div className="flex flex-col gap-3 p-4">
         {error && <div className="text-red-600">{error}</div>}
         {engines && engines.length === 0 && (

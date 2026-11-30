@@ -57,6 +57,7 @@ const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
+const EnginesOverview = lazy(() => import("./pages/engines/overview"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 
 
@@ -207,6 +208,7 @@ export const AppRoutes = () => (
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/about/:family" element={<ModelAbout />} />
+      <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />

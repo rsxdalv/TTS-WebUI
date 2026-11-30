@@ -89,11 +89,18 @@ type ModelInfo struct {
 	License      string   `json:"license"`
 	// Verified is true for a model somebody ran in this app; a generated one is
 	// installed with its checksums checked and nothing more is known.
-	Verified   bool     `json:"verified"`
-	Family     string   `json:"family"`
-	Mode       string   `json:"mode"`
-	Languages  []string `json:"languages,omitempty"`
-	Commercial string   `json:"commercial_use,omitempty"`
+	Verified bool   `json:"verified"`
+	Family   string `json:"family"`
+	// BuildOf is the extension package of the Python model this is another build of; Group and GroupTitle
+	// fold the models of a family with no Python build into one entry (see build.go).
+	BuildOf    string `json:"build_of,omitempty"`
+	Group      string `json:"group,omitempty"`
+	GroupTitle string `json:"group_title,omitempty"`
+	// VariantLabel is a short name for the menu when the catalog name is long ("English q8").
+	VariantLabel string   `json:"variant_label,omitempty"`
+	Mode         string   `json:"mode"`
+	Languages    []string `json:"languages,omitempty"`
+	Commercial   string   `json:"commercial_use,omitempty"`
 	// Repo is the Hugging Face repository when it is not audio-cpp/audio.cpp-gguf.
 	Repo string `json:"repo,omitempty"`
 	// Clone is true when the model takes a reference clip (with no voices it needs one).
@@ -134,7 +141,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 	for _, m := range p.models {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
-			Verified: m.Verified, Family: m.Family, Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
+			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
 			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}

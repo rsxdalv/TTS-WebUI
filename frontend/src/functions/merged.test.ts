@@ -111,9 +111,9 @@ describe("audio.cpp models", () => {
       models: [{ title: "Kokoro", description: "k", href: "/text-to-speech/kokoro", pkg: "tts_webui_extension.kokoro" }],
     },
   ];
-  const cppModel = (id: string, family: string, name: string, installed: boolean): AudioCppModel => ({ id, family, name, installed });
+  const cppModel = (id: string, family: string, name: string, installed: boolean, build_of?: string): AudioCppModel => ({ id, family, name, installed, build_of });
   const cpp = [
-    cppModel("kokoro-82m", "kokoro_tts", "Kokoro 82M (audio.cpp)", true),
+    cppModel("kokoro-82m", "kokoro_tts", "Kokoro 82M (audio.cpp)", true, "tts_webui_extension.kokoro"),
     cppModel("magpie-tts-q8-0", "magpie_tts", "MagpieTTS Multilingual 357M Q8_0 GGUF (audio.cpp)", false),
   ];
 

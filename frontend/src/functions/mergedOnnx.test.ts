@@ -3,6 +3,8 @@ import type { MergedEntry, MergedGroup } from "./merged";
 import { ONNX_REACT, addOnnx, familyEngines, onnxMenu, onnxStates, pickers } from "./mergedOnnx";
 import type { OnnxEngine } from "./onnxEngines";
 
+const KITTEN = "tts_webui_extension.kitten_tts";
+const PIPER = "tts_webui_extension.piper_tts";
 const engine = (pkg: string, name: string, installed: boolean): OnnxEngine => ({
   package: pkg,
   name,
@@ -26,7 +28,8 @@ const groups = (): MergedGroup[] => [
   { id: "text-to-speech", title: "Text-to-Speech", entries: [entry("Kitten TTS", "tts_webui_extension.kitten_tts")] },
 ];
 
-const kitten = engine("tts_webui_onnx.kitten_nano", "Kitten TTS nano (ONNX)", true);
+// the server says what each is a build of
+const kitten = { ...engine("tts_webui_onnx.kitten_nano", "Kitten TTS nano (ONNX)", true), build_of: KITTEN };
 
 describe("addOnnx", () => {
   it("joins the entry it is a build of, as a variant after the Python ones", () => {
@@ -68,9 +71,10 @@ const user = (pkg: string, name: string, family: string, language: string): Onnx
   user: true,
   family,
   language,
+  ...(family === "kitten" ? { build_of: KITTEN } : family === "piper" ? { build_of: PIPER } : {}),
 });
 // the Kitten family as the server lists it: the pinned nano (not a user model) and the catalog ones say the same things
-const nano = { ...engine("tts_webui_onnx.kitten_nano", "Kitten TTS nano 0.8 (ONNX)", true), family: "kitten", size: "nano 0.8", precision: "int8" };
+const nano = { ...engine("tts_webui_onnx.kitten_nano", "Kitten TTS nano 0.8 (ONNX)", true), family: "kitten", build_of: KITTEN, size: "nano 0.8", precision: "int8" };
 const micro = { ...user("onnx:kitten-micro-en-v0_8", "Kitten micro 0.8 (en)", "kitten", "en"), size: "micro 0.8" };
 const mini = { ...user("onnx:kitten-mini-en-v0_8", "Kitten mini 0.8 (en)", "kitten", "en"), size: "mini 0.8" };
 const amy = { ...user("onnx:vits-piper-en_US-amy-low", "Piper en_US, amy, low", "piper", "en_US"), voice: "amy, low" };

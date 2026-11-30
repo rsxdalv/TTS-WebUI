@@ -100,3 +100,20 @@ func TestPinnedKittenDescribesItselfLikeTheCatalogOnes(t *testing.T) {
 		t.Errorf("a Piper voice has no size: %q", got)
 	}
 }
+
+func TestBuildOf(t *testing.T) {
+	arch := func(n string) Archive { return Archive{URL: DefaultModelPrefixes[0] + n + ".tar.bz2"} }
+	for _, c := range []struct {
+		m    Model
+		want string
+	}{
+		{Model{Kind: "kitten"}, "tts_webui_extension.kitten_tts"}, // the pinned nano
+		{Model{Kind: "kitten", User: true, Archive: arch("kitten-mini-en-v0_8")}, "tts_webui_extension.kitten_tts"},
+		{Model{Kind: "vits", User: true, Archive: arch("vits-piper-en_US-amy-low")}, "tts_webui_extension.piper_tts"},
+		{Model{Kind: "vits", User: true, Archive: arch("vits-mms-deu")}, ""},
+	} {
+		if got := buildOf(c.m); got != c.want {
+			t.Errorf("buildOf(%+v) = %q, want %q", c.m, got, c.want)
+		}
+	}
+}

@@ -1,7 +1,8 @@
 import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import { STAGES, registered, stageHref } from "../zero-gradio/registry";
-import { audioCppModelHref, type AudioCppModel } from "./audioCppModels";
+import type { AudioCppModel } from "./audioCppModels";
+import { addBuilds, audioCppBuilds } from "./platformBuilds";
 import type { OnnxEngine } from "./onnxEngines";
 import { enginePageHref } from "./enginePath";
 import { addOnnx, onnxStates } from "./mergedOnnx";
@@ -76,32 +77,7 @@ const zeroGradio = (pkg?: string): MergedVariant[] => {
     : [];
 };
 
-/**
- * An audio.cpp model (a GGUF run by audio.cpp, no Python) as a variant, named runtime first like the others:
- * "audio.cpp · Kokoro 82M". Its name is the platform's, without the "(audio.cpp)" it ends with.
- */
-export const audioCppName = (m: AudioCppModel) =>
-  m.name.replace(/\s*\((?:(.*?),\s*)?audio\.cpp\)\s*$/i, (_, extra?: string) => (extra ? ` (${extra})` : ""));
-const audioCppVariant = (m: AudioCppModel): MergedVariant => ({
-  id: `audiocpp-${m.id}`,
-  label: `audio.cpp · ${audioCppName(m)}`,
-  href: audioCppModelHref(m.id),
-});
-
-/**
- * An audio.cpp model that is another build of a model the catalog already has: its family -> the engine package of
- * that model. Models not listed here are entries of their own.
- */
-const AUDIOCPP_ENGINE: Record<string, string> = {
-  kokoro_tts: "tts_webui_extension.kokoro",
-  chatterbox: "tts_webui_extension.chatterbox",
-  chatterbox_turbo: "tts_webui_extension.chatterbox",
-  kitten_tts: "tts_webui_extension.kitten_tts",
-  piper_tts: "tts_webui_extension.piper_tts",
-  cosyvoice3: "tts_webui_extension.cosyvoice",
-  voxcpm1: "tts_webui_extension.vox_cpm",
-  voxcpm2: "tts_webui_extension.vox_cpm",
-};
+export { audioCppName } from "./platformBuilds";
 
 /**
  * What /folded knows about the model the package runs, beside the ways to run it: the Hugging Face Spaces of
@@ -117,6 +93,12 @@ export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAb
       .map((v) => ({ id: v.id, label: v.label, href: v.href })),
     ...(family.about ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
   };
+};
+
+/** The About page of a group of native models that fold into one entry (Pocket TTS): the family with the group's id. */
+const aboutOfGroup = (group: string): MergedAbout | undefined => {
+  const family = FAMILIES.find((f) => f.id === group);
+  return family?.about ? { label: `About ${family.title}`, href: familyAboutHref(family.id) } : undefined;
 };
 
 /**
@@ -184,68 +166,9 @@ export const mergeModelsAndEngines = (
     own.set(c.group, g);
   }
   const merged = [...out, ...own.values()];
-  addAudioCpp(merged, audioCpp ?? []);
+  addBuilds(merged, audioCppBuilds(audioCpp ?? []), aboutOfGroup);
   addOnnx(merged, onnx ?? []);
   return merged.filter((g) => g.entries.length > 0);
-};
-
-/** The /folded family an audio.cpp model is a variant of (Pocket TTS: both of its models), when it is in one. */
-const familyOfAudioCpp = (id: string) => FAMILIES.find((f) => f.variants.some((v) => v.audiocpp === id));
-
-/**
- * audio.cpp models join the entry of the model they are a build of (a variant after the Python ones); the others
- * are entries of their own in Text-to-Speech, which is where all of them belong today, except that the models of one
- * /folded family with no Python build (Pocket TTS) are one entry with the family's names and its About page.
- */
-const addAudioCpp = (merged: MergedGroup[], models: AudioCppModel[]) => {
-  const entries = merged.flatMap((g) => g.entries);
-  const lonely: MergedEntry[] = [];
-  const folded = new Map<string, MergedEntry>();
-  for (const m of models) {
-    const pkg = m.family ? AUDIOCPP_ENGINE[m.family] : undefined;
-    const target = pkg ? entries.find((e) => e.pkg === pkg) : undefined;
-    const family = target ? undefined : familyOfAudioCpp(m.id);
-    if (target) {
-      target.variants.push(audioCppVariant(m));
-      target.audiocpp = [...(target.audiocpp ?? []), m.id];
-    } else if (family) {
-      const variant: MergedVariant = {
-        id: `audiocpp-${m.id}`,
-        label: family.variants.find((v) => v.audiocpp === m.id)?.label ?? audioCppVariant(m).label,
-        href: audioCppModelHref(m.id),
-      };
-      const entry = folded.get(family.id);
-      if (entry) {
-        entry.variants.push(variant);
-        entry.audiocpp = [...(entry.audiocpp ?? []), m.id];
-      } else {
-        const e: MergedEntry = {
-          title: family.title,
-          description: "",
-          href: variant.href,
-          variants: [variant],
-          audiocpp: [m.id],
-          ...(family.about ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
-          kind: "engine",
-        };
-        folded.set(family.id, e);
-        lonely.push(e);
-      }
-    } else {
-      lonely.push({
-        title: audioCppName(m),
-        description: "",
-        href: audioCppModelHref(m.id),
-        variants: [audioCppVariant(m)],
-        audiocpp: [m.id],
-        kind: "engine",
-      });
-    }
-  }
-  if (lonely.length === 0) return;
-  const tts = merged.find((g) => g.id === "text-to-speech");
-  if (tts) tts.entries.push(...lonely);
-  else merged.push({ id: "text-to-speech", title: "Text-to-Speech", entries: lonely });
 };
 
 const engineEntry = (t: GradioTab): MergedEntry => ({

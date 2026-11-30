@@ -23,6 +23,8 @@ export type OnnxEngine = {
   precision?: string;
   /** Of a family that has sizes (Kitten, pinned or installed): "nano 0.8", "mini 0.8". */
   size?: string;
+  /** The extension package of the Python model this is another build of, as the platform says. */
+  build_of?: string;
 };
 
 /** The page of one engine: /onnx/<package>. */

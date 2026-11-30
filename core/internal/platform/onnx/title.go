@@ -101,3 +101,12 @@ func capitalize(s string) string {
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
 }
+
+// familyBuilds: the families that are another build of a model the catalog has in Python, by the extension's
+// package. The sidebar puts such a model in that entry; the others are entries of their own.
+var familyBuilds = map[string]string{
+	"kitten": "tts_webui_extension.kitten_tts",
+	"piper":  "tts_webui_extension.piper_tts",
+}
+
+func buildOf(m Model) string { return familyBuilds[FamilyOf(m)] }

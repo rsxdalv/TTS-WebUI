@@ -8,6 +8,13 @@ export type AudioCppModel = {
   installed: boolean;
   /** The model family audio.cpp reports ("kokoro_tts", "chatterbox_turbo", ...). */
   family?: string;
+  /** What the platform says it is another build of: the extension package of the Python model. */
+  build_of?: string;
+  /** Models of a family with no Python build that fold into one entry: its id (the About page's too) and title. */
+  group?: string;
+  group_title?: string;
+  /** A short name for the menu when the platform name is long ("English q8"). */
+  variant_label?: string;
 };
 
 /** The page of one model: /audiocpp/<id>. */

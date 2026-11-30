@@ -54,9 +54,6 @@ const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
-const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
-const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
-const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
 const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const ExtPagesList = lazy(() => import("./ext-pages/ExtPagesList"));
@@ -66,6 +63,7 @@ const FoldedFamily = lazy(() => import("./pages/folded/family"));
 const FoldedAbout = lazy(() => import("./pages/folded/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
+const EngineStagePage = lazy(() => import("./pages/engines/stage"));
 const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 
@@ -216,9 +214,6 @@ export const AppRoutes = () => (
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
-      <Route path="/zero-gradio" element={<ZeroGradioIndex />} />
-      <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
-      <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/folded" element={<FoldedIndex />} />
@@ -226,6 +221,8 @@ export const AppRoutes = () => (
       <Route path="/about/:family" element={<FoldedAbout />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
+      <Route path="/python/:slug/gradio" element={<EngineStagePage stage="classic" />} />
+      <Route path="/python/:slug/:stage" element={<EngineStagePage />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
       <Route path="/launcher" element={<Launcher />} />

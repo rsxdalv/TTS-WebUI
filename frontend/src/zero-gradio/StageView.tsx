@@ -5,7 +5,7 @@ import { Input } from "../components/ui/input";
 import { Engine } from "./engine";
 import { Page, StatusBar, WireLog } from "./Renderer";
 import { errorText, goSendJson } from "../functions/goData";
-import { Backend, EngineDef, STAGES, StageId, cleanBase, defaultBase, saveBase, savedBase, stageHref } from "./registry";
+import { Backend, EngineDef, STAGES, StageId, cleanBase, defaultBase, saveBase, savedBase, stageHref, stageTitle } from "./registry";
 import type { BackendState } from "./useBackend";
 import type { StageState } from "./stageState";
 
@@ -85,14 +85,14 @@ export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageStat
       return (
         <Link
           key={s.id}
-          to={stageHref(def.id, s.id)}
+          to={stageHref(def.pkg, s.id)}
           title={reason ?? s.blurb}
           aria-current={s.id === current ? "page" : undefined}
           className={`rounded-md border px-3 py-1 text-sm ${
             s.id === current ? "bg-primary text-primary-foreground" : reason ? "text-muted-foreground" : ""
           }`}
         >
-          {s.name}
+          {stageTitle(s)}
           {s.id === st.defaultStage && (
             <span className="ml-1 text-[10px] align-middle" title="The engine starts on this stage" aria-label="starts here">
               ●

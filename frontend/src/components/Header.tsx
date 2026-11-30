@@ -15,7 +15,6 @@ import {
   audioCppModelHref,
   useAudioCppModels,
 } from "../functions/audioCppModels";
-import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
 import { useExtPageNav } from "../ext-pages/menu";
@@ -279,19 +278,6 @@ export const routes: Route[] = [
     // Setup, launching and updating the app: control port only.
     href: "/launcher",
     text: "Launcher",
-  },
-  {
-    href: "/zero-gradio",
-    text: "Zero-Gradio",
-    // Kokoro, and under it one entry per stage: Classic, Mirror, Lite, Custom
-    subroutes: Object.values(ENGINES).map((e) => ({
-      href: `/zero-gradio/${e.id}`,
-      text: e.title,
-      subroutes: STAGES.map((s) => ({
-        href: stageHref(e.id, s.id),
-        text: s.name,
-      })),
-    })),
   },
   {
     href: "/react/text-to-speech",

@@ -1,3 +1,5 @@
+import { enginePageHref } from "../functions/enginePath";
+
 /**
  * Zero-Gradio: the tabs of Gradio extensions drawn by this frontend instead of
  * Gradio's own page. One entry per engine; adding an engine is one entry here
@@ -64,20 +66,9 @@ export const landingStage = (uiStage: string | undefined, def: EngineDef): Stage
 };
 
 /**
- * The stage page an engine that is ready should be shown on, or null when the engine page's own frame is the right
- * view. The shim has no page of its own (it only serves the tab's description), so it always goes to a renderer
- * stage; the Gradio engine goes to Mirror when that is the stage, else stays (Classic, or a fall back from the shim).
- */
-export const stagePageFor = (a: { variant?: string; ui_stage?: string }, def?: EngineDef): StageId | null => {
-  const stage = landingStage(a.ui_stage, def ?? { id: "", title: "", pkg: "" });
-  if (a.variant === "shim") return stage === "lite" || stage === "custom" ? stage : "lite";
-  return stage === "mirror" ? "mirror" : null;
-};
-
-/**
  * Where the two backends answer. Defaults are the router's: the Gradio engine at
  * /<pkg>, the shim (a second process of the same package, started with the
- * Gradio-free harness) at /zero-gradio/shim/<pkg>. Either can be pointed
+ * Gradio-free harness) at /zero-gradio/shim/<pkg> (a route of the Go router, not a page). Either can be pointed
  * elsewhere (the address field on the page, kept in this browser only).
  */
 export type Backend = "gradio" | "shim";
@@ -118,11 +109,12 @@ export const cleanBase = (value: string): string | null => {
   }
 };
 
-/** Each stage of an engine is a page of its own: /zero-gradio/<engine>/<stage>. */
-export const stageHref = (engine: string, stage: StageId) => `/zero-gradio/${engine}/${stage}`;
+/** The name a stage goes by in the menus and on the pages: Classic is the engine's own Gradio tab. */
+export const stageTitle = (s: StageDef) => (s.id === "classic" ? "Gradio tab" : s.name);
 
 /**
- * The overview of an engine. An engine that is not in ENGINES has its package name (with dots) as its id, and the
- * static server takes a last path segment with a dot for a missing file: the slash after it keeps the page loadable.
+ * Each stage of an engine is a page of its own, under the engine's: /python/<name>/<stage>. Classic is the Gradio
+ * tab, /python/<name>/gradio.
  */
-export const engineHref = (engine: string) => `/zero-gradio/${engine}${engine.includes(".") ? "/" : ""}`;
+export const stageHref = (pkg: string, stage: StageId) =>
+  `${enginePageHref(pkg)}/${stage === "classic" ? "gradio" : stage}`;

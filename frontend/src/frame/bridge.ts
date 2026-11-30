@@ -67,7 +67,7 @@ export function enginePath(pkg: string, raw: unknown): string | null {
 }
 
 /** Where nav.go may go: the app's own pages, never an API or a file area. */
-const NAV_AREAS = ["react", "tools", "extensions", "zero-gradio", "outputs"];
+const NAV_AREAS = ["react", "tools", "extensions", "python", "outputs"];
 export function navPath(raw: unknown): string | null {
   if (typeof raw !== "string" || raw.length > 512) return null;
   // eslint-disable-next-line no-control-regex

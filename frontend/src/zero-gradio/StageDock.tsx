@@ -2,7 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
-import { engineHref, type EngineDef, type StageDef } from "./registry";
+import { stageTitle, type EngineDef, type StageDef } from "./registry";
+import { enginePageHref } from "../functions/enginePath";
 import type { StageState } from "./stageState";
 import type { BackendState } from "./useBackend";
 import { BackendAddresses, BackendStatus, StageLinks } from "./StageView";
@@ -27,7 +28,7 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
         >
           <SlidersHorizontalIcon className="h-3.5 w-3.5" />
           <span>
-            {def.title} · {stage.name}
+            {def.title} · {stageTitle(stage)}
           </span>
           <span className="flex gap-1" aria-hidden>
             <span className={`h-2 w-2 rounded-full ${dot(st.gradio)}`} />
@@ -37,16 +38,16 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="flex w-md max-w-[calc(100vw-2rem)] flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <Link to={engineHref(def.id)} className="font-semibold underline-offset-2 hover:underline">
+          <Link to={enginePageHref(def.pkg)} className="font-semibold underline-offset-2 hover:underline">
             {def.title}
           </Link>
-          <Link to="/python" className="text-xs underline">
-            Start or stop engines
+          <Link to={enginePageHref(def.pkg)} className="text-xs underline">
+            Manage: start or stop
           </Link>
         </div>
         <StageLinks def={def} st={st} current={stage.id} />
         <p className="text-xs text-muted-foreground">
-          {stage.name}: {stage.blurb}.
+          {stageTitle(stage)}: {stage.blurb}.
           {stage.id === "custom" && !st.why(stage.id)
             ? ` It calls the ${st.shim.kind === "up" ? "shim" : "Gradio engine"}.`
             : ""}

@@ -62,9 +62,10 @@ const CATALOG_GROUP: Record<string, string> = {
 
 export const PYTHON_REACT = "Python · React page";
 export const PYTHON_GRADIO = "Python · Gradio tab";
+export const PYTHON_MANAGE = "Python · Manage";
 
 /**
- * The Zero-Gradio stages of an engine (Classic, Mirror, Lite, Custom) as variants, for an engine the Zero-Gradio
+ * The Zero-Gradio stages of an engine (Mirror, Lite, Custom) as variants, for an engine the Zero-Gradio
  * registry has; none for the others. Named like the other variants, runtime first: "Python · Zero · Classic".
  * A new registry entry (or stage) adds its variants here without an edit.
  */
@@ -73,9 +74,17 @@ export const zeroLabel = (stageName: string) => `Python · Zero · ${stageName}`
 const zeroGradio = (pkg?: string): MergedVariant[] => {
   const def = pkg ? registered(pkg) : undefined;
   return def
-    ? STAGES.map((s) => ({ id: `zero-gradio-${s.id}`, label: zeroLabel(s.name), href: stageHref(def.id, s.id) }))
+    ? // Classic is the Gradio tab, which is a variant of its own
+      STAGES.filter((s) => s.id !== "classic").map((s) => ({ id: `zero-gradio-${s.id}`, label: zeroLabel(s.name), href: stageHref(def.pkg, s.id) }))
     : [];
 };
+
+/** What the Python engine of a package offers: its Gradio tab, its Manage page, and the Zero-Gradio stages it has. */
+const pythonVariants = (pkg: string): MergedVariant[] => [
+  { id: "python-gradio", label: PYTHON_GRADIO, href: stageHref(pkg, "classic") },
+  { id: "python-manage", label: PYTHON_MANAGE, href: enginePageHref(pkg) },
+  ...zeroGradio(pkg),
+];
 
 export { audioCppName } from "./platformBuilds";
 
@@ -122,7 +131,7 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
     // A model whose page is the engine's own page (Whisper, Kimi, MiMo) has no React page of its own.
     ...(onEnginePage(m) ? [] : [{ id: "python-react", label: PYTHON_REACT, href: m.href }]),
     ...(m.pkg && (engines.has(m.pkg) || onEnginePage(m))
-      ? [{ id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(m.pkg) }, ...zeroGradio(m.pkg)]
+      ? pythonVariants(m.pkg)
       : []),
     ...auxOf(m.pkg).spaces,
   ],
@@ -177,8 +186,7 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
   href: enginePageHref(t.pkg!),
   pkg: t.pkg,
   variants: [
-    { id: "python-gradio", label: PYTHON_GRADIO, href: enginePageHref(t.pkg!) },
-    ...zeroGradio(t.pkg),
+    ...pythonVariants(t.pkg!),
     ...auxOf(t.pkg).spaces,
   ],
   ...(auxOf(t.pkg).about ? { about: auxOf(t.pkg).about } : {}),

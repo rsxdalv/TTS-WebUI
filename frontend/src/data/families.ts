@@ -79,7 +79,7 @@ const zeroGradioVariants = (engine: string, pkg: string): Variant[] =>
     label: `Zero-Gradio · ${s.name}`,
     runtime: STAGE_RUNTIME[s.id],
     blurb: `Zero-Gradio, stage ${s.name}: ${s.blurb}.`,
-    href: stageHref(engine, s.id),
+    href: stageHref(pkg, s.id),
     pkg,
   }));
 

@@ -75,25 +75,6 @@ export const pickers = (list: OnnxEngine[], current: OnnxEngine) => {
 /** The family an engine is picked from on its page (Piper, Kitten), if the server says one: its link is one for the family. */
 export const folderOf = (e: OnnxEngine): string | undefined => e.family || undefined;
 
-/** A node of the sidebar below an entry. */
-export type OnnxNode = { href: string; text: string };
-
-/**
- * What is under the ONNX entry of the menu: a link per model, except a family of catalog voices (Piper), which is one
- * link; its page has the pickers.
- */
-export const onnxMenu = (engines: OnnxEngine[]): OnnxNode[] => {
-  const folders = new Map<string, OnnxEngine[]>();
-  const out: OnnxNode[] = [];
-  for (const e of engines) {
-    const f = folderOf(e);
-    if (f) folders.set(f, [...(folders.get(f) ?? []), e]);
-    else out.push({ href: onnxEngineHref(e.package), text: e.name });
-  }
-  for (const [f, list] of folders) out.push({ href: familyVariant(f, list).href, text: `${cap(f)} (${list.length})` });
-  return out;
-};
-
 /**
  * The engines as builds for the merged lists (see platformBuilds): the model of a family (Piper voices, the Kitten
  * sizes) is one link, a model with no family a variant of its own. What each is a build of is the platform's `build_of`.

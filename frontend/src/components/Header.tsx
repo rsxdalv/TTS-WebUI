@@ -9,7 +9,6 @@ import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedG
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
 import { OnnxEngine, useOnnxEngines } from "../functions/onnxEngines";
-import { onnxMenu } from "../functions/mergedOnnx";
 import {
   AudioCppModel,
   audioCppModelHref,
@@ -244,20 +243,6 @@ const withAssistantChats = (routes: Route[], chats: { id: string; title: string 
       );
 
 /**
- * The ONNX entry lists its engines under it: /onnx/<package>, one per model the
- * platform knows (installed or not; the page says what to do about the latter).
- * The entry itself (/onnx) is the overview.
- */
-const withOnnxEngines = (routes: Route[], engines: OnnxEngine[] | null): Route[] =>
-  !engines || engines.length === 0
-    ? routes
-    : routes.map((r) =>
-        r.href !== "/onnx"
-          ? r
-          : { ...r, subroutes: onnxMenu(engines) }
-      );
-
-/**
  * The audio.cpp entry lists its models under it: /audiocpp/<id>, one per model
  * the platform knows (installed or not; the page says what to do about the
  * latter). The entry itself (/audiocpp) is the page with the first installed one.
@@ -286,7 +271,7 @@ export const useMenuRoutes = () => {
   return {
     routes: withExtPages(
       withAudioCppModels(
-        withOnnxEngines(withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats), onnx),
+        withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats),
         audioCpp
       ),
       [...pages, ...extPageNav]

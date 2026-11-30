@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MergedEntry, MergedGroup } from "./merged";
-import { ONNX_REACT, addOnnx, familyEngines, onnxMenu, onnxStates, pickers } from "./mergedOnnx";
+import { ONNX_REACT, addOnnx, familyEngines, onnxStates, pickers } from "./mergedOnnx";
 import type { OnnxEngine } from "./onnxEngines";
 
 const KITTEN = "tts_webui_extension.kitten_tts";
@@ -122,24 +122,6 @@ describe("addOnnx, models installed from the catalog", () => {
     const g = groups();
     addOnnx(g, [{ ...engine("onnx:odd", "Odd", true), user: true }]);
     expect(g[0].entries.map((e) => e.title)).toEqual(["Kitten TTS", "Odd"]);
-  });
-});
-
-describe("onnxMenu", () => {
-  it("lists the Kitten sizes as one link and the Piper voices as one link", () => {
-    const m = onnxMenu([nano, micro, mini, amy, amy8, thorsten]);
-    expect(m.map((n) => n.text)).toEqual(["Kitten (3)", "Piper (3)"]);
-  });
-
-  it("lists a model whose family the server did not say by its name", () => {
-    expect(onnxMenu([kitten, micro]).map((n) => n.text)).toEqual(["Kitten TTS nano (ONNX)", "Kitten (1)"]);
-  });
-
-  it("is flat when there is no folder family", () => {
-    expect(onnxMenu([kitten, mini]).map((n) => n.href)).toEqual([
-      "/onnx/tts_webui_onnx.kitten_nano",
-      "/onnx/onnx%3Akitten-mini-en-v0_8",
-    ]);
   });
 });
 

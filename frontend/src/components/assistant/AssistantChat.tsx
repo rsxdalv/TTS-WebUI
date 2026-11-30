@@ -1,5 +1,4 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { ArrowUpIcon, PencilIcon, PlusIcon, SettingsIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAssistantChat, type ChatMessage } from "./chat";
@@ -252,9 +251,9 @@ export const AssistantChat = ({
       {settings && ready && !settings.speech_running && (
         <div className="shrink-0 rounded-md border px-3 py-2 text-xs text-muted-foreground">
           The OpenAI-compatible TTS API is not running at {settings.speech_base_url}, so speech requests will fail. Start it on the{" "}
-          <Link to="/tools/openai_tts_api" className="underline underline-offset-2">
-            OpenAI TTS API page
-          </Link>
+          <button type="button" onClick={() => openSettings("openai-tts-api")} className="underline underline-offset-2">
+            OpenAI TTS API settings
+          </button>
           .
         </div>
       )}

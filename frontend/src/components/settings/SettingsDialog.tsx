@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  AudioLinesIcon,
   BotIcon,
   ChevronDownIcon,
   ChevronRightIcon,
@@ -10,6 +11,7 @@ import {
   RocketIcon,
   ScrollTextIcon,
   ServerIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
@@ -19,6 +21,7 @@ import { AssistantSettings } from "./AssistantSettings";
 import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { LauncherSettings } from "./LauncherSettings";
 import { LogsSettings } from "./LogsSettings";
+import { ApiConfigSettings, OpenAiTtsApiSettings } from "./OpenAiApiSettings";
 import { ServerSettings } from "./ServerSettings";
 import { STORAGE_PAGES, StorageSettings } from "./StorageSettings";
 import { SettingsSectionContext } from "./SettingsForm";
@@ -42,6 +45,8 @@ const SECTIONS = [
   { id: "launcher", label: "Launcher", icon: RocketIcon, render: () => <LauncherSettings /> },
   { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
+  { id: "openai-tts-api", label: "OpenAI TTS API", icon: AudioLinesIcon, render: () => <OpenAiTtsApiSettings /> },
+  { id: "api-config", label: "API Config", icon: SlidersHorizontalIcon, render: () => <ApiConfigSettings /> },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
 ] as const;
 

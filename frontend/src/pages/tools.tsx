@@ -36,24 +36,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     ],
   },
   {
-    title: "API",
-    pages: [
-      {
-        title: "OpenAI TTS API",
-        description:
-          "Start an OpenAI-style text-to-speech API on this computer or your network, and try it.",
-        href: "/tools/openai_tts_api",
-        tags: ["API"],
-      },
-      {
-        title: "API Config",
-        description: "Voice config generator: presets with a model type, voice, device and data type.",
-        href: "/tools/api_config",
-        tags: ["API"],
-      },
-    ],
-  },
-  {
     title: "System",
     pages: [
       {

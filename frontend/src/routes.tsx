@@ -38,8 +38,6 @@ const Assistant = lazy(() => import("./pages/assistant"));
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
-const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
-const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
 const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
 const ToolsExtensionInstaller = lazy(() => import("./pages/tools/extension_installer"));
@@ -200,10 +198,8 @@ export const AppRoutes = () => (
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
       <Route path="/tools/frame-demo" element={<FrameDemo />} />
-      <Route path="/tools/api_config" element={<ToolsApiConfig />} />
       <Route path="/tools/pip_list" element={<ToolsPipList />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
-      <Route path="/tools/openai_tts_api" element={<ToolsOpenAITTSApi />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
       <Route path="/audiocpp/:model" element={<AudioCppPage />} />
@@ -230,6 +226,8 @@ export const AppRoutes = () => (
       {/* The Log Viewer is a Settings section now; its old address opens it. */}
       <Route path="/tools/log_viewer" element={<Navigate to="/settings/logs" replace />} />
       {/* These two moved to Settings. */}
+      <Route path="/tools/openai_tts_api" element={<Navigate to="/settings/openai-tts-api" replace />} />
+      <Route path="/tools/api_config" element={<Navigate to="/settings/api-config" replace />} />
 
       {/* Settings is a window, not a page: these open it (on the section) over the home page. */}
       <Route path="/settings" element={<SettingsRedirect />} />

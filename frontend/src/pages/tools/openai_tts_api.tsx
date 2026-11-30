@@ -1,6 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { Template } from "../../components/Template";
+import { openSettings } from "../../components/settings/SettingsDialog";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -229,8 +228,8 @@ with client.audio.speech.with_streaming_response.create(
   --output speech.${format}`;
 
   return (
-    <Template title="OpenAI TTS API">
-      <div className="flex w-full max-w-4xl flex-col gap-4 p-4">
+    <>
+      <div className="flex w-full flex-col gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-3">
@@ -244,9 +243,9 @@ with client.audio.speech.with_streaming_response.create(
             <CardDescription>
               An OpenAI-compatible text-to-speech endpoint for TTS WebUI's models, for other apps (SillyTavern, Open WebUI,
               scripts). Presets for voices are edited in{" "}
-              <Link className="underline" to="/tools/api_config">
+              <button type="button" className="underline" onClick={() => openSettings("api-config")}>
                 API Config
-              </Link>
+              </button>
               .
             </CardDescription>
           </CardHeader>
@@ -449,7 +448,7 @@ with client.audio.speech.with_streaming_response.create(
           </CardContent>
         </Card>
       </div>
-    </Template>
+    </>
   );
 };
 

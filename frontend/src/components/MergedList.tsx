@@ -56,9 +56,15 @@ export const MergedList = ({ group, headings = true }: { group?: string; heading
           {submenuOf(e).length > 0 && (
             <span className="ml-auto flex flex-wrap gap-x-3 text-sm">
               {submenuOf(e).map((l) => (
-                <Link key={l.href} to={l.href} className="underline-offset-2 hover:underline">
-                  {l.text}
-                </Link>
+                l.target ? (
+                  <a key={l.href} href={l.href} target={l.target} rel="noreferrer" className="underline-offset-2 hover:underline">
+                    {l.text}
+                  </a>
+                ) : (
+                  <Link key={l.href} to={l.href} className="underline-offset-2 hover:underline">
+                    {l.text}
+                  </Link>
+                )
               ))}
             </span>
           )}

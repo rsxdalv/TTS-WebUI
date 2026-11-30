@@ -6,6 +6,9 @@ import { enginePageHref } from "../functions/enginePath";
  * `pkg` is the extension package that runs the model, when there is one; with
  * it the card shows whether it is installed (see useInstalledEngines).
  */
+/** A page or tool that belongs to a model besides its main page (Bark's Voices, Settings, ...); `external` opens in a new tab. */
+export type ModelPage = { label: string; href: string; external?: boolean };
+
 export type Model = {
   title: string;
   description: string;
@@ -18,6 +21,8 @@ export type Model = {
    * React page stays reachable at `href` and listed in Engines > React page, labelled disabled.
    */
   disabled?: boolean;
+  /** The model's other pages and tools: listed under it in the menu and the lists. */
+  pages?: ModelPage[];
 };
 
 export type ModelGroupId =
@@ -61,6 +66,13 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/suno-ai/bark",
         pkg: ext("bark"),
         tags: ["Speech", "Voices"],
+        // the helper pages of the original UI's Bark menu (the Vocos NPZ one is its own entry, under Audio Conversion)
+        pages: [
+          { label: "Voice Generation", href: "/react/text-to-speech/bark/bark_voice_generation" },
+          { label: "Voices", href: "/react/text-to-speech/bark/voices" },
+          { label: "Settings", href: "/react/text-to-speech/bark/bark_settings" },
+          { label: "More Voices", href: "https://ttswebui.com/promptecho/?utm_source=react_ui", external: true },
+        ],
       },
       {
         title: "Tortoise",

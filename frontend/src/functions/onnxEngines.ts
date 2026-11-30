@@ -16,6 +16,8 @@ export type OnnxEngine = {
   engine?: string;
   /** Installed from the Onnx searcher (it can be removed there), not pinned. */
   user?: boolean;
+  /** What the sidebar groups by: "kitten", "piper", another voice collection, or the kind. */
+  family?: string;
 };
 
 /** The page of one engine: /onnx/<package>. */

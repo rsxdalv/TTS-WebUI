@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -96,7 +97,7 @@ func (p *Platform) InstallModel(ctx context.Context, s ModelSpec, emit platform.
 	e := modelcatalog.ParseName(s.Name)
 	base := strings.TrimSuffix(s.Name, ".tar.bz2")
 	m := Model{
-		Package: PackageFor(s.Name), Dir: dirFor(base), Title: base, Kind: n.Kind, Engine: n.Engine, User: true,
+		Package: PackageFor(s.Name), Dir: dirFor(base), Title: FriendlyTitle(s.Name), Kind: n.Kind, Engine: n.Engine, User: true,
 		Archive: Archive{URL: s.URL, SHA256: strings.ToLower(s.SHA256), Size: s.Size},
 		Voices:  kinds[n.Kind].voices, Language: e.Language, License: "not listed: read the model card",
 	}
@@ -163,6 +164,11 @@ func (p *Platform) UserModels() []Model {
 			continue
 		}
 		m := *mf.Model
+		// the title is worked out from the archive's name each time, so a model installed
+		// before titles were readable gets one too
+		if m.Archive.URL != "" {
+			m.Title = FriendlyTitle(path.Base(m.Archive.URL))
+		}
 		if _, ok := kinds[m.Kind]; !ok || m.Dir != e.Name() { // a manifest of another version, or moved by hand
 			continue
 		}

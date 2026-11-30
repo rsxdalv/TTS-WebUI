@@ -92,6 +92,9 @@ type Engine struct {
 	Kind   string `json:"kind"`
 	Engine string `json:"engine"`
 	User   bool   `json:"user"`
+	// Family is what the sidebar groups by: "kitten", "piper", another vits
+	// collection, or the kind. Language is its language (a Piper voice: en_US).
+	Family string `json:"family"`
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
@@ -103,7 +106,7 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
-			Kind: m.Kind, Engine: m.engine(), User: m.User})
+			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m)})
 	}
 	return out
 }

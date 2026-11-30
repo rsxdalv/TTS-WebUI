@@ -127,3 +127,14 @@ same loopback and token check, and `core_onnx.go` relays `GET /api/go-data/onnx/
 standalone `cmd/onnx-models`. Run through a scratch launcher build: 4019 models from the app's own route, Kitten micro found
 with "Runs on sherpa-onnx v1.13.8" and an Install button, refresh from loopback worked. Tests: `TestHandlerServesTheCatalog`,
 `TestCatalogServerHasEverySource` (onnx), `TestOnnxCatalogRelay`, `TestOnnxCatalogTiers` (react_ui_backend).
+
+### Names and groups in the sidebar (2026-11-30)
+
+A model installed from the catalog has a readable title worked out from its archive name each time the models are listed
+(`FriendlyTitle`, `title.go`; `UserModels` overrides the stored title, so models installed earlier get one without a reinstall):
+`kitten-mini-en-v0_8` is "Kitten mini 0.8 (en)", `vits-piper-en_US-amy-low-int8` is "Piper en_US, amy, low, int8". The engine list
+(`GET engines`) has a `family` ("kitten", "piper", another vits collection, or the kind) next to `language`. The sidebar
+(`frontend/src/functions/mergedOnnx.ts`) puts Kitten models in the Kitten TTS entry as variants ("ONNX · Kitten mini 0.8 (en)"),
+the voices of any other family into one folder entry ("Piper (ONNX)") with a folder per language, and `/onnx`'s submenu likewise;
+a model with no family stays an entry of its own. Checked in the running dev app with the five models installed here.
+Not done: the `/merged` page lists a folder's voices flat (fine for a handful, not for hundreds).

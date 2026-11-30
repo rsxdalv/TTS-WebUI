@@ -8,7 +8,8 @@ import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedGroup } from "../functions/merged";
 import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
-import { OnnxEngine, onnxEngineHref, useOnnxEngines } from "../functions/onnxEngines";
+import { OnnxEngine, useOnnxEngines } from "../functions/onnxEngines";
+import { onnxMenu, onnxSubmenu } from "../functions/mergedOnnx";
 import {
   AudioCppModel,
   audioCppModelHref,
@@ -426,7 +427,10 @@ const mergedGroupRoutes = (
     href: e.href,
     text: e.title,
     ...(e.tags ? { tags: e.tags } : {}),
-    ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
+    ...(() => {
+      const sub = onnxSubmenu(e) ?? submenuOf(e);
+      return sub.length > 0 ? { subroutes: sub } : {};
+    })(),
   });
   const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
   return [
@@ -496,7 +500,7 @@ const withOnnxEngines = (routes: Route[], engines: OnnxEngine[] | null): Route[]
     : routes.map((r) =>
         r.href !== "/onnx"
           ? r
-          : { ...r, subroutes: engines.map((e) => ({ href: onnxEngineHref(e.package), text: e.name })) }
+          : { ...r, subroutes: onnxMenu(engines) }
       );
 
 /**

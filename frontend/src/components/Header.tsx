@@ -132,11 +132,6 @@ export const routes: Route[] = [
     ],
   },
   {
-    // Setup, launching and updating the app: control port only.
-    href: "/launcher",
-    text: "Launcher",
-  },
-  {
     href: "/tools",
     text: "Tools",
     subroutes: [
@@ -164,6 +159,8 @@ export const routes: Route[] = [
       { href: "/settings/server", text: "Server settings" },
       { href: "/settings/generated-files", text: "Generated files" },
       { href: "/settings/storage", text: "Storage" },
+      // Setup, launching and updating the app: control port only (the section says so on the normal port).
+      { href: "/settings/launcher", text: "Launcher" },
       { href: "/settings/model-location", text: "Model location" },
     ],
   },

@@ -57,12 +57,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     title: "System",
     pages: [
       {
-        title: "Huggingface Cache Manager",
-        description: "See the models in the Hugging Face cache and delete the ones you do not need.",
-        href: "/extensions/huggingface_cache_manager",
-        tags: ["Models", "Disk"],
-      },
-      {
         title: "Installed Packages",
         description: "The Python packages installed for the app, with a filter.",
         href: "/tools/pip_list",

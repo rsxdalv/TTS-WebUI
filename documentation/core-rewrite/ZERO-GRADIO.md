@@ -29,6 +29,14 @@ the board only; the UI shows the names.
 A stage that cannot be shown right now says why on its page: its backend is not running, or the renderer lacks a
 component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
 
+**`iconbutton` and `file` (Tortoise).** Real Gradio sends `gradio_iconbutton` as type `iconbutton` whose `value` is the name of its icon
+(`refresh`, `folder_open`): the renderer draws it as an icon button (a table of Material names to lucide icons; an unknown name is shown as text).
+`file` is an upload: `Engine.upload` posts the file to the backend's own `POST /gradio_api/upload` and the component holds the FileData it
+gets back (`{path, orig_name, size, mime_type, meta: {_type: "gradio.FileData"}}`, which the call API takes as an input); `file_types` become the
+input's `accept`, and a read-only `file` (an output) links to the file. **The shim has neither `gr.File` nor an upload route**, so a tab that uses
+`gr.File` (Tortoise's tokenizer) does not build under the shim (the Lite stage fails to start) until the shim gets both: a `File` component, `POST /gradio_api/upload`
+into the process's own folder, and a FileData input turned into a path only when it names a file that route stored.
+
 ## Default stage: an engine starts on its highest verified stage
 
 A record per engine says the highest stage it is verified for, and the engine starts on that stage by default: the

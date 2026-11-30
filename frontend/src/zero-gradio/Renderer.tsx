@@ -12,13 +12,96 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
-import type { Engine, Node } from "./engine";
+import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
+import type { Engine, FileData, Node } from "./engine";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
   "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
-  "slider", "checkbox", "dropdown", "radio", "button", "audio", "json",
+  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json",
 ]);
+
+/**
+ * `gradio_iconbutton`'s value is the name of its icon (the extensions use "refresh" and "folder_open"), not a label: the
+ * names are Material's, drawn here as lucide icons. A name this table lacks is shown as its text.
+ */
+const ICON_BUTTONS: Record<string, { icon: LucideIcon; title: string }> = {
+  refresh: { icon: RefreshCwIcon, title: "Refresh" },
+  folder_open: { icon: FolderOpenIcon, title: "Open folder" },
+  delete: { icon: Trash2Icon, title: "Delete" },
+};
+
+/** `file_types` of a Gradio file component (".json", or a kind: "audio", "image", "video", "text") as the input's `accept`. */
+export const fileAccept = (types: unknown): string | undefined => {
+  const list = (Array.isArray(types) ? types : []).filter((t): t is string => typeof t === "string" && /^(\.[A-Za-z0-9]{1,8}|audio|image|video|text)$/.test(t));
+  return list.length ? list.map((t) => (t.startsWith(".") ? t : `${t}/*`)).join(",") : undefined;
+};
+
+/** The file(s) a `file` component holds, as FileData: one, or a list when the component takes several. */
+const filesOf = (val: unknown): FileData[] => (Array.isArray(val) ? val : val ? [val] : []).filter((f): f is FileData => !!f && typeof f === "object" && typeof (f as FileData).path === "string");
+
+/** A `file` component: pick a file, upload it to the backend, hold its FileData. Read-only (an output), it links to the file instead. */
+function FileField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const val = e.values.get(id);
+  const files = filesOf(val);
+  const multiple = e.prop(id, "file_count") === "multiple";
+  const readOnly = e.prop(id, "interactive") === false;
+  const nameOf = (f: FileData) => f.orig_name ?? f.path.replace(/\\/g, "/").split("/").pop() ?? f.path;
+  return (
+    <Field id={id}>
+      {readOnly ? (
+        files.length ? (
+          <ul className="text-sm">
+            {files.map((f) => {
+              const url = e.fileUrl(f);
+              return <li key={f.path}>{url ? <a className="underline" href={url} download={nameOf(f)}>{nameOf(f)}</a> : nameOf(f)}</li>;
+            })}
+          </ul>
+        ) : (
+          <div className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">no file</div>
+        )
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <Input
+            id={`c${id}`}
+            type="file"
+            accept={fileAccept(e.prop(id, "file_types"))}
+            multiple={multiple}
+            disabled={busy}
+            onChange={async (ev) => {
+              const picked = Array.from(ev.target.files ?? []);
+              ev.target.value = ""; // the same file can be picked again
+              if (!picked.length) return;
+              setBusy(true);
+              setError("");
+              try {
+                const sent = await Promise.all((multiple ? picked : picked.slice(0, 1)).map((f) => e.upload(f)));
+                e.setValue(id, multiple ? sent : sent[0]);
+              } catch (x) {
+                setError(x instanceof Error ? x.message : String(x));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          {files.length ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="min-w-0 truncate">{files.map(nameOf).join(", ")}</span>
+              <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => e.setValue(id, null)}>
+                Clear
+              </Button>
+            </div>
+          ) : null}
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        </div>
+      )}
+    </Field>
+  );
+}
 export const unsupportedTypes = (config: { components: { type: string }[] }): string[] =>
   [...new Set(config.components.map((c) => c.type).filter((t) => !SUPPORTED_TYPES.has(t)))];
 
@@ -26,7 +109,7 @@ const Ctx = React.createContext<Engine>(null as any);
 export const useEngine = () => React.useContext(Ctx);
 
 export function Page({ engine }: { engine: Engine }) {
-  useSyncExternalStore(engine.subscribe, engine.snapshot);
+  useSyncExternalStore(engine.subscribe, engine.snapshot, engine.snapshot);
   return (
     <Ctx.Provider value={engine}>
       <div className="flex flex-col gap-3">
@@ -208,6 +291,27 @@ function Block({ node }: { node: Node }) {
         </Button>
       );
     }
+    case "iconbutton": {
+      const name = String(e.prop(c.id, "value") ?? "");
+      const known = ICON_BUTTONS[name];
+      const running = e.config.dependencies.some((d) => e.busy.has(d.id) && d.targets.some(([t]) => t === c.id));
+      return (
+        <Button
+          // inline, so it beats the row's `*:flex-1 *:min-w-32`: an icon button is as wide as its icon
+          style={{ flex: "none", minWidth: 0 }}
+          variant="outline"
+          size={known ? "icon" : "sm"}
+          title={known?.title ?? name}
+          aria-label={known?.title ?? name}
+          disabled={interactive === false || running}
+          onClick={() => e.fire(c.id, "click")}
+        >
+          {known ? React.createElement(known.icon, { className: `h-4 w-4${running ? " animate-spin" : ""}`, "aria-hidden": true }) : name}
+        </Button>
+      );
+    }
+    case "file":
+      return <FileField id={c.id} />;
     case "audio": {
       const url = e.fileUrl(val);
       return (

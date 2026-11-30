@@ -24,6 +24,9 @@ export type Config = {
   dependencies: Dep[];
 };
 
+/** What a `file` component holds and the call API takes: Gradio's FileData. */
+export type FileData = { path: string; url?: string; orig_name?: string; size?: number; mime_type?: string | null; meta: { _type: "gradio.FileData" } };
+
 export type WireEntry = { t: number; api: string; kind: string; text: string };
 export type Toast = { id: number; level: string; message: string };
 
@@ -170,6 +173,21 @@ export class Engine {
       }
     });
     this.bump();
+  }
+
+  /**
+   * Sends a file the user picked to the backend (Gradio's own `POST /gradio_api/upload`, which the router passes through)
+   * and returns the value a `file` component then holds: the file's FileData, which the call API takes as an input.
+   */
+  async upload(file: File): Promise<FileData> {
+    const form = new FormData();
+    form.append("files", file);
+    const res = await fetch(`${this.base}/gradio_api/upload`, { method: "POST", body: form });
+    if (!res.ok) throw new Error(`upload: ${res.status}`);
+    const paths = (await res.json()) as unknown;
+    const path = Array.isArray(paths) ? paths[0] : undefined;
+    if (typeof path !== "string" || !path) throw new Error("upload: the backend did not name the file it stored");
+    return { path, orig_name: file.name, size: file.size, mime_type: file.type || null, meta: { _type: "gradio.FileData" } };
   }
 
   /** a file reference from the backend, as a URL this page can load */

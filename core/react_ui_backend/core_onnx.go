@@ -17,7 +17,12 @@ func init() {
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
 		},
-		Handler: func(d Deps) http.Handler { return newONNX(d.Core) },
+		// An install can put a program on the machine (the engine it needs), so it is
+		// done on the control port only; removing a model deletes files of this app's
+		// own folder, like the other local-only actions.
+		Privileged: []string{"POST /api/go-data/onnx/install"},
+		LocalOnly:  []string{"POST /api/go-data/onnx/uninstall"},
+		Handler:    func(d Deps) http.Handler { return newONNX(d.Core) },
 	})
 }
 

@@ -1,6 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
+import { PrivilegeNotice } from "../components/PrivilegeNotice";
+import { usePrivileges } from "../functions/privileges";
 import { errorText, goGetJson } from "../functions/goData";
 import { OnnxEngine, refreshOnnxEngines } from "../functions/onnxEngines";
 
@@ -79,6 +81,7 @@ const getJson = async <T,>(url: string, signal?: AbortSignal): Promise<T> => {
 };
 
 const OnnxSearchPage = () => {
+  const privileges = usePrivileges();
   const [server, setServer] = React.useState(DEFAULT_SERVER);
   const [q, setQ] = React.useState("");
   const [task, setTask] = React.useState("");
@@ -251,6 +254,8 @@ const OnnxSearchPage = () => {
           </p>
         </header>
 
+        <PrivilegeNotice privileges={privileges} what="Installing models" />
+
         <div className="flex flex-wrap gap-2 items-center">
           <input
             className={`${field} w-64`}
@@ -363,7 +368,12 @@ const OnnxSearchPage = () => {
                           )}
                         </>
                       ) : e.runnable && !e.pinned ? (
-                        <button className={button} disabled={install?.state === "running"} onClick={() => installModel(e)}>
+                        <button
+                          className={button}
+                          disabled={install?.state === "running" || (privileges !== null && !privileges.allowed)}
+                          title={privileges && !privileges.allowed ? "Installing is done on the control port" : ""}
+                          onClick={() => installModel(e)}
+                        >
                           Install
                         </button>
                       ) : null}

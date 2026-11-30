@@ -170,3 +170,30 @@ func TestPrivilegesInfo(t *testing.T) {
 		t.Errorf("a LAN peer is told it may do privileged actions: %s", got.Body.String())
 	}
 }
+
+// Installing an onnx model can put the engine (a program) on the machine, so it
+// is a control-port action; removing a model is local-only. Speech stays open.
+func TestOnnxInstallIsPrivileged(t *testing.T) {
+	inTier := func(tier func(Claim) []string, route string) bool {
+		for _, c := range registeredClaims() {
+			for _, p := range tier(c) {
+				if p == route {
+					return true
+				}
+			}
+		}
+		return false
+	}
+	priv := func(c Claim) []string { return c.Privileged }
+	local := func(c Claim) []string { return c.LocalOnly }
+	if !inTier(priv, "POST /api/go-data/onnx/install") {
+		t.Error("onnx install must be a privileged route")
+	}
+	if !inTier(local, "POST /api/go-data/onnx/uninstall") || inTier(priv, "POST /api/go-data/onnx/speech") || inTier(local, "POST /api/go-data/onnx/speech") {
+		t.Error("onnx uninstall is local-only; speech is not restricted")
+	}
+	h := claimsHandler(t, PrivilegedBlocked)
+	if rec := callAs(t, h, "POST /api/go-data/onnx/install", lan); !refusedWith(rec, blockedText) {
+		t.Errorf("a LAN peer must not be able to start an install on the normal port: %d", rec.Code)
+	}
+}

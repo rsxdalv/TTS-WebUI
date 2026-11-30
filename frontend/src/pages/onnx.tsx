@@ -50,7 +50,8 @@ const OnnxPage = () => {
           <h1 className="text-2xl font-bold">{chosen?.name ?? "ONNX"}</h1>
           <p className="text-sm text-gray-600">
             Speech models run by a native ONNX runtime on the CPU, with no
-            Python. Models are installed on the {launcher}.
+            Python. The pinned model is installed on the {launcher}; any other from the sherpa-onnx
+            catalog on the <Link className="underline" to="/onnx-search">Onnx searcher</Link>.
           </p>
         </header>
         {error && <div className="text-red-600">{error}</div>}

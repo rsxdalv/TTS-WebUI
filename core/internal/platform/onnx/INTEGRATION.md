@@ -99,3 +99,15 @@ A model no longer has to be declared in advance. The Onnx searcher page (`/onnx-
   passed per kind, refusals, a bad archive leaves no folder, a second engine side by side, install stream and uninstall.
   **Not run:** a real download and clip of a catalog model (needs the release's files; Piper and Kitten micro/mini);
   Linux/macOS (still Windows x64 only).
+
+### Through the running app (2026-11-30)
+
+A real launcher build in a scratch folder (`--start --dev`, control port 7981, router 7883, a Vite on 5199, no Python):
+the Onnx searcher on the **control port** page, search "piper en_US amy low", **Install** on `vits-piper-en_US-amy-low-int8`
+(engine v1.13.8 downloaded first, then the voice; progress lines streamed into the page), the row turned to Open and Remove,
+the voice appeared under Text-to-Speech in the sidebar, its `/onnx/<id>` page generated a 3.9 s clip (waveform and `<audio>`
+loaded, saved under `outputs/`), the page reloaded and the voice was still installed, **Remove** deleted the model and kept
+the engine. Found and fixed on the way: the install route was not marked privileged (a LAN peer could have started it on the
+normal port); it now answers on the control port only (`core_onnx.go`, `TestOnnxInstallIsPrivileged`), and the page says so
+on the normal port (`PrivilegeNotice`). A page reload during an install (a Vite hot reload caused by another session's edit)
+cancelled it cleanly: "Cancelled ... install again to continue". Not run: Kitten through the page, other browsers.

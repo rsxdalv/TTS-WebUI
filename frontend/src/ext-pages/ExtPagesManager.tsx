@@ -1,18 +1,21 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { describeApproval } from "./describe";
 import { entryFromInstalled, judgePreview, type InstalledPage, type PreviewAnswer, type Verdict } from "./manage";
+import type { ExtPageRecord } from "./load";
 
 const BASE = "/api/go-data/ext-pages";
 
 /**
- * The Extension Installer's part for extension pages (the control port: it installs and removes them and does not run
- * them). Installing takes two steps so that what the user reads is what is written: "Check" reads the folder and shows
- * what the page will be able to do; "Install" sends back the digest of exactly those files.
+ * Installing and removing extension pages (the Extension pages section of the Add-ons page, where these actions work).
+ * Installing takes two steps so that what the user reads is what is written: "Check" reads the folder and shows what the
+ * page will be able to do; "Install" sends back the digest of exactly those files.
+ * `records`: the pages this port runs, when it runs them (not the control port); an installed page that passed is a link to it.
  */
-export function ExtPagesManager() {
+export function ExtPagesManager({ records }: { records?: ExtPageRecord[] | null }) {
   const [installed, setInstalled] = React.useState<InstalledPage[] | null>(null);
   const [listError, setListError] = React.useState("");
   const [dir, setDir] = React.useState("");
@@ -60,7 +63,7 @@ export function ExtPagesManager() {
     run(async () => {
       if (!verdict?.digest) return;
       const out = await goSendJson<{ installed: InstalledPage }>("POST", `${BASE}/install`, { dir: checkedDir, digest: verdict.digest });
-      setMessage(`Installed ${out.installed.name ?? out.installed.id}. On the normal port it is in the sidebar under ${out.installed.nav?.group || "Tools"}, tagged "Extension", and listed under Tools > Extension pages.`);
+      setMessage(`Installed ${out.installed.name ?? out.installed.id}. On the normal port it is in the sidebar under ${out.installed.nav?.group || "Tools"}, tagged "Extension", and listed here.`);
       setVerdict(null);
       setDir("");
       await refresh();
@@ -75,19 +78,19 @@ export function ExtPagesManager() {
     });
 
   return (
-    <section className="flex flex-col gap-3 rounded-md border p-4" data-testid="ext-pages-manager">
-      <h2 className="text-lg font-semibold">Extension pages</h2>
-      <p className="text-sm text-muted-foreground">
-        Pages that extensions bring: data this app checks and draws, with code (if any) in a sandbox that has no network. A page can do only what is shown
-        here when you install it. They are used on the normal port, not on this one.
-      </p>
-
+    <div className="flex flex-col gap-3" data-testid="ext-pages-manager">
       {installed && !installed.length ? <p className="text-sm">None installed.</p> : null}
       {listError ? <p className="text-sm text-destructive">The list could not be read: {listError}</p> : null}
       {installed?.map((p) => (
         <div key={p.id} className="flex flex-col gap-1 rounded border p-2" data-testid={`installed-page-${p.id}`}>
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="font-medium">{p.name ?? p.id}</span>
+            {records?.some((r) => r.entry.id === p.id && r.status === "ok") ? (
+              <Link to={`/react/ext-page/${encodeURIComponent(p.id)}`} className="font-medium underline-offset-2 hover:underline">
+                {p.name ?? p.id}
+              </Link>
+            ) : (
+              <span className="font-medium">{p.name ?? p.id}</span>
+            )}
             <code className="text-xs text-muted-foreground">{p.id}</code>
             {p.problem ? <span className="text-xs text-destructive">not served</span> : <span className="text-xs text-primary">ready</span>}
             <span className="ml-auto flex items-center gap-2">
@@ -197,6 +200,6 @@ export function ExtPagesManager() {
           {error}
         </p>
       ) : null}
-    </section>
+    </div>
   );
 }

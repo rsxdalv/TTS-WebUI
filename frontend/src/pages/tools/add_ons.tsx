@@ -4,6 +4,9 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { HOST_API, HOST_BUILD, useExtState } from "../../ext-host/registry";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
+import { usePrivileges } from "../../functions/privileges";
+import { PrivilegeNotice } from "../../components/PrivilegeNotice";
+import { ExtPagesSection } from "../../ext-pages/ExtPagesSection";
 
 type Installed = {
   id: string;
@@ -16,11 +19,15 @@ type Installed = {
 };
 
 /**
- * /tools/add-ons: the add-on modules the app has installed, what became of each in this page, and
- * (where the app allows installing) a way to install a built add-on folder or remove one.
+ * /tools/add-ons: what brings pages to the app, in two sections. Add-on modules are trusted code built against one
+ * build of the app: what is installed, what became of each in this page, and (where the app allows installing) a way to
+ * install a built add-on folder or remove one. Extension pages (ExtPagesSection) are sandboxed data pages.
  */
 const AddOnsPage = () => {
   const { modules, pages, manifest } = useExtState();
+  const privileges = usePrivileges();
+  // Installing and removing work on the control port only; until the answer is in the buttons stay as they were.
+  const locked = privileges !== null && !privileges.allowed;
   const [installed, setInstalled] = React.useState<Installed[] | null>(null);
   const [dir, setDir] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -60,12 +67,21 @@ const AddOnsPage = () => {
 
   return (
     <Template title="Add-ons">
-      <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
-        <h1 className="text-xl font-bold">Add-ons</h1>
-        <p className="text-sm text-muted-foreground">
-          Add-on modules are trusted code built against one build of this app (host API {HOST_API}, build{" "}
-          <code>{HOST_BUILD}</code>). They run with the app's own privileges.
-        </p>
+      <div className="flex w-full max-w-3xl flex-col gap-8 p-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-xl font-bold">Add-ons</h1>
+          <p className="text-sm text-muted-foreground">
+            Two kinds of thing bring pages to the app. Add-on modules are trusted code that runs with the app's own privileges; extension pages are data
+            the app checks and draws, with any code in a sandbox.
+          </p>
+        </div>
+
+        <section className="flex flex-col gap-4" data-testid="addons-section">
+          <h2 className="text-lg font-semibold">Add-on modules</h2>
+          <p className="text-sm text-muted-foreground">
+            Trusted code built against one build of this app (host API {HOST_API}, build <code>{HOST_BUILD}</code>).
+          </p>
+          <PrivilegeNotice privileges={privileges} what="Installing and removing add-ons" />
         {manifest === "blocked" && (
           <p
             className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
@@ -97,7 +113,7 @@ const AddOnsPage = () => {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || locked}
                       onClick={() => act("remove", { id: a.id }, `Removed ${a.id}.`)}
                       data-testid={`addon-remove-${a.id}`}
                     >
@@ -142,7 +158,7 @@ const AddOnsPage = () => {
               data-testid="addon-dir"
             />
             <Button
-              disabled={busy || dir.trim() === ""}
+              disabled={busy || locked || dir.trim() === ""}
               onClick={() => act("install", { dir: dir.trim() }, "Installed. Reload the page to load it.")}
               data-testid="addon-install"
             >
@@ -150,6 +166,9 @@ const AddOnsPage = () => {
             </Button>
           </div>
         </div>
+        </section>
+
+        <ExtPagesSection />
       </div>
     </Template>
   );

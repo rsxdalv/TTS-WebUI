@@ -46,7 +46,7 @@ export default function ExtPage() {
           </div>
         ) : !rec ? (
           <div className="p-4">
-            There is no extension page "{id}". <Link to="/tools/extension-pages" className="underline">Extension pages</Link>
+            There is no extension page "{id}". <Link to="/tools/add-ons" className="underline">Add-ons</Link>
           </div>
         ) : rec.status !== "ok" || !rec.page || !rec.options ? (
           <div className="p-4">

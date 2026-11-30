@@ -3,7 +3,6 @@ import { Template } from "../../components/Template";
 import { PrivilegeNotice } from "../../components/PrivilegeNotice";
 import { usePrivileges } from "../../functions/privileges";
 import { ExtensionsView } from "../launcher/ExtensionsView";
-import { ExtPagesManager } from "../../ext-pages/ExtPagesManager";
 
 /**
  * Install, update and uninstall engines and extensions: the launcher's Extensions
@@ -19,7 +18,6 @@ const ExtensionInstallerPage = () => {
       <div className="flex w-full max-w-4xl flex-col gap-3">
         <PrivilegeNotice privileges={privileges} what="Installing and removing extensions" />
         {privileges?.allowed && <ExtensionsView />}
-        {privileges?.allowed && <ExtPagesManager />}
       </div>
     </Template>
   );

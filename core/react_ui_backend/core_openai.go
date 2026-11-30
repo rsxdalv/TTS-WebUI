@@ -27,6 +27,10 @@ func init() {
 			"POST /api/go-data/openai/endpoints/{name}/test",
 			"POST /api/go-data/openai/speech",
 		},
+		LocalOnly: []string{
+			"PUT /api/go-data/openai/endpoints/{name}",
+			"DELETE /api/go-data/openai/endpoints/{name}",
+		},
 		Handler: func(d Deps) http.Handler { return newOpenAI(d.Core) },
 	})
 }

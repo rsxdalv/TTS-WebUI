@@ -24,6 +24,13 @@ type Plan struct {
 	PublicTLS bool
 	// OpenBrowser overrides Config.OpenBrowser for this run.
 	OpenBrowser *bool
+	// ControlPort is the port of the control listener, the one that serves the
+	// privileged actions. BlockPrivilegedOnMain makes the
+	// public port refuse the privileged routes; it only has an effect with a
+	// control port to send the user to. The launcher serves the control port
+	// itself (launcher.StartControl); the supervisor only needs its number.
+	ControlPort           int
+	BlockPrivilegedOnMain bool
 }
 
 // GoSide is the Go side of the app, started before the front (the router, the

@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,6 +34,17 @@ type Config struct {
 	AllowedHosts []string
 	// Core is filled in by the launcher once its control API is up. May be nil.
 	Core *Core
+	// Privileged says how this server treats Claim.Privileged routes: the control
+	// port is PrivilegedOpen, the normal port PrivilegedBlocked while the setting
+	// says so, and anything else PrivilegedLocal (a client on this computer).
+	Privileged PrivilegedMode
+	// ControlPort is where the control port is (0: there is none), for the
+	// message a blocked route answers with.
+	ControlPort int
+	// AllowNormalOnlyOnControl lets the control port (Privileged == PrivilegedOpen)
+	// serve the Claim.NormalOnly routes. Off is the zero value on purpose: a caller
+	// that says nothing keeps add-on modules off the control origin.
+	AllowNormalOnlyOnControl bool
 	// DevURL, when set, is a Vite dev server (such as http://127.0.0.1:3002) that
 	// answers the app's pages and assets instead of frontend/out. The API routes
 	// and uploads are still answered here.
@@ -88,6 +100,8 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	}
 	deps.Files = files
 	deps.Core = cfg.Core
+	deps.Privileged, deps.ControlPort = cfg.Privileged, cfg.ControlPort
+	guards := newGuards(cfg.Privileged, cfg.ControlPort, deps.Lookup)
 	var dataClaims []string
 	for _, c := range registeredClaims() {
 		if !cfg.Routes.Route(c.Switch) {
@@ -102,7 +116,16 @@ func NewHandler(cfg Config) (http.Handler, error) {
 			if prefix != "" {
 				h.prefixes[prefix] = true
 			}
-			h.mux.Handle(pattern, route)
+			switch {
+			case slices.Contains(c.NormalOnly, pattern) && cfg.Privileged == PrivilegedOpen && !cfg.AllowNormalOnlyOnControl:
+				h.mux.Handle(pattern, notOnControl(cfg.ControlPort))
+			case slices.Contains(c.Privileged, pattern):
+				h.mux.Handle(pattern, guards.privileged(route))
+			case slices.Contains(c.LocalOnly, pattern):
+				h.mux.Handle(pattern, guards.localOnly(route))
+			default:
+				h.mux.Handle(pattern, route)
+			}
 		}
 		if strings.HasPrefix(c.Switch, "data-") {
 			dataClaims = append(dataClaims, c.Switch)
@@ -222,10 +245,18 @@ type Server struct {
 }
 
 // Start binds the loopback addresses and serves until Close.
-func Start(cfg Config) (*Server, error) {
+func Start(cfg Config) (*Server, error) { return StartWrapped(cfg, nil) }
+
+// StartWrapped is Start with the front handed to wrap, which returns the handler
+// to serve (the launcher adds its own API in front of the UI). A nil wrap serves
+// the front as it is.
+func StartWrapped(cfg Config, wrap func(front http.Handler) http.Handler) (*Server, error) {
 	h, err := NewHandler(cfg)
 	if err != nil {
 		return nil, err
+	}
+	if wrap != nil {
+		h = wrap(h)
 	}
 	listen := listenLoopback
 	if cfg.LAN {

@@ -80,6 +80,11 @@ func (s *Store) serveONNXPlatform(w http.ResponseWriter, r *http.Request, op str
 			err = gerr
 		} else {
 			err = refuseIfRequired(g, onnx.Name)
+			if err == nil && len(s.opts.ONNX.UserModels()) > 0 {
+				// models installed from the Onnx searcher are in no catalog entry, so the
+				// graph does not know them: removing the platform would delete them silently
+				err = invalidf("models installed from the Onnx searcher still use the onnx platform: remove them first")
+			}
 		}
 	}
 	if err != nil {

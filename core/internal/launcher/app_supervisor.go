@@ -86,7 +86,11 @@ type options struct {
 	noBrowser, docker, systemPython, noReact bool
 	launcherPort                             int
 	frontDevURL                              string // a Vite dev server answering the React UI's pages (WithDev)
+	core                                     *react_ui_backend.Core
 }
+
+// withCore hands the supervisor the Core the control port's front shares.
+func withCore(c *react_ui_backend.Core) Option { return func(o *options) { o.core = c } }
 
 // WithDev has the React UI server forward the app's pages and assets to a Vite dev
 // server (hot reload), such as http://127.0.0.1:3002 (npm run dev in frontend/).
@@ -148,6 +152,7 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		Root:         root,
 		SystemPython: o.systemPython,
 		NoReact:      o.noReact,
+		Core:         o.core,
 	}
 	if o.frontInRouter() {
 		cfg.FrontInRouter = true
@@ -189,6 +194,11 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		plan.ReactPort = n
 		open := inBrowser && !o.noBrowser
 		plan.OpenBrowser = &open
+		public := plan.PublicPort
+		if public == 0 {
+			public = cfg.PublicPort
+		}
+		controlPlan(&plan, root.Dir(), public, o.launcherPort)
 		return plan, nil
 	}
 	// The static export is built when the React UI front starts.

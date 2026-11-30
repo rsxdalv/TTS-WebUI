@@ -9,6 +9,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
 // Defaults applied by New for zero Config fields.
@@ -31,6 +32,9 @@ func (c Config) frontPort() int {
 // Config describes the app: the Go side (router, control API, services) and the
 // React UI front. The zero value is not usable: Root is required. All other fields have defaults (see New).
 type Config struct {
+	// Core, when set, is the control-API handle the React fronts share; the
+	// supervisor fills it for each run and clears it when the run ends.
+	Core *react_ui_backend.Core
 	// Root is the install root (cwd of every child).
 	Root paths.Root
 

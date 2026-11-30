@@ -2,8 +2,10 @@
 //
 // Security model (D9):
 //   - Binds to 127.0.0.1 only.
-//   - Injects a per-run random token into index.html; all /api/* endpoints
-//     (except /api/health) require the X-TTS-Token header.
+//   - A per-run random token: all /api/* endpoints (except /api/health) need it
+//     as the X-TTS-Token header or as the tts-token-<port> cookie, which every
+//     page the control port serves sets (SetTokenCookie). The server has no page
+//     of its own.
 //   - Rejects requests whose Host header is not 127.0.0.1:<port> or localhost:<port>
 //     (DNS-rebinding guard).
 //   - Rejects cross-origin Origin headers on /api/* endpoints.
@@ -15,8 +17,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io/fs"
-	"log/slog"
 	"mime"
 	"net"
 	"net/http"
@@ -24,8 +24,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-
-	"github.com/rsxdalv/TTS-WebUI/core/internal/webui"
 )
 
 // init pins common MIME types so Windows registry values cannot override them.
@@ -143,12 +141,6 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) routes() {
-	uiFS, err := fs.Sub(webui.FS(), ".")
-	if err != nil {
-		slog.Error("sub webui fs", "err", err)
-		uiFS = webui.FS()
-	}
-
 	// Health check — no token required.
 	s.mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		cwd, _ := os.Getwd()
@@ -163,9 +155,6 @@ func (s *Server) routes() {
 
 	// All other /api/* require the token.
 	s.mux.HandleFunc("/api/", s.tokenGuard(http.NotFoundHandler()))
-
-	// UI: the embedded bundle.
-	s.mux.HandleFunc("/", s.uiHandler(uiFS))
 }
 
 // tokenCookieName is the name of the token cookie for the port the request came
@@ -179,7 +168,7 @@ func tokenCookieName(r *http.Request) string {
 }
 
 // tokenGuard wraps a handler to require either the X-TTS-Token header or the
-// tts-token-<port> cookie (set by serveIndexWithToken for EventSource and media requests).
+// tts-token-<port> cookie (set by SetTokenCookie for EventSource and media requests).
 func (s *Server) tokenGuard(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-TTS-Token")), []byte(s.token)) == 1 {
@@ -194,38 +183,19 @@ func (s *Server) tokenGuard(next http.Handler) http.HandlerFunc {
 	}
 }
 
-func (s *Server) uiHandler(files fs.FS) http.HandlerFunc {
-	fileServer := http.FileServerFS(files)
-	return func(w http.ResponseWriter, r *http.Request) {
-		p := r.URL.Path
-		if p == "/" || p == "/index.html" || p == "" {
-			serveIndexWithToken(w, files, s.token, tokenCookieName(r))
-			return
-		}
-		fileServer.ServeHTTP(w, r)
-	}
-}
-
-// serveIndexWithToken reads index.html, injects the token meta tag, and sets
-// a SameSite=Strict HttpOnly cookie so EventSource and <audio src> can authenticate.
-func serveIndexWithToken(w http.ResponseWriter, files fs.FS, token, cookieName string) {
-	data, err := fs.ReadFile(files, "index.html")
-	if err != nil {
-		http.Error(w, "index.html not found", http.StatusInternalServerError)
-		return
-	}
-	meta := `<meta name="tts-webui-token" content="` + token + `">`
-	injected := strings.Replace(string(data), "<head>", "<head>\n\t"+meta, 1)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
+// SetTokenCookie gives the browser the token as the cookie tokenGuard accepts.
+// The control port serves the React UI instead of this server's own page, so
+// the page cannot carry the token in a meta tag; every document it serves sets
+// the cookie (SameSite=Strict, HttpOnly), which is as much as the meta tag was:
+// whoever can GET the page has it.
+func (s *Server) SetTokenCookie(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     cookieName,
-		Value:    token,
+		Name:     tokenCookieName(r),
+		Value:    s.token,
 		Path:     "/",
 		SameSite: http.SameSiteStrictMode,
 		HttpOnly: true,
 	})
-	_, _ = w.Write([]byte(injected))
 }
 
 // validHost returns true if the Host header is 127.0.0.1:<port> or localhost:<port>.

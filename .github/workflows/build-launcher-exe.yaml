@@ -20,16 +20,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-          cache-dependency-path: core/ui/package-lock.json
-
-      - name: Build embedded launcher UI
-        run: bash core/scripts/build-webui.sh
-
       - name: Setup Go
         uses: actions/setup-go@v5
         with:

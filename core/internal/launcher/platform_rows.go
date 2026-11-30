@@ -94,14 +94,16 @@ func venvNames(root string) []string {
 	return out
 }
 
-func (l *Launcher) handleStorageState() http.Handler {
+func (l *Launcher) handleStorageState() http.Handler { return l.extSource().storageState() }
+
+func (s extSource) storageState() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := uv.New(uv.Options{Root: l.root})
+		p := uv.New(uv.Options{Root: s.root})
 		st := storageState{
 			UV:         storageRow{Path: p.Dir()},
 			Cache:      storageRow{Path: p.CacheDir()},
-			Venvs:      venvNames(l.root.Dir()),
-			AppRunning: l.sup.Running(),
+			Venvs:      venvNames(s.root.Dir()),
+			AppRunning: s.running(),
 		}
 		for _, row := range []*storageRow{&st.UV, &st.Cache} {
 			if _, err := os.Lstat(row.Path); err == nil {
@@ -114,13 +116,17 @@ func (l *Launcher) handleStorageState() http.Handler {
 }
 
 func (l *Launcher) handleStorageAction(kind string) http.Handler {
+	return l.extSource().storageAction(kind)
+}
+
+func (s extSource) storageAction(kind string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
-		p := uv.New(uv.Options{Root: l.root})
+		p := uv.New(uv.Options{Root: s.root})
 		var log []string
 		emit := func(s string) { log = append(log, s) }
 		refuse := func(code int, msg string) { writeExtJSON(w, code, map[string]string{"error": msg}) }
@@ -128,10 +134,10 @@ func (l *Launcher) handleStorageAction(kind string) http.Handler {
 		err = h.cat.WhileNoInstall(func() error {
 			switch kind {
 			case "uv":
-				if l.sup.Running() {
+				if s.running() {
 					return refusal{http.StatusConflict, "The app is running; stop it first (its Python lives in the uv platform)."}
 				}
-				if v := venvNames(l.root.Dir()); len(v) > 0 {
+				if v := venvNames(s.root.Dir()); len(v) > 0 {
 					return refusal{http.StatusConflict, fmt.Sprintf("These engines run on the uv platform: %v. Uninstall them first.", v)}
 				}
 				if _, derr := plainDir(p.Dir()); derr != nil {

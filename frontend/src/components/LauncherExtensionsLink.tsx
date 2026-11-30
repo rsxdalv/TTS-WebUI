@@ -17,11 +17,11 @@ export const LauncherExtensionsLink = ({
   const [url, setUrl] = React.useState("");
   React.useEffect(() => {
     getLauncherInfo()
-      .then((h) => setUrl(launcherUrl(h)))
+      .then((h) => setUrl(launcherUrl(h, hash === "" ? "setup" : "extensions")))
       .catch(() => undefined);
   }, []);
   return url ? (
-    <a className="underline" href={hash ? `${url}#${hash}` : url}>
+    <a className="underline" href={url}>
       {text}
     </a>
   ) : (

@@ -66,22 +66,45 @@ Tailwind only generates the classes it saw when the host was built, so an add-on
 ships its own utilities (`@import "tailwindcss/utilities.css"; @source "./";`). That stylesheet is global and can restyle
 the host; that is acceptable for trusted code.
 
+## Installing and removing
+
+The step that turns a built add-on folder into a listed, served add-on (`core/react_ui_backend/ext_modules_install.go`):
+
+- `InstallAddOn(root, folder)` reads `addon.build.json` (id, name, `host_api`, `build`, `entry`), checks the id and the
+  entry, copies the files a module is served as (`.js .mjs .css .map .json`, images, fonts, wasm; no hidden files, no
+  sources) into `<root>/extensions-ui/<id>/` through a temporary folder, and adds or replaces the entry in
+  `extensions.frontend.json`. A symlink anywhere in the folder, a bad id, an entry that is not a module inside the
+  folder, a missing `host_api` or more than 64 MB refuses the install and leaves nothing behind. The list file is
+  rewritten whole but keeps its other keys and entries as they were.
+- `RemoveAddOn(root, id)` unlists it and deletes `extensions-ui/<id>`; an entry that points somewhere else is only
+  unlisted, never deleted.
+- Routes (claim `ext-ui-manage`): `GET /api/go-data/add-ons` (open; each entry says if it is served, and why not),
+  `POST /api/go-data/add-ons/install {"dir": "<absolute folder>"}` and `POST .../remove {"id"}` are **Privileged**, so
+  the control port (or this computer when there is none) does them and the normal port refuses. That fits the other
+  setting: the control port manages add-ons and does not load them; the normal port loads them and cannot change them.
+- The Add-ons page (`/tools/add-ons`) lists what is installed with each add-on's state in this page, a Remove
+  button, and an "Install a built add-on" field for the folder path. `npm run example:hello` in `frontend/` does the
+  same from a shell.
+
 ## Security
 
 Same origin, same cookies, no sandbox: a module can do whatever the app can. That is the point of lane C and the
 reason it is only for add-ons the user installs deliberately. Two consequences:
 
-- **Normal port only.** Module scripts must never run on the control origin (`SECURITY-NOTES.md`: extension scripts
-  never run on the control origin). The route is an ordinary claim; the code that mounts the control layout (LAB-80,
-  still uncommitted on the shared checkout when this was written) must leave the `ext-ui` claim out, and
-  `/_host/*` is harmless (static).
+- **Normal port only, by a setting that is on by default.** Module scripts must not run on the control origin
+  (`SECURITY-NOTES.md`: extension scripts never run on the control origin). The `ext-ui` claim lists its routes as
+  `Claim.NormalOnly`; a server that is the control port (`Privileged == PrivilegedOpen`) answers them 403
+  `{"blocked": true, "control_port": N}` unless `Config.AllowNormalOnlyOnControl` is set. The launcher sets that from
+  `config.json` `proxy.block_add_ons_on_control` (default **true**; Server settings: "The control port does not load
+  add-ons"; read at launch, like the other control-port settings). The page then knows it is on the control port
+  (`manifest: "blocked"`) and says so. `/_host/*` is static and harmless.
 - **The list is trusted.** Whoever can write `extensions.frontend.json` or a module folder can run code in the UI, as
   whoever can write an extension's Python can run code in the engine. A signature or sha256 per module is the next
   step if modules ever come from a catalog; the folder checks above only stop a path from escaping.
 
 ## What was run (2026-11-30)
 
-- `go test ./react_ui_backend -run ExtModules`: manifest, missing file, bad entries (id, `..`, absolute dir, missing or
+- `go test ./react_ui_backend -run "ExtModules|ExtUI|AddOn|BlockAddOns"`: manifest, missing file, bad entries (id, `..`, absolute dir, missing or
   wrong-type entry, dot segment, duplicate id), served files and refused ones (hidden file, `.txt`, encoded `..`, wrong
   id), a symlink out of the root. All pass. (The full package has one failure, `TestFoldersTildeIsTheHomeFolder`, from
   my forward-slash `GOTMPDIR`, not from this change.)
@@ -94,10 +117,9 @@ reason it is only for add-ons the user installs deliberately. Two consequences:
 
 ## Not done, and open
 
-- **Who writes the manifest.** There is no installer step: today it is a hand-made file. The natural owner is the
-  extension installer (an extension's repo ships `dist/` and `addon.build.json`; install copies it to
-  `extensions-ui/<id>/` and adds the entry).
-- **Control-port exclusion** (see Security), and the launcher's Extension Installer page does not know add-ons exist.
+- **The installer step** exists for a built add-on folder (above); an *extension package that ships an add-on* does not
+  install it yet: that needs a convention (where in the package the built folder lives, and a catalog field) and a
+  hook in the extension install and uninstall flow.
 - **Policy for a `build` mismatch.** Loose now. With a fast-moving frontend most add-ons will show the note; whether to
   block, or to ask the user once, is a product decision.
 - **A generated barrel.** `sdk.ts` is a hand-kept list. A script that re-exports every component, hook and function

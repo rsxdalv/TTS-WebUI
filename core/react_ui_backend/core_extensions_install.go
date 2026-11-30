@@ -32,9 +32,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "core-extensions-install",
-		Patterns: []string{"POST /api/go-data/extensions/{op}"},
-		Handler:  func(d Deps) http.Handler { return newExtensionInstall(d.Core) },
+		Switch:     "core-extensions-install",
+		Patterns:   []string{"POST /api/go-data/extensions/{op}"},
+		Privileged: []string{"POST /api/go-data/extensions/{op}"},
+		Handler:    func(d Deps) http.Handler { return newExtensionInstall(d.Core) },
 	})
 }
 
@@ -67,10 +68,6 @@ func newExtensionInstall(core *Core) http.Handler {
 		op := r.PathValue("op")
 		if op != "install" && op != "uninstall" && op != "parse" && op != "add" {
 			http.NotFound(w, r)
-			return
-		}
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "installing is only available on this computer, not over the network")
 			return
 		}
 		if !requireJSON(w, r) {

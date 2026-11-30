@@ -46,7 +46,8 @@ func init() {
 			"GET /api/go-data/assistant/audio/{id}",
 			"POST /api/go-data/assistant/audio/{id}/save",
 		},
-		Handler: func(d Deps) http.Handler { return newAssistantAPI(d) },
+		LocalOnly: []string{"PUT /api/go-data/assistant/settings"},
+		Handler:   func(d Deps) http.Handler { return newAssistantAPI(d) },
 	})
 }
 

@@ -20,9 +20,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "core-generated-files",
-		Patterns: []string{"GET /api/go-data/generated-files", "PUT /api/go-data/generated-files"},
-		Handler:  func(d Deps) http.Handler { return newGeneratedFiles(d.Core, d.Files) },
+		Switch:    "core-generated-files",
+		Patterns:  []string{"GET /api/go-data/generated-files", "PUT /api/go-data/generated-files"},
+		LocalOnly: []string{"PUT /api/go-data/generated-files"},
+		Handler:   func(d Deps) http.Handler { return newGeneratedFiles(d.Core, d.Files) },
 	})
 }
 
@@ -99,10 +100,6 @@ func newGeneratedFiles(core *Core, files *fileModeSetting) http.Handler {
 				return
 			}
 			writeJSONStatus(w, http.StatusOK, generatedFilesViewOf(proxy, files))
-			return
-		}
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "these settings can only be changed on this computer, not over the network")
 			return
 		}
 		if !requireJSON(w, r) {

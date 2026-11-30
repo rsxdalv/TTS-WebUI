@@ -42,8 +42,8 @@ jobs:
           cache-dependency-path: core/go.mod
 
       - name: Build the launcher for every platform into the repository root
-        # start_app.bat/.sh and root.sh run these; the launcher page is embedded
-        # in the binary (core/internal/webui/assets is committed).
+        # start_app.bat/.sh and root.sh run these. The pages are the React UI in
+        # frontend/out, which the zip carries.
         working-directory: core
         env:
           CGO_ENABLED: "0"

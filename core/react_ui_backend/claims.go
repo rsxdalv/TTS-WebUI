@@ -28,6 +28,10 @@ type Deps struct {
 	Files *fileModeSetting
 	// Lookup reads a setting: the process environment, then the env files.
 	Lookup func(string) string
+	// Privileged and ControlPort are what the server was started with
+	// (Config.Privileged, Config.ControlPort).
+	Privileged  PrivilegedMode
+	ControlPort int
 }
 
 // Claim is an API route answered by Go.
@@ -36,6 +40,22 @@ type Claim struct {
 	Switch string
 	// Patterns are net/http ServeMux patterns.
 	Patterns []string
+	// Privileged is the subset of Patterns that installs or removes software,
+	// starts or stops extension processes, or changes who can reach the app. They
+	// answer on the control port; on the normal port they are refused while
+	// "block privileged actions on the normal port" is on (the default), and
+	// otherwise only a client on this computer gets them (privileged.go).
+	Privileged []string
+	// LocalOnly is the subset of Patterns that changes this machine in a lesser
+	// way (where files go, keys and endpoints, deleting or opening files, model
+	// downloads, the folder picker). They answer a client on this computer on
+	// either port, and anyone on the control port.
+	LocalOnly []string
+	// NormalOnly is the subset of Patterns that runs code of someone else's in the
+	// page (add-on modules): the control port refuses them while "block add-on
+	// modules on the control port" is on (the default), because a script on the
+	// control origin could use the privileged API. The normal port serves them.
+	NormalOnly []string
 	// Handler builds the route's handler.
 	Handler func(Deps) http.Handler
 }
@@ -49,6 +69,18 @@ var (
 func RegisterClaim(c Claim) {
 	if c.Switch == "" || len(c.Patterns) == 0 || c.Handler == nil {
 		panic("react_ui_backend: a claim needs a switch, patterns and a handler")
+	}
+	for _, list := range [][]string{c.Privileged, c.LocalOnly, c.NormalOnly} {
+		for _, p := range list {
+			if !slices.Contains(c.Patterns, p) {
+				panic("react_ui_backend: " + c.Switch + " restricts " + p + " but does not serve it")
+			}
+		}
+	}
+	for _, p := range c.Privileged {
+		if slices.Contains(c.LocalOnly, p) {
+			panic("react_ui_backend: " + c.Switch + " lists " + p + " in both tiers")
+		}
 	}
 	claimsMu.Lock()
 	defer claimsMu.Unlock()

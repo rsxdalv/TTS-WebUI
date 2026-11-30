@@ -1,7 +1,7 @@
 # TTS WebUI core (Go)
 
-A single exe that sets up and runs TTS WebUI: it serves a local setup page,
-runs the install steps (download, pre-flight, update), installs the uv platform and the engines from its Extensions page,
+A single exe that sets up and runs TTS WebUI: it serves the app's own pages on a control port
+(the Launcher page: install steps (download, pre-flight, update), starting and stopping the app; the Extension Installer page: the uv platform and the engines),
 then starts and stops the app. There is no micromamba env any more; an old `installer_files/` is not used and can be deleted.
 
 **Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`, and the official MCP SDK, D22).
@@ -9,8 +9,8 @@ then starts and stops the app. There is no micromamba env any more; an old `inst
 ## Run
 
 ```sh
-tts-webui launch            # serves http://127.0.0.1:7700, uses the exe's folder as the install root
-tts-webui launch --root D:\tts --port 7700 --no-browser
+tts-webui launch            # the control port, http://127.0.0.1:7999; uses the exe's folder as the install root
+tts-webui launch --root D:\tts --port 7999 --no-browser   # --port overrides config.json proxy.control_port
 tts-webui --version
 tts-webui mcp               # MCP server on stdio, see below
 ```
@@ -49,14 +49,13 @@ CGO_ENABLED=0 go build -trimpath -o bin/tts-webui ./cmd/tts-webui
 Two loops, run side by side:
 
 ```sh
-# Go: rebuild and restart the launcher on every Go change (port 7700, install root = the repo).
+# Go: rebuild and restart the launcher on every Go change (control port 7999, install root = the repo).
 pwsh -NoProfile -File core/scripts/dev.ps1                    # finds a Go new enough for go.mod, installs air if missing, runs it
 
-# Setup page (core/ui): hot reload against that launcher.
-cd core/ui && npm run dev                    # open http://127.0.0.1:5173/
+# The pages, launcher pages included, are the React UI: cd frontend && npm run dev (below).
 ```
 
-A downloaded install starts the app with the launcher, as `--start` does (the launcher page stays closed; `--no-autostart` keeps the app for the launcher page, and a folder that is not downloaded yet opens the launcher page). With `--dev` (air) the launcher starts only the React UI, so `frontend/`'s dev server has an API right away. `--start` starts the whole app in any case, `--no-react` leaves the React UI out (the router, engines and the OpenAI API still run). There is no Gradio server of the app's own any more; `--share` is accepted and ignored.
+A downloaded install starts the app with the launcher, as `--start` does (the Launcher page stays closed; `--no-autostart` keeps the app for the Launcher page, and a folder that is not downloaded yet opens the control port, which offers the download). With `--dev` (air) the launcher starts only the React UI, so `frontend/`'s dev server has an API right away. `--start` starts the whole app in any case, `--no-react` leaves the React UI out (the router, engines and the OpenAI API still run). There is no Gradio server of the app's own any more; `--share` is accepted and ignored.
 
 The React UI is served by the router on the public port (`server_port` of `config.json`, 7770): `/` is the UI and its API, engines and extension pages stay at `/<package>`. The two-port layout, the React UI on its own port 3000 (`REACT_UI_PORT`) and a page that points at it at `/`, is still there with `TTS_FRONT_IN_ROUTER=0`.
 
@@ -65,12 +64,6 @@ How the browser gets the files a Gradio call returns (audio, images) is chosen i
 With `air` (it runs the launcher with `-dev`) the React UI on http://127.0.0.1:7770/ shows what `npm run dev` in `frontend/` serves (Vite on 3002, `TTS_FRONTEND_DEV_URL` to move it), with hot reload, while its API and uploads stay the server's. No `frontend/out` is needed. Opening Vite's own http://127.0.0.1:3002/ works too, its `/api` goes to 7770.
 
 `dev.ps1` exists because an old Go earlier on PATH, or a stale `GOROOT=C:\Go` in a session that started before the Go upgrade, fails with "package cmp is not in std" and rewrites `go.mod`/`go.sum`; the script puts a matching Go first, resets `GOROOT` and sets `GOFLAGS=-mod=readonly`. On Linux/macOS run `cd core && air` with a current Go.
-
-`npm run dev` proxies `/api` to `LAUNCHER_URL` (default `http://127.0.0.1:7700`),
-fixes the Host and Origin headers and adds the launcher's per-run token, which it reads
-from the launcher's index page. After a launcher restart the first request may get a
-403; reload the page. The built setup page that `go:embed` serves is still
-`scripts/build-webui.sh` (commit its output).
 
 The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, proxies
 `/api` to the Go server on the public port, or `VITE_API_PROXY`).
@@ -88,11 +81,8 @@ The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, pr
 - `internal/preflight/` - system checks (path with spaces, exFAT, long paths, conda, MSVC)
 - `internal/gpu/` - the GPU labels the installer accepts
 - `internal/paths/`, `internal/version/` - install-root paths, build info
-- `internal/webui/` - `go:embed` of the built setup page
-- `ui/` - the setup page source (React/Vite)
-- `scripts/` - `build-webui.sh|ps1` build `ui/` into `internal/webui/assets/`; `smoke/m1.ps1` is a Windows smoke test
+- `scripts/` - `dev.ps1` (air with a matching Go); `smoke/` has the Windows smoke tests
 
-`go:embed` cannot reach outside its package, so `scripts/build-webui.sh` builds
-`ui/` and copies the result over `internal/webui/assets/`. The built assets are
-committed, and CI fails if a fresh build of the UI sources differs from them in any
-file (`index.html`, `assets/*` or `bundle.hash`).
+## The control port
+
+The launcher has one listener, the control port (`config.json` `proxy.control_port`, 7999; there is no port 7700 any more). It serves the React UI, with the privileged routes open, and in front of it the launcher's API (`/api/steps`, `/api/app`, `/api/ext`, `/api/launcher`) behind a per-run token that every page it serves puts in a cookie. It listens on this computer only unless Settings > Server settings says otherwise. A folder that has only the exe has no UI yet, so the control port serves a small download page until `frontend/out` exists. See `documentation/core-rewrite/SECURITY-NOTES.md`.

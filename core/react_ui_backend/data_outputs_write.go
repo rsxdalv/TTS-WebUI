@@ -51,6 +51,10 @@ func init() {
 			"POST /api/go-data/outputs-open",
 			"POST /api/go-data/outputs-save-voice",
 		},
+		LocalOnly: []string{
+			"POST /api/go-data/outputs-delete",
+			"POST /api/go-data/outputs-open",
+		},
 		Handler: func(d Deps) http.Handler { return newOutputsWrite(d.Core) },
 	})
 }
@@ -132,10 +136,6 @@ func newOutputsWrite(core *Core) http.Handler {
 			resp.Body.Close()
 			writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
 		case "/api/go-data/outputs-open":
-			if !loopbackHost(r.Host) {
-				writeAPIError(w, http.StatusForbidden, "opening a folder is only available on this computer, not over the network")
-				return
-			}
 			dir, ok := strictBody(raw, "directory")
 			if !ok || dir == "" {
 				writeAPIError(w, http.StatusBadRequest, `body must be {"directory": "<folder>"}`)

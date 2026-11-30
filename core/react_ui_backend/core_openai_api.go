@@ -62,6 +62,12 @@ func init() {
 			"PUT /api/go-data/openai-api/presets",
 			"GET /api/go-data/openai-api/chatterbox-voices",
 		},
+		LocalOnly: []string{
+			"PUT /api/go-data/openai-api",
+			"POST /api/go-data/openai-api/activate",
+			"POST /api/go-data/openai-api/stop",
+			"POST /api/go-data/openai-api/restart",
+		},
 		Handler: func(d Deps) http.Handler { return newOpenAIAPI(d) },
 	})
 }

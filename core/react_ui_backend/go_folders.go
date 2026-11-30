@@ -23,9 +23,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "go-folders",
-		Patterns: []string{"GET /api/go-data/folders"},
-		Handler:  func(Deps) http.Handler { return newFolders(listFolderRoots) },
+		Switch:    "go-folders",
+		Patterns:  []string{"GET /api/go-data/folders"},
+		LocalOnly: []string{"GET /api/go-data/folders"},
+		Handler:   func(Deps) http.Handler { return newFolders(listFolderRoots) },
 	})
 }
 

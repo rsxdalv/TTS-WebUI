@@ -31,7 +31,9 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "ext-ui",
 		Patterns: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}"},
-		Handler:  func(d Deps) http.Handler { return newExtModules(d.Root) },
+		// Not on the control port, unless Settings says so (ext_modules_guard.go).
+		NormalOnly: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}"},
+		Handler:    func(d Deps) http.Handler { return newExtModules(d.Root) },
 	})
 }
 

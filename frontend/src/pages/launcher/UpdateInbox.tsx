@@ -2,7 +2,7 @@
 // checked, one that is running, and the Restart that follows it) into the bell
 // instead of a card on the Setup page. It draws nothing itself.
 import { useEffect } from "react";
-import type { StepStatus } from "./CoreApp";
+import type { StepStatus } from "./LauncherApp";
 import { removeItem, setItem } from "./inbox";
 import { RestartCard } from "./RestartCard";
 import { StepItem } from "./StepItem";

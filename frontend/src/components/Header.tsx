@@ -33,10 +33,6 @@ export const routes: Route[] = [
     text: "Home",
   },
   {
-    href: "/pipeline",
-    text: "Pipeline",
-  },
-  {
     href: "/chains",
     text: "Chains",
   },
@@ -132,6 +128,7 @@ export const routes: Route[] = [
     href: "/tools",
     text: "Tools",
     subroutes: [
+      { href: "/pipeline", text: "Pipeline" },
       { href: "/tools/pip_list", text: "Installed Packages" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },

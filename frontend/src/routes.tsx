@@ -137,12 +137,6 @@ const Loading = () => (
   </div>
 );
 
-/** Redirects to another path and keeps the query string (/engine?pkg=...). */
-const RedirectKeepingSearch = ({ to }: { to: string }) => {
-  const { search } = useLocation();
-  return <Navigate to={to + search} replace />;
-};
-
 /**
  * The model pages moved under /react/<group>/…: an old /<group>/<page> address (a
  * bookmark, a link saved in a generation's metadata) goes to the new one. The
@@ -175,7 +169,6 @@ export const AppRoutes = () => (
       <Route path="/text-to-speech" element={<MergedGroupPage group="text-to-speech" />} />
       <Route path="/speech-to-text" element={<MergedGroupPage group="speech-to-text" />} />
       {/* The model lists of the original UI, and below them the model pages: /react/<group>/<page>. */}
-      <Route path="/react" element={<RedirectKeepingSearch to="/react/text-to-speech" />} />
       <Route path="/react/text-to-speech" element={<TextToSpeech />} />
       <Route path="/react/speech-to-text" element={<SpeechToText />} />
       <Route path="/react/audio-music-generation" element={<AudioMusicGeneration />} />
@@ -257,7 +250,6 @@ export const AppRoutes = () => (
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
-      <Route path="/tools/extension-installer-embedded" element={<RedirectKeepingSearch to="/tools/extension-installer" />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<ToolsAddOns />} />
       <Route path="/tools/extension-pages" element={<ExtPagesList />} />
@@ -268,8 +260,6 @@ export const AppRoutes = () => (
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
       {/* These two moved to Settings. */}
-      <Route path="/tools/model_location" element={<RedirectKeepingSearch to="/settings/model-location" />} />
-      <Route path="/tools/server_settings" element={<RedirectKeepingSearch to="/settings/server" />} />
 
       {/* Settings is a window, not a page: these open it (on the section) over the home page. */}
       <Route path="/settings" element={<SettingsRedirect />} />

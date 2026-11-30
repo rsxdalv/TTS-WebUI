@@ -294,7 +294,7 @@ export const routes: Route[] = [
     })),
   },
   {
-    href: "/react",
+    href: "/react/text-to-speech",
     text: "React",
     // The original UI's lists and model pages, as they were before the groups became the merged lists.
     subroutes: reactGroups,

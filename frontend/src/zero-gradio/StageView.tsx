@@ -97,7 +97,7 @@ const STAGE_ICON: Record<StageId, LucideIcon> = {
  */
 export const StageLinks = ({ def, st, current }: { def: EngineDef; st: StageState; current?: StageId }) => (
   <nav className="inline-flex overflow-hidden rounded-md border text-sm" aria-label="Views">
-    {STAGES.map((s, i) => {
+    {STAGES.filter((s) => st.visible(s.id) || s.id === current).map((s, i) => {
       const reason = st.why(s.id);
       const here = s.id === current;
       const notSetUp = st.unsupported(s.id);

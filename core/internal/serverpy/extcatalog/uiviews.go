@@ -10,6 +10,9 @@ package extcatalog
 //   - preferred: in order, the views it wants to open on. The first one that can be shown wins; the page falls through the list
 //     (a bundled page that is not installed, a shim that failed) and ends on classic, which an engine always has.
 //
+// With a views.json the page shows the preferred views by default; the user may turn on the other supported ones (a setting
+// of the engine's page, kept in the browser).
+//
 // The catalog does not carry this: it is a list of what exists, and what an extension supports changes with the extension.
 // An extension that ships no views.json keeps what it had: every view is supported, and the entry's "ui_stage" (one stage name,
 // set by hand in the app's own extensions.json for Kokoro and MMS) is the only preference.
@@ -32,6 +35,9 @@ var Stages = []string{StageClassic, StageMirror, StageLite, StageCustom, StageBu
 type UIViews struct {
 	Supported []string `json:"supported"`
 	Preferred []string `json:"preferred"`
+	// Declared is true when the extension's package says it (a views.json). Then the page shows the preferred views, and the
+	// other supported ones only when the user turns them on; without it every view is shown, as before.
+	Declared bool `json:"declared"`
 }
 
 // stageList reads a JSON list of stage names: unknown names and repeats are dropped, order kept. ok is false when v is not a list.
@@ -87,7 +93,7 @@ func (s *Store) UIViews(pkg string) UIViews {
 			}
 		}
 	}
-	return UIViews{Supported: supported, Preferred: preferred}
+	return UIViews{Supported: supported, Preferred: preferred, Declared: d.ok}
 }
 
 // declared is what the package says about the views.

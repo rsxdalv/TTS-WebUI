@@ -38,14 +38,14 @@ func TestUIViews(t *testing.T) {
 
 	all := Stages
 	for pkg, want := range map[string]UIViews{
-		"eng.tortoise":  {[]string{"classic", "mirror", "lite", "bundled"}, []string{"classic", "bundled"}},
-		"eng.narrow":    {[]string{"classic", "lite"}, []string{"lite"}},
-		"eng.nopref":    {[]string{"lite", "bundled"}, []string{"lite"}},
-		"eng.noclassic": {[]string{"bundled", "lite"}, []string{"bundled"}},
-		"eng.legacy":    {all, []string{"custom"}},
-		"eng.plain":     {all, []string{"classic"}},
-		"tab.inproc":    {[]string{"classic"}, []string{"classic"}}, // not an own-venv engine: no shim, no bundled page
-		"unknown":       {[]string{"classic"}, []string{"classic"}},
+		"eng.tortoise":  {[]string{"classic", "mirror", "lite", "bundled"}, []string{"classic", "bundled"}, true},
+		"eng.narrow":    {[]string{"classic", "lite"}, []string{"lite"}, true},
+		"eng.nopref":    {[]string{"lite", "bundled"}, []string{"lite"}, true},
+		"eng.noclassic": {[]string{"bundled", "lite"}, []string{"bundled"}, true},
+		"eng.legacy":    {all, []string{"custom"}, false}, // no views.json: not declared, every view is shown
+		"eng.plain":     {all, []string{"classic"}, false},
+		"tab.inproc":    {[]string{"classic"}, []string{"classic"}, false}, // not an own-venv engine: no shim, no bundled page
+		"unknown":       {[]string{"classic"}, []string{"classic"}, false},
 	} {
 		if got := s.UIViews(pkg); !reflect.DeepEqual(got, want) {
 			t.Errorf("UIViews(%s) = %+v, want %+v", pkg, got, want)
@@ -65,10 +65,10 @@ func TestUIViews(t *testing.T) {
 	override["eng.nopref"] = StageMirror
 	override["eng.plain"] = "turbo"
 	for pkg, want := range map[string]UIViews{
-		"eng.tortoise": {[]string{"classic", "mirror", "lite", "bundled"}, []string{"bundled", "classic"}},
-		"eng.narrow":   {[]string{"classic", "lite", "bundled"}, []string{"bundled", "lite"}},
-		"eng.nopref":   {[]string{"lite", "bundled", "mirror"}, []string{"mirror", "lite"}},
-		"eng.plain":    {all, []string{"classic"}},
+		"eng.tortoise": {[]string{"classic", "mirror", "lite", "bundled"}, []string{"bundled", "classic"}, true},
+		"eng.narrow":   {[]string{"classic", "lite", "bundled"}, []string{"bundled", "lite"}, true},
+		"eng.nopref":   {[]string{"lite", "bundled", "mirror"}, []string{"mirror", "lite"}, true},
+		"eng.plain":    {all, []string{"classic"}, false},
 	} {
 		if got := s.UIViews(pkg); !reflect.DeepEqual(got, want) {
 			t.Errorf("with the override: UIViews(%s) = %+v, want %+v", pkg, got, want)
@@ -85,14 +85,14 @@ func TestUIViews(t *testing.T) {
 func TestUIViewsFileOfThePackage(t *testing.T) {
 	s, root := newStore(t)
 	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng.pkg", "P", `"proxy":"native"`, `"ui_stage":"lite"`)+`]}`)
-	byEntry := UIViews{Supported: Stages, Preferred: []string{"lite"}}
+	byEntry := UIViews{Supported: Stages, Preferred: []string{"lite"}} // not declared
 	if got := s.UIViews("eng.pkg"); !reflect.DeepEqual(got, byEntry) {
 		t.Fatalf("without the file: %+v", got)
 	}
 
 	// the installed package says it, and wins over the entry's ui_stage
 	viewsFile(t, root, "eng.pkg", `{"supported":["classic","mirror","lite","bundled"],"preferred":["bundled","classic"]}`)
-	want := UIViews{Supported: []string{"classic", "mirror", "lite", "bundled"}, Preferred: []string{"bundled", "classic"}}
+	want := UIViews{Supported: []string{"classic", "mirror", "lite", "bundled"}, Preferred: []string{"bundled", "classic"}, Declared: true}
 	if got := s.UIViews("eng.pkg"); !reflect.DeepEqual(got, want) {
 		t.Errorf("the installed package says it: %+v, want %+v", got, want)
 	}
@@ -102,7 +102,7 @@ func TestUIViewsFileOfThePackage(t *testing.T) {
 
 	// unknown names are dropped, a preference outside what is supported too
 	viewsFile(t, root, "eng.pkg", `{"supported":["lite","turbo"],"preferred":["bundled","lite"]}`)
-	if got := s.UIViews("eng.pkg"); !reflect.DeepEqual(got, UIViews{Supported: []string{"lite"}, Preferred: []string{"lite"}}) {
+	if got := s.UIViews("eng.pkg"); !reflect.DeepEqual(got, UIViews{Supported: []string{"lite"}, Preferred: []string{"lite"}, Declared: true}) {
 		t.Errorf("cleaned: %+v", got)
 	}
 	// a broken file, or one over the limit, says nothing

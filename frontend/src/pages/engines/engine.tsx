@@ -251,6 +251,29 @@ const EnginePage = () => {
                 </p>
               </div>
             )}
+            {shown && st.extras.length > 0 && (
+              <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="views-setting">
+                <div className="text-sm font-medium">More views</div>
+                <p className="text-xs text-muted-foreground">
+                  {title} prefers {st.views?.preferred.map((id) => stageTitle(STAGES.find((s) => s.id === id)!)).join(", then ")}, so those are the views shown. It also
+                  supports these; turn one on to show it next to them (kept in this browser).
+                </p>
+                {st.extras.map((id) => {
+                  const stage = STAGES.find((s) => s.id === id)!;
+                  return (
+                    <label key={id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={st.enabled.includes(id)}
+                        onChange={(e) => st.setEnabled(e.target.checked ? [...st.enabled.filter((x) => x !== id), id] : st.enabled.filter((x) => x !== id))}
+                      />
+                      <span className="font-medium">{stageTitle(stage)}</span>
+                      <span className="text-xs text-muted-foreground">{stage.blurb}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
             {shown && (
               <div className="flex flex-col gap-2 rounded-md border p-3">
                 <div className="text-sm font-medium">Backends</div>

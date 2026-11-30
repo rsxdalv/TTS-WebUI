@@ -67,11 +67,11 @@ export const landingStage = (uiStage: string | undefined, def: EngineDef): Stage
 };
 
 /**
- * Which views an extension supports and which it prefers, in order (the catalog entry's "ui": {"supported", "preferred"}, with
- * the local override first in `preferred`). Names are stage ids. An older core sends none: then everything is supported and
- * `ui_stage` is the one preference.
+ * Which views an extension supports and which it prefers, in order (the extension's own ui/views.json, with the local override
+ * first in `preferred`; `declared` when the package says it). Names are stage ids. An extension that declares none, or an older
+ * core, has everything supported and `ui_stage` as the one preference, and shows every view.
  */
-export type UIViews = { supported: string[]; preferred: string[] };
+export type UIViews = { supported: string[]; preferred: string[]; declared?: boolean };
 
 const isStage = (s: string): s is StageId => STAGES.some((x) => x.id === s);
 

@@ -25,9 +25,16 @@ export default function ReactPageEngines() {
               {g.entries.map((e) => (
                 <div key={e.href} className="flex flex-col gap-1">
                   <ProjectCard title={e.title} description={e.description} href={e.href} projectLink={e.projectLink} tags={e.tags} installed={installed && e.pkg in installed ? installed[e.pkg] : null} />
-                  <Link to={e.engineHref} className="px-1 text-xs text-muted-foreground underline">
-                    Engine page
-                  </Link>
+                  <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+                    <Link to={e.engineHref} className="underline">
+                      Engine page
+                    </Link>
+                    {e.disabled && (
+                      <span className="rounded-full border px-2 py-0.5" title="Left out of the sidebar and the model lists; this page still works." data-testid="disabled-label">
+                        disabled
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

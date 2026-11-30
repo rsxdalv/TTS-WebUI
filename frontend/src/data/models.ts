@@ -13,6 +13,11 @@ export type Model = {
   projectLink?: string;
   pkg?: string;
   tags?: string[];
+  /**
+   * The React page is turned off in the menus and the merged lists: the entry opens the engine's page instead, and the
+   * React page stays reachable at `href` and listed in Engines > React page, labelled disabled.
+   */
+  disabled?: boolean;
 };
 
 export type ModelGroupId =
@@ -64,6 +69,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/neonbjb/tortoise-tts",
         pkg: ext("tortoise_tts"),
         tags: ["Speech"],
+        // the engine's own page (and its Bundled view) is the way in; the React page is kept for now
+        disabled: true,
       },
       {
         title: "Maha TTS",

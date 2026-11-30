@@ -103,16 +103,19 @@ export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>
 
 const onEnginePage = (m: Model) => !!m.pkg && m.href === enginePageHref(m.pkg);
 
+/** A model whose React page is turned off in the lists (`disabled`) opens its engine's page, like one that has no React page. */
+const reactOff = (m: Model) => onEnginePage(m) || (!!m.disabled && !!m.pkg);
+
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   title: m.title,
   description: m.description,
-  href: m.href,
+  href: m.disabled && m.pkg ? enginePageHref(m.pkg) : m.href,
   pkg: m.pkg,
   // The model's own page is the React page of its engine; the engine's Gradio page is the second variant.
   variants: [
     // A model whose page is the engine's own page (Whisper, Kimi, MiMo) has no React page of its own.
-    ...(onEnginePage(m) ? [] : [{ id: "python-react", label: PYTHON_REACT, href: m.href }]),
-    ...(m.pkg && (engines.has(m.pkg) || onEnginePage(m))
+    ...(reactOff(m) ? [] : [{ id: "python-react", label: PYTHON_REACT, href: m.href }]),
+    ...(m.pkg && (engines.has(m.pkg) || reactOff(m))
       ? pythonVariants(m.pkg)
       : []),
     ...auxOf(m.pkg).spaces,

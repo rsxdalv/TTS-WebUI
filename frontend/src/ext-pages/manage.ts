@@ -11,6 +11,7 @@ export type InstalledPage = {
   ext: ExtPageEntry["ext"];
   permissions: ExtPageEntry["permissions"];
   has_logic: boolean;
+  nav?: { group?: string };
   /** Why the host does not serve it; absent when it does. */
   problem?: string;
 };

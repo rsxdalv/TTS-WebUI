@@ -60,7 +60,7 @@ export function ExtPagesManager() {
     run(async () => {
       if (!verdict?.digest) return;
       const out = await goSendJson<{ installed: InstalledPage }>("POST", `${BASE}/install`, { dir: checkedDir, digest: verdict.digest });
-      setMessage(`Installed ${out.installed.name ?? out.installed.id}. It is used on the normal port, under Tools > Extension pages.`);
+      setMessage(`Installed ${out.installed.name ?? out.installed.id}. On the normal port it is in the sidebar under ${out.installed.nav?.group || "Tools"}, tagged "Extension", and listed under Tools > Extension pages.`);
       setVerdict(null);
       setDir("");
       await refresh();

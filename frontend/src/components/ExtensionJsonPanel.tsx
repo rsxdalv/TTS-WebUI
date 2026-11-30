@@ -16,8 +16,8 @@ type Parsed = { entries: Entry[]; info: string };
 type Added = { status: string; json: string };
 
 /**
- * Extension entries as JSON text, and what can be done with them: validate and
- * preview (Parse), append the valid entries to extensions.external.json (Add)
+ * Extension entries as JSON text, and what can be done with them: check and
+ * preview (Check JSON), append the valid entries to extensions.external.json (Add)
  * and install them by name. The same steps as the old Gradio tabs. The page
  * sends only the text; Go parses it again before it writes anything.
  *
@@ -101,17 +101,18 @@ export const ExtensionJsonPanel = ({
   return (
     <div className="flex w-full flex-col gap-3">
       <textarea
-        className="border rounded-sm p-2 font-mono text-sm min-h-40"
+        className="border rounded-sm bg-background p-2 font-mono text-sm min-h-40"
+        aria-label="Extension JSON"
         placeholder="Paste JSON object or array of objects here"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
-      <div className="flex gap-2">
-        <Button disabled={disabled} onClick={parse}>
-          Parse JSON
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={disabled} onClick={parse}>
+          Check JSON
         </Button>
         <Button variant="outline" disabled={disabled} onClick={addOnly}>
-          Add to external list
+          Add to extensions.external.json
         </Button>
         <Button disabled={disabled} onClick={addAndInstall}>
           Add and install
@@ -130,7 +131,7 @@ export const ExtensionJsonPanel = ({
           </thead>
           <tbody>
             {parsed.entries.map((e) => (
-              <tr key={e.package_name} className="border-b border-gray-100">
+              <tr key={e.package_name} className="border-b border-border">
                 <td className="py-1 pr-4">{e.name}</td>
                 <td className="py-1 pr-4">
                   {e.package_name}
@@ -145,8 +146,8 @@ export const ExtensionJsonPanel = ({
       )}
       {external && (
         <details>
-          <summary className="cursor-pointer text-sm">Current extensions.external.json</summary>
-          <pre className="mt-2 max-h-[40vh] overflow-auto rounded-sm bg-gray-100 p-2 text-xs dark:bg-gray-900">
+          <summary className="cursor-pointer text-sm">extensions.external.json now</summary>
+          <pre className="mt-2 max-h-[40vh] overflow-auto rounded-sm bg-muted p-2 text-xs">
             {external}
           </pre>
         </details>

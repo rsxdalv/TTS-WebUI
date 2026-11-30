@@ -79,6 +79,12 @@ const ready = (post: (m: unknown) => void, fns = ["f"], state = {}) => post({ t:
 
 afterEach(() => vi.useRealTimers());
 
+/** Waits for a condition instead of a fixed time, so a busy machine does not flake the test. */
+const until = async (cond: () => boolean, ms = 1500) => {
+  const end = Date.now() + ms;
+  while (!cond() && Date.now() < end) await new Promise((r) => setTimeout(r, 5));
+};
+
 describe("createSandbox", () => {
   it("resolves on ready and answers calls", async () => {
     const box = await createSandbox({
@@ -216,7 +222,7 @@ describe("createSandbox", () => {
         setTimeout(() => post({ t: "result", id: -3, ok: true, value: 1 }), 5);
       }),
     });
-    await new Promise((r) => setTimeout(r, 40));
+    await until(() => box.status === "dead");
     expect(box.status).toBe("dead");
     expect(dead[0]).toMatch(/bad message/);
   });
@@ -232,7 +238,7 @@ describe("createSandbox", () => {
         for (let i = 0; i < 100; i++) post({ t: "log", level: "log", text: "x" });
       }),
     });
-    await new Promise((r) => setTimeout(r, 40));
+    await until(() => box.status === "dead");
     expect(box.status).toBe("dead");
     expect(dead[0]).toMatch(/messages in a second/);
   });
@@ -246,7 +252,7 @@ describe("createSandbox", () => {
         post({ t: "state", patch: { big: "x".repeat(500) } });
       }),
     });
-    await new Promise((r) => setTimeout(r, 30));
+    await until(() => box.status === "dead");
     expect(box.status).toBe("dead");
     expect(box.deadReason).toMatch(/state grew/);
   });

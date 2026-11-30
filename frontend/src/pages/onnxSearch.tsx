@@ -77,6 +77,7 @@ const OnnxSearchPage = () => {
   const [license, setLicense] = React.useState("");
   const [maxMb, setMaxMb] = React.useState("");
   const [sort, setSort] = React.useState("downloads");
+  const [live, setLive] = React.useState(true);
   const [facets, setFacets] = React.useState<Facets | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
   const [error, setError] = React.useState("");
@@ -96,8 +97,9 @@ const OnnxSearchPage = () => {
   React.useEffect(() => {
     const ctl = new AbortController();
     const params = new URLSearchParams({ q, task, origin, family, lang, license, max_mb: maxMb, sort, limit: String(LIMIT) });
+    if (live) params.set("live", "true");
     for (const [k, v] of [...params]) if (!v) params.delete(k);
-    // A short pause so typing does not send a request per key.
+    // A pause so typing does not send a request per key: a live search costs Hugging Face requests.
     const timer = setTimeout(() => {
       getJson<Result>(`${base}/models?${params}`, ctl.signal)
         .then((r) => {
@@ -109,12 +111,12 @@ const OnnxSearchPage = () => {
           setResult(null);
           setError(`${errorText(e)} Is the catalog server running on ${base}? (go run ./cmd/onnx-models, in core/)`);
         });
-    }, 200);
+    }, 350);
     return () => {
       clearTimeout(timer);
       ctl.abort();
     };
-  }, [base, q, task, origin, family, lang, license, maxMb, sort, reload]);
+  }, [base, q, task, origin, family, lang, license, maxMb, sort, live, reload]);
 
   /** The next step for an entry: a sherpa-onnx file gets a pin.go snippet, a Hugging Face repo its list of files. */
   const open = async (e: Entry) => {
@@ -171,7 +173,7 @@ const OnnxSearchPage = () => {
         <div className="flex flex-wrap gap-2 items-center">
           <input
             className={`${field} w-64`}
-            placeholder="search: german piper, whisper, musicgen"
+            placeholder="search: whisper tiny, piper, musicgen"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -198,6 +200,10 @@ const OnnxSearchPage = () => {
             <option value="-size">largest first</option>
             <option value="updated">newest</option>
           </select>
+          <label className="text-sm flex gap-1 items-center" title="Also ask Hugging Face's own search for the typed words (3 letters or more), beyond the most downloaded models">
+            <input type="checkbox" checked={live} onChange={(e) => setLive(e.target.checked)} />
+            Live Hugging Face search
+          </label>
           <button className={button} onClick={refresh} title="Ask the sources for the lists now">
             Refresh
           </button>

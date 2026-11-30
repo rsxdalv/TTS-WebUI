@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
@@ -23,12 +24,15 @@ const Prefix = "/api/onnx/"
 // Handler is the control API of the platform (loopback, token), like the openai
 // platform's. The browser reaches it only through port 3000's routes.
 //
-//	GET  /api/onnx/engines   the entries, whether each is installed, the voices
-//	POST /api/onnx/speech    generate and save: {package, input, voice, speed}
+//	GET  /api/onnx/engines     the models (pinned and installed from the catalog), whether each can generate
+//	POST /api/onnx/speech      generate and save: {package, input, voice, speed}
+//	POST /api/onnx/install     install a catalog model on demand: {name, url, sha256, size}; streams progress
+//	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
 //
 // A request that is cancelled (the browser went away or pressed Cancel) kills
 // the program, and nothing is saved.
 type Handler struct {
+	busy  sync.Mutex // one install at a time
 	p     *Platform
 	token string
 	logf  func(string, ...any)
@@ -77,25 +81,29 @@ type Engine struct {
 	License    string `json:"license"`
 	PlatformOK bool   `json:"platform_ready"`
 	Detail     string `json:"detail,omitempty"`
+	// Kind and Engine say how it runs: the model kind and the sherpa-onnx release
+	// it needs. User is a model installed from the catalog (it can be removed here).
+	Kind   string `json:"kind"`
+	Engine string `json:"engine"`
+	User   bool   `json:"user"`
 }
 
-// Engines lists the pinned models and whether each can generate now.
+// Engines lists the pinned models and the ones installed from the catalog, and
+// whether each can generate now (its engine is installed too).
 func (p *Platform) Engines(ctx context.Context) []Engine {
-	st := p.Status(ctx)
 	var out []Engine
 	for _, m := range p.allModels() {
+		st := p.engineReady(ctx, m.engine())
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
-			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail})
+			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
+			Kind: m.Kind, Engine: m.engine(), User: m.User})
 	}
 	return out
 }
 
 func (p *Platform) allModels() []Model {
-	if p.models != nil {
-		return p.models
-	}
-	return Models()
+	return append(append([]Model(nil), p.pinned()...), p.UserModels()...)
 }
 
 // SpeechRequest is the body of POST speech.
@@ -127,9 +135,112 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.speech(w, r)
+	case "install":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.install(w, r)
+	case "uninstall":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.uninstall(w, r)
 	default:
 		writeErr(w, http.StatusNotFound, "not found")
 	}
+}
+
+// InstallRequest is the body of POST install.
+type InstallRequest struct {
+	Name   string `json:"name"`
+	URL    string `json:"url"`
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
+		writeErr(w, http.StatusBadRequest, "Content-Type must be application/json")
+		return false
+	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		writeErr(w, http.StatusBadRequest, "bad JSON body")
+		return false
+	}
+	return true
+}
+
+// install streams one JSON object per line: {"line": "..."} for the progress and
+// a last {"done": true, "ok": bool, "package": "..."}. A request that cannot be
+// installed is refused with a 400 before anything streams; a request that is
+// cancelled (the browser went away) stops the download and leaves nothing half
+// installed.
+func (h *Handler) install(w http.ResponseWriter, r *http.Request) {
+	var in InstallRequest
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	spec := ModelSpec{Name: in.Name, URL: in.URL, SHA256: in.SHA256, Size: in.Size}
+	if err := h.p.CheckModel(spec); err != nil {
+		writeErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
+		return
+	}
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "another model is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	m, ok := h.p.InstallModel(r.Context(), spec, func(line string) {
+		h.logf("onnx install %s: %s", in.Name, line)
+		send(map[string]string{"line": line})
+	})
+	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
+}
+
+func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Package string `json:"package"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	m, ok := h.p.model(in.Package)
+	if !ok {
+		writeErr(w, http.StatusNotFound, in.Package+" is not installed")
+		return
+	}
+	if !m.User {
+		writeErr(w, http.StatusBadRequest, m.Title+" is a pinned model: remove it on the Extensions page")
+		return
+	}
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "a model is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	var last string
+	if !h.p.Remove(r.Context(), platform.Entry{Package: m.Package}, func(l string) { last = l }) {
+		writeErr(w, http.StatusInternalServerError, last)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"package": m.Package, "removed": "true"})
 }
 
 func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {

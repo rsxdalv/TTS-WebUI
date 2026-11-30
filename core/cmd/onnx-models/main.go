@@ -6,7 +6,8 @@
 //   - Hugging Face's model search, filtered to the onnx tag: repos, with
 //     license, downloads and likes (and /files for a repo's files and checksums).
 //
-// It is not part of tts-webui; it only reads pin.go to mark what is installable.
+// It is not part of tts-webui; it reads the app's onnx package to say, per model,
+// which engine it needs and whether the app can install and run it.
 //
 //	go run ./cmd/onnx-models -addr 127.0.0.1:8099
 //	curl "http://127.0.0.1:8099/models?task=stt&q=whisper"
@@ -42,6 +43,7 @@ func main() {
 		return filepath.Join(*cacheDir, name+".json")
 	}
 	srv := &modelcatalog.Server{
+		Annotate: onnx.Annotate, // the engine a model needs, and whether this app can run it
 		PinnedURLs: func() map[string]bool {
 			m := map[string]bool{}
 			for _, md := range onnx.Models() {

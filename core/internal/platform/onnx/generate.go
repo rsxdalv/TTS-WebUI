@@ -48,7 +48,9 @@ func (p *Platform) check(r Request) (Model, error) {
 		// The text is a positional argument of the program; one that starts with
 		// a dash would be read as an option.
 		return m, invalidf("the text may not start with a dash")
-	case r.Voice < 0 || r.Voice >= m.Voices:
+	case r.Voice < 0:
+		return m, invalidf("voice must be 0 or more")
+	case m.Voices > 0 && r.Voice >= m.Voices: // Voices 0 = not known: the runtime says if it is too high
 		return m, invalidf("voice must be 0 to %d", m.Voices-1)
 	case r.Speed != 0 && (r.Speed < 0.25 || r.Speed > 4):
 		return m, invalidf("speed must be between 0.25 and 4")
@@ -64,7 +66,7 @@ func (p *Platform) Generate(ctx context.Context, r Request) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if st := p.Status(ctx); !st.Ready {
+	if st := p.engineReady(ctx, m.engine()); !st.Ready {
 		return nil, errors.New(st.Detail)
 	}
 	if es := p.EntryStatus(ctx, platform.Entry{Package: r.Package}); !es.Installed {
@@ -87,7 +89,7 @@ func (p *Platform) Generate(ctx context.Context, r Request) ([]byte, error) {
 	e := platform.Entry{Package: r.Package}
 	c, err := p.Command(&e, []string{"offline-tts",
 		fmt.Sprintf("--sid=%d", r.Voice),
-		fmt.Sprintf("--kitten-length-scale=%g", 1/speed),
+		fmt.Sprintf("%s=%g", kinds[m.Kind].speed, 1/speed),
 		"--output-filename=" + out,
 		strings.TrimSpace(r.Text)})
 	if err != nil {

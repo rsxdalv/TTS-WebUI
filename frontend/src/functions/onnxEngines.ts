@@ -11,6 +11,11 @@ export type OnnxEngine = {
   license: string;
   platform_ready: boolean;
   detail?: string;
+  /** How it runs: the model kind and the sherpa-onnx release it needs. */
+  kind?: string;
+  engine?: string;
+  /** Installed from the Onnx searcher (it can be removed there), not pinned. */
+  user?: boolean;
 };
 
 /** The page of one engine: /onnx/<package>. */
@@ -26,6 +31,11 @@ const askOnce = (): Promise<OnnxEngine[]> => {
     });
   }
   return pending;
+};
+
+/** Asked again by the next page: after a model was installed or removed. */
+export const refreshOnnxEngines = () => {
+  pending = null;
 };
 
 /** The engines the menu lists under ONNX, or null while unknown (loading, or the Go server did not answer). */

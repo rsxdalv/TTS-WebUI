@@ -269,6 +269,16 @@ export const routes: Route[] = [
     // One entry per extension that runs in its own venv, by group: added by useMenuRoutes (withEngineTabs).
   },
   {
+    // Install / update / uninstall engines and extensions: control port only.
+    href: "/tools/extension-installer",
+    text: "Extension Installer",
+  },
+  {
+    // Setup, launching and updating the app: control port only.
+    href: "/launcher",
+    text: "Launcher",
+  },
+  {
     href: "/zero-gradio",
     text: "Zero-Gradio",
     // Kokoro, and under it one entry per stage: Classic, Mirror, Lite, Custom

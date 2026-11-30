@@ -29,7 +29,7 @@ param(
     [Parameter(Mandatory)] [string[]] $Packages,
     [ValidateRange(1, 5)] [int] $Tier = 3,
     [int] $BatchSize = 3,
-    [string] $Launcher = "http://127.0.0.1:7700",
+    [string] $Launcher = "http://127.0.0.1:7999",
     [string] $App = "http://127.0.0.1:3000",
     [string] $Router = "http://127.0.0.1:7770",
     [int] $StartTimeoutSec = 300,
@@ -42,11 +42,11 @@ $Root = (Resolve-Path $Root).Path
 # powershell -File passes "a,b,c" as one string
 $Packages = @($Packages | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 
-# The launcher gives its page a cookie on GET / and refuses API calls without it, like the UI does.
+# The launcher (the control port) gives each page it serves a cookie and refuses API calls without it.
 $script:session = $null
 function Get-LauncherSession {
     if (-not $script:session) {
-        Invoke-WebRequest -Uri "$Launcher/" -UseBasicParsing -SessionVariable s -TimeoutSec 15 | Out-Null
+        Invoke-WebRequest -Uri "$Launcher/" -UseBasicParsing -SessionVariable s -TimeoutSec 15 -Headers @{ Accept = "text/html" } | Out-Null
         $script:session = $s
     }
     $script:session

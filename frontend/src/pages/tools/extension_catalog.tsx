@@ -2,6 +2,8 @@ import React from "react";
 import { Template } from "../../components/Template";
 import { ExtensionJsonPanel } from "../../components/ExtensionJsonPanel";
 import { useFramedPage } from "../../lib/useFramedPage";
+import { PrivilegeNotice } from "../../components/PrivilegeNotice";
+import { usePrivileges } from "../../functions/privileges";
 
 const CATALOG_URL = "https://rsxdalv.github.io/tts-webui-extension-catalog/";
 const CATALOG_ORIGIN = "https://rsxdalv.github.io";
@@ -16,6 +18,7 @@ const CATALOG_ORIGIN = "https://rsxdalv.github.io";
  */
 const ExtensionCatalogPage = () => {
   useFramedPage();
+  const privileges = usePrivileges();
   const frame = React.useRef<HTMLIFrameElement>(null);
   const [text, setText] = React.useState("");
   const [signal, setSignal] = React.useState(0);
@@ -44,6 +47,7 @@ const ExtensionCatalogPage = () => {
           </a>{" "}
           if the frame stays empty (the entry can then be pasted below).
         </p>
+        <PrivilegeNotice privileges={privileges} what="Installing extensions" />
         <iframe
           ref={frame}
           title="TTS WebUI Extension Catalog"

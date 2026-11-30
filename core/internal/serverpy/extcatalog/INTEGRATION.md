@@ -77,8 +77,8 @@ kind from the lists, so a button no longer carries a requirements string.
   `get_torchcodec_command` had no caller.
 - `tts_webui/utils/pip_install.py` is deleted with `installer_scripts/tools/
   extension_manager.py` (step 29): the launcher serves the same operations with
-  the app stopped (`core/internal/launcher/extensions.go`, an Extensions page in
-  `core/ui`; see "Launcher-side use" below).
+  the app stopped (`core/internal/launcher/extensions.go`, the Extension Installer page
+  of the React UI, `frontend/src/pages/launcher`; see "Launcher-side use" below).
 - The dry runs (`check-dependencies`, `latest-version`) take a package name from
   the lists like `install`; `latest-version` also checks that the name is a plain
   package name (`checkRequirement`) because it becomes a pip argument. Nothing
@@ -345,7 +345,7 @@ Gradio UI on its own port) is deleted. `core/internal/launcher/extensions.go`
 mounts this package and `appconfig` on the launcher server at `/api/ext/*`
 behind the launcher's token guard (`X-TTS-Token`), so extensions can be
 installed, updated, uninstalled and enabled or disabled with the app stopped;
-`core/ui` has an Extensions page for it.
+the React UI's Extension Installer page (`frontend/src/pages/tools/extension_installer.tsx`) is the page for it.
 
 | Path | What |
 |---|---|

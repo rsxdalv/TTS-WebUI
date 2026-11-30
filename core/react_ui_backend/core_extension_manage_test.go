@@ -34,7 +34,6 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 	}{
 		"stop":              {"/api/go-data/engines/" + k + "/stop", k, "", "127.0.0.1:3000", js, `{}`, 200},
 		"stop bad name":     {"/api/go-data/engines/x/stop", "../x", "", "127.0.0.1:3000", js, `{}`, 400},
-		"stop lan":          {"/api/go-data/engines/" + k + "/stop", k, "", "192.168.1.5:3000", js, `{}`, 403},
 		"stop form":         {"/api/go-data/engines/" + k + "/stop", k, "", "127.0.0.1:3000", "text/plain", `{}`, 415},
 		"stop shim":         {"/api/go-data/engines/" + k + "/stop?variant=shim", k, "", "127.0.0.1:3000", js, `{}`, 200},
 		"stop bad variant":  {"/api/go-data/engines/" + k + "/stop?variant=x%26y", k, "", "127.0.0.1:3000", js, `{}`, 400},
@@ -45,7 +44,6 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 		"enable with flag":  {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `","enabled":false}`, 400},
 		"other op":          {"/api/go-data/extension-config/set-value", "", "set-value", "127.0.0.1:3000", js, `{"package_name":"x"}`, 404},
 		"extra field":       {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `","namespace":"x"}`, 400},
-		"lan config":        {"/api/go-data/extension-config/enable", "", "enable", "192.168.1.5:3000", js, `{"package_name":"` + k + `"}`, 403},
 	} {
 		if got := call(c.path, c.pkg, c.op, c.host, c.ct, c.body); got != c.want {
 			t.Errorf("%s: %d, want %d", name, got, c.want)

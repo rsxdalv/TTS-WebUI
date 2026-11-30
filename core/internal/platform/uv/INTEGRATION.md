@@ -16,7 +16,7 @@ built, what differs, and what was run. P2 is not finished: see "Not done".
 | `extcatalog` | `Options.UV`; plan = platforms first, then entries; `409 {needs: gpu_choice}` until the install carries `gpu`; `GET /api/extcatalog/uv-platform`; manifest fields `python` and `torch` read. |
 | `requires` | `Graph.Installable`, `Plan.Platforms`: a platform that can be installed is a step, not a refusal. |
 | `platform/uv` tools | The tools provider (D26): `tools.go`, `toolspin.go`. See "Tools provider". |
-| `core/ui` Extensions page | GPU panel on the 409, Cancel button. Embedded bundle rebuilt. |
+| Extension Installer page (was `core/ui`) | GPU panel on the 409, Cancel button. |
 
 ## Differences from the plan and the design
 
@@ -125,7 +125,7 @@ progress bars only on a terminal. Now the stream carries the steps too.
   against a guess of the unpacked size (`torchUnpackedBytes`: the row's `ApproxMB` times 4/3), so the bar says "about".
   uv writes its biggest files (torch_cuda.dll, 1 GB) in one go at the end, so the bar moves in jumps. The requirements
   step counts uv's own `Downloading` / `Downloaded` lines (packages).
-- The Extensions page shows them in a dialog (`InstallProgress`); `core/ui/mock-install.html` plays a made-up install
+- The Extensions page shows them in a dialog (`InstallProgress`); the old `core/ui/mock-install.html` (gone with `core/ui`) played a made-up install
   for looking at it with `npx vite` (no launcher needed).
 
 Parallel (`parallel.go`, `prefetch.go`):

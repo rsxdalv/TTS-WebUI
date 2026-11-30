@@ -42,6 +42,8 @@ const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
 const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
 const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
 const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
+const ToolsExtensionInstaller = lazy(() => import("./pages/tools/extension_installer"));
+const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsAddOns = lazy(() => import("./pages/tools/add_ons"));
 const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
@@ -264,6 +266,9 @@ export const AppRoutes = () => (
       <Route path="/engines" element={<RedirectKeepingSearch to="/tools/engines" />} />
       <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
+      <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
+      <Route path="/tools/extension-installer-embedded" element={<RedirectKeepingSearch to="/tools/extension-installer" />} />
+      <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<ToolsAddOns />} />
       <Route path="/tools/extension-pages" element={<ExtPagesList />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

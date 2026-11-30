@@ -275,25 +275,3 @@ func TestServerSettingsAllowedHosts(t *testing.T) {
 		}
 	}
 }
-
-// server_name decides whether the app listens on the network, so changing it (or
-// the login or the HTTPS files) is not allowed from a request that came over the network.
-func TestServerSettingsWritesNeedALoopbackHost(t *testing.T) {
-	f := newFakeCore(t)
-	core := &Core{}
-	core.Set(f.srv.URL, fakeToken)
-	h := newServerSettings(core)
-
-	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/server-settings", strings.NewReader(`{"server_name":"0.0.0.0"}`))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("over the network: %d %s", rec.Code, rec.Body.String())
-	}
-	for _, q := range f.requests() {
-		if strings.HasPrefix(q, "POST") {
-			t.Fatalf("a refused request wrote: %s", q)
-		}
-	}
-}

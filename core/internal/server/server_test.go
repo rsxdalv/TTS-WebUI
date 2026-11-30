@@ -2,7 +2,6 @@ package server_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -33,11 +32,26 @@ func newTestServer(t *testing.T) (*server.Server, *httptest.Server) {
 
 	ts := &httptest.Server{
 		Listener: l,
-		Config:   &http.Server{Handler: srv.Handler()},
+		Config:   &http.Server{Handler: withPage(srv)},
 	}
 	ts.Start()
 	t.Cleanup(ts.Close)
 	return srv, ts
+}
+
+// withPage is the test's stand-in for the page the control port's UI serves: a
+// request for "/" sets the token cookie, as every document does there. The server
+// has no page of its own.
+func withPage(srv *server.Server) http.Handler {
+	api := srv.Handler()
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			srv.SetTokenCookie(w, r)
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		api.ServeHTTP(w, r)
+	})
 }
 
 func get(t *testing.T, ts *httptest.Server, path string, headers map[string]string) *http.Response {
@@ -159,21 +173,6 @@ func TestOriginSameHost_Allowed(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Errorf("same-origin: status = %d, want 200", resp.StatusCode)
-	}
-}
-
-func TestIndexHasToken(t *testing.T) {
-	srv, ts := newTestServer(t)
-
-	resp := get(t, ts, "/", nil)
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		t.Fatalf("GET /: status = %d", resp.StatusCode)
-	}
-	body, _ := io.ReadAll(resp.Body)
-	expected := fmt.Sprintf(`content="%s"`, srv.Token())
-	if !strings.Contains(string(body), expected) {
-		t.Errorf("index.html missing token meta tag\nbody:\n%s", body)
 	}
 }
 
@@ -318,18 +317,19 @@ func TestCookieAuthForeignOrigin(t *testing.T) {
 	}
 }
 
-func TestIndexSetsCookie(t *testing.T) {
+// The cookie is the token, scoped to this server's port, and not readable by scripts.
+func TestPageSetsCookie(t *testing.T) {
 	srv, ts := newTestServer(t)
 	resp := get(t, ts, "/", nil)
 	defer resp.Body.Close()
 	var found bool
 	for _, c := range resp.Cookies() {
-		if c.Name == tokenCookie(ts) && c.Value == srv.Token() {
+		if c.Name == tokenCookie(ts) && c.Value == srv.Token() && c.HttpOnly && c.SameSite == http.SameSiteStrictMode {
 			found = true
 		}
 	}
 	if !found {
-		t.Error("GET / did not set tts-token cookie")
+		t.Error("a page did not set the tts-token cookie")
 	}
 }
 

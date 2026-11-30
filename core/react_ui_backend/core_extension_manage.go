@@ -27,16 +27,16 @@ func init() {
 			"POST /api/go-data/engines/{pkg}/stop",
 			"POST /api/go-data/extension-config/{op}",
 		},
+		Privileged: []string{
+			"POST /api/go-data/engines/{pkg}/stop",
+			"POST /api/go-data/extension-config/{op}",
+		},
 		Handler: func(d Deps) http.Handler { return newExtensionManage(d.Core) },
 	})
 }
 
 func newExtensionManage(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "managing extensions is only available on this computer, not over the network")
-			return
-		}
 		if !requireJSON(w, r) {
 			return
 		}

@@ -33,7 +33,6 @@ func TestExtensionInstallForwardsOnlyThePackageName(t *testing.T) {
 		"uninstall":            {"uninstall", "localhost:7770", js, `{"package_name":"tts_webui_extension.kokoro"}`, 200},
 		"install-entry":        {"install-entry", "127.0.0.1:3000", js, `{"package_name":"x"}`, 404},
 		"check-dependencies":   {"check-dependencies", "127.0.0.1:3000", js, `{"package_name":"x"}`, 404},
-		"lan host":             {"install", "192.168.1.5:3000", js, `{"package_name":"x"}`, 403},
 		"form post":            {"install", "127.0.0.1:3000", "application/x-www-form-urlencoded", `package_name=x`, 415},
 		"no body":              {"install", "127.0.0.1:3000", js, ``, 400},
 		"requirements smuggle": {"install", "127.0.0.1:3000", js, `{"package_name":"x","requirements":"evil"}`, 400},

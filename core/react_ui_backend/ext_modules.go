@@ -31,7 +31,10 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "ext-ui",
 		Patterns: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}", "GET /ext-ui/frames/{id}"},
-		Handler:  func(d Deps) http.Handler { return newExtModules(d.Root) },
+		// Not on the control port, unless Settings says so (ext_modules_guard.go). A frame's HTML is only text, but it is
+		// part of the same claim and follows the same rule.
+		NormalOnly: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}", "GET /ext-ui/frames/{id}"},
+		Handler:    func(d Deps) http.Handler { return newExtModules(d.Root) },
 	})
 }
 

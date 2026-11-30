@@ -20,7 +20,7 @@ var errRestart = errors.New("restart requested")
 func runLaunch(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("tts-webui", flag.ContinueOnError)
 	rootDir := fs.String("root", "", "install root directory (default: parent of binary)")
-	port := fs.Int("port", 7700, "port to listen on")
+	port := fs.Int("port", 0, "the control port: where the launcher and the privileged pages are (0: proxy.control_port of config.json, 7999)")
 	noBrowser := fs.Bool("no-browser", false, "do not open the browser automatically")
 	share := fs.Bool("share", false, "ignored: there is no Gradio to share (kept so old start scripts still run)")
 	docker := fs.Bool("docker", false, "listen on 0.0.0.0:7770 for a container (router on 0.0.0.0:7770)")
@@ -47,12 +47,16 @@ func runLaunch(ctx context.Context, args []string) error {
 		}
 	}
 
-	srv, err := server.New(*port)
+	controlPort := *port
+	if controlPort == 0 {
+		controlPort = launcher.ControlPort(root.Dir())
+	}
+	srv, err := server.New(controlPort)
 	if err != nil {
 		return fmt.Errorf("creating server: %w", err)
 	}
 
-	opts := []launcher.Option{launcher.WithLauncherPort(*port)}
+	opts := []launcher.Option{launcher.WithLauncherPort(controlPort)}
 	if *noBrowser {
 		opts = append(opts, launcher.WithNoBrowser())
 	}
@@ -81,14 +85,16 @@ func runLaunch(ctx context.Context, args []string) error {
 	l.Register(srv)
 	startApp := autoStartApp(*start, *noAutostart, *dev, l.Downloaded())
 
-	ln, err := srv.Listen()
+	// The one listener of the launcher: the control port, with the React UI and
+	// the launcher's API on it (port 7700 and the launcher's own page are gone).
+	ctl, err := l.StartControl(srv, controlPort)
 	if err != nil {
-		return fmt.Errorf("listening on %s: %w", srv.Addr(), err)
+		return fmt.Errorf("starting the control port %d (is another TTS WebUI running?): %w", controlPort, err)
 	}
-	defer ln.Close()
+	defer ctl.Close()
 
 	launchURL := "http://" + srv.Addr()
-	slog.Info("launcher started", "url", launchURL, "root", root.Dir())
+	slog.Info("launcher started: the control port", "url", launchURL, "root", root.Dir())
 	fmt.Println(launchURL)
 
 	// When the app starts with the launcher it is the point: it opens its own tab
@@ -117,14 +123,11 @@ func runLaunch(ctx context.Context, args []string) error {
 		}()
 	}
 
-	errCh := make(chan error, 1)
-	go func() { errCh <- srv.Serve(ln) }()
-
 	select {
 	case <-l.RestartRequested():
 		slog.Info("launcher restarting: stopping the app")
 		l.Shutdown()
-		_ = srv.Close() // drop open connections too: a page must reach the new launcher
+		ctl.Close() // drop open connections too: a page must reach the new launcher
 		return errRestart
 	case <-ctx.Done():
 		slog.Info("launcher exiting: stopping the app")
@@ -139,9 +142,6 @@ func runLaunch(ctx context.Context, args []string) error {
 			slog.Warn("the app did not stop within 20 s; exiting anyway")
 		}
 		return nil
-	case err := <-errCh:
-		l.Shutdown()
-		return err
 	}
 }
 

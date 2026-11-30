@@ -1,11 +1,63 @@
 import React from "react";
 import { Template } from "../../components/Template";
-import { HOST_API, HOST_BUILD } from "../../ext-host/registry";
-import { useExtState } from "../../ext-host/registry";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { HOST_API, HOST_BUILD, useExtState } from "../../ext-host/registry";
+import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 
-/** /tools/add-ons: the add-on modules the app found, and what became of each. */
+type Installed = {
+  id: string;
+  name: string;
+  dir: string;
+  entry: string;
+  host_api: number;
+  build: string;
+  problem?: string;
+};
+
+/**
+ * /tools/add-ons: the add-on modules the app has installed, what became of each in this page, and
+ * (where the app allows installing) a way to install a built add-on folder or remove one.
+ */
 const AddOnsPage = () => {
-  const { modules, pages } = useExtState();
+  const { modules, pages, manifest } = useExtState();
+  const [installed, setInstalled] = React.useState<Installed[] | null>(null);
+  const [dir, setDir] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [message, setMessage] = React.useState("");
+  const [error, setError] = React.useState("");
+
+  const refresh = React.useCallback(async () => {
+    try {
+      const r = await goGetJson<{ add_ons: Installed[] }>("/api/go-data/add-ons");
+      setInstalled(r.add_ons);
+    } catch (e) {
+      setInstalled([]);
+      setError(errorText(e));
+    }
+  }, []);
+  React.useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const act = async (what: "install" | "remove", body: object, done: string) => {
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await goSendJson("POST", `/api/go-data/add-ons/${what}`, body);
+      setMessage(done);
+      if (what === "install") setDir("");
+      await refresh();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stateOf = (id: string) => modules.find((m) => m.id === id);
+
   return (
     <Template title="Add-ons">
       <div className="flex w-full max-w-3xl flex-col gap-4 p-4">
@@ -14,36 +66,90 @@ const AddOnsPage = () => {
           Add-on modules are trusted code built against one build of this app (host API {HOST_API}, build{" "}
           <code>{HOST_BUILD}</code>). They run with the app's own privileges.
         </p>
-        {modules.length === 0 ? (
+        {manifest === "blocked" && (
+          <p
+            className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+            data-testid="addons-blocked"
+          >
+            This is the control port. It installs and removes add-ons but does not load them, because their code would run
+            next to the installer. Open the app on its normal port to use them (Server settings can turn this block off).
+          </p>
+        )}
+        {message && <p className="text-sm text-green-700 dark:text-green-400" data-testid="addons-message">{message}</p>}
+        {error && <p className="text-sm text-red-600" data-testid="addons-error">{error}</p>}
+
+        {installed === null ? (
+          <p className="text-sm text-muted-foreground">Looking for installed add-ons…</p>
+        ) : installed.length === 0 ? (
           <p data-testid="no-addons">No add-ons are installed.</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {modules.map((m) => (
-              <li key={m.id} className="rounded-md border p-3" data-testid={`addon-${m.id}`}>
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{m.name}</span>
-                  <span className="text-xs text-muted-foreground">{m.id}</span>
-                  <span className="ml-auto text-sm" data-testid={`addon-state-${m.id}`}>
-                    {m.state}
-                  </span>
-                </div>
-                {m.message && <p className="text-sm text-muted-foreground">{m.message}</p>}
-                <ul className="mt-1 text-sm">
-                  {pages
-                    .filter((p) => p.owner === m.id)
-                    .map((p) => (
-                      <li key={p.path}>
-                        <a className="underline" href={p.path.replace(/\/\*$/, "")}>
-                          {p.title}
-                        </a>{" "}
-                        <code className="text-xs">{p.path}</code>
-                      </li>
-                    ))}
-                </ul>
-              </li>
-            ))}
+            {installed.map((a) => {
+              const m = stateOf(a.id);
+              return (
+                <li key={a.id} className="rounded-md border p-3" data-testid={`addon-${a.id}`}>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{a.name}</span>
+                    <span className="text-xs text-muted-foreground">{a.id}</span>
+                    <span className="ml-auto text-sm" data-testid={`addon-state-${a.id}`}>
+                      {a.problem ? "not served" : m ? m.state : manifest === "blocked" ? "not loaded here" : "not loaded yet"}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => act("remove", { id: a.id }, `Removed ${a.id}.`)}
+                      data-testid={`addon-remove-${a.id}`}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    host API {a.host_api}, build {a.build || "unknown"}, in <code>{a.dir}</code>
+                  </p>
+                  {a.problem && <p className="text-sm text-red-600">{a.problem}</p>}
+                  {m?.message && <p className="text-sm text-muted-foreground">{m.message}</p>}
+                  <ul className="mt-1 text-sm">
+                    {pages
+                      .filter((p) => p.owner === a.id)
+                      .map((p) => (
+                        <li key={p.path}>
+                          <a className="underline" href={p.path.replace(/\/\*$/, "")}>
+                            {p.title}
+                          </a>{" "}
+                          <code className="text-xs">{p.path}</code>
+                        </li>
+                      ))}
+                  </ul>
+                </li>
+              );
+            })}
           </ul>
         )}
+
+        <div className="flex flex-col gap-2 rounded-md border p-3">
+          <h2 className="font-medium">Install a built add-on</h2>
+          <p className="text-sm text-muted-foreground">
+            The folder <code>vite build</code> made for the add-on (it has <code>addon.build.json</code>). It is copied
+            into the app, so the original can be deleted. Reload the page afterwards to load it.
+          </p>
+          <div className="flex gap-2">
+            <Input
+              value={dir}
+              onChange={(e) => setDir(e.target.value)}
+              placeholder="C:\path\to\my-addon\dist"
+              aria-label="Folder of a built add-on"
+              data-testid="addon-dir"
+            />
+            <Button
+              disabled={busy || dir.trim() === ""}
+              onClick={() => act("install", { dir: dir.trim() }, "Installed. Reload the page to load it.")}
+              data-testid="addon-install"
+            >
+              Install
+            </Button>
+          </div>
+        </div>
       </div>
     </Template>
   );

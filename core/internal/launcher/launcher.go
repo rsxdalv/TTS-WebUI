@@ -21,6 +21,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/supervise"
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
 // StepStatus is the JSON shape returned by GET /api/steps/status.
@@ -57,8 +58,10 @@ type Launcher struct {
 	restartOnce   sync.Once     // closes restartCh once
 	restartCh     chan struct{} // closed when the page asks the launcher to restart
 
-	systemPython bool      // the system platform (WithSystemPython)
-	extOnce      sync.Once // the Extensions page's stores, built on first use
+	systemPython bool                   // the system platform (WithSystemPython)
+	opts         options                // what New was given
+	core         *react_ui_backend.Core // shared with the supervisor and the control port's front
+	extOnce      sync.Once              // the Extensions page's stores, built on first use
 	ext          *extHost
 	extErr       error
 }
@@ -67,7 +70,11 @@ type Launcher struct {
 func New(root paths.Root, opts ...Option) *Launcher {
 	migrateFrontendDir(root.Dir())
 	launcherPorts.Store(root.Dir(), buildOptions(opts).launcherPort)
+	core := &react_ui_backend.Core{}
+	opts = append(opts[:len(opts):len(opts)], withCore(core))
 	return &Launcher{
+		opts:         buildOptions(opts),
+		core:         core,
 		root:         root,
 		restartCh:    make(chan struct{}),
 		sprocs:       make(map[string]*procs.Proc),

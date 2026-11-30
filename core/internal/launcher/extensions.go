@@ -79,6 +79,20 @@ func (l *Launcher) extensions() (*extHost, error) {
 	return l.ext, l.extErr
 }
 
+// extSource is what the Extensions page's handlers read: the stores, the
+// install root and whether the app runs. The launcher serves them on the
+// control port (extSource of the Launcher), where the Extension Installer page
+// of the React UI calls them.
+type extSource struct {
+	root    paths.Root
+	get     func() (*extHost, error)
+	running func() bool
+}
+
+func (l *Launcher) extSource() extSource {
+	return extSource{root: l.root, get: l.extensions, running: func() bool { return l.sup.Running() }}
+}
+
 // extItem is one row of the Extensions page.
 type extItem struct {
 	PackageName string `json:"package_name"`
@@ -208,16 +222,18 @@ func writeExtJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (l *Launcher) handleExtList() http.Handler {
+func (l *Launcher) handleExtList() http.Handler { return l.extSource().list() }
+
+func (s extSource) list() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
 		defer cancel()
-		ans, err := h.list(ctx, l.sup.Running())
+		ans, err := h.list(ctx, s.running())
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
@@ -232,9 +248,11 @@ type extEnabledRequest struct {
 }
 
 // handleExtEnabled enables or disables an interface extension in config.json.
-func (l *Launcher) handleExtEnabled() http.Handler {
+func (l *Launcher) handleExtEnabled() http.Handler { return l.extSource().enabled() }
+
+func (s extSource) enabled() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
@@ -261,14 +279,16 @@ func (l *Launcher) handleExtEnabled() http.Handler {
 // handleExtOp passes install, uninstall and the dry runs to extcatalog's own
 // handler. The launcher's token guard has already run, so the adapter adds the
 // store's internal token and marks the request loopback, which the store checks.
-func (l *Launcher) handleExtOp() http.Handler {
+func (l *Launcher) handleExtOp() http.Handler { return l.extSource().op() }
+
+func (s extSource) op() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		op := r.PathValue("op")
 		if !extOps[op] {
 			writeExtJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 			return
 		}
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return

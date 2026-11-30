@@ -4,6 +4,8 @@ import { Button } from "../../components/ui/button";
 import { ExtensionRunDialog } from "../../components/ExtensionRunDialog";
 import { errorText, goGetJson } from "../../functions/goData";
 import { Op, useExtensionRuns } from "../../functions/extensionOps";
+import { PrivilegeNotice } from "../../components/PrivilegeNotice";
+import { usePrivileges } from "../../functions/privileges";
 
 type Entry = {
   package_name?: string;
@@ -33,6 +35,7 @@ const isBuiltin = (e: Entry) =>
  */
 const ExtensionsPage = () => {
   const [kind, setKind] = React.useState<Kind>("interface");
+  const privileges = usePrivileges();
   const [entries, setEntries] = React.useState<Entry[] | null>(null);
   const [states, setStates] = React.useState<Record<string, State>>({});
   const [filter, setFilter] = React.useState("");
@@ -84,6 +87,7 @@ const ExtensionsPage = () => {
   return (
     <Template title="Extensions">
       <div className="flex w-full flex-col gap-3 p-4">
+        <PrivilegeNotice privileges={privileges} what="Installing and removing extensions" />
         <div className="flex gap-2 items-center">
           <Button
             variant={kind === "interface" ? "default" : "outline"}

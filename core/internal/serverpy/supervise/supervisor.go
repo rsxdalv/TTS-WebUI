@@ -250,6 +250,14 @@ func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core
 		Core:         core,
 		DevURL:       c.FrontDevURL,
 	}
+	// The control port is the launcher's own listener, up before any app. The
+	// normal port blocks the privileged routes and sends people to it.
+	if plan.ControlPort > 0 {
+		cfg.ControlPort = plan.ControlPort
+		if plan.BlockPrivilegedOnMain {
+			cfg.Privileged = react_ui_backend.PrivilegedBlocked
+		}
+	}
 	if c.FrontInRouter && side != nil && side.Router != nil {
 		cfg.Port = c.PublicPort
 		h, err := react_ui_backend.NewHandler(cfg)
@@ -325,7 +333,12 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 		return fmt.Errorf("ReactPort and PublicPort are both %d", c.PublicPort)
 	}
 
-	core := &react_ui_backend.Core{}
+	// One Core for every run: the control port's front (the launcher's) shares it,
+	// so its pages reach the control API of whichever run is up, and none after.
+	core := s.cfg.Core
+	if core == nil {
+		core = &react_ui_backend.Core{}
+	}
 	// The Go side comes first: the front may be mounted on its router.
 	var side *GoSide
 	if s.cfg.StartGoSide != nil {
@@ -338,7 +351,10 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 	var closeOnce sync.Once
 	closeSide := func() {
 		if side != nil && side.Close != nil {
-			closeOnce.Do(side.Close)
+			closeOnce.Do(func() {
+				side.Close()
+				core.Set("", "")
+			})
 		}
 	}
 	if side != nil {

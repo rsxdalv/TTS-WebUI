@@ -84,7 +84,7 @@ const FFMPEGMetadataPage = () => {
               <p className="mb-2">
                 ffprobe is not installed. Installing any engine from the launcher installs uv first, which fetches ffmpeg:{" "}
                 {launcher ? (
-                  <a className="underline" href={launcher + "#extensions"}>
+                  <a className="underline" href={launcher}>
                     open the launcher's Extensions page
                   </a>
                 ) : (

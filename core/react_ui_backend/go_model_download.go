@@ -50,9 +50,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "go-model-download",
-		Patterns: []string{"POST /api/go-data/model-download"},
-		Handler:  func(d Deps) http.Handler { return newModelDownload(d.Root, appEnvironment, nil) },
+		Switch:    "go-model-download",
+		Patterns:  []string{"POST /api/go-data/model-download"},
+		LocalOnly: []string{"POST /api/go-data/model-download"},
+		Handler:   func(d Deps) http.Handler { return newModelDownload(d.Root, appEnvironment, nil) },
 	})
 }
 
@@ -161,10 +162,6 @@ func newModelDownload(root string, environment func(root string) []string, clien
 	}
 	var busy sync.Mutex
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "downloading models is only available on this computer, not over the network")
-			return
-		}
 		if !requireJSON(w, r) {
 			return
 		}

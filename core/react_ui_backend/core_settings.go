@@ -22,9 +22,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "core-settings",
-		Patterns: []string{"GET /api/go-data/server-settings", "PUT /api/go-data/server-settings"},
-		Handler:  func(d Deps) http.Handler { return newServerSettings(d.Core) },
+		Switch:     "core-settings",
+		Patterns:   []string{"GET /api/go-data/server-settings", "PUT /api/go-data/server-settings"},
+		Privileged: []string{"PUT /api/go-data/server-settings"},
+		Handler:    func(d Deps) http.Handler { return newServerSettings(d.Core) },
 	})
 }
 
@@ -41,6 +42,16 @@ type settingsView struct {
 	// AllowedHosts are the extra host names the front door accepts when the app
 	// listens on the network (config.json proxy.allowed_hosts).
 	AllowedHosts []string `json:"allowed_hosts"`
+	// The control port (config.json proxy.control_port, control_loopback_only and
+	// block_privileged_on_main): the listener of the privileged actions. They take
+	// effect when the launcher is started again. There is always a control port:
+	// it is where the launcher is.
+	ControlPort           int  `json:"control_port"`
+	ControlLoopbackOnly   bool `json:"control_loopback_only"`
+	BlockPrivilegedOnMain bool `json:"block_privileged_on_main"`
+	// BlockAddOnsOnControl (proxy.block_add_ons_on_control, on by default): the
+	// control port does not serve add-on modules.
+	BlockAddOnsOnControl bool `json:"block_add_ons_on_control"`
 	// EnvLocked: TTS_GO_PROXY_LISTEN is set in the launcher's environment. It
 	// decides whether the app listens on the network and which hosts are
 	// accepted, whatever server_name and allowed_hosts say.
@@ -121,6 +132,21 @@ func viewOf(section, proxy map[string]json.RawMessage) settingsView {
 	if json.Unmarshal(proxy["allowed_hosts"], &hosts) == nil && hosts != nil {
 		v.AllowedHosts = hosts
 	}
+	v.ControlPort, v.ControlLoopbackOnly, v.BlockPrivilegedOnMain, v.BlockAddOnsOnControl = DefaultControlPort, true, true, true
+	var n int
+	if json.Unmarshal(proxy["control_port"], &n) == nil && n >= 1 && n <= 65535 {
+		v.ControlPort = n
+	}
+	var flag bool
+	if json.Unmarshal(proxy["control_loopback_only"], &flag) == nil {
+		v.ControlLoopbackOnly = flag
+	}
+	if json.Unmarshal(proxy["block_privileged_on_main"], &flag) == nil {
+		v.BlockPrivilegedOnMain = flag
+	}
+	if json.Unmarshal(proxy["block_add_ons_on_control"], &flag) == nil {
+		v.BlockAddOnsOnControl = flag
+	}
 	_, v.EnvLocked = os.LookupEnv(switches.EnvProxyListen)
 	return v
 }
@@ -175,6 +201,11 @@ type settingsPut struct {
 	Auth           json.RawMessage `json:"auth"`
 	SSLKeyfilePass json.RawMessage `json:"ssl_keyfile_password"`
 	AllowedHosts   *[]string       `json:"allowed_hosts"`
+
+	ControlPort           *int  `json:"control_port"`
+	ControlLoopbackOnly   *bool `json:"control_loopback_only"`
+	BlockPrivilegedOnMain *bool `json:"block_privileged_on_main"`
+	BlockAddOnsOnControl  *bool `json:"block_add_ons_on_control"`
 }
 
 func badText(s string) bool {
@@ -199,10 +230,6 @@ func newServerSettings(core *Core) http.Handler {
 		}
 		// server_name decides whether the app listens on the network, and auth and
 		// ssl_* guard it: none of it is changed by a request that came over the network.
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "these settings can only be changed on this computer, not over the network")
-			return
-		}
 		if !requireJSON(w, r) {
 			return
 		}
@@ -225,6 +252,10 @@ func newServerSettings(core *Core) http.Handler {
 		}
 		if in.ServerPort != nil && (*in.ServerPort < 1 || *in.ServerPort > 65535) {
 			writeAPIError(w, http.StatusBadRequest, "server_port must be between 1 and 65535")
+			return
+		}
+		if in.ControlPort != nil && (*in.ControlPort < 1 || *in.ControlPort > 65535) {
+			writeAPIError(w, http.StatusBadRequest, "control_port must be between 1 and 65535")
 			return
 		}
 		var hosts []string
@@ -284,6 +315,18 @@ func newServerSettings(core *Core) http.Handler {
 			coreError(w, err)
 			return
 		}
+		// The control port is not the normal port: one port, one listener.
+		if in.ControlPort != nil {
+			normal := 7770
+			var np int
+			if json.Unmarshal(section["server_port"], &np) == nil && np > 0 {
+				normal = np
+			}
+			if *in.ControlPort == normal {
+				writeAPIError(w, http.StatusBadRequest, "the control port must differ from the server port")
+				return
+			}
+		}
 		if in.AllowedHosts == nil || in.ServerName != nil || in.ServerPort != nil || in.SSLKeyfile != nil ||
 			in.SSLCertfile != nil || in.SSLVerify != nil || in.SSLKeyfilePass != nil || in.Auth != nil {
 			if err := replaceNamed(core, r, settingsSection, section); err != nil {
@@ -291,9 +334,28 @@ func newServerSettings(core *Core) http.Handler {
 				return
 			}
 		}
+		proxyChanged := in.AllowedHosts != nil || in.ControlPort != nil || in.ControlLoopbackOnly != nil || in.BlockPrivilegedOnMain != nil || in.BlockAddOnsOnControl != nil
 		if in.AllowedHosts != nil {
 			b, _ := json.Marshal(hosts)
 			proxy["allowed_hosts"] = b
+		}
+		if in.ControlPort != nil {
+			b, _ := json.Marshal(*in.ControlPort)
+			proxy["control_port"] = b
+		}
+		if in.ControlLoopbackOnly != nil {
+			b, _ := json.Marshal(*in.ControlLoopbackOnly)
+			proxy["control_loopback_only"] = b
+		}
+		if in.BlockPrivilegedOnMain != nil {
+			b, _ := json.Marshal(*in.BlockPrivilegedOnMain)
+			proxy["block_privileged_on_main"] = b
+		}
+		if in.BlockAddOnsOnControl != nil {
+			b, _ := json.Marshal(*in.BlockAddOnsOnControl)
+			proxy["block_add_ons_on_control"] = b
+		}
+		if proxyChanged {
 			if err := replaceNamed(core, r, proxySection, proxy); err != nil {
 				coreError(w, err)
 				return

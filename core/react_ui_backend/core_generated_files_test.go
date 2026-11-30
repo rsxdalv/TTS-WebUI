@@ -1,7 +1,6 @@
 package react_ui_backend
 
 import (
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -56,27 +55,6 @@ b"]}`, `{"allowed_hosts":[""]}`,
 	for _, q := range f.requests()[n:] {
 		if strings.HasPrefix(q, "POST") {
 			t.Fatalf("a bad request wrote: %s", q)
-		}
-	}
-}
-
-// These settings must not be changed by a request that came over the network.
-func TestGeneratedFilesWritesNeedALoopbackHost(t *testing.T) {
-	f := newFakeCore(t)
-	core := &Core{}
-	core.Set(f.srv.URL, fakeToken)
-	h := newGeneratedFiles(core, nil)
-
-	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/generated-files", strings.NewReader(`{"file_mode":"router"}`))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("over the network: %d %s", rec.Code, rec.Body.String())
-	}
-	for _, q := range f.requests() {
-		if strings.HasPrefix(q, "POST") {
-			t.Fatalf("a refused request wrote: %s", q)
 		}
 	}
 }

@@ -1,7 +1,7 @@
 // StepList: a new install has no waterfall. The app is launched right away; the
 // update, when there is something to say about it, is in the bell (UpdateInbox) and
 // the system checks live on the Extensions page.
-import type { StepStatus } from "./CoreApp";
+import type { StepStatus } from "./LauncherApp";
 import { LaunchStep } from "./LaunchStep";
 
 interface StepListProps {

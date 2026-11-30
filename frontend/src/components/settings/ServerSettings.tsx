@@ -6,6 +6,7 @@ import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
+import { controlUrl, usePrivileges } from "../../functions/privileges";
 
 type Settings = {
   server_name: string;
@@ -16,6 +17,10 @@ type Settings = {
   auth_users: string[];
   ssl_keyfile_password_set: boolean;
   allowed_hosts: string[];
+  control_port: number;
+  control_loopback_only: boolean;
+  block_privileged_on_main: boolean;
+  block_add_ons_on_control: boolean;
   env_locked: boolean;
 };
 
@@ -61,6 +66,13 @@ export const ServerSettings = () => {
   const [keyPassword, setKeyPassword] = React.useState("");
   const [removeAuth, setRemoveAuth] = React.useState(false);
   const [removeKeyPassword, setRemoveKeyPassword] = React.useState(false);
+  const [controlPort, setControlPort] = React.useState("");
+  const [controlLocal, setControlLocal] = React.useState(true);
+  const [blockMain, setBlockMain] = React.useState(true);
+  const [blockAddOns, setBlockAddOns] = React.useState(true);
+  const privileges = usePrivileges();
+  // The normal port refuses changes to these settings (they decide who can reach the app).
+  const onlyOnControl = privileges?.mode === "blocked";
   const [busy, setBusy] = React.useState(false);
   const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -75,6 +87,10 @@ export const ServerSettings = () => {
     setCertfile(s.ssl_certfile);
     setVerify(s.ssl_verify ?? false);
     setHosts(s.allowed_hosts.join(", "));
+    setControlPort(String(s.control_port));
+    setControlLocal(s.control_loopback_only);
+    setBlockMain(s.block_privileged_on_main);
+    setBlockAddOns(s.block_add_ons_on_control ?? true);
     setKeyPassword("");
     setRemoveAuth(false);
     setRemoveKeyPassword(false);
@@ -108,6 +124,13 @@ export const ServerSettings = () => {
   if (!!keyfile.trim() !== !!certfile.trim()) {
     problems.push("HTTPS needs both the key file and the certificate file, or neither.");
   }
+  const controlNumber = controlPort.trim() === "" ? 7999 : Number(controlPort);
+  if (!Number.isInteger(controlNumber) || controlNumber < 1 || controlNumber > 65535) {
+    problems.push("The control port must be a whole number from 1 to 65535.");
+  }
+  if (controlNumber > 0 && controlNumber === (portNumber ?? saved?.server_port ?? 7770)) {
+    problems.push("The control port must differ from the port the app is served on.");
+  }
   if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
     problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
   }
@@ -121,6 +144,10 @@ export const ServerSettings = () => {
     if (certfile !== saved.ssl_certfile) body.ssl_certfile = certfile.trim();
     if (verify !== (saved.ssl_verify ?? false)) body.ssl_verify = verify;
     if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
+    if (Number.isInteger(controlNumber) && controlNumber !== saved.control_port) body.control_port = controlNumber;
+    if (controlLocal !== saved.control_loopback_only) body.control_loopback_only = controlLocal;
+    if (blockMain !== saved.block_privileged_on_main) body.block_privileged_on_main = blockMain;
+    if (blockAddOns !== (saved.block_add_ons_on_control ?? true)) body.block_add_ons_on_control = blockAddOns;
     if (removeKeyPassword) body.ssl_keyfile_password = null;
     else if (keyPassword) body.ssl_keyfile_password = keyPassword;
     if (removeAuth) body.auth = null;
@@ -154,8 +181,94 @@ export const ServerSettings = () => {
           takes effect when the app is restarted.
         </p>
 
+        {onlyOnControl && privileges && (
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            These settings are changed on the control port, not here:{" "}
+            <a className="underline" href={controlUrl(privileges, "/settings/server")}>
+              open Server settings there
+            </a>
+            .
+          </p>
+        )}
+
         {saved && (
           <>
+            <Card>
+              <CardHeader>
+                <CardTitle>Control port</CardTitle>
+                <CardDescription>
+                  A second port for what changes this computer: the Launcher and Extension Installer pages, starting
+                  and stopping extensions, these settings. It serves the same pages. Because it is another address,
+                  a script in an extension page on the normal port cannot reach it.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <Field
+                  id="control-port"
+                  label="Control port"
+                  configKey="proxy.control_port"
+                  hint="7999 when empty. This is where the launcher is: the pages that install, update and launch are here."
+                >
+                  <Input
+                    id="control-port"
+                    className="w-32"
+                    inputMode="numeric"
+                    placeholder="7999"
+                    value={controlPort}
+                    onChange={(e) => setControlPort(e.target.value.replace(/[^0-9]/g, ""))}
+                  />
+                </Field>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="control-local"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={controlLocal}
+                    onChange={(e) => setControlLocal(e.target.checked)}
+                  />
+                  <Label htmlFor="control-local" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The control port listens on this computer only</span>
+                    <span className="text-xs text-muted-foreground">
+                      Turn this off and every device that can reach the port can install software here.
+                    </span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="block-main"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={blockMain}
+                    onChange={(e) => setBlockMain(e.target.checked)}
+                  />
+                  <Label htmlFor="block-main" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The normal port does not allow installing extensions</span>
+                    <span className="text-xs text-muted-foreground">
+                      Also blocks starting and stopping extensions and changing these settings there. Turn
+                      this off to do it all on the normal port (still from this computer only).
+                    </span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="block-add-ons"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={blockAddOns}
+                    onChange={(e) => setBlockAddOns(e.target.checked)}
+                  />
+                  <Label htmlFor="block-add-ons" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The control port does not load add-ons</span>
+                    <span className="text-xs text-muted-foreground">
+                      Add-on modules are code that runs with the page's own rights. On the control port that
+                      would be next to the installer, so they only load on the normal port. Turn this off to
+                      load them here too.
+                    </span>
+                  </Label>
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Network</CardTitle>
@@ -320,7 +433,7 @@ export const ServerSettings = () => {
         <SettingsSaveBar
           dirty={changed}
           busy={busy}
-          canSave={!!saved && problems.length === 0}
+          canSave={!!saved && problems.length === 0 && !onlyOnControl}
           onSave={save}
           onDiscard={() => saved && load(saved)}
           problems={problems}

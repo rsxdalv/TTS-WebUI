@@ -11,6 +11,7 @@ import {
 import { cn } from "../../lib/utils";
 import type { Route } from "../Header";
 import { MenuLabel, orderSoon } from "./labels";
+import { contains, isCurrent } from "./activeRoute";
 import { SearchTrigger } from "./CommandPalette";
 import { GPUStatus } from "./GPUStatus";
 import { openSettings } from "../settings/SettingsDialog";
@@ -28,13 +29,8 @@ import {
  * is a drawer (the menu button of the top bar opens it).
  */
 
-const usePath = () => useRouter().asPath.split("?")[0];
-
-/** The route is the page, or holds it somewhere below. */
-const contains = (r: Route, path: string): boolean =>
-  r.href === path || !!r.subroutes?.some((s) => contains(s, path));
-
-const exact = (r: Route, path: string) => r.href === path;
+/** The address with its search string: a link can be an engine's tab (/tools/engine?pkg=...). */
+const usePath = () => useRouter().asPath;
 
 // Every page renders its own Template, so the sidebar is mounted again on each
 // navigation; what the user opened and where they scrolled is kept out here.
@@ -44,7 +40,7 @@ let savedScroll = 0;
 const TreeNode = ({ route, path, depth }: { route: Route; path: string; depth: number }) => {
   const has = !!route.subroutes?.length;
   const here = contains(route, path);
-  const current = exact(route, path);
+  const current = isCurrent(route, path);
   const [open, setOpen] = React.useState(has && (here || openGroups.has(route.href)));
   React.useEffect(() => {
     if (here && has) {

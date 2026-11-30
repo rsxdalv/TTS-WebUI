@@ -19,7 +19,7 @@ export type InstalledPage = {
 export type PreviewAnswer = {
   ok: boolean;
   problems: string[];
-  record?: { id: string; name?: string; pkg?: string; ext: ExtPageEntry["ext"]; permissions: ExtPageEntry["permissions"] };
+  record?: { id: string; name?: string; pkg?: string; ext: ExtPageEntry["ext"]; permissions: ExtPageEntry["permissions"]; nav?: ExtPageEntry["nav"] };
   page?: unknown;
   has_logic: boolean;
   digest?: string;

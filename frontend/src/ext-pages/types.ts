@@ -19,5 +19,7 @@ export type ExtPageEntry = {
     /** The capabilities the page's sandboxed code may ask for. */
     logic: string[];
   };
+  /** Where it shows in the sidebar: `group` is the text of a top-level entry (for example "Text-to-Speech"); none, or an unknown one, is Tools. Placement, not a permission. */
+  nav?: { group?: string };
   build?: string;
 };

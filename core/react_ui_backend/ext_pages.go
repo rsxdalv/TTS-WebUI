@@ -32,6 +32,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 func init() {
@@ -75,6 +76,12 @@ type extPageEndpoint struct {
 	Omit   []string `json:"omit,omitempty"`
 }
 
+// extPageNav says where the page shows in the sidebar. Group is the text of a top-level menu entry to put it under (for example
+// "audio.cpp"); none, or one the menu lacks, puts it at the end of the menu. It is placement, not a permission.
+type extPageNav struct {
+	Group string `json:"group,omitempty"`
+}
+
 type extPagePermissions struct {
 	// Host are the `host:` capabilities the page may use (history.add, state.patch, ...).
 	Host []string `json:"host"`
@@ -87,11 +94,12 @@ type extPageEntry struct {
 	Name        string                     `json:"name"`
 	Dir         string                     `json:"dir"`
 	Page        string                     `json:"page"`
-	Logic       string                     `json:"logic"`
-	Pkg         string                     `json:"pkg"`
+	Logic       string                     `json:"logic,omitempty"`
+	Pkg         string                     `json:"pkg,omitempty"`
 	Ext         map[string]extPageEndpoint `json:"ext"`
 	Permissions extPagePermissions         `json:"permissions"`
-	Build       string                     `json:"build"`
+	Nav         *extPageNav                `json:"nav,omitempty"`
+	Build       string                     `json:"build,omitempty"`
 }
 
 type extPagesFile struct {
@@ -106,6 +114,7 @@ type extManifestPage struct {
 	Pkg         string                     `json:"pkg,omitempty"`
 	Ext         map[string]extPageEndpoint `json:"ext"`
 	Permissions extPagePermissions         `json:"permissions"`
+	Nav         *extPageNav                `json:"nav,omitempty"`
 	Build       string                     `json:"build,omitempty"`
 }
 
@@ -225,6 +234,9 @@ func extPageEntryProblems(e *extPageEntry) []string {
 			}
 		}
 	}
+	if e.Nav != nil && (len(e.Nav.Group) > 60 || strings.IndexFunc(e.Nav.Group, unicode.IsControl) >= 0) {
+		out = append(out, "nav.group is over 60 characters or has control characters")
+	}
 	sort.Strings(out)
 	return out
 }
@@ -270,7 +282,7 @@ func (p *extPages) serveManifest(w http.ResponseWriter) {
 	mods := &extModules{root: p.root}
 	for _, e := range p.read() {
 		dir, _ := mods.resolveDir(e.Dir)
-		m := extManifestPage{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Ext: map[string]extPageEndpoint{}, Permissions: e.Permissions, Build: e.Build}
+		m := extManifestPage{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Ext: map[string]extPageEndpoint{}, Permissions: e.Permissions, Nav: e.Nav, Build: e.Build}
 		if m.Permissions.Host == nil {
 			m.Permissions.Host = []string{}
 		}

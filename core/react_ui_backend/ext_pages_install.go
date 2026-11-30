@@ -41,6 +41,7 @@ type ExtPageRecord struct {
 	Pkg         string                     `json:"pkg,omitempty"`
 	Ext         map[string]extPageEndpoint `json:"ext"`
 	Permissions extPagePermissions         `json:"permissions"`
+	Nav         *extPageNav                `json:"nav,omitempty"`
 }
 
 // ExtPagePreview is what checking a folder found. Nothing of the folder was changed.
@@ -66,6 +67,7 @@ type ExtPageInfo struct {
 	Ext         map[string]extPageEndpoint `json:"ext"`
 	Permissions extPagePermissions         `json:"permissions"`
 	HasLogic    bool                       `json:"has_logic"`
+	Nav         *extPageNav                `json:"nav,omitempty"`
 	// Problem says why the host does not serve the entry; empty when it does.
 	Problem string `json:"problem,omitempty"`
 }
@@ -146,7 +148,7 @@ func PreviewExtPage(src string) (*ExtPagePreview, error) {
 			if pv.HasLogic {
 				logic = "logic.js"
 			}
-			e := extPageEntry{ID: rec.ID, Name: rec.Name, Dir: ExtPagesDir + "/" + rec.ID, Page: "page.json", Logic: logic, Pkg: rec.Pkg, Ext: rec.Ext, Permissions: rec.Permissions}
+			e := extPageEntry{ID: rec.ID, Name: rec.Name, Dir: ExtPagesDir + "/" + rec.ID, Page: "page.json", Logic: logic, Pkg: rec.Pkg, Ext: rec.Ext, Permissions: rec.Permissions, Nav: rec.Nav}
 			for _, m := range extPageEntryProblems(&e) {
 				add("extension.json: " + m)
 			}
@@ -240,7 +242,7 @@ func InstallExtPage(root, src, digest string) (ExtPageInfo, error) {
 	if pv.HasLogic {
 		logic = "logic.js"
 	}
-	entry := extPageEntry{ID: id, Name: pv.Record.Name, Dir: ExtPagesDir + "/" + id, Page: "page.json", Logic: logic, Pkg: pv.Record.Pkg, Ext: pv.Record.Ext, Permissions: pv.Record.Permissions}
+	entry := extPageEntry{ID: id, Name: pv.Record.Name, Dir: ExtPagesDir + "/" + id, Page: "page.json", Logic: logic, Pkg: pv.Record.Pkg, Ext: pv.Record.Ext, Permissions: pv.Record.Permissions, Nav: pv.Record.Nav}
 
 	extPagesListMu.Lock()
 	defer extPagesListMu.Unlock()
@@ -296,7 +298,7 @@ func InstallExtPage(root, src, digest string) (ExtPageInfo, error) {
 }
 
 func extPageInfo(p *extPages, e *extPageEntry) ExtPageInfo {
-	info := ExtPageInfo{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Dir: e.Dir, Ext: e.Ext, Permissions: e.Permissions, HasLogic: e.Logic != "", Problem: p.problem(e)}
+	info := ExtPageInfo{ID: e.ID, Name: e.Name, Pkg: e.Pkg, Dir: e.Dir, Ext: e.Ext, Permissions: e.Permissions, HasLogic: e.Logic != "", Nav: e.Nav, Problem: p.problem(e)}
 	if info.Ext == nil {
 		info.Ext = map[string]extPageEndpoint{}
 	}

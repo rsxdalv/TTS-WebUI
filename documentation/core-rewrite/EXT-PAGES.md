@@ -48,8 +48,14 @@ Its saved state is `localStorage` key `ext-page.<id>`, never another page's. Log
 
 ## Where it shows
 
-- `/tools/extension-pages` (menu: Tools > Extension pages): each installed page, ready or why not, and **what it can do**, in the words
-  of the install prompt (`ext-pages/describe.ts`).
+- **The sidebar and the command palette**, in the category the record names: `"nav": {"group": "Text-to-Speech"}` (the text of a top-level entry), tagged like the other
+  providers in a category ("Python · ...", "audio.cpp · ..."): **`Extension · <name>`**. A page that names no category, or one the menu lacks, goes under **Tools**.
+  `nav` is placement, not a permission (it is not in the install prompt); Go refuses a group over 60 characters or with control characters. The entries come from
+  `/ext-page/manifest.json` (read when the menu loads and when the window gets focus), so a page that fails its check still has an entry: opening it says why.
+  Nothing shows on the control port, which runs no extension pages. The placement is done by the add-on menu code (`ext-host/menu.ts`); `ext-pages/menu.ts` only
+  turns records into entries.
+- `/tools/extension-pages` (menu: Tools > Extension pages): each installed page, ready or why not, and **what it can do**, in the words of the install prompt
+  (`ext-pages/describe.ts`).
 - `/react/ext-page/<id>`: the page in the app's usual frame, with "What this page is allowed to do" under it.
 
 ## Installing
@@ -143,4 +149,3 @@ real shape of the status answer (offers installed models only, why there is noth
   page may be granted; they would be added to the list in `extPageHostEndpoints` or as sandbox capabilities.
 - **A page served by a running engine** (`GET /<pkg>/ui/page.json`) instead of a folder: the record would name the URL under `/<pkg>/` and the
   host would fetch it; nothing in the checks changes.
-- Nav entries for individual pages (the registry of lane C does this for modules).

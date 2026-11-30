@@ -18,6 +18,7 @@ import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
 import { FAMILIES, familyAboutHref, familyHref } from "../data/families";
 import { useExtState } from "../ext-host/registry";
 import { withExtPages } from "../ext-host/menu";
+import { useExtPageNav } from "../ext-pages/menu";
 
 export type Route = {
   href: string;
@@ -512,6 +513,8 @@ const withAudioCppModels = (routes: Route[], models: AudioCppModel[] | null): Ro
           : { ...r, subroutes: models.map((m) => ({ href: audioCppModelHref(m.id), text: m.name })) }
       );
 
+const topLevelTexts = routes.map((r) => r.text).filter((t): t is string => typeof t === "string");
+
 /** The routes the menu and the command palette offer: the static ones with the chats, ONNX engines and audio.cpp models filled in. */
 export const useMenuRoutes = () => {
   const tabs = useGradioTabs();
@@ -520,13 +523,15 @@ export const useMenuRoutes = () => {
   const onnx = useOnnxEngines();
   const audioCpp = useAudioCppModels();
   const { pages } = useExtState();
+  // the installed extension pages: each in the category its record names, tagged "Extension"
+  const extPageNav = useExtPageNav(topLevelTexts);
   return {
     routes: withExtPages(
       withAudioCppModels(
         withOnnxEngines(withAssistantChats(withInstalledFirst(withEngineTabs(withMerged(routes, tabs, installed, audioCpp, onnx), tabs), installed), chats), onnx),
         audioCpp
       ),
-      pages
+      [...pages, ...extPageNav]
     ),
   };
 };

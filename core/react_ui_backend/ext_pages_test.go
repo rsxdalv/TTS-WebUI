@@ -226,3 +226,22 @@ func TestExtPagesTheModulesListIgnoresPagesAndTheReverse(t *testing.T) {
 		t.Errorf("modules: %+v", mods)
 	}
 }
+
+func TestExtPagesManifestCarriesNavAndRefusesABadGroup(t *testing.T) {
+	h, _ := extPagesServer(t, `{"pages":[{"id":"a",`+goodFiles+`,"nav":{"group":"audio.cpp"}},{"id":"b",`+goodFiles+`,"nav":{"group":"has\u0007bell"}},{"id":"c",`+goodFiles+`,"nav":{"group":"`+strings.Repeat("x", 61)+`"}}]}`, pageFiles)
+	rec := pagesGet(h, "/ext-page/manifest.json")
+	var m struct {
+		Pages []struct {
+			ID  string `json:"id"`
+			Nav *struct {
+				Group string `json:"group"`
+			} `json:"nav"`
+		} `json:"pages"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil {
+		t.Fatal(err)
+	}
+	if len(m.Pages) != 1 || m.Pages[0].ID != "a" || m.Pages[0].Nav == nil || m.Pages[0].Nav.Group != "audio.cpp" {
+		t.Fatalf("pages: %s", rec.Body)
+	}
+}

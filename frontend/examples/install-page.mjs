@@ -137,6 +137,7 @@ const entry = {
   page: "page.json",
   ...(hasLogic ? { logic: "logic.js" } : {}),
   ...(record.pkg ? { pkg: record.pkg } : {}),
+  ...(record.nav ? { nav: record.nav } : {}),
   ext: record.ext ?? {},
   permissions: { host: record.permissions?.host ?? [], logic: record.permissions?.logic ?? [] },
 };

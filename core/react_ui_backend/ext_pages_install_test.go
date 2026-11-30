@@ -356,3 +356,43 @@ func TestExtPagesRoutesPreviewInstallRemove(t *testing.T) {
 		t.Errorf("preview with a relative dir: %d, want 400", rec.Code)
 	}
 }
+
+func TestInstallExtPageKeepsTheSidebarPlacementAndWritesNoEmptyFields(t *testing.T) {
+	root := t.TempDir()
+	src := builtFolder(t, map[string]string{
+		"extension.json": `{"id":"hello","name":"Hello","nav":{"group":"audio.cpp"},"ext":{},"permissions":{"host":[],"logic":[]}}`,
+		"page.json":      goodPage,
+	})
+	pv := previewOK(t, src)
+	if pv.Record.Nav == nil || pv.Record.Nav.Group != "audio.cpp" {
+		t.Fatalf("preview lost the placement: %+v", pv.Record)
+	}
+	info, err := InstallExtPage(root, src, pv.Digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Nav == nil || info.Nav.Group != "audio.cpp" {
+		t.Errorf("info: %+v", info)
+	}
+	data, _ := os.ReadFile(filepath.Join(root, ExtModulesFile))
+	if !strings.Contains(string(data), `"group": "audio.cpp"`) {
+		t.Errorf("the list does not hold the placement: %s", data)
+	}
+	// a page with no code and no pkg: the entry has no empty "logic" or "pkg" keys (permissions.logic is another key)
+	_, pages, _ := readRawPages(root)
+	var entry map[string]json.RawMessage
+	if len(pages) != 1 || json.Unmarshal(pages[0], &entry) != nil {
+		t.Fatalf("pages: %s", data)
+	}
+	for _, k := range []string{"logic", "pkg", "build"} {
+		if _, has := entry[k]; has {
+			t.Errorf("an empty %q was written: %s", k, pages[0])
+		}
+	}
+	// a bad group is a problem in the check, not a surprise at load
+	bad := builtFolder(t, map[string]string{"extension.json": `{"id":"hello","nav":{"group":"a\u0007b"}}`, "page.json": goodPage})
+	pvBad, _ := PreviewExtPage(bad)
+	if pvBad.OK || !strings.Contains(strings.Join(pvBad.Problems, "\n"), "nav.group") {
+		t.Errorf("a bad group was accepted: %+v", pvBad.Problems)
+	}
+}

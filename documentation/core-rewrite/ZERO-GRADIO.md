@@ -11,10 +11,10 @@ draws the same tab with the frontend's own components, and optionally takes Grad
 
 ## The stages
 
-Each engine has one page for its tab, `/python/<name>/ui`, which shows it as Gradio's own page (Classic, "the Gradio tab")
-or drawn by this app (Mirror, Lite, Custom): `?stage=<id>` picks the view, the engine's own `ui_stage` is the default, and the
-button at the corner of the page switches. Its home is `/python/<name>`: the extension's manager, the two backends and the
-views with whether each can be shown. Nothing opens an engine by
+Each engine has one page, `/python/<name>`: a status bar with the extension's manager and the two backends behind it, and
+below it the engine's tab, shown as Gradio's own page (Classic, "the Gradio tab") or drawn by this app (Mirror, Lite,
+Custom). `?stage=<id>` picks the view, the engine's own `ui_stage` is the default, and the button at the corner of the page
+switches (it also says which views can be shown right now). Nothing opens an engine by
 itself: it starts when Start is pressed (or with the app, when "Start with WebUI" is on).
 The menu is Zero-Gradio > Kokoro > Classic, Mirror, Lite, Custom. The letters 0, A, B, C are shorthand for this document and
 the board only; the UI shows the names.
@@ -36,7 +36,7 @@ process the stage needs and the view the stage draws. The other stages stay reac
 
 | `ui_stage` | Process started by default | View opened by default | Needs Gradio |
 |---|---|---|---|
-| `classic` (also: missing, unknown value) | Gradio | Gradio's page in a frame (`/python/<name>/ui?stage=classic`) | yes |
+| `classic` (also: missing, unknown value) | Gradio | Gradio's page in a frame (`/python/<name>?stage=classic`) | yes |
 | `mirror` | Gradio | the renderer on Gradio (Mirror page) | yes |
 | `lite` | shim | the renderer on the shim (Lite page) | no |
 | `custom` | shim | the generated component (Custom page) | no |
@@ -67,9 +67,8 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   launcher restart (cheap to add to the config folder later). Only a shim that **exits** is covered: a shim that hangs
   until the ready timeout stays `failed` with its process running, and a shim asked for by name (the Lite page's Start)
   never falls back. The dead shim does not count for `MaxRunning`, so the replacement evicts nothing extra.
-- **The pages.** The engine's home (`/python/<name>`, `pages/engines/engine.tsx`) holds the manager and the Start / Stop of both
-  backends and lists the stages with whether each can be shown; the tab page (`pages/engines/stage.tsx`) with a view that cannot be shown
-  says why and links to the home. No page redirects to another. The Start / Stop buttons name
+- **The page.** `pages/engines/engine.tsx`: the manager (open while the engine does not run), the Start / Stop of both
+  backends, the view, and the corner button (`StageDock`). A view that cannot be shown says why, and points at the manager. No page redirects to another. The Start / Stop buttons name
   their process. Stage pages take any installed engine: `useEngineDef` finds it in `ENGINES` (short id, title,
   generated tab) or builds one from `/api/go-data/engine-list` with its package as id and no generated tab. The overview
   marks "starts here", the stage links a dot, the shim row the fall back. The sidebar menu is still the `ENGINES`
@@ -102,7 +101,7 @@ request that starts the shim (Kokoro's catalog entry has no `openai_model` yet),
   - `stageState.ts`: which stage can be shown and why not. `useBackend.ts`: polls a backend's `/config`.
   - `files.ts` (+ test): a file reference from a backend as a URL on the right base.
   - `runtime.tsx` and `generated/kokoro.tsx`: the Custom stage. Generator: `frontend/scripts/zero-gradio/gen-tsx.mjs`.
-- `frontend/src/pages/engines/`: `engine.tsx` (home), `stage.tsx` (the tab, every view). The menu lists two variants per engine: Python · UI and Python · Manage (`functions/merged.ts`).
+- `frontend/src/pages/engines/engine.tsx`: the one page of an engine. The menu lists one variant per engine for it, Python · Engine (`functions/merged.ts`).
 - `tts_webui/zero_gradio/`: `shim/gradio/__init__.py` (stand-ins for `gradio`; they record the components, layout and events
   of an extension's own `ui()` and serve them in the shape of Gradio 5's `/config`; handlers keep running as the
   extension's Python functions), `shim/gradio_iconbutton/`, `shim_harness.py` (`/config`, `/gradio_api/call/...`,
@@ -284,7 +283,7 @@ The pages, on the dev frontend: `http://127.0.0.1:7770/python/kokoro`. Their def
 the page's own origin. Pointed at the integration app instead (the dev frontend and the app are different origins):
 
 ```
-http://127.0.0.1:7770/python/kokoro/ui?stage=lite&gradio=http://127.0.0.1:8121/tts_webui_extension.kokoro&shim=http://127.0.0.1:8121/zero-gradio/shim/tts_webui_extension.kokoro
+http://127.0.0.1:7770/python/kokoro?stage=lite&gradio=http://127.0.0.1:8121/tts_webui_extension.kokoro&shim=http://127.0.0.1:8121/zero-gradio/shim/tts_webui_extension.kokoro
 ```
 
 The addresses are then kept in that browser (field "Backend addresses" on the page). For a cross-origin shim set

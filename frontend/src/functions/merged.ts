@@ -1,6 +1,5 @@
 import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
-import { uiHref } from "../zero-gradio/registry";
 import type { AudioCppModel } from "./audioCppModels";
 import { addBuilds, audioCppBuilds } from "./platformBuilds";
 import type { OnnxEngine } from "./onnxEngines";
@@ -61,17 +60,13 @@ const CATALOG_GROUP: Record<string, string> = {
 };
 
 export const PYTHON_REACT = "Python · React page";
-export const PYTHON_UI = "Python · UI";
-export const PYTHON_MANAGE = "Python · Manage";
+export const PYTHON_ENGINE = "Python · Engine";
 
 /**
- * What the Python engine of a package offers: its tab (the page switches between Gradio's own page and this app's
- * Mirror, Lite and Custom views) and its Manage page.
+ * What the Python engine of a package offers: one page, with its manager and its tab (the page switches between
+ * Gradio's own page and this app's Mirror, Lite and Custom views).
  */
-const pythonVariants = (pkg: string): MergedVariant[] => [
-  { id: "python-ui", label: PYTHON_UI, href: uiHref(pkg) },
-  { id: "python-manage", label: PYTHON_MANAGE, href: enginePageHref(pkg) },
-];
+const pythonVariants = (pkg: string): MergedVariant[] => [{ id: "python-engine", label: PYTHON_ENGINE, href: enginePageHref(pkg) }];
 
 export { audioCppName } from "./platformBuilds";
 

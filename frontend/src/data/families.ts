@@ -6,7 +6,6 @@
  *
  * The catalog (extensions.json) has no `family` field yet.
  */
-import { uiHref } from "../zero-gradio/registry";
 import { parseSpaceId, spaceHref } from "../functions/hfSpace";
 import hfSpaces from "./hf-spaces.json";
 import type { ModelGroupId } from "./models";
@@ -89,11 +88,11 @@ export const FAMILIES: Family[] = [
         pkg: ext("kokoro"),
       },
       {
-        id: "python-ui",
-        label: "Python · UI",
+        id: "python-engine",
+        label: "Python · Engine",
         runtime: "Python engine (own venv)",
-        blurb: "The same engine's tab, as Gradio's own page or drawn by this app (Mirror, Lite, Custom): the page switches between them.",
-        href: uiHref(ext("kokoro")),
+        blurb: "The engine's page: its manager and its tab, as Gradio's own page or drawn by this app (Mirror, Lite, Custom), which the page switches between.",
+        href: enginePageHref(ext("kokoro")),
         pkg: ext("kokoro"),
       },
       ...spaceVariants("kokoro"),

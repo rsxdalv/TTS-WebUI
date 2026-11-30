@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "../components/ui/popover";
 import { stageTitle, type EngineDef, type StageDef } from "./registry";
-import { enginePageHref } from "../functions/enginePath";
 import type { StageState } from "./stageState";
 import type { BackendState } from "./useBackend";
 import { BackendAddresses, BackendStatus, StageLinks } from "./StageView";
@@ -38,11 +37,9 @@ export const StageDock = ({ def, stage, st }: { def: EngineDef; stage: StageDef;
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="flex w-md max-w-[calc(100vw-2rem)] flex-col gap-3">
         <div className="flex items-baseline justify-between gap-3">
-          <Link to={enginePageHref(def.pkg)} className="font-semibold underline-offset-2 hover:underline">
-            {def.title}
-          </Link>
-          <Link to={enginePageHref(def.pkg)} className="text-xs underline">
-            Manage: start or stop
+          <span className="font-semibold">{def.title}</span>
+          <Link to="/python" className="text-xs underline">
+            All Python engines
           </Link>
         </div>
         <StageLinks def={def} st={st} current={stage.id} />

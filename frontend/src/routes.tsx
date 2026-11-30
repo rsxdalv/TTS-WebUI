@@ -58,7 +58,6 @@ const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
-const EngineStagePage = lazy(() => import("./pages/engines/stage"));
 
 
 /** The outputs pages. */
@@ -210,7 +209,6 @@ export const AppRoutes = () => (
       <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/python/:slug/ui" element={<EngineStagePage />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
       <Route path="/launcher" element={<Launcher />} />

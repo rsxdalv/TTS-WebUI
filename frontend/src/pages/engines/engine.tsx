@@ -1,23 +1,27 @@
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { enginePkgOfSlug } from "../../functions/enginePath";
 import { Template } from "../../components/Template";
+import { FullscreenFrame } from "../../components/FullscreenFrame";
+import { Button } from "../../components/ui/button";
 import { ExtensionManager, ExtensionActions } from "../../components/ExtensionManager";
 import { goPostStream } from "../../functions/goStream";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
-import { ENGINES, STAGES, stageHref, stageTitle } from "../../zero-gradio/registry";
+import { ENGINES, STAGES, stageTitle } from "../../zero-gradio/registry";
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
-import { BackendAddresses, BackendStatus } from "../../zero-gradio/StageView";
+import { BackendStatus, Custom, Rendered } from "../../zero-gradio/StageView";
+import { StageDock } from "../../zero-gradio/StageDock";
 
 /**
- * /python/<name>: the home of one Python engine. The extension's manager (install, update, uninstall, enable,
- * start with the app, start, shut down), what its two backends are doing, and the pages that show it: the Gradio
- * tab and the Zero-Gradio stages, each with whether it can be shown right now.
+ * /python/<name>: one Python engine, on one page. The extension's manager (install, update, uninstall, enable, start
+ * with the app, start, shut down) and what its two backends are doing sit behind the status bar at the top; below is
+ * the engine's tab, shown as Gradio's own page or drawn by this app (Mirror, Lite, Custom). The engine's own choice
+ * (its ui_stage) is the view until `?stage=` says otherwise, and the button at the corner of the page switches.
  *
- * Opening this page starts nothing: a menu click must not load a model. The engine starts when Start is pressed
- * (or with the app, when "Start with WebUI" is on).
+ * Opening the page starts nothing: a menu click must not load a model. The engine starts when Start is pressed (or
+ * with the app, when "Start with WebUI" is on); until it runs the manager is open and the view says why it is empty.
  */
 type ExtState = {
   installed: boolean;
@@ -29,13 +33,18 @@ type ExtState = {
 const EnginePage = () => {
   // /python/<name> (see enginePath: the dot of the package cannot be in a path)
   const pkg = enginePkgOfSlug(useParams().slug);
+  const asked = useSearchParams()[0].get("stage");
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
   const answer = useEngineAnswer(pkg, 2000);
   const { def } = useEngineDef(pkg);
   const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [info, setInfo] = React.useState<ExtState | null>(null);
   const [pending, setPending] = React.useState(false);
+  // an engine that exited because the user shut it down did not fail
+  const [stoppedByUser, setStoppedByUser] = React.useState(false);
   const [error, setError] = React.useState("");
+  // null: the manager is open while the engine does not run, closed once it does; the button sets it
+  const [showManager, setShowManager] = React.useState<boolean | null>(null);
 
   const refreshInfo = React.useCallback(async () => {
     try {
@@ -72,6 +81,7 @@ const EnginePage = () => {
     start: async (log) => {
       log("Starting…");
       setError("");
+      setStoppedByUser(false);
       setPending(true);
       try {
         await goSendJson("POST", `${base}/open`, {});
@@ -82,14 +92,22 @@ const EnginePage = () => {
     },
     shutdown: async (log) => {
       // both processes of the package: the Gradio engine and its Gradio-free shim
+      let stopped = 0;
+      let last: unknown;
       for (const variant of ["gradio", "shim"]) {
         try {
           await goSendJson("POST", `${base}/stop?variant=${variant}`, {});
-        } catch {
-          // that one was not running
+          stopped++;
+        } catch (e) {
+          last = e; // that one may simply not be running
         }
       }
       setPending(false);
+      if (stopped === 0 && last) {
+        const why = errorText(last);
+        throw new Error(/forbidden|403/i.test(why) ? "stopping an engine is off on this port: it is done on the control port" : why);
+      }
+      setStoppedByUser(true);
       log("Stopped.");
     },
     setEnabled: async (enabled, log) => {
@@ -107,69 +125,73 @@ const EnginePage = () => {
   const installed = info ? info.installed : true;
   const up = st.gradio.kind === "up" || st.shim.kind === "up" || answer?.state === "ready";
   const starting = pending || answer?.state === "starting";
-  const failed = answer?.state === "failed" || answer?.state === "exited";
-  const startStage = def && STAGES.find((s) => s.id === st.defaultStage);
+  const failed = answer?.state === "failed" || (answer?.state === "exited" && !stoppedByUser);
+  const title = def?.title ?? pkg.split(".").pop() ?? "Python engine";
+  const status = !installed ? "not installed" : up ? "running" : starting ? "starting" : failed ? answer!.state : "stopped";
+  const manager = showManager ?? (!installed || !up);
+
+  const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];
+  const reason = def ? st.why(stage.id) : undefined;
+  const shown = def && installed ? def : undefined;
 
   return (
-    <Template title={def?.title ?? pkg.split(".").pop() ?? "Python engine"}>
-      <div className="flex w-full max-w-3xl flex-col gap-4">
-        {pkg && (
-          <ExtensionManager
-            name={def?.title ?? pkg.split(".").pop() ?? pkg}
-            installed={installed}
-            running={up}
-            starting={starting}
-            enabled={info?.enabled ?? true}
-            autostart={info?.autostart ?? false}
-            actions={actions}
+    <Template title={def ? `${title} · ${stageTitle(stage)}` : title}>
+      <div className="flex w-full max-w-6xl flex-col gap-3">
+        <div className="flex items-center gap-3 text-sm" data-testid="engine-bar">
+          <span
+            className={`inline-block h-2 w-2 rounded-full ${up ? "bg-green-500" : starting ? "bg-yellow-400" : "bg-gray-400"}`}
+            aria-hidden
           />
-        )}
-        {error && <div className="px-1 text-sm text-red-600">{error}</div>}
-        {installed && starting && (
-          <div className="px-1 text-sm text-muted-foreground">Starting the extension. The first start can take a minute.</div>
-        )}
-        {installed && failed && (
-          <div className="px-1 text-sm text-red-600">
-            The extension {answer?.state}. {answer?.error ?? ""}
+          <span className="font-semibold">{title}</span>
+          <span className="text-muted-foreground">{status}</span>
+          <Button variant="outline" size="sm" aria-expanded={manager} onClick={() => setShowManager(!manager)}>
+            {manager ? "Hide manager" : "Manage"}
+          </Button>
+          <Link to="/python" className="ml-auto text-xs underline">
+            All Python engines
+          </Link>
+        </div>
+        {manager && pkg && (
+          <div className="flex max-w-3xl flex-col gap-3">
+            <ExtensionManager
+              name={title}
+              installed={installed}
+              running={up}
+              starting={starting}
+              enabled={info?.enabled ?? true}
+              autostart={info?.autostart ?? false}
+              actions={actions}
+            />
+            {error && <div className="px-1 text-sm text-red-600">{error}</div>}
+            {installed && starting && (
+              <div className="px-1 text-sm text-muted-foreground">Starting the extension. The first start can take a minute.</div>
+            )}
+            {installed && failed && (
+              <div className="px-1 text-sm text-red-600">
+                The extension {answer?.state}. {answer?.error ?? ""}
+              </div>
+            )}
+            {shown && <BackendStatus def={shown} st={st} />}
           </div>
         )}
-        {installed && def && (
-          <>
-            <BackendStatus def={def} st={st} />
-            <h2 className="text-lg font-semibold">Views of the tab</h2>
-            {startStage && (
-              <p className="text-sm text-muted-foreground" data-testid="starts-on">
-                {def.title} starts on {stageTitle(startStage)}: {startStage.blurb}.
-              </p>
-            )}
-            <ul className="flex flex-col gap-2">
-              {STAGES.map((s) => {
-                const reason = st.why(s.id);
-                return (
-                  <li key={s.id} className="flex flex-col rounded-md border p-3">
-                    <span>
-                      <Link to={stageHref(def.pkg, s.id)} className="font-medium underline-offset-2 hover:underline">
-                        {stageTitle(s)}
-                      </Link>
-                      {s.id === st.defaultStage && (
-                        <span className="ml-2 text-xs text-primary" data-testid="starts-here">
-                          starts here
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-sm text-muted-foreground">{s.blurb}</span>
-                    <span className={`text-xs ${reason ? "text-muted-foreground" : "text-green-600"}`}>{reason ?? "ready"}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            <BackendAddresses def={def} />
-          </>
+        {shown && reason && (
+          <div className="rounded-md border p-3 text-sm" data-testid="stage-reason">
+            {reason} {manager ? "Start the engine above" : "Open the manager to start the engine"}, or pick another view with the
+            button at the bottom right.
+          </div>
         )}
-        <Link to="/python" className="text-xs underline">
-          All Python engines
-        </Link>
+        {shown && !reason && stage.id === "classic" && (
+          <FullscreenFrame title={`${title} (Gradio)`} src={st.gradioBase + "/"} padded />
+        )}
+        {shown && !reason && stage.id === "mirror" && <Rendered key={st.gradioBase} base={st.gradioBase} />}
+        {shown && !reason && stage.id === "lite" && <Rendered key={st.shimBase} base={st.shimBase} />}
+        {shown && !reason && stage.id === "custom" && (
+          <div className="max-w-xl">
+            <Custom def={shown} base={st.customBase} />
+          </div>
+        )}
       </div>
+      {shown && <StageDock def={shown} stage={stage} st={st} />}
     </Template>
   );
 };

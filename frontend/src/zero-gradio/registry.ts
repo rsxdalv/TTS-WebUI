@@ -113,8 +113,7 @@ export const cleanBase = (value: string): string | null => {
 export const stageTitle = (s: StageDef) => (s.id === "classic" ? "Gradio tab" : s.name);
 
 /**
- * The page that shows an engine's tab: /python/<name>/ui. It is one page: which view of the tab it shows (the Gradio
- * tab, Mirror, Lite or Custom) is `?stage=<id>`, and the engine's own choice (its ui_stage) when that is missing.
+ * The page of an engine, /python/<name>, shows its tab in one of the stages; `?stage=<id>` says which, and the engine's
+ * own choice (its ui_stage) is the stage when that is missing.
  */
-export const uiHref = (pkg: string) => `${enginePageHref(pkg)}/ui`;
-export const stageHref = (pkg: string, stage: StageId) => `${uiHref(pkg)}?stage=${stage}`;
+export const stageHref = (pkg: string, stage: StageId) => `${enginePageHref(pkg)}?stage=${stage}`;

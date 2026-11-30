@@ -31,6 +31,9 @@ const buildOf = (e: OnnxEngine): string | undefined =>
  */
 const folderOf = (e: OnnxEngine): string | undefined => (!buildOf(e) && e.user && e.family ? e.family : undefined);
 
+/** A folder family that is another build of an entry the catalog already has: its voices go in that entry's submenu. */
+const FOLDER_JOINS: Record<string, string> = { piper: "tts_webui_extension.piper_tts" };
+
 const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** The pinned model is "ONNX · React page"; a model installed from the catalog says which one, as several join an entry. */
@@ -39,7 +42,7 @@ const variantLabel = (e: OnnxEngine) => (e.user ? `ONNX · ${e.name}` : ONNX_REA
 /** A variant of a folder's entry: the voice's name within its language, and the language it is listed under. */
 export type OnnxVariant = MergedVariant & { language?: string };
 /** An entry that is a folder of voices of one family (see onnxSubmenu). */
-export type OnnxFolderEntry = MergedEntry & { folder?: string };
+export type OnnxFolderEntry = MergedEntry & { folder?: string; onnxVoices?: OnnxVariant[] };
 
 export const onnxVariant = (e: OnnxEngine): MergedVariant => ({
   id: `onnx-${e.package}`,
@@ -96,9 +99,13 @@ const languageNodes = (family: string, variants: { language?: string; label: str
  * What is under a folder entry in the menu: its voices by language. Null for an entry that is not a folder (it has
  * the ordinary submenu).
  */
-export const onnxSubmenu = (e: MergedEntry): OnnxNode[] | null => {
-  const f = (e as OnnxFolderEntry).folder;
-  return f ? languageNodes(f, e.variants as OnnxVariant[]) : null;
+export const onnxSubmenu = (e: MergedEntry, base: { href: string; text: string }[] = []): OnnxNode[] | null => {
+  const { folder: f, onnxVoices } = e as OnnxFolderEntry;
+  if (!f) return null;
+  if (!onnxVoices) return languageNodes(f, e.variants as OnnxVariant[]);
+  // the voices join an entry that has its own ways to open (its variants): the folder is one more item after them
+  const own = base.length > 0 ? base : e.variants.map((v) => ({ href: v.href, text: v.label }));
+  return [...own, { href: `/onnx#${f}`, text: `ONNX · ${cap(f)} (${onnxVoices.length})`, subroutes: languageNodes(f, onnxVoices) }];
 };
 
 /**
@@ -149,7 +156,14 @@ export const addOnnx = (groups: MergedGroup[], engines: OnnxEngine[]) => {
       });
     }
   }
-  for (const [family, list] of folders) lonely.push(folderEntry(family, list));
+  for (const [family, list] of folders) {
+    const pkg = FOLDER_JOINS[family];
+    const target = pkg ? groups.flatMap((g) => g.entries).find((x) => x.pkg === pkg) : undefined;
+    if (target) {
+      Object.assign(target, { folder: family, onnxVoices: list.map(folderVariant) });
+      target.onnx = [...(target.onnx ?? []), ...list.map((e) => e.package)];
+    } else lonely.push(folderEntry(family, list));
+  }
   if (lonely.length === 0) return;
   const tts = groups.find((g) => g.id === "text-to-speech");
   if (tts) tts.entries.push(...lonely);

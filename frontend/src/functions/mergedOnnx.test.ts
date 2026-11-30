@@ -107,6 +107,18 @@ describe("addOnnx, models installed from the catalog", () => {
     expect(sub?.[1].subroutes?.[0].href).toBe("/onnx/onnx%3Avits-piper-en_US-amy-low");
   });
 
+  it("puts the Piper voices in the existing Piper TTS entry, after its own ways to open, not in a second Piper", () => {
+    const g = groups();
+    g[0].entries.push(entry("Piper TTS", "tts_webui_extension.piper_tts"));
+    addOnnx(g, [amy, amy8, thorsten]);
+    expect(g[0].entries.map((e) => e.title)).toEqual(["Kitten TTS", "Piper TTS"]);
+    const piper = g[0].entries[1];
+    expect(piper.onnx).toEqual([amy.package, amy8.package, thorsten.package]);
+    const sub = onnxSubmenu(piper, []);
+    expect(sub?.map((n) => n.text)).toEqual(["Python · Gradio tab", "ONNX · Piper (3)"]);
+    expect(sub?.[1].subroutes?.map((n) => n.text)).toEqual(["de_DE (1)", "en_US (2)"]);
+  });
+
   it("has no folder submenu for an ordinary entry", () => {
     expect(onnxSubmenu(groups()[0].entries[0])).toBeNull();
   });

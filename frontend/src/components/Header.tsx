@@ -428,7 +428,7 @@ const mergedGroupRoutes = (
     text: e.title,
     ...(e.tags ? { tags: e.tags } : {}),
     ...(() => {
-      const sub = onnxSubmenu(e) ?? submenuOf(e);
+      const sub = onnxSubmenu(e, submenuOf(e)) ?? submenuOf(e);
       return sub.length > 0 ? { subroutes: sub } : {};
     })(),
   });

@@ -221,8 +221,7 @@ export const AppRoutes = () => (
       <Route path="/about/:family" element={<FoldedAbout />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/python/:slug/gradio" element={<EngineStagePage stage="classic" />} />
-      <Route path="/python/:slug/:stage" element={<EngineStagePage />} />
+      <Route path="/python/:slug/ui" element={<EngineStagePage />} />
       <Route path="/tools/extensions" element={<ToolsExtensions />} />
       <Route path="/tools/extension-installer" element={<ToolsExtensionInstaller />} />
       <Route path="/launcher" element={<Launcher />} />

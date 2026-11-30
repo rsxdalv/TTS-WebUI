@@ -136,7 +136,7 @@ const EnginePage = () => {
         {installed && def && (
           <>
             <BackendStatus def={def} st={st} />
-            <h2 className="text-lg font-semibold">Pages</h2>
+            <h2 className="text-lg font-semibold">Views of the tab</h2>
             {startStage && (
               <p className="text-sm text-muted-foreground" data-testid="starts-on">
                 {def.title} starts on {stageTitle(startStage)}: {startStage.blurb}.

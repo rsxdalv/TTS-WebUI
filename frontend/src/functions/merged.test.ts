@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { stageHref } from "../zero-gradio/registry";
+import { uiHref } from "../zero-gradio/registry";
 import type { ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import type { AudioCppModel } from "./audioCppModels";
-import { PYTHON_GRADIO, PYTHON_MANAGE, PYTHON_REACT, auxOf, enginePageHref, audioCppName, installedState, mergeModelsAndEngines, splitInstalled, submenuOf } from "./merged";
+import { PYTHON_UI, PYTHON_MANAGE, PYTHON_REACT, auxOf, enginePageHref, audioCppName, installedState, mergeModelsAndEngines, splitInstalled, submenuOf } from "./merged";
 
 const groups: ModelGroupData[] = [
   {
@@ -59,12 +59,12 @@ describe("mergeModelsAndEngines", () => {
     expect(kokoro[0]).toMatchObject({ href: "/text-to-speech/kokoro", kind: "page" });
     expect(kokoro[0].variants).toEqual([
       { id: "python-react", label: PYTHON_REACT, href: "/text-to-speech/kokoro" },
-      { id: "python-gradio", label: PYTHON_GRADIO, href: stageHref("p.kokoro", "classic") },
+      { id: "python-ui", label: PYTHON_UI, href: uiHref("p.kokoro") },
       { id: "python-manage", label: PYTHON_MANAGE, href: enginePageHref("p.kokoro") },
     ]);
   });
 
-  it("adds the Zero-Gradio stages as variants for an engine the registry has, named Python · Zero · stage", () => {
+  it("gives a Python engine one UI variant (the page switches between the Gradio tab and the Zero-Gradio views) and a Manage one", () => {
     const kokoroGroups: ModelGroupData[] = [
       {
         id: "text-to-speech",
@@ -77,24 +77,18 @@ describe("mergeModelsAndEngines", () => {
     ];
     const [tts] = mergeModelsAndEngines(kokoroGroups, kokoroTabs);
     // the Hugging Face Spaces of the family come after the builds
-    expect(tts.entries[0].variants.map((v) => v.label).filter((l) => !l.startsWith("HF Space"))).toEqual([
-      PYTHON_REACT,
-      PYTHON_GRADIO,
-      PYTHON_MANAGE,
-      "Python · Zero · Mirror",
-      "Python · Zero · Lite",
-      "Python · Zero · Custom",
-    ]);
-    expect(tts.entries[0].variants[3].href).toBe("/python/kokoro/mirror");
-    // an engine the registry does not have gets none
-    expect(mergeModelsAndEngines(groups, tabs)[0].entries[0].variants.map((v) => v.label)).toEqual([PYTHON_REACT, PYTHON_GRADIO, PYTHON_MANAGE]);
+    const own = tts.entries[0].variants.filter((v) => !v.label.startsWith("HF Space"));
+    expect(own.map((v) => v.label)).toEqual([PYTHON_REACT, PYTHON_UI, PYTHON_MANAGE]);
+    expect(own.map((v) => v.href)).toEqual(["/text-to-speech/kokoro", "/python/kokoro/ui", "/python/kokoro"]);
+    // an engine the Zero-Gradio registry does not have gets them too
+    expect(mergeModelsAndEngines(groups, tabs)[0].entries[0].variants.map((v) => v.label)).toEqual([PYTHON_REACT, PYTHON_UI, PYTHON_MANAGE]);
   });
 
   it("lists an engine no model has after the models, in the matching group", () => {
     const merged = mergeModelsAndEngines(groups, tabs);
     expect(merged[0].entries.map((e) => e.title)).toEqual(["Kokoro", "MiniMax", "Piper"]);
     expect(merged[0].entries[2]).toMatchObject({ kind: "engine", href: enginePageHref("p.piper") });
-    expect(merged[0].entries[2].variants.map((v) => v.label)).toEqual([PYTHON_GRADIO, PYTHON_MANAGE]);
+    expect(merged[0].entries[2].variants.map((v) => v.label)).toEqual([PYTHON_UI, PYTHON_MANAGE]);
     expect(merged.find((g) => g.id === "audio-conversion")?.entries.map((e) => e.title)).toEqual(["Resemble Enhance"]);
   });
 
@@ -177,6 +171,6 @@ describe("auxOf and submenuOf", () => {
     ];
     const t: GradioTab[] = [{ label: "Speech-to-Text", slug: "speech-to-text", children: [tab("W", "p.w")] }];
     const [stt] = mergeModelsAndEngines(g, t);
-    expect(stt.entries[0].variants.map((v) => v.label)).toEqual([PYTHON_GRADIO, PYTHON_MANAGE]);
+    expect(stt.entries[0].variants.map((v) => v.label)).toEqual([PYTHON_UI, PYTHON_MANAGE]);
   });
 });

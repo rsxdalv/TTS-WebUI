@@ -1,25 +1,25 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { enginePageHref, enginePkgOfSlug } from "../../functions/enginePath";
-import { ENGINES, STAGES, stageTitle, type StageId } from "../../zero-gradio/registry";
+import { ENGINES, STAGES, stageTitle } from "../../zero-gradio/registry";
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useStageState } from "../../zero-gradio/stageState";
 import { Custom, Rendered } from "../../zero-gradio/StageView";
 import { StageDock } from "../../zero-gradio/StageDock";
 
 /**
- * One page of a Python engine: /python/<name>/gradio is the Gradio tab (stage Classic), /python/<name>/<stage> is
- * its tab drawn by this app (mirror, lite, custom). Opening one starts nothing: a page that cannot be shown says why
- * and links to the engine's Manage page (/python/<name>), where it is started.
+ * /python/<name>/ui: the engine's tab. It is shown as Gradio's own page (the Gradio tab) or drawn by this app (Mirror,
+ * Lite, Custom): the engine's own choice (its ui_stage) until `?stage=` says otherwise, and the button at the corner
+ * of the page switches between them. Opening the page starts nothing: a view that cannot be shown says why and links
+ * to the engine's Manage page (/python/<name>), where it is started.
  */
-const EngineStagePage = ({ stage: fixed }: { stage?: StageId }) => {
-  const { slug, stage: param } = useParams();
-  const pkg = enginePkgOfSlug(slug);
+const EngineStagePage = () => {
+  const pkg = enginePkgOfSlug(useParams().slug);
+  const asked = useSearchParams()[0].get("stage");
   const { def, loading } = useEngineDef(pkg);
-  // /python/<name>/classic is not an address: the Classic stage is the Gradio tab
-  const stage = STAGES.find((s) => s.id === (fixed ?? (param !== "classic" ? param : undefined)));
   const st = useStageState(def ?? Object.values(ENGINES)[0]);
+  const stage = STAGES.find((s) => s.id === (asked ?? st.defaultStage ?? "classic"));
 
   if (!def || !stage) {
     return (
@@ -44,7 +44,7 @@ const EngineStagePage = ({ stage: fixed }: { stage?: StageId }) => {
             <Link to={enginePageHref(def.pkg)} className="underline">
               Manage page
             </Link>
-            , or pick another page.
+            , or pick another view with the button at the bottom right.
           </div>
         )}
         {!reason && stage.id === "classic" && (

@@ -1,6 +1,6 @@
 import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
-import { STAGES, registered, stageHref } from "../zero-gradio/registry";
+import { uiHref } from "../zero-gradio/registry";
 import type { AudioCppModel } from "./audioCppModels";
 import { addBuilds, audioCppBuilds } from "./platformBuilds";
 import type { OnnxEngine } from "./onnxEngines";
@@ -61,29 +61,16 @@ const CATALOG_GROUP: Record<string, string> = {
 };
 
 export const PYTHON_REACT = "Python · React page";
-export const PYTHON_GRADIO = "Python · Gradio tab";
+export const PYTHON_UI = "Python · UI";
 export const PYTHON_MANAGE = "Python · Manage";
 
 /**
- * The Zero-Gradio stages of an engine (Mirror, Lite, Custom) as variants, for an engine the Zero-Gradio
- * registry has; none for the others. Named like the other variants, runtime first: "Python · Zero · Classic".
- * A new registry entry (or stage) adds its variants here without an edit.
+ * What the Python engine of a package offers: its tab (the page switches between Gradio's own page and this app's
+ * Mirror, Lite and Custom views) and its Manage page.
  */
-export const zeroLabel = (stageName: string) => `Python · Zero · ${stageName}`;
-
-const zeroGradio = (pkg?: string): MergedVariant[] => {
-  const def = pkg ? registered(pkg) : undefined;
-  return def
-    ? // Classic is the Gradio tab, which is a variant of its own
-      STAGES.filter((s) => s.id !== "classic").map((s) => ({ id: `zero-gradio-${s.id}`, label: zeroLabel(s.name), href: stageHref(def.pkg, s.id) }))
-    : [];
-};
-
-/** What the Python engine of a package offers: its Gradio tab, its Manage page, and the Zero-Gradio stages it has. */
 const pythonVariants = (pkg: string): MergedVariant[] => [
-  { id: "python-gradio", label: PYTHON_GRADIO, href: stageHref(pkg, "classic") },
+  { id: "python-ui", label: PYTHON_UI, href: uiHref(pkg) },
   { id: "python-manage", label: PYTHON_MANAGE, href: enginePageHref(pkg) },
-  ...zeroGradio(pkg),
 ];
 
 export { audioCppName } from "./platformBuilds";

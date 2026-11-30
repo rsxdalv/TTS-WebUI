@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ENGINES, STAGES, landingStage, registered, stageHref, stageTitle } from "./registry";
+import { ENGINES, STAGES, landingStage, registered, stageHref, stageTitle, uiHref } from "./registry";
 
 const plain = { id: "x", title: "X", pkg: "p.x" };
 const withTab = { ...plain, generated: async () => ({ default: () => null }) };
@@ -28,13 +28,13 @@ describe("registry lookups", () => {
 });
 
 describe("stage addresses", () => {
-  it("are pages under the engine's own: /python/<name>/<stage>, and the Gradio tab for Classic", () => {
-    expect(stageHref("tts_webui_extension.kokoro", "classic")).toBe("/python/kokoro/gradio");
-    expect(stageHref("tts_webui_extension.kokoro", "mirror")).toBe("/python/kokoro/mirror");
-    expect(stageHref("tts_webui_extension.kokoro", "custom")).toBe("/python/kokoro/custom");
+  it("are one page, /python/<name>/ui, with the view in ?stage=", () => {
+    expect(uiHref("tts_webui_extension.kokoro")).toBe("/python/kokoro/ui");
+    expect(stageHref("tts_webui_extension.kokoro", "classic")).toBe("/python/kokoro/ui?stage=classic");
+    expect(stageHref("tts_webui_extension.kokoro", "mirror")).toBe("/python/kokoro/ui?stage=mirror");
   });
-  it("have no dot in the last segment, whatever the package", () => {
-    for (const s of STAGES) expect(stageHref("other.pkg", s.id).split("/").pop()).not.toContain(".");
+  it("have no dot in the last segment of the path, whatever the package", () => {
+    for (const s of STAGES) expect(stageHref("other.pkg", s.id).split("?")[0].split("/").pop()).not.toContain(".");
   });
   it("name Classic the Gradio tab", () => {
     expect(STAGES.map(stageTitle)).toEqual(["Gradio tab", "Mirror", "Lite", "Custom"]);

@@ -243,7 +243,7 @@ with client.audio.speech.with_streaming_response.create(
             <CardDescription>
               An OpenAI-compatible text-to-speech endpoint for TTS WebUI's models, for other apps (SillyTavern, Open WebUI,
               scripts). Presets for voices are edited in{" "}
-              <button type="button" className="underline" onClick={() => openSettings("api-config")}>
+              <button type="button" className="underline" onClick={() => openSettings("openai-tts-api", "api-config")}>
                 API Config
               </button>
               .

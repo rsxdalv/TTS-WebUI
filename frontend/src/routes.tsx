@@ -223,9 +223,6 @@ export const AppRoutes = () => (
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       {/* The Log Viewer is a Settings section now; its old address opens it. */}
       <Route path="/tools/log_viewer" element={<Navigate to="/settings/logs" replace />} />
-      {/* These two moved to Settings. */}
-      <Route path="/tools/openai_tts_api" element={<Navigate to="/settings/openai-tts-api" replace />} />
-      <Route path="/tools/api_config" element={<Navigate to="/settings/api-config" replace />} />
 
       {/* Settings is a window, not a page: these open it (on the section) over the home page. */}
       <Route path="/settings" element={<SettingsRedirect />} />

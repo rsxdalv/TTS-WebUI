@@ -652,7 +652,7 @@
                 "website": "https://huggingface.co/hexgrad/Kokoro-82M",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.openai_tts_api",
                 "extension_platform_version": "0.0.1",
-                "react_page": "/tools/openai_tts_api"
+                "react_page": "/settings/openai-tts-api"
             },
             {
                 "package_name": "tts_webui_extension.xtts_ft_demo",

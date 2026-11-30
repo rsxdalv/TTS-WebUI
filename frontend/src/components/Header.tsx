@@ -112,6 +112,8 @@ export const routes: Route[] = [
       },
       // Install / update / uninstall engines and extensions: control port only.
       { href: "/tools/installed", text: "Installed" },
+      // What they run on: the platforms, the system checks and their disk (control port only).
+      { href: "/tools/platforms", text: "Platforms" },
       // The online catalog, and Add from JSON (a section of the same page).
       { href: "/tools/extension-catalog", text: "Catalog" },
       // Add-on modules and extension pages (two sections of one page).

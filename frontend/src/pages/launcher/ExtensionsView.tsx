@@ -1,6 +1,9 @@
 // ExtensionsView installs, updates, uninstalls, enables and disables engines and extensions: the body of the
-// Installed page (/tools/installed). It calls only /api/ext/*, which the launcher serves from the same Go code the app uses.
+// Installed page (/tools/installed, scope "extensions") and of the Platforms page (/tools/platforms, scope
+// "platforms": what installs and engines run on, with the disk and system checks). It calls only /api/ext/*, which
+// the launcher serves from the same Go code the app uses.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { client } from "./client";
 import { PlatformRows } from "./PlatformRows";
 import { SystemChecks } from "./SystemChecks";
@@ -149,7 +152,12 @@ async function runOp(
   return ok;
 }
 
-export function ExtensionsView() {
+/** Which entries a view lists: the platforms (and the host), or everything else. */
+export type ExtensionsScope = "extensions" | "platforms";
+
+const isPlatformEntry = (e: Ext) => e.kind === "platform" || e.kind === "host";
+
+export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsScope }) {
   const [data, setData] = useState<ListAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -249,6 +257,7 @@ export function ExtensionsView() {
     const q = filter.trim().toLowerCase();
     const out = new Map<string, Ext[]>();
     for (const e of data?.extensions ?? []) {
+      if (isPlatformEntry(e) !== (scope === "platforms")) continue;
       if (q && !`${e.name} ${e.package_name} ${e.description}`.toLowerCase().includes(q)) continue;
       const key =
         e.kind === "platform"
@@ -267,7 +276,7 @@ export function ExtensionsView() {
     }
     const rank = (g: string) => (g === "Platforms" ? 0 : g === "Decorators" ? 2 : 1);
     return [...out.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b));
-  }, [data, filter]);
+  }, [data, filter, scope]);
 
   if (error) {
     return (
@@ -306,16 +315,18 @@ export function ExtensionsView() {
           type="search"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          placeholder="Search extensions"
-          aria-label="Search extensions"
+          placeholder={scope === "platforms" ? "Search platforms" : "Search extensions"}
+          aria-label={scope === "platforms" ? "Search platforms" : "Search extensions"}
           className="w-full rounded-full border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 py-2.5 pl-10 pr-4 text-sm shadow-sm placeholder:text-gray-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/40"
         />
       </div>
-      <SystemChecks filter={filter} />
-      <PlatformRows installing={!!busy} onChanged={load} filter={filter} />
-      {groups.length === 0 && (
+      {scope === "platforms" && <SystemChecks filter={filter} />}
+      {scope === "platforms" && <PlatformRows installing={!!busy} onChanged={load} filter={filter} />}
+      {groups.length === 0 && (scope === "extensions" || filter.trim()) && (
         <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="no-extensions">
-          {filter.trim() ? `No extension matches "${filter.trim()}".` : "No extensions are listed."}
+          {filter.trim()
+            ? `No ${scope === "platforms" ? "platform" : "extension"} matches "${filter.trim()}".`
+            : "No extensions are listed."}
         </p>
       )}
       {groups.map(([group, list]) => (
@@ -348,6 +359,14 @@ export function ExtensionsView() {
                   {e.requires.length > 0 && !e.builtin && (
                     <p className="text-xs text-gray-600 dark:text-gray-400">
                       Requires: {e.requirements_state.map(requirementText).join(", ")}
+                      {blocker(e) && (
+                        <>
+                          {" · "}
+                          <Link className="underline" to="/tools/platforms">
+                            Platforms
+                          </Link>
+                        </>
+                      )}
                     </p>
                   )}
                   {!e.installed && installsAudio(e) && (
@@ -415,7 +434,7 @@ export function ExtensionsView() {
           ))}
         </section>
       ))}
-      {data.platform_ready && (
+      {scope === "extensions" && data.platform_ready && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Extensions that run in-process install into <strong>{data.platform}</strong>. Engines with their own
           venv, ONNX and audio.cpp models do not use it.

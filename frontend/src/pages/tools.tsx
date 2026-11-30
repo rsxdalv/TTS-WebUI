@@ -16,8 +16,14 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
       },
       {
         title: "Installed",
-        description: "Install, update and uninstall engines and extensions.",
+        description: "Install, update and uninstall extensions: the interface extensions, decorators and models.",
         href: "/tools/installed",
+        tags: ["Extensions"],
+      },
+      {
+        title: "Platforms",
+        description: "What they run on: the main Python environment, uv, ONNX and audio.cpp, the system checks and their disk.",
+        href: "/tools/platforms",
         tags: ["Extensions"],
       },
       {

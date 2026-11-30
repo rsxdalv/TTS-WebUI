@@ -39,6 +39,7 @@ const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
+const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
 const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsAddOns = lazy(() => import("./pages/tools/add_ons"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
@@ -209,6 +210,7 @@ export const AppRoutes = () => (
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/installed" element={<ToolsInstalled />} />
+      <Route path="/tools/platforms" element={<ToolsPlatforms />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<ToolsAddOns />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

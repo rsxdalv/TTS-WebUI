@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { getNotices, putNotice, type NoticeState, type StoredNotices } from "./noticeApi";
 import { closeActionOf, loadLater, pickNotice, saveLater } from "./noticeState";
 import { onReopen, takePendingReopen, useRegisteredNotices, type NoticeActions } from "./registry";
+import "./builtin";
 
 // What is stored, kept for the life of the page: the shell remounts on each page change.
 let stored: Promise<StoredNotices> | null = null;

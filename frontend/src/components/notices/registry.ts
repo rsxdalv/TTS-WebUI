@@ -61,6 +61,25 @@ export const registerNotice = (notice: Notice): (() => void) => {
   };
 };
 
+const holds = new Set<Promise<unknown>>();
+
+/**
+ * A module that registers its notice only after an answer (a fetch) hands that
+ * work in here, so that a notice which depends on another one being registered
+ * or not (the changelog yields to the setup splash) can wait for it with
+ * `noticesSettled()`. Give the promise that ends after `registerNotice`.
+ */
+export const holdNotices = (work: Promise<unknown>): void => {
+  holds.add(work);
+  const release = () => void holds.delete(work);
+  work.then(release, release);
+};
+
+/** Resolves when no module is still deciding whether to register (see holdNotices). Never rejects. */
+export const noticesSettled = async (): Promise<void> => {
+  while (holds.size) await Promise.allSettled([...holds]);
+};
+
 export const registeredNotices = (): Notice[] => snapshot;
 
 export const subscribeNotices = (listener: () => void): (() => void) => {

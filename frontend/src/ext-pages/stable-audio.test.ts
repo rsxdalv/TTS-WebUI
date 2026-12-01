@@ -1,0 +1,81 @@
+// @vitest-environment node
+// The Stable Audio extension page (examples/ext-page-stable-audio-react): the built-in Stable Audio page in the page format. It must
+// pass as an untrusted page for its record and send what the built-in page sends to the same host route.
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildPage } from "../../packages/ui-json/bin/ui-json.mjs";
+import { makeActions, type ActionDeps } from "../schema-ui/runtime";
+import type { Page } from "../schema-ui/contract";
+import { initialStableAudioParams } from "../tabs/StableAudioParams";
+import { prepareExtPage, type ExtPageEntry } from "./prepare";
+
+const dir = path.join(__dirname, "..", "..", "examples", "ext-page-stable-audio-react");
+const record = JSON.parse(fs.readFileSync(path.join(dir, "extension.json"), "utf8"));
+const entry: ExtPageEntry = { id: record.id, name: record.name, page: "/ext-page/files/stable-audio/page.json", pkg: record.pkg, nav: record.nav, ext: record.ext, permissions: record.permissions };
+
+const built = await buildPage(path.join(dir, "page.tsx"), { trust: "untrusted" });
+const prepared = prepareExtPage(entry, built.page, undefined);
+
+const find = (node: any, pred: (n: any) => boolean): any => {
+  if (!node || typeof node !== "object") return undefined;
+  if (pred(node)) return node;
+  for (const c of node.children ?? []) {
+    const f = find(c, pred);
+    if (f) return f;
+  }
+  return undefined;
+};
+
+function run(answer: unknown) {
+  if (!prepared.ok) throw new Error(prepared.reasons.join("; "));
+  const page = built.page as Page;
+  const box = { state: { ...(page.state as Record<string, any>) }, history: [] as any[], data: {} as Record<string, unknown>, calls: [] as Array<{ url: string; body: any }>, error: "" };
+  const deps: ActionDeps = {
+    page,
+    options: prepared.options,
+    getState: () => box.state,
+    getData: () => box.data,
+    setState: (u) => (box.state = u(box.state)),
+    replaceState: (s) => (box.state = s),
+    setHistory: (u) => (box.history = u(box.history)),
+    setData: (u) => (box.data = u(box.data)),
+    setError: (m) => (box.error = m),
+    fetch: (async (url: string, init: RequestInit) => {
+      box.calls.push({ url, body: init.body ? JSON.parse(init.body as string) : undefined });
+      return { ok: true, status: 200, statusText: "", text: async () => JSON.stringify(answer) } as Response;
+    }) as unknown as typeof fetch,
+  };
+  return { box, page, ...makeActions(deps) };
+}
+
+describe("the Stable Audio extension page", () => {
+  it("builds as an untrusted page and passes the app's checks for its record", () => {
+    expect(built.ok, JSON.stringify(built.diagnostics)).toBe(true);
+    expect(prepared.ok, prepared.ok ? "" : prepared.reasons.join("; ")).toBe(true);
+    expect(built.page.calls.logic).toEqual([]);
+    expect(built.page.calls.host).toEqual([]);
+  });
+
+  it("starts from the built-in page's defaults, under the same names (an unset init audio is empty)", () => {
+    expect(built.page.state).toEqual({ ...initialStableAudioParams, init_audio: "" });
+  });
+
+  it("has the built-in page's ranges", () => {
+    const range = (bind: string) => { const n = find(built.page.root, (x) => x.type === "Slider" && x.props?.bind === bind); return [n.props.min, n.props.max, n.props.step]; };
+    expect(range("seconds_start")).toEqual([0, 512, 1]);
+    expect(range("seconds_total")).toEqual([0, 512, 1]);
+    expect(range("cfg_scale")).toEqual([0, 50, 0.01]);
+    expect(range("steps")).toEqual([0, 500, 1]);
+  });
+
+  it("Generate sends what the built-in page sends (no use_random_seed) to the same route, and files the answer", async () => {
+    const answer = { audio: { data: "/a.wav" }, gallery: [] };
+    const h = run(answer);
+    await h.generate({ ...h.box.state, text: "rain", seed: 5 });
+    expect(h.box.calls[0].url).toBe("/api/gradio/stable_audio_generate");
+    const { use_random_seed: _r, ...expected } = { ...initialStableAudioParams, init_audio: "", text: "rain", seed: 5 };
+    expect(h.box.calls[0].body).toEqual(expected);
+    expect(h.box.history).toEqual([answer]);
+  });
+});

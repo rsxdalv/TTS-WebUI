@@ -1,0 +1,21 @@
+{
+  "id": "stable-audio",
+  "name": "Stable Audio",
+  "pkg": "tts_webui_extension.stable_audio",
+  "nav": {
+    "group": "Audio & music generation"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/stable_audio_generate",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [],
+    "logic": []
+  }
+}

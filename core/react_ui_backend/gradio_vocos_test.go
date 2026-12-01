@@ -45,8 +45,12 @@ func TestVocosNpzFileReadsAGenerationNameFromTheApp(t *testing.T) {
 	if got := path("outputs/x/x.npz"); got != "http://127.0.0.1:7999/api/webui-generations/outputs/x/x.npz" {
 		t.Fatalf("output: %v", got)
 	}
+	// the voice lists name files the way the OS does
+	if got := path("voices"+string(rune(92))+"Alice.npz"); got != "http://127.0.0.1:7999/api/webui-generations/voices/Alice.npz" {
+		t.Fatalf("windows name: %v", got)
+	}
 	// not a generation name: left as it was (the Vocos page's uploads, a way out of the folder, a full address)
-	for _, in := range []string{"file-input-cache/a.npz", "voices/../x.npz", "voices/a.npz?x=1", "http://elsewhere/voices/a.npz", "voices\a.npz"} {
+	for _, in := range []string{"file-input-cache/a.npz", "voices/../x.npz", "voices/a.npz?x=1", "http://elsewhere/voices/a.npz", "voices/..\\x.npz"} {
 		if got := path(in); got != in {
 			t.Errorf("%q became %v", in, got)
 		}

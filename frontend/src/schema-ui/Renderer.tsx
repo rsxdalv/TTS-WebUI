@@ -313,11 +313,15 @@ const RadioTag = (t: TagProps) => {
   );
 };
 
+// A dropdown cannot show an item whose value is "" (it is how it shows "nothing chosen"), and an engine's list may carry one ("No prompt"):
+// the item is left out, and clearing is the page's own button.
+export const selectOptions = (raw: unknown): Opt[] => normalizeOptions(raw).filter((o) => o.value !== "");
+
 const SelectTag = (t: TagProps) => {
   const { bind, value, set, label } = useBound(t);
   return (
     <Field p={t.p}>
-      <SelectWithLabel name={bind} label={label} value={value === null || value === undefined ? undefined : String(value)} onChange={(e) => set(e.target.value)} options={normalizeOptions(t.p.options)} />
+      <SelectWithLabel name={bind} label={label} value={value === null || value === undefined ? undefined : String(value)} onChange={(e) => set(e.target.value)} options={selectOptions(t.p.options)} />
     </Field>
   );
 };

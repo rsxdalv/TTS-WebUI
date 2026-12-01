@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SchemaView } from "./SchemaView";
 import { compile, checkPageJson, VOCABULARY, type Page, type PageNode } from "./contract";
 import { HOST_CAPABILITIES, type PageOptions } from "./host";
-import { dropAccept, normalizeOptions } from "./Renderer";
+import { dropAccept, normalizeOptions, selectOptions } from "./Renderer";
 import chatterbox from "./pages/chatterbox.json";
 import demo from "./pages/demo.json";
 
@@ -118,6 +118,14 @@ describe("inputs", () => {
     // a closed Select draws no option list, so only its label and trigger show here
     for (const text of ["Why", "en", "fr", "S:"]) expect(out, text).toContain(text);
     expect(out).toContain('role="combobox"');
+  });
+  it("a Select leaves out an option whose value is empty (an engine's \"No prompt\" entry), which a dropdown cannot hold", () => {
+    expect(selectOptions(["", "voices/a.npz", { value: "", label: "None" }, { value: "b", label: "Bee" }])).toEqual([
+      { label: "voices/a.npz", value: "voices/a.npz" },
+      { label: "Bee", value: "b" },
+    ]);
+    // Radio keeps what it is given
+    expect(normalizeOptions([""])).toEqual([{ label: "", value: "" }]);
   });
   it("normalizeOptions reads every form", () => {
     expect(normalizeOptions(["a", 2, { value: "b", label: "Bee" }, { value: 3 }, null, {}])).toEqual([

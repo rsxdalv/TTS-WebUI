@@ -15,8 +15,9 @@ func vocosNpzFile(next endpointFn) endpointFn {
 	return func(c *gradioCall, params any) (any, error) {
 		if view, err := objectView(params); err == nil {
 			if path, ok := view.get("npz_file").(string); ok && path != "" {
-				if c != nil && c.selfHost != "" && isGenerationName(path) {
-					path = (&url.URL{Scheme: "http", Host: c.selfHost, Path: "/api/webui-generations/" + path}).String()
+				// the voice lists name files the way the OS does (voices\Alice.npz on Windows)
+				if name := strings.ReplaceAll(path, "\\", "/"); c != nil && c.selfHost != "" && isGenerationName(name) {
+					path = (&url.URL{Scheme: "http", Host: c.selfHost, Path: "/api/webui-generations/" + name}).String()
 				}
 				v := view.clone()
 				v.set("npz_file", obj("__type", "local_cache_file", "path", path))
@@ -32,7 +33,7 @@ var generationFolders = []string{"voices/", "outputs/", "favorites/", "collectio
 
 // isGenerationName: a relative name that starts in one of the generation folders and has no way out of it.
 func isGenerationName(name string) bool {
-	if strings.Contains(name, "..") || strings.Contains(name, "\\") || strings.Contains(name, "?") || strings.Contains(name, "#") {
+	if strings.Contains(name, "..") || strings.Contains(name, "?") || strings.Contains(name, "#") {
 		return false
 	}
 	for _, f := range generationFolders {

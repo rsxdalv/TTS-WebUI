@@ -188,7 +188,15 @@ func TestExtPagesRefusesAnEndpointOutsideTheExtensionsOwnMount(t *testing.T) {
 		`"ext":{"a":{"url":"/api/gradio/demucs_stems","method":"GET"}}`:             false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/demucs"}}`:                                  false, // the raw route is not listed
 		`"ext":{"a":{"url":"/api/gradio/open_folder"}}`:                             true,  // the confined folder opener
-		`"ext":{"a":{"url":"/api/gradio/bark"}}`:                                    false, // another engine's route is not listed
+		`"ext":{"a":{"url":"/api/gradio/bark"}}`:                                    true,  // Bark
+		`"ext":{"a":{"url":"/api/gradio/reload_old_generation_dropdown"}}`:          true,
+		`"ext":{"a":{"url":"/api/gradio/bark_voice_generate","method":"POST"}}`:     true,
+		`"ext":{"a":{"url":"/api/gradio/save_config_bark"}}`:                        true,
+		`"ext":{"a":{"url":"/api/go-data/bark-voices","method":"GET"}}`:             true,
+		`"ext":{"a":{"url":"/api/go-data/outputs-save-voice"}}`:                     true,
+		`"ext":{"a":{"url":"/api/gradio/bark","method":"GET"}}`:                     false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/gradio/bark_favorite"}}`:                           false, // another route of the engine is not listed
+		`"ext":{"a":{"url":"/api/go-data/outputs-delete"}}`:                         false, // the generations' other writes are not listed
 		`"ext":{"a":{"url":"/api/extensions/uninstall"}}`:                           false, // the host's own space
 		`"ext":{"a":{"url":"/other.pkg/run"}}`:                                      false, // another extension's mount
 		`"ext":{"a":{"url":"//evil.test/pkg.x/run"}}`:                               false,

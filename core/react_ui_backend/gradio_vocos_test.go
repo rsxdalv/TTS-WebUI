@@ -27,3 +27,28 @@ func TestVocosNpzFileAddressBecomesALocalCacheFile(t *testing.T) {
 		t.Fatalf("empty address changed")
 	}
 }
+
+func TestVocosNpzFileReadsAGenerationNameFromTheApp(t *testing.T) {
+	var seen any
+	next := func(c *gradioCall, params any) (any, error) { seen = params; return nil, nil }
+	wrapped := vocosNpzFile(next)
+	c := &gradioCall{selfHost: "127.0.0.1:7999"}
+	path := func(in string) any {
+		if _, err := wrapped(c, obj("npz_file", in)); err != nil {
+			t.Fatal(err)
+		}
+		return seen.(*gradioObject).get("npz_file").(*gradioObject).get("path")
+	}
+	if got := path("voices/a b.npz"); got != "http://127.0.0.1:7999/api/webui-generations/voices/a%20b.npz" {
+		t.Fatalf("voice: %v", got)
+	}
+	if got := path("outputs/x/x.npz"); got != "http://127.0.0.1:7999/api/webui-generations/outputs/x/x.npz" {
+		t.Fatalf("output: %v", got)
+	}
+	// not a generation name: left as it was (the Vocos page's uploads, a way out of the folder, a full address)
+	for _, in := range []string{"file-input-cache/a.npz", "voices/../x.npz", "voices/a.npz?x=1", "http://elsewhere/voices/a.npz", "voices\a.npz"} {
+		if got := path(in); got != in {
+			t.Errorf("%q became %v", in, got)
+		}
+	}
+}

@@ -39,19 +39,47 @@ export const initialState: BarkGenerationParams = {
 
 export const barkGenerationId = "bark_generation-tab.v5";
 
+// What the Bark Bundled page (examples/ext-page-bark-react) declares as its state, for a page that was never opened: the Generate
+// tab is the one above, the rest is the page's own (the open tab, the voice picker, Voice Generation, the engine settings).
+export const initialBarkPageState = {
+  ...initialState,
+  tab: "generate",
+  refresh: 0,
+  voice_language: "English",
+  voice_speaker: "0",
+  voice_v2: true,
+  npz_audio: null,
+  voices_audio: null,
+  vg_tokenizer: "quantifier_hubert_base_ls960.pth @ GitMylo/bark-voice-cloning",
+  vg_use_gpu: true,
+  vg_audio: { __type: "local_cache_file", path: "https://www.mfiles.co.uk/mp3-downloads/gs-cd-track2.mp3" },
+  vg_filename: "",
+  vg_preview: null,
+  text_use_gpu: false,
+  text_use_small: false,
+  coarse_use_gpu: false,
+  coarse_use_small: false,
+  fine_use_gpu: false,
+  fine_use_small: false,
+  codec_use_gpu: false,
+  settings_note: "Changes will be automatically saved",
+};
+
+// The Bark page is the Bundled view of the engine page (bark-tts, tts_webui_extension.bark): its settings are saved under
+// ext-page.<id>. A voice becomes both history prompts, and the Generate tab opens.
 export const sendToBarkAsVoice = (voice?: string) => {
   if (!voice) return;
   updateLocalStorageWithFunction(
-    barkGenerationId,
-    (
-      barkParams: BarkGenerationParams = initialState
-    ): BarkGenerationParams => ({
-      ...barkParams,
+    "ext-page.bark-tts",
+    (saved: Record<string, any> = {}) => ({
+      ...initialBarkPageState,
+      ...saved,
       history_prompt: voice,
       history_prompt_semantic: voice,
+      tab: "generate",
     })
   );
-  router.push("/react/text-to-speech/bark/generation");
+  router.push("/python/bark?stage=bundled");
 };
 
 export const useBarkGenerationParams = () =>

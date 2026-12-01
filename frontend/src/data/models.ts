@@ -70,13 +70,10 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/suno-ai/bark",
         pkg: ext("bark"),
         tags: ["Speech", "Voices"],
-        // the helper pages of the original UI's Bark menu (the Vocos NPZ one is its own entry, under Audio Conversion)
-        pages: [
-          { label: "Voice Generation", href: "/react/text-to-speech/bark/bark_voice_generation" },
-          { label: "Voices", href: "/react/text-to-speech/bark/voices" },
-          { label: "Settings", href: "/react/text-to-speech/bark/bark_settings" },
-          { label: "More Voices", href: "https://ttswebui.com/promptecho/?utm_source=react_ui", external: true },
-        ],
+        // the engine page (its Bundled view is the React page: Generate, Voice Generation, Voices and Settings as tabs) is the way in;
+        // the old React pages are kept for now. Only the link out stays in the menu.
+        pages: [{ label: "More Voices", href: "https://ttswebui.com/promptecho/?utm_source=react_ui", external: true }],
+        disabled: true,
       },
       {
         title: "Tortoise",

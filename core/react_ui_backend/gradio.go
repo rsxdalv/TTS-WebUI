@@ -895,7 +895,9 @@ func bark(c *gradioCall, params any) (any, error) {
 		return nil, err
 	}
 	audio.set("data", audioURL)
-	return obj("audio", audio, "npz", parts[1], "metadata", parts[2], "folder_root", parts[3]), nil
+	out := obj("audio", audio, "npz", parts[1], "metadata", parts[2], "folder_root", parts[3])
+	barkAnswerStateNames(out)
+	return out, nil
 }
 
 func barkFavorite(c *gradioCall, params any) (any, error) {

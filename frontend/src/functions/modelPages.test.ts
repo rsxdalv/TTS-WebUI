@@ -8,12 +8,13 @@ import { reactPageGroups } from "./reactPages";
 const entryNamed = (title: string) => mergeModelsAndEngines(MODEL_GROUPS, null).flatMap((g) => g.entries).find((e) => e.title === title)!;
 
 describe("a model's other pages (Bark)", () => {
-  it("the Bark entry lists its helper pages after the ways to open it, the external one in a new tab", () => {
+  it("the Bark entry lists its link out after the ways to open it, in a new tab; its other pages are tabs of the Bundled page", () => {
     const links = submenuOf(entryNamed("Bark"));
     const texts = links.map((l) => l.text);
-    expect(texts).toEqual(expect.arrayContaining(["Voice Generation", "Voices", "Settings", "More Voices ↗"]));
-    expect(texts.indexOf("Voice Generation")).toBeGreaterThan(texts.indexOf("Python · React page"));
-    expect(links.find((l) => l.text === "Voices")?.href).toBe("/react/text-to-speech/bark/voices");
+    expect(texts).toContain("More Voices ↗");
+    expect(texts).not.toContain("Voices");
+    expect(texts.indexOf("More Voices ↗")).toBeGreaterThan(texts.indexOf("Python · Engine"));
+    expect(entryNamed("Bark").href).toBe("/python/bark");
     const more = links.find((l) => l.text.startsWith("More Voices"))!;
     expect(more.target).toBe("_blank");
     expect(more.href.startsWith("https://ttswebui.com/promptecho/")).toBe(true);
@@ -30,6 +31,6 @@ describe("a model's other pages (Bark)", () => {
 
   it("the React page list carries the pages of an entry", () => {
     const entry = reactPageGroups().flatMap((g) => g.entries).find((e) => e.title === "Bark")!;
-    expect(entry.pages?.map((p) => p.label)).toEqual(["Voice Generation", "Voices", "Settings", "More Voices"]);
+    expect(entry.pages?.map((p) => p.label)).toEqual(["More Voices"]);
   });
 });

@@ -102,6 +102,16 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/vocos_wav":      true,
 	"POST /api/gradio/vocos_npz":      true,
 	"POST /api/gradio/encodec_decode": true,
+	// Bark (one page, four tabs): generate; the voice menus (the generations' .npz files); make a voice from audio and load the tokenizer
+	// it uses; the saved model settings; the Voices list; copy a generation's voice into voices/. (encodec_decode, above, plays a voice.)
+	"POST /api/gradio/bark":                           true,
+	"POST /api/gradio/reload_old_generation_dropdown": true,
+	"POST /api/gradio/bark_voice_generate":            true,
+	"POST /api/gradio/bark_voice_tokenizer_load":      true,
+	"POST /api/gradio/get_config_bark":                true,
+	"POST /api/gradio/save_config_bark":               true,
+	"GET /api/go-data/bark-voices":                    true,
+	"POST /api/go-data/outputs-save-voice":            true,
 	// RVC: convert, the model and index lists, and the engine's own buttons that open their folders.
 	"POST /api/gradio/rvc":              true,
 	"POST /api/gradio/rvc_model_reload": true,

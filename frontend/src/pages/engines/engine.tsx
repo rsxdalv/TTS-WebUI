@@ -16,6 +16,7 @@ import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
 import { BackendAddresses, BackendStatus, Bundled, Rendered, StageLinks } from "../../zero-gradio/StageView";
+import { EngineConsole, EngineFailureTail } from "./EngineConsole";
 
 /**
  * /python/<name>: one Python engine, on one page. A header card says what the engine is doing and holds its one
@@ -49,6 +50,8 @@ const EnginePage = () => {
   // an engine that exited because the user shut it down did not fail
   const [stoppedByUser, setStoppedByUser] = React.useState(false);
   const [error, setError] = React.useState("");
+  // the process a start asked for that did not come up: its output is shown under the banner
+  const [startFailed, setStartFailed] = React.useState<"gradio" | "shim" | null>(null);
   // null: the settings are open only while the engine is not installed; the button sets it
   const alive = React.useRef(true);
   React.useEffect(() => {
@@ -122,6 +125,7 @@ const EnginePage = () => {
   // Start the process the view on show is drawn from.
   const start = async (which: "gradio" | "shim") => {
     setError("");
+    setStartFailed(null);
     setStoppedByUser(false);
     setPending(true);
     try {
@@ -133,8 +137,10 @@ const EnginePage = () => {
         await new Promise((r) => setTimeout(r, 1500));
         a = await goGetJson<Answer>(`${base}?variant=${which}`);
       }
-      if (a.state === "failed" || a.state === "exited")
+      if (a.state === "failed" || a.state === "exited") {
+        setStartFailed(which);
         setError(`${which === "shim" ? "The Gradio-free shim" : "The Gradio engine"} did not start${a.error ? `: ${a.error}` : "."}`);
+      }
       if (alive.current) setPending(false);
     } catch (e) {
       setPending(false);
@@ -268,6 +274,7 @@ const EnginePage = () => {
                         })}
                       </div>
                     )}
+                    {installed && <EngineConsole base={base} live={up || starting} initial={needs(stage.id)} />}
                     {shown && (
                       <div className="flex flex-col gap-2 rounded-md border p-3">
                         <div className="text-sm font-medium">Backends</div>
@@ -285,13 +292,19 @@ const EnginePage = () => {
         {error && (
           <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
             <TriangleAlertIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            {error}
+            <div className="min-w-0 flex-1">
+              {error}
+              {startFailed && <EngineFailureTail base={base} variant={startFailed} onOpenConsole={() => setShowSettings(true)} />}
+            </div>
           </div>
         )}
         {failed && !error && (
           <div className="flex items-start gap-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
             <TriangleAlertIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            The extension {answer?.state}. {answer?.error ?? ""}
+            <div className="min-w-0 flex-1">
+              The extension {answer?.state}. {answer?.error ?? ""}
+              <EngineFailureTail base={base} variant={needs(stage.id)} onOpenConsole={() => setShowSettings(true)} />
+            </div>
           </div>
         )}
 

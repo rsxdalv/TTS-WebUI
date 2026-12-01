@@ -1,0 +1,27 @@
+{
+  "id": "mms-tts",
+  "name": "MMS",
+  "pkg": "tts_webui_extension.mms",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/mms",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    },
+    "unload_model": {
+      "url": "/api/gradio/mms_unload_model",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

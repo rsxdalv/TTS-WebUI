@@ -75,7 +75,7 @@ export const FAMILIES: Family[] = [
       {
         id: "python-react",
         label: "Python · React page",
-        href: "/react/text-to-speech/kokoro",
+        href: enginePageHref(ext("kokoro")) + "?stage=bundled",
         pkg: ext("kokoro"),
       },
       {

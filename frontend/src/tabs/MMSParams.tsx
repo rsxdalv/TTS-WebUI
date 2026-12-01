@@ -56,7 +56,7 @@ export const sendToMMS = (melody?: string) => {
     (MMSParams: MMSParams = initialMMSParams) =>
       ({ ...MMSParams, melody } as MMSParams)
   );
-  router.push("/MMS");
+  router.push("/python/mms?stage=bundled");
 };
 
 export const useMMSParams = () =>

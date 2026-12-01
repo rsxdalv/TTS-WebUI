@@ -240,3 +240,15 @@ real shape of the status answer (offers installed models only, why there is noth
   page may be granted; they would be added to the list in `extPageHostEndpoints` or as sandbox capabilities.
 - **A page served by a running engine** (`GET /<pkg>/ui/page.json`) instead of a folder: the record would name the URL under `/<pkg>/` and the
   host would fetch it; nothing in the checks changes.
+
+## Kokoro's React page as an extension page (examples/ext-page-kokoro-react)
+
+- The built-in `/react/text-to-speech/kokoro` page written in the page format (no logic.js): `ext:generate` is the host's `POST /api/gradio/kokoro_generate` (now on `extPageHostEndpoints`), with `use_random_seed` omitted as the built-in page does. State names are the route's metadata keys (`text, voice, speed, model_name, use_gpu, seed`), so "use parameters" round-trips. Test: `src/ext-pages/kokoro.test.ts`.
+- `<History labelKey="text">` labels a card with the first 40 characters of that metadata field (default stays "History n").
+- Page id and history are `kokoro-tts` (a clean start; the old `kokoroParams.v4` and `kokoroGenerationHistory` do not carry over). It replaces the ejected page of the same id.
+- Packaged: commit `f72df12` on branch `react-slot-page` of a local clone of rsxdalv/tts_webui_extension.kokoro (0.4.0: `ui/page.json`, `extension.json`, `views.json`, `package-data`, the page source in `ui-src/`); a built wheel lists the three files. The local install under `.venvs/tts_webui_extension.kokoro` has the same files. Not pushed.
+- Retargeted: `sendToKokoro`, "Start with Kokoro" and the family's React variant open `/python/kokoro?stage=bundled`; Kokoro is `disabled` in data/models.ts (the old page stays at its address).
+
+### MMS (examples/ext-page-mms-react)
+
+Same move as Kokoro: the built-in `/react/text-to-speech/mms` page in the page format, `ext:generate` = `POST /api/gradio/mms` (`use_random_seed` omitted), id and history `mms-tts`, test `src/ext-pages/mms.test.ts`. Against the ejected page it adds the generation controls (iterations, Stop), Favorite and "use parameters" history items, Reset and the description; it keeps Unload Model through a new host route `POST /api/gradio/mms_unload_model` (on `extPageHostEndpoints`). It loses the searchable language box (a plain list of 1143 languages). Shipped in `tts_webui_extension.mms` 0.2.0 (`ui/page.json`, `ui/extension.json`, `ui/views.json`; source in `ui-src/page.tsx`), pushed to the repo's main. `sendToMMS` opens `/python/mms?stage=bundled`, and MMS is `disabled` in data/models.ts (the old React page stays at its address).

@@ -94,6 +94,8 @@ var extPageHostEndpoints = map[string]bool{
 	// Chatterbox: generate, and unload the engine's model.
 	"POST /api/gradio/chatterbox_tts":          true,
 	"POST /api/gradio/chatterbox_unload_model": true,
+	// Musicgen: generate (the audiocraft engine's route; the melody may be a local_cache_file).
+	"POST /api/gradio/musicgen": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

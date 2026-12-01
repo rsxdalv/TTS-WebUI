@@ -767,13 +767,33 @@ func fields(params any, names ...string) (map[string]any, error) {
 	return out, nil
 }
 
+// musicgenMelody is the melody a request names: an extension page's audio input holds a local_cache_file ({__type, path}), the
+// built-in page sends the address itself.
+func musicgenMelody(melody any) any {
+	if o, ok := melody.(*gradioObject); ok && o.get("__type") == "local_cache_file" {
+		return o.get("path")
+	}
+	return melody
+}
+
+// musicgenAnswerModelName: the answer's metadata names the model `model`, the request `model_name`. Say both, so "use parameters"
+// (which copies the metadata into a page's settings) restores the model.
+func musicgenAnswerModelName(out any) {
+	if o, ok := out.(*gradioObject); ok {
+		if m, ok := o.get("metadata").(*gradioObject); ok && m.has("model") && !m.has("model_name") {
+			m.set("model_name", m.get("model"))
+		}
+	}
+}
+
 func musicgen(c *gradioCall, params any) (any, error) {
 	f, err := fields(params, "melody", "model")
 	if err != nil {
 		return nil, err
 	}
 	others, _ := rest(params, "melody", "model")
-	melodyBlob, err := c.getFile(f["melody"])
+	melody := musicgenMelody(f["melody"])
+	melodyBlob, err := c.getFile(melody)
 	if err != nil {
 		return nil, err
 	}
@@ -783,7 +803,12 @@ func musicgen(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return simpleOutputMap(result)
+	out, err := simpleOutputMap(result)
+	if err != nil {
+		return nil, err
+	}
+	musicgenAnswerModelName(out)
+	return out, nil
 }
 
 func stableAudioGenerate(c *gradioCall, params any) (any, error) {

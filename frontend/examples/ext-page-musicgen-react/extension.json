@@ -1,0 +1,32 @@
+{
+  "id": "musicgen-tts",
+  "name": "Musicgen",
+  "pkg": "tts_webui_extension.audiocraft",
+  "nav": {
+    "group": "Audio/Music Generation"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/musicgen",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "model",
+        "prompt",
+        "hash",
+        "date",
+        "models",
+        "_version",
+        "_hash_version",
+        "_type",
+        "_audiocraft_version"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

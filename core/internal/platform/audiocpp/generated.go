@@ -93,6 +93,7 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 				ID:            strings.ReplaceAll(p.ID, "_", "-"),
 				Name:          p.Name + " (audio.cpp)",
 				Family:        f.Family,
+				FamilyName:    f.Name,
 				Dir:           p.ID,
 				GGUF:          p.GGUF,
 				GGUFs:         p.GGUFs,

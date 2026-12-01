@@ -204,8 +204,7 @@ it does not get, licences beyond what the table says, and the variants (q8 again
 `core/internal/serverpy/extcatalog/{catalog,requires,install}.go` (one `Options` field, one block in `RequiresGraph`, four small branches in
 `install.go`; the rest is in the new `audiocpp.go`), `core/internal/launcher/{extensions,serverpy}.go` (construct the platform, mount the
 control API, stop the server on close, list row), `core/internal/platform/requires/requires.go` (the reserved text), `extensions.json` (one
-group), `core/internal/platform/openai/{save,clip}.go` (a `Label` and an exported `SaveClip`), `core/ui/src/core-app/ExtensionsView.tsx`
-**and the embedded bundle under `core/internal/webui/assets/`** (rebuild it after a merge: `core/scripts/build-webui.*`), `frontend/src/routes.tsx`
+group), `core/internal/platform/openai/{save,clip}.go` (a `Label` and an exported `SaveClip`), `frontend/src/pages/launcher/ExtensionsView.tsx` (was `core/ui/src/core-app/`), `frontend/src/routes.tsx`
 and `components/Header.tsx` (one route and one menu entry).
 
 ### What a model is a build of (2026-11-30)

@@ -18,8 +18,10 @@ type Model struct {
 	ID      string // the id the server config gives it ("model" in a request)
 	Name    string
 	Family  string // audio.cpp family
-	Dir     string // models/<Dir>/
-	GGUF    string // the GGUF's file name in Dir: the main file, the one the server is given
+	// FamilyName is the family's name in the generated list ("Piper TTS"); empty for a hand-written model.
+	FamilyName string
+	Dir        string // models/<Dir>/
+	GGUF       string // the GGUF's file name in Dir: the main file, the one the server is given
 	// GGUFs are all the model's GGUF files when it has several (the backbone and its
 	// codec, speaker encoder, projector ...), GGUF first. The server finds the others
 	// next to the main one, so all of them must be in Dir. Empty for a one-file model.

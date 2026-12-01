@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AppWindowIcon, CodeXmlIcon, CopyIcon, PackageIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
+import { AppWindowIcon, CopyIcon, PackageIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Engine } from "./engine";
@@ -82,12 +82,11 @@ export const BackendStatus = ({ def, st }: { def: EngineDef; st: StageState }) =
   </div>
 );
 
-/** One icon per view: Classic is a window (Gradio's own page), Mirror a copy of it, Lite the fast shim, Custom code. */
+/** One icon per view: Classic is a window (Gradio's own page), Mirror a copy of it, Lite the fast shim, Bundled a package. */
 const STAGE_ICON: Record<StageId, LucideIcon> = {
   classic: AppWindowIcon,
   mirror: CopyIcon,
   lite: ZapIcon,
-  custom: CodeXmlIcon,
   bundled: PackageIcon,
 };
 
@@ -164,19 +163,6 @@ export const Rendered = ({ base }: { base: string }) => {
       </aside>
     </div>
   );
-};
-
-/** The Custom stage: the generated tab, which only needs the backend's call API. */
-export const Custom = ({ def, base }: { def: EngineDef; base: string }) => {
-  const [Tab, setTab] = React.useState<React.ComponentType<{ base: string }> | null>(null);
-  React.useEffect(() => {
-    let live = true;
-    def.generated?.().then((m) => live && setTab(() => m.default));
-    return () => {
-      live = false;
-    };
-  }, [def]);
-  return Tab ? <Tab base={base} /> : null;
 };
 
 /** The Bundled stage: the extension page the engine's package brings (checked already: `why("bundled")` is empty), and what it may do. */

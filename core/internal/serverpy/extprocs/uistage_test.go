@@ -11,7 +11,7 @@ import (
 func TestDefaultVariantFollowsTheStage(t *testing.T) {
 	for stage, want := range map[string]string{
 		"classic": "", "mirror": "", "": "", "turbo": "",
-		"lite": VariantShim, "custom": VariantShim,
+		"lite": VariantShim,
 	} {
 		if got := DefaultVariant(stage); got != want {
 			t.Errorf("DefaultVariant(%q) = %q, want %q", stage, got, want)
@@ -27,7 +27,7 @@ func TestDefaultVariantFollowsTheStage(t *testing.T) {
 }
 
 func TestDefaultStartRunsOnlyTheProcessOfTheStage(t *testing.T) {
-	for stage, want := range map[string]string{"classic": "", "mirror": "", "lite": VariantShim, "custom": VariantShim} {
+	for stage, want := range map[string]string{"classic": "", "mirror": "", "lite": VariantShim} {
 		m, _, _ := newMgr(t, nil)
 		res, err := m.StartDefault(context.Background(), "pkg", stage, StartRequest{})
 		if err != nil || res.Variant != want {
@@ -104,7 +104,7 @@ func TestShimThatFailsAsTheDefaultFallsBackToGradio(t *testing.T) {
 func TestFallbackReasonWithoutAShimMessageIsTheExit(t *testing.T) {
 	t.Setenv("FAKE_SHIM_FAIL", "Traceback: boom")
 	m, _, _ := newMgr(t, nil)
-	if _, err := m.StartDefault(context.Background(), "pkg", "custom", StartRequest{}); err != nil {
+	if _, err := m.StartDefault(context.Background(), "pkg", "lite", StartRequest{}); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, "fallback", func() bool { return m.Fallback("pkg") != "" })

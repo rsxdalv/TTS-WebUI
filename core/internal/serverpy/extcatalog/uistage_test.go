@@ -18,7 +18,7 @@ func TestUIStage(t *testing.T) {
 		entry("tab.inproc", "E", `"ui_stage":"lite"`)+`]}`)
 
 	for pkg, want := range map[string]string{
-		"eng.custom": StageCustom,
+		"eng.custom": StageLite, // an old "custom" reads as lite
 		"eng.lite":   StageLite,
 		"eng.none":   StageClassic, // missing
 		"eng.bogus":  StageClassic, // unknown value
@@ -48,7 +48,7 @@ func TestUIStage(t *testing.T) {
 
 	// no config source at all: the catalog alone
 	s.opts.Config = nil
-	if got := s.UIStage("eng.custom"); got != StageCustom {
+	if got := s.UIStage("eng.custom"); got != StageLite {
 		t.Errorf("without a config source: %q", got)
 	}
 }

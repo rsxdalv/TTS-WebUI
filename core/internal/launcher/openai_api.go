@@ -135,7 +135,7 @@ func (e engineAPI) Backend(ctx context.Context, en openaiapi.STTEngine) (string,
 	return "http://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(best.Port)), done, nil
 }
 
-// Ensure starts the engine's default process (the one of its ui_stage: the shim for lite and custom, which falls
+// Ensure starts the engine's default process (the one of its ui_stage: the shim for lite, which falls
 // back to Gradio when it fails to start) and waits until a process of the package is ready. Either serves the API:
 // both run the extension's own tab function, which is where an engine registers its model.
 func (e engineAPI) Ensure(ctx context.Context, pkg, proxyHost string) error {

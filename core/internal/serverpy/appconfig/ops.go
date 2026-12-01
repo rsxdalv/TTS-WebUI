@@ -199,7 +199,7 @@ func (s *Store) SetExtensionAutostart(name string, enabled bool) (bool, error) {
 }
 
 // UIStages are the values an engine's ui_stage may take (extcatalog.ValidStage is the same list).
-var UIStages = []string{"classic", "mirror", "lite", "custom", "bundled"}
+var UIStages = []string{"classic", "mirror", "lite", "bundled"}
 
 // SetExtensionUIStage sets the local override of the stage name opens on (extensions.ui_stage.<name>); "" removes it.
 // It reports whether the file changed. The override wins over the catalog's choice in both directions.

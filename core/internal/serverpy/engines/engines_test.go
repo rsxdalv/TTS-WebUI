@@ -253,7 +253,7 @@ func answerOf(t *testing.T, w *httptest.ResponseRecorder) Answer {
 }
 
 func TestOpenWithoutVariantStartsTheProcessOfTheStage(t *testing.T) {
-	for stage, want := range map[string]string{"classic": "", "mirror": "", "lite": "shim", "custom": "shim"} {
+	for stage, want := range map[string]string{"classic": "", "mirror": "", "lite": "shim"} {
 		p := &fakeProcs{}
 		h := New(Options{Cat: stagedCat{fakeCat{piper: nil}, stage}, Procs: p, Token: "tok", PublicPort: 7770})
 		a := answerOf(t, do(h, "POST", Prefix+piper+"/open", "tok"))

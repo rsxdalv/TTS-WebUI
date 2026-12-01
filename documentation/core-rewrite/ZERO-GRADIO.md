@@ -11,6 +11,11 @@ draws the same tab with the frontend's own components, and optionally takes Grad
 
 ## The stages
 
+> **Custom is retired (2026-12-01).** It was Lite with a frozen, hand-editable copy of the UI, and measured no different from Mirror or Lite (the table
+> below). A hand-made UI is the extension's **Bundled** page now (shown as **React**, EXT-PAGES.md). An old `ui_stage` / `ui_stage` override of
+> `custom` reads as `lite`; Kokoro's and MMS's generated tabs are deleted. The generator stays as an **ejection tool** (see "Adding an engine", step 4).
+> The sections below that describe Custom, and the measurements and checks that include it, are what was true when they were written.
+
 Each engine has one page, `/python/<name>`: a status bar with the extension's manager and the two backends behind it, and
 below it the engine's tab, shown as Gradio's own page (Classic, "the Gradio tab") or drawn by this app (Mirror, Lite,
 Custom). `?stage=<id>` picks the view, the engine's own `ui_stage` is the default, and the views in the header switch (a
@@ -24,7 +29,7 @@ the board only; the UI shows the names.
 | 0 | **Classic** | Gradio's own page in a frame | Gradio engine at `/<pkg>` |
 | A | **Mirror** | the frontend's renderer, from Gradio's `/config` | Gradio engine at `/<pkg>` |
 | B | **Lite** | the same renderer | the shim variant at `/zero-gradio/shim/<pkg>` |
-| C | **Custom** | a generated, hand-editable component (`frontend/scripts/zero-gradio/gen-tsx.mjs`) | the shim if it runs, else Gradio |
+| C | ~~Custom~~ | retired: a generated, hand-editable component; `gen-tsx.mjs` now ejects code to start a Bundled page from | |
 
 A stage that cannot be shown right now says why on its page: its backend is not running, or the renderer lacks a
 component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
@@ -48,15 +53,14 @@ process the stage needs and the view the stage draws. The other stages stay reac
 | `classic` (also: missing, unknown value) | Gradio | Gradio's page in a frame (`/python/<name>?stage=classic`) | yes |
 | `mirror` | Gradio | the renderer on Gradio (Mirror page) | yes |
 | `lite` | shim | the renderer on the shim (Lite page) | no |
-| `custom` | shim | the generated component (Custom page) | no |
+| `bundled` | Gradio | the extension's own page (React, EXT-PAGES.md) | yes (its routes go through the engine) |
 
-`custom` counts only when the frontend has a generated tab for the engine (`EngineDef.generated`); otherwise the
-frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` is `lite`.
+`custom` (retired) is read as `lite`, in the entry, the override and a `views.json`.
 
 - **The record.** `"ui_stage"` on a catalog entry with `"proxy": "native"` in `extensions.json` (ignored on others),
   set by hand. A local override wins in both directions: `config.json`, `"extensions": {"ui_stage":
   {"<package>": "classic"}}` (lower an engine that misbehaves, or raise one to try a stage before it is in the
-  catalog). No UI for it yet. Kokoro is `custom` (all four stages verified on the integration install, 2026-11-28).
+  catalog). No UI for it yet. Kokoro and MMS are `lite` (they were `custom`).
   `extcatalog.Store.UIStage(pkg)` resolves it; `appconfig.ExtensionLists.UIStage` reads the override (a wrong type is
   ignored, it must not stop the other lists from loading).
 - **Supported and preferred views (the extension's own manifest).** An extension says, in its package, which views it is verified for and which it wants to
@@ -72,8 +76,8 @@ frontend shows `lite`. Go does not know about generated tabs: for Go, `custom` i
   and MMS) as the one preference. The local override (`extensions.ui_stage.<pkg>`) goes first in `preferred` and may name a view the extension does not list
   (raise an engine to try a view, or lower one that misbehaves). `extcatalog.Store.UIViews(pkg)` resolves it (file unreadable, over 64 KiB or a link out of the
   package folder: it says nothing), `UIStage` is its first preferred view (the process Go starts), and the engine answer carries `ui_views: {supported, preferred}`.
-  The page opens on the **first preferred view that can be shown** (a bundled page that is not installed, a custom view with no generated tab and a shim that
-  failed are skipped; classic ends the list: `firstPreferred` in `registry.ts`, `useStageState`). An extension that declared its views shows **only the preferred
+  The page opens on the **first preferred view that can be shown** (a bundled page that is not installed, or a shim that
+  failed, is skipped; classic ends the list: `firstPreferred` in `registry.ts`, `useStageState`). An extension that declared its views shows **only the preferred
   ones** in the choice (the answer says `declared`; one with no `views.json` still shows every view). The other supported views are turned on in the engine's
   Settings, "More views" (kept in this browser: `engine-views.<pkg>` in localStorage, `enabledViews.ts`). The view being looked at is always shown, and a view
   outside `supported` stays reachable by link or override ("not set up for this extension" in "Opens on"). Tooltips say "preferred view number n". On the engine page the views are named **Gradio** (classic), Mirror, Lite, Custom and **React** (bundled); the bar starts with the model's name as the menu has it,
@@ -187,8 +191,9 @@ measure the dev server (unbundled modules). The scratch tooling is in `explore/g
    `Renderer.tsx` (one case) and `SUPPORTED_TYPES`.
 3. Start its shim variant. If the extension uses something the shim lacks, the process fails at import with
    `gradio shim has no 'X'`; add `X` to `tts_webui/zero_gradio/shim/gradio/__init__.py`.
-4. Optional, for a hand-polished tab: `node scripts/zero-gradio/gen-tsx.mjs <config.json> <Name>` writes
-   `src/zero-gradio/generated/<id>.tsx`; set `generated` in the entry.
+4. Optional, for a hand-made UI (**ejection**): `node scripts/zero-gradio/gen-tsx.mjs <config.json> <Name> > <file>.tsx` turns the UI the engine serves
+   into plain React code you own. It is a starting point, not a view: adapt it into the extension's Bundled page (EXT-PAGES.md) or ship it as an
+   extension of its own. (Not done: ejecting straight to the page format, which needs the engine's functions mapped to routes the host lists.)
 
 ## What the shim does not cover (found by scanning 97 local Python files, builtin extensions and `tts_webui/`)
 

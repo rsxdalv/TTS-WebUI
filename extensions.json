@@ -73,7 +73,7 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "mms",
-                "ui_stage": "custom",
+                "ui_stage": "lite",
                 "validation": "full"
             },
             {
@@ -125,7 +125,7 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "kokoro",
-                "ui_stage": "custom",
+                "ui_stage": "lite",
                 "validation": "full"
             },
             {

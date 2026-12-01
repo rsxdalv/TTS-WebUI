@@ -2,19 +2,17 @@ import { describe, expect, it } from "vitest";
 import { ENGINES, STAGES, firstPreferred, landingStage, registered, stageHref, stageTitle } from "./registry";
 
 const plain = { id: "x", title: "X", pkg: "p.x" };
-const withTab = { ...plain, generated: async () => ({ default: () => null }) };
 
 describe("landingStage", () => {
   it("is Classic for a missing or unknown stage", () => {
-    for (const s of [undefined, "", "classic", "turbo"]) expect(landingStage(s, plain)).toBe("classic");
+    for (const s of [undefined, "", "classic", "turbo"]) expect(landingStage(s)).toBe("classic");
   });
   it("keeps mirror and lite", () => {
-    expect(landingStage("mirror", plain)).toBe("mirror");
-    expect(landingStage("lite", plain)).toBe("lite");
+    expect(landingStage("mirror")).toBe("mirror");
+    expect(landingStage("lite")).toBe("lite");
   });
-  it("shows Custom only when the engine has a generated tab", () => {
-    expect(landingStage("custom", withTab)).toBe("custom");
-    expect(landingStage("custom", plain)).toBe("lite");
+  it("reads an old core's custom (the retired generated tab) as lite", () => {
+    expect(landingStage("custom")).toBe("lite");
   });
 });
 
@@ -36,7 +34,7 @@ describe("stage addresses", () => {
     for (const s of STAGES) expect(stageHref("other.pkg", s.id).split("?")[0].split("/").pop()).not.toContain(".");
   });
   it("name Classic the Gradio tab", () => {
-    expect(STAGES.map(stageTitle)).toEqual(["Gradio", "Mirror", "Lite", "Custom", "React"]);
+    expect(STAGES.map(stageTitle)).toEqual(["Gradio", "Mirror", "Lite", "React"]);
   });
 });
 
@@ -46,9 +44,9 @@ describe("firstPreferred", () => {
     expect(firstPreferred(["classic", "bundled"], can({ classic: true, bundled: true }))).toBe("classic");
     expect(firstPreferred(["bundled", "classic"], can({ classic: true, bundled: true }))).toBe("bundled");
   });
-  it("falls through a view that cannot be shown (no bundled page, no generated tab), and ends on classic", () => {
+  it("falls through a view that cannot be shown (no bundled page, a failed shim), and ends on classic", () => {
     expect(firstPreferred(["bundled", "lite"], can({ bundled: false, lite: true }))).toBe("lite");
-    expect(firstPreferred(["bundled", "custom"], can({ bundled: false, custom: false }))).toBe("classic");
+    expect(firstPreferred(["bundled", "lite"], can({ bundled: false, lite: false }))).toBe("classic");
     expect(firstPreferred([], can({}))).toBe("classic");
   });
   it("is not known until an earlier preference is: the page does not flash another view first", () => {

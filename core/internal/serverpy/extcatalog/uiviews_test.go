@@ -42,7 +42,7 @@ func TestUIViews(t *testing.T) {
 		"eng.narrow":    {[]string{"classic", "lite"}, []string{"lite"}, true},
 		"eng.nopref":    {[]string{"lite", "bundled"}, []string{"lite"}, true},
 		"eng.noclassic": {[]string{"bundled", "lite"}, []string{"bundled"}, true},
-		"eng.legacy":    {all, []string{"custom"}, false}, // no views.json: not declared, every view is shown
+		"eng.legacy":    {all, []string{"lite"}, false}, // no views.json: not declared, every view is shown; an old "custom" reads as lite
 		"eng.plain":     {all, []string{"classic"}, false},
 		"tab.inproc":    {[]string{"classic"}, []string{"classic"}, false}, // not an own-venv engine: no shim, no bundled page
 		"unknown":       {[]string{"classic"}, []string{"classic"}, false},
@@ -53,7 +53,7 @@ func TestUIViews(t *testing.T) {
 	}
 
 	// UIStage is the first preferred view: it is the process the engine starts
-	for pkg, want := range map[string]string{"eng.tortoise": StageClassic, "eng.narrow": StageLite, "eng.legacy": StageCustom, "eng.noclassic": StageBundled} {
+	for pkg, want := range map[string]string{"eng.tortoise": StageClassic, "eng.narrow": StageLite, "eng.legacy": StageLite, "eng.noclassic": StageBundled} {
 		if got := s.UIStage(pkg); got != want {
 			t.Errorf("UIStage(%s) = %q, want %q", pkg, got, want)
 		}

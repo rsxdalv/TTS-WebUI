@@ -15,11 +15,11 @@ import { ENGINES, STAGES, stageTitle, type StageId } from "../../zero-gradio/reg
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
-import { BackendAddresses, BackendStatus, Bundled, Custom, Rendered, StageLinks } from "../../zero-gradio/StageView";
+import { BackendAddresses, BackendStatus, Bundled, Rendered, StageLinks } from "../../zero-gradio/StageView";
 
 /**
  * /python/<name>: one Python engine, on one page. A header card says what the engine is doing and holds its one
- * Start / Stop button, the views (the Gradio tab, or Mirror, Lite, Custom: drawn by this app) and a Settings toggle;
+ * Start / Stop button, the views (Gradio, or Mirror, Lite, React: drawn by this app) and a Settings toggle;
  * the settings (install, update, enable, start with the app, uninstall, the two backends) open under it. Below is
  * the engine's tab. The engine's own choice (its ui_stage) is the view until `?stage=` says otherwise.
  *
@@ -34,7 +34,7 @@ type ExtState = {
 };
 
 /** The backend a view is drawn from: the Gradio engine for the Gradio tab, Mirror and Bundled (its page calls the host's /api/gradio routes), the Gradio-free shim for the rest. */
-const needs = (s: StageId): "gradio" | "shim" => (s === "lite" || s === "custom" ? "shim" : "gradio");
+const needs = (s: StageId): "gradio" | "shim" => (s === "lite" ? "shim" : "gradio");
 
 const EnginePage = () => {
   // /python/<name> (see enginePath: the dot of the package cannot be in a path)
@@ -330,11 +330,6 @@ const EnginePage = () => {
         {shown && !reason && stage.id === "mirror" && <Rendered key={st.gradioBase} base={st.gradioBase} />}
         {shown && !reason && stage.id === "lite" && <Rendered key={st.shimBase} base={st.shimBase} />}
         {shown && !reason && stage.id === "bundled" && <Bundled st={st} />}
-        {shown && !reason && stage.id === "custom" && (
-          <div className="max-w-xl">
-            <Custom def={shown} base={st.customBase} />
-          </div>
-        )}
       </div>
     </Template>
   );

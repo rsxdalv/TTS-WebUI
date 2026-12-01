@@ -5,7 +5,7 @@ package extcatalog
 //
 //	ui/views.json   {"supported": ["classic", "mirror", "lite", "bundled"], "preferred": ["classic", "bundled"]}
 //
-//   - supported: the views the extension is verified for (the stage names: classic, mirror, lite, custom, bundled). The others
+//   - supported: the views the extension is verified for (the stage names: classic, mirror, lite, bundled; an old "custom" reads as lite). The others
 //     stay out of the way: the page offers them as "not set up for this extension".
 //   - preferred: in order, the views it wants to open on. The first one that can be shown wins; the page falls through the list
 //     (a bundled page that is not installed, a shim that failed) and ends on classic, which an engine always has.
@@ -29,7 +29,7 @@ import (
 )
 
 // Stages is every view name, in the order the page lists them.
-var Stages = []string{StageClassic, StageMirror, StageLite, StageCustom, StageBundled}
+var Stages = []string{StageClassic, StageMirror, StageLite, StageBundled}
 
 // UIViews is what an engine supports and prefers. Both lists are in stage names, never empty, without repeats.
 type UIViews struct {
@@ -47,8 +47,8 @@ func stageList(v any) (out []string, ok bool) {
 		return nil, false
 	}
 	for _, it := range list {
-		if st, _ := it.(string); ValidStage(st) && !slices.Contains(out, st) {
-			out = append(out, st)
+		if st, _ := it.(string); ValidStage(canonicalStage(st)) && !slices.Contains(out, canonicalStage(st)) {
+			out = append(out, canonicalStage(st))
 		}
 	}
 	return out, true
@@ -74,7 +74,7 @@ func (s *Store) UIViews(pkg string) UIViews {
 				preferred = append(preferred, st)
 			}
 		}
-	} else if st := e.Str("ui_stage"); ValidStage(st) {
+	} else if st := canonicalStage(e.Str("ui_stage")); ValidStage(st) {
 		preferred = []string{st}
 	}
 	if len(preferred) == 0 {
@@ -85,7 +85,8 @@ func (s *Store) UIViews(pkg string) UIViews {
 	}
 	if s.opts.Config != nil {
 		if lists, err := s.opts.Config.ExtensionLists(); err == nil {
-			if st, ok := lists.UIStage[pkg]; ok && ValidStage(st) {
+			if st, ok := lists.UIStage[pkg]; ok && ValidStage(canonicalStage(st)) {
+				st = canonicalStage(st)
 				preferred = append([]string{st}, slices.DeleteFunc(slices.Clone(preferred), func(x string) bool { return x == st })...)
 				if !slices.Contains(supported, st) {
 					supported = append(supported, st)

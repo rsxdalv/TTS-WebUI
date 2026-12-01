@@ -92,11 +92,11 @@ func ValidateVariant(v string) error {
 	return err
 }
 
-// DefaultVariant is the process an engine starts for a ui_stage: the shim for lite and custom, the Gradio engine
-// otherwise. Go does not know about generated tabs, so custom is lite here.
+// DefaultVariant is the process an engine starts for a ui_stage: the shim for lite, the Gradio engine
+// otherwise.
 func DefaultVariant(stage string) string {
 	switch stage {
-	case "lite", "custom":
+	case "lite":
 		return VariantShim
 	}
 	return ""
@@ -324,7 +324,7 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 	return StartResult{Port: port, Pid: e.pid, Variant: req.Variant}, nil
 }
 
-// StartDefault starts the engine's default process for its ui_stage: the shim for lite and custom, the Gradio
+// StartDefault starts the engine's default process for its ui_stage: the shim for lite, the Gradio
 // engine otherwise. A shim started this way falls back to the Gradio engine if it fails before it is ready; once it
 // has, the default is the Gradio engine until the package is stopped (so a broken shim is not tried again and
 // again). The result says which process it is.

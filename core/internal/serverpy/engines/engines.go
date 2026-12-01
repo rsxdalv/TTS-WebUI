@@ -45,7 +45,7 @@ const (
 type Catalog interface {
 	Engine(pkg string) (name string, err error)
 	Engines() ([]extcatalog.InstalledEngine, error)
-	// UIStage is the stage the engine starts on: classic, mirror, lite or custom.
+	// UIStage is the stage the engine starts on: classic, mirror, lite or bundled.
 	UIStage(pkg string) string
 }
 
@@ -82,7 +82,7 @@ type Answer struct {
 	PublicPort int            `json:"public_port"`
 	// Path is where the router serves the engine's page, with a trailing slash.
 	Path string `json:"path"`
-	// UIStage is the stage the engine starts on (classic, mirror, lite, custom or bundled).
+	// UIStage is the stage the engine starts on (classic, mirror, lite or bundled).
 	UIStage string `json:"ui_stage"`
 	// UIViews is what the extension supports and prefers (extcatalog.UIViews): the page offers the supported views and opens on the
 	// first preferred one it can show. Absent when the catalog does not say (a test double).

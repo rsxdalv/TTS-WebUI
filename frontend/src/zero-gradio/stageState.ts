@@ -27,8 +27,6 @@ export function useStageState(def: EngineDef) {
   // Can the view be shown at all, whatever is running now? undefined: not known yet.
   const available = (id: StageId): boolean | undefined => {
     switch (id) {
-      case "custom":
-        return !!def.generated;
       case "lite":
         return !fallback;
       case "bundled":
@@ -38,7 +36,7 @@ export function useStageState(def: EngineDef) {
     }
   };
   // The first preferred view that can be shown (an older core sends none: its ui_stage is the one preference)
-  const defaultStage = !answer ? undefined : views ? firstPreferred(views.preferred, available) : landingStage(answer.ui_stage, def);
+  const defaultStage = !answer ? undefined : views ? firstPreferred(views.preferred, available) : landingStage(answer.ui_stage);
   // The views the extension is not set up for are dimmed in the choice; they stay reachable (a link, the local override).
   const unsupported = (id: StageId): boolean => !!views && !views.supported.includes(id);
   // The choice shows the preferred views and the ones the user turned on; the rest of the supported ones are offered in Settings.
@@ -61,9 +59,6 @@ export function useStageState(def: EngineDef) {
             ? `The Gradio-free shim failed to start (${fallback}); the engine runs on Gradio.`
             : "The Gradio-free shim is not running.";
         return lacks(shim).length ? `The renderer lacks: ${lacks(shim).join(", ")}.` : undefined;
-      case "custom":
-        if (!def.generated) return "No generated tab for this engine yet.";
-        return shim.kind === "up" || gradio.kind === "up" ? undefined : "Neither backend is running.";
       case "bundled":
         if (!pages) return "Looking for the extension's page…";
         if (listProblem(pages)) return listProblem(pages);
@@ -75,9 +70,7 @@ export function useStageState(def: EngineDef) {
   };
   // Starting a backend only helps when a backend is what the view lacks: a page that is missing or refused, or the control port, is not fixed by it.
   const startable = (id: StageId) => id !== "bundled" || (!!pages && !listProblem(pages) && bundled?.status === "ok");
-  // The generated tab prefers the shim (a call there is a few ms, Gradio's queue costs about 100) and falls back to Gradio.
-  const customBase = shim.kind === "up" ? shimBase : gradioBase;
-  return { gradio, shim, gradioBase, shimBase, customBase, bundled, startable, why, unsupported, preferredRank, views, visible, extras, enabled, setEnabled, defaultStage, fallback };
+  return { gradio, shim, gradioBase, shimBase, bundled, startable, why, unsupported, preferredRank, views, visible, extras, enabled, setEnabled, defaultStage, fallback };
 }
 
 export type StageState = ReturnType<typeof useStageState>;

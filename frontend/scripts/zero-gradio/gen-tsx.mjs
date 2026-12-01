@@ -1,6 +1,10 @@
-// node scripts/zero-gradio/gen-tsx.mjs <config.json> <ComponentName> > src/zero-gradio/generated/<name>.tsx
-// Build-time conversion: a Gradio-style /config in, a plain React component out.
-// What it drops compared with the runtime renderer: the schema, the interpreter and the
+// EJECT: turn the UI an engine serves (Mirror and Lite draw it live from its /config) into plain React code you own and edit.
+//   node scripts/zero-gradio/gen-tsx.mjs <config.json> <ComponentName> > <your file>.tsx
+// A developer's tool, not a view of the app (the Custom view that used to show these files is retired: it was Lite with a
+// frozen copy of the UI). What the result is for is the starting point of a hand-made UI that you ship as the extension's
+// Bundled page (documentation/core-rewrite/EXT-PAGES.md) or as an extension of its own.
+// Build-time conversion: a Gradio-style /config in, a plain React component out. It imports ../runtime (src/zero-gradio/runtime.tsx:
+// the call protocol and a few widgets). What it drops compared with the runtime renderer: the schema, the interpreter and the
 // state map. What it keeps: exactly the wiring (inputs, outputs, then-chains) as code you can edit.
 import { readFileSync } from "node:fs";
 

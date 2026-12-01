@@ -188,7 +188,7 @@ export const VOCABULARY: Record<string, ComponentSpec> = {
   Markdown: { group: "display", children: "none", props: { value: req(tmpl), className: cls } },
   Image: { group: "display", children: "none", props: { src: req({ kind: "url" }), alt: tmpl, className: cls } },
   AudioOutput: { group: "display", children: "none", props: { value: expr, label: tmpl, className: cls } },
-  History: { group: "display", children: "none", props: { filter: { kind: "json" }, className: cls } },
+  History: { group: "display", children: "none", props: { filter: { kind: "json" }, labelKey: { kind: "string" }, className: cls } },
   HyperParameters: { group: "display", children: "none", props: { className: cls } },
   Button: {
     group: "input",

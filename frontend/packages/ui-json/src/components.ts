@@ -76,7 +76,7 @@ export const Text = comp<Styled & { value: string }>("Text");
 export const Markdown = comp<Styled & { value: string }>("Markdown");
 export const Image = comp<Styled & { src: string; alt?: string }>("Image");
 export const AudioOutput = comp<Styled & { value?: string; label?: string }>("AudioOutput");
-export const History = comp<Styled & { filter?: string[] }>("History");
+export const History = comp<Styled & { filter?: string[]; labelKey?: string }>("History");
 export const HyperParameters = comp<Styled>("HyperParameters");
 
 // containers

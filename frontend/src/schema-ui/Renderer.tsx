@@ -447,8 +447,17 @@ const AudioOutputTag = ({ node, p }: TagProps) => {
 
 const HistoryTag = ({ p }: TagProps) => {
   const rt = useRuntime() as Runtime;
-  return <GenerationHistorySimple name={rt.page.title || rt.page.id} historyData={rt.history} setHistoryData={rt.setHistory} funcs={rt.funcs} filter={Array.isArray(p.filter) ? p.filter.map(String) : []} />;
+  return <GenerationHistorySimple name={rt.page.title || rt.page.id} historyData={rt.history} setHistoryData={rt.setHistory} funcs={rt.funcs} filter={Array.isArray(p.filter) ? p.filter.map(String) : []} getLabel={labelOf(p.labelKey)} />;
 };
+
+/** A history card's label: the first 40 characters of the metadata field the page names (`labelKey`); without it the card is numbered. */
+const labelOf = (key: unknown) =>
+  typeof key === "string" && key
+    ? (item: any) => {
+        const v = item?.metadata?.[key];
+        return typeof v === "string" && v ? v.slice(0, 40) : "History";
+      }
+    : undefined;
 
 /** The host's generation controls (iterations, Generate, Stop). Generate calls the page's `ext:generate` and adds the result to the history. */
 const HyperParametersTag = ({ p }: TagProps) => {

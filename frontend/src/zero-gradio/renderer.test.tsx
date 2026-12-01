@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, StatusBar, fileAccept, unsupportedTypes } from "./Renderer";
+import { Page, StatusBar, fileAccept, htmlFrameHeight, unsupportedTypes } from "./Renderer";
 
 // A cut of what Tortoise's tab sends: a dropdown with its two icon buttons in a row, a file input, a normal button.
 const config: Config = {
@@ -154,5 +154,29 @@ describe("rows share their width as Gradio does", () => {
     const html = renderToStaticMarkup(<Page engine={e} />);
     expect(html.match(/min-width:min\(320px, 100%\)/g)).toHaveLength(2);
     expect(html.match(/min-width:min\(160px, 100%\)/g)!.length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("html", () => {
+  const withHtml: Config = {
+    version: "5",
+    layout: { id: 0, children: [{ id: 1 }] },
+    components: [{ id: 1, type: "html", props: { value: '<h2>Chatterbox TTS</h2><script>alert(1)</script><p>3.2 GB</p>' } }],
+    dependencies: [],
+  };
+
+  it("is supported, and drawn in a frame with no sandbox permissions that loads nothing from outside", async () => {
+    expect(unsupportedTypes(withHtml)).toEqual([]);
+    const html = renderToStaticMarkup(<Page engine={await loaded(withHtml)} />);
+    expect(html).toMatch(/<iframe[^>]*sandbox=""/);
+    expect(html).toContain("Content-Security-Policy");
+    expect(html).toContain("default-src &#x27;none&#x27;");
+    expect(html).not.toMatch(/<h2>Chatterbox/); // the markup is in the frame's srcdoc (escaped), never in the page
+  });
+
+  it("the frame’s height follows the number of blocks", () => {
+    expect(htmlFrameHeight("text")).toBe(48);
+    expect(htmlFrameHeight("<h2>a</h2><p>b</p>")).toBe(64);
+    expect(htmlFrameHeight("<p>x</p>".repeat(100))).toBe(480);
   });
 });

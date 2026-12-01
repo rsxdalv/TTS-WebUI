@@ -18,7 +18,7 @@ import type { Engine, FileData, Node } from "./engine";
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
   "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
-  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json",
+  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html",
 ]);
 
 /**
@@ -102,6 +102,19 @@ function FileField({ id }: { id: number }) {
     </Field>
   );
 }
+/**
+ * What a `gr.HTML` shows: the engine's markup in an iframe with an opaque origin (`sandbox=""`: no scripts, no forms, no same-origin)
+ * under a policy that loads nothing from outside (no network, only inline styles and data: images). It never enters this page.
+ */
+export const htmlFrameDocument = (html: string): string =>
+  `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}</style>${html}`;
+
+/** A frame cannot size itself without scripts: a guess from the markup (about one line per block tag or line break), which the user can drag taller. */
+export const htmlFrameHeight = (html: string): number => {
+  const lines = (html.match(/<\/(h[1-6]|p|div|li|tr|pre)>|<br\s*\/?>/gi) ?? []).length || 1;
+  return Math.min(480, Math.max(48, 24 * lines + 16));
+};
+
 export const unsupportedTypes = (config: { components: { type: string }[] }): string[] =>
   [...new Set(config.components.map((c) => c.type).filter((t) => !SUPPORTED_TYPES.has(t)))];
 
@@ -248,6 +261,16 @@ function Block({ node }: { node: Node }) {
       );
     case "markdown":
       return <SimpleMarkdown text={String(val ?? "")} className="text-foreground" />;
+    case "html":
+      return (
+        <iframe
+          title={String(e.prop(c.id, "label") || "HTML")}
+          sandbox=""
+          srcDoc={htmlFrameDocument(String(val ?? ""))}
+          className="w-full resize-y rounded-md border bg-background"
+          style={{ height: htmlFrameHeight(String(val ?? "")) }}
+        />
+      );
     case "textbox": {
       const lines = Number(e.prop(c.id, "lines") ?? 1);
       const ro = interactive === false;

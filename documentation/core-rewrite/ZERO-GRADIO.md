@@ -266,8 +266,10 @@ repo's `tts_webui` first on its path, so by reading, these three fail at import 
 ## Security (see SECURITY-NOTES.md)
 
 - The renderer never inserts HTML. Markdown goes through `SimpleMarkdown`, which builds elements. An extension's
-  `gr.HTML` is untrusted: it belongs in a sandboxed iframe with an opaque origin (no `allow-scripts` together with
-  `allow-same-origin`), not in this page. Not implemented yet: the renderer shows it as unsupported.
+  `gr.HTML` is untrusted: it is drawn in an iframe with `sandbox=""` (opaque origin, no scripts, no forms) whose document
+  carries a policy that loads nothing from outside (`default-src 'none'`, inline styles and `data:` images only), never in this page
+  (`htmlFrameDocument` in `zero-gradio/Renderer.tsx`). The frame cannot size itself without scripts: its height is a guess from the
+  markup (24px per block tag, 48 to 480px) and the frame can be dragged taller. Mirror and Lite both draw it, so Chatterbox's banner no longer blocks them.
 - The shim listens on 127.0.0.1 and is reached through the router, like any engine route. Cross-origin access is off
   unless `TTS_SHIM_CORS_ORIGINS` names origins (development).
 - It serves only the api names it recorded and only audio files it wrote (by id, no path parameter).

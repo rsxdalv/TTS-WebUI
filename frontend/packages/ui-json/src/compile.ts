@@ -260,7 +260,9 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     }
     if (typeof v === "string") return noteCall(path, v, ["ext", "host", "logic"]) ? { call: v } : undefined;
     if (Array.isArray(v)) {
-      const list = v.map((x) => normAction(x, path, scope, depth + 1));
+      // an action after the first (in a list, or in `then`) may read `result`: the answer of the one before it
+      const chained = { ...scope, locals: new Set([...scope.locals, "result"]) };
+      const list = v.map((x, i) => normAction(x, path, i === 0 ? scope : chained, depth + 1));
       if (!v.length) {
         error(path, "an empty list of actions");
         return undefined;
@@ -293,7 +295,8 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     }
     if (v.then !== undefined) {
       const thens = Array.isArray(v.then) ? v.then : [v.then];
-      const list = thens.map((x) => normAction(x, path, scope, depth + 1));
+      const chained = { ...scope, locals: new Set([...scope.locals, "result"]) };
+      const list = thens.map((x) => normAction(x, path, chained, depth + 1));
       if (list.every(Boolean)) out.then = list as Action[];
     }
     return out;

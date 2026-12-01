@@ -83,6 +83,10 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/maha":                    true,
 	"POST /api/gradio/maha_tts_refresh_voices": true,
 	"POST /api/gradio/maha_tts_unload_model":   true,
+	// VALL-E X: generate, and the two previews (tokens, sentences) of the built-in page.
+	"POST /api/gradio/vall_e_x_generate":                  true,
+	"POST /api/gradio/vall_e_x_tokenize":                  true,
+	"POST /api/gradio/vall_e_x_split_text_into_sentences": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

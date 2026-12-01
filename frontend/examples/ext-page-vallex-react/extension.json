@@ -1,0 +1,34 @@
+{
+  "id": "vall-e-x",
+  "name": "VALL-E X",
+  "pkg": "tts_webui_extension.vall_e_x",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/vall_e_x_generate",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "tokens",
+        "split_text"
+      ]
+    },
+    "tokenize": {
+      "url": "/api/gradio/vall_e_x_tokenize",
+      "method": "POST"
+    },
+    "split_text": {
+      "url": "/api/gradio/vall_e_x_split_text_into_sentences",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch",
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

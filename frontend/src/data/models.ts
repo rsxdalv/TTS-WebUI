@@ -115,6 +115,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/Plachtaa/VALL-E-X",
         pkg: ext("vall_e_x"),
         tags: ["English", "Chinese", "Japanese"],
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
       },
     ],
   },

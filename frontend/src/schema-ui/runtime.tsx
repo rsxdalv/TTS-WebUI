@@ -152,7 +152,9 @@ export function makeActions(d: ActionDeps) {
     const at = a.call.indexOf(":");
     const scheme = a.call.slice(0, at);
     const name = a.call.slice(at + 1);
-    const args = a.args ? Object.fromEntries(Object.entries(a.args).map(([k, src]) => [k, ev(src, ctxOf(locals))])) : undefined;
+    // `result` is the answer of the action before this one in the chain (the first action of a chain has none)
+    const here = prev === undefined ? locals : { ...locals, result: prev };
+    const args = a.args ? Object.fromEntries(Object.entries(a.args).map(([k, src]) => [k, ev(src, ctxOf(here))])) : undefined;
     if (scheme === "ext") return callExt(name, args);
     if (scheme === "host") {
       if (!(HOST_CAPABILITIES as readonly string[]).includes(name)) throw new Error(`this host has no capability host:${name}`);

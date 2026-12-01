@@ -51,7 +51,7 @@ export const sendToVallex = (melody?: string) => {
     (vallexParams: VallexParams = initialVallexParams) =>
       ({ ...vallexParams, melody } as VallexParams)
   );
-  router.push("/vallex");
+  router.push("/python/vall_e_x?stage=bundled");
 };
 
 export const useVallexParams = () =>

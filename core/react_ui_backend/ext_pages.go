@@ -98,6 +98,10 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/musicgen": true,
 	// ACE-Step: the one-call route the built-in page uses.
 	"POST /api/gradio/ace_step_infer": true,
+	// Vocos (one page, two tabs): the wav restore, the NPZ restore, and the Encodec decode of the NPZ tab.
+	"POST /api/gradio/vocos_wav":      true,
+	"POST /api/gradio/vocos_npz":      true,
+	"POST /api/gradio/encodec_decode": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

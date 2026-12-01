@@ -1,0 +1,35 @@
+{
+  "id": "vocos-tts",
+  "name": "Vocos",
+  "pkg": "tts_webui_extension.vocos",
+  "nav": {
+    "group": "Audio Conversion"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/vocos_wav",
+      "method": "POST",
+      "omit": [
+        "npz_file",
+        "wav_output",
+        "npz_output",
+        "encodec_output",
+        "tab"
+      ]
+    },
+    "npz": {
+      "url": "/api/gradio/vocos_npz",
+      "method": "POST"
+    },
+    "encodec": {
+      "url": "/api/gradio/encodec_decode",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch"
+    ],
+    "logic": []
+  }
+}

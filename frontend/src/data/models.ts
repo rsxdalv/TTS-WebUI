@@ -212,6 +212,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing"],
+        // the engine page (its Bundled view is the Wav and NPZ page) is the way in; the old React page is kept for now
+        disabled: true,
       },
       {
         title: "Vocos NPZ",
@@ -220,6 +222,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing", "Bark"],
+        // the same Bundled page, NPZ tab
+        disabled: true,
       },
     ],
   },

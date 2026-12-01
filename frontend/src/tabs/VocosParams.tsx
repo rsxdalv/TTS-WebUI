@@ -20,18 +20,25 @@ export const initialState: VocosParams = {
 
 export type VocosResult = GradioFile;
 
+// What the Bundled page (examples/ext-page-vocos-react) declares as its state, for a page that was never opened.
+const initialVocosPageState = { ...initialState, npz_file: "", wav_output: null, npz_output: null, encodec_output: null, tab: "wav" };
+
 export const vocosId = "vocos_wav-tab";
 
+// The Vocos page is the Bundled view of the engine page (vocos-tts, tts_webui_extension.vocos): its settings are saved under
+// ext-page.<id>, and its audio input holds a local cache file. The wav tab is the one send-to fills.
 export const sendToVocos = (audio?: string) => {
   if (!audio) return;
   updateLocalStorageWithFunction(
-    vocosId,
-    (vocosParams: VocosParams = initialState) => ({
-      ...vocosParams,
+    "ext-page.vocos-tts",
+    (saved: Record<string, any> = {}) => ({
+      ...initialVocosPageState,
+      ...saved,
       audio: toLocalCacheFile(audio),
+      tab: "wav",
     })
   );
-  router.push("/vocos_wav");
+  router.push("/python/vocos?stage=bundled");
 };
 
 export const useVocosParams = () =>

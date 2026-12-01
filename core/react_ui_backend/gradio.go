@@ -1093,8 +1093,8 @@ var gradioEndpoints = map[string]endpointFn{
 	"magnet":                  simpleEndpoint("/magnet"),
 
 	"vocos_wav":      resolvedPassThrough("/vocos_wav", firstOf),
-	"vocos_npz":      resolvedPassThrough("/vocos_npz", firstOf),
-	"encodec_decode": resolvedPassThrough("/encodec_decode", firstOf),
+	"vocos_npz":      vocosNpzFile(resolvedPassThrough("/vocos_npz", firstOf)),
+	"encodec_decode": vocosNpzFile(resolvedPassThrough("/encodec_decode", firstOf)),
 
 	"bark_voice_tokenizer_load":      barkVoiceTokenizerLoad,
 	"bark_voice_generate":            barkVoiceGenerate,

@@ -15,8 +15,13 @@ const TAG_LABELS: Record<string, string> = {
   // Where it runs, not how finished it is.
   mac: "Mac",
   onnx: "ONNX",
+  audiocpp: "audio.cpp",
   "no-python": "No Python",
+  uv: "uv",
 };
+
+/** The text of a tag's badge; a tag the labels do not know is shown as it is. */
+export const tagLabel = (t: string): string => TAG_LABELS[t] ?? t;
 
 export const isSoon = (r: Route): boolean => !!r.tags?.includes("planned");
 

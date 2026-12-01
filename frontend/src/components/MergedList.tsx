@@ -4,6 +4,7 @@ import { useGradioTabs } from "../functions/gradioTabs";
 import { useInstalledEngines } from "../functions/engineState";
 import { useAudioCppModels } from "../functions/audioCppModels";
 import { useOnnxEngines } from "../functions/onnxEngines";
+import { tagLabel } from "./menu/labels";
 import {
   installedState,
   mergedGroups,
@@ -50,7 +51,7 @@ export const MergedList = ({ group, headings = true }: { group?: string; heading
           )}
           {e.tags?.map((t) => (
             <span key={t} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              {t}
+              {tagLabel(t)}
             </span>
           ))}
           {submenuOf(e).length > 0 && (

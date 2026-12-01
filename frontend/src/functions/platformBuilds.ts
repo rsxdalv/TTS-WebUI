@@ -22,6 +22,8 @@ export type PlatformBuild = {
   /** When it is an entry of its own. */
   title: string;
   description?: string;
+  /** Badges of the entry when it is new (the runtime, "onnx"), not part of its title. */
+  tags?: string[];
 };
 
 const textToSpeech = (merged: MergedGroup[], entries: MergedEntry[]) => {
@@ -48,6 +50,12 @@ export const addBuilds = (
     e.variants.push(b.variant);
     e[b.platform] = [...(e[b.platform] ?? []), ...b.ids];
   };
+  // A build that joins a group of its own (not a Python model) adds its runtime's badge to the group.
+  const joinGroup = (e: MergedEntry, b: PlatformBuild) => {
+    join(e, b);
+    const tags = [...new Set([...(e.tags ?? []), ...(b.tags ?? [])])];
+    if (tags.length) e.tags = tags;
+  };
   for (const b of builds) {
     const target = b.buildOf ? entries.find((e) => e.pkg === b.buildOf) : undefined;
     if (target) {
@@ -56,7 +64,7 @@ export const addBuilds = (
     }
     const existing = b.group ? groups.get(b.group) : undefined;
     if (existing) {
-      join(existing, b);
+      joinGroup(existing, b);
       continue;
     }
     const about = b.group ? aboutOf(b.group) : undefined;
@@ -68,6 +76,7 @@ export const addBuilds = (
       [b.platform]: [...b.ids],
       ...(about ? { about } : {}),
       kind: "engine",
+      ...(b.tags?.length ? { tags: b.tags } : {}),
     };
     if (b.group) groups.set(b.group, e);
     fresh.push(e);
@@ -92,4 +101,5 @@ export const audioCppBuilds = (models: AudioCppModel[]): PlatformBuild[] =>
     group: m.group,
     groupTitle: m.group_title,
     title: audioCppName(m),
+    tags: ["audiocpp"],
   }));

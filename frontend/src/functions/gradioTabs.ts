@@ -18,7 +18,7 @@ export type GradioTab = {
   children: GradioTab[];
   /** Set for an extension that runs in its own venv: its package name. */
   pkg?: string;
-  /** Status of the entry from the catalog: "unstable", "early-access", "planned", "mac", "onnx", "no-python". */
+  /** Status of the entry from the catalog: "unstable", "early-access", "planned", "mac", "onnx", "no-python", "uv". */
   tags?: string[];
 };
 
@@ -58,6 +58,10 @@ type CatalogEntry = {
   tags?: string[];
 };
 
+/** The catalog marks an engine that runs in its own venv with a "(uv)" ending its name: the name without it, and the badge for it. */
+const UV_SUFFIX = /\s*\(uv\)\s*$/i;
+export const withoutUv = (name: string): string => name.replace(UV_SUFFIX, "");
+
 const unique = (tabs: GradioTab[]): GradioTab[] => {
   const seen = new Map<string, number>();
   return tabs.map((t) => {
@@ -73,13 +77,17 @@ export const tabsFromCatalog = (catalog: CatalogEntry[]): GradioTab[] =>
     const children = unique(
       catalog
         .filter((e) => e.extension_class === cls && !e.react_page && tabSlug(e.name || ""))
-        .map((e) => ({
-          label: e.name,
-          slug: tabSlug(e.name),
-          children: [],
-          ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
-          ...(e.tags?.length ? { tags: e.tags } : {}),
-        }))
+        .map((e) => {
+          // the slug keeps the catalog's full name, so the links of an engine do not change with its label
+          const tags = [...(e.tags ?? []), ...(UV_SUFFIX.test(e.name) && !e.tags?.includes("uv") ? ["uv"] : [])];
+          return {
+            label: withoutUv(e.name),
+            slug: tabSlug(e.name),
+            children: [],
+            ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
+            ...(tags.length ? { tags } : {}),
+          };
+        })
     );
     return children.length ? [{ label, slug: tabSlug(label), children }] : [];
   });

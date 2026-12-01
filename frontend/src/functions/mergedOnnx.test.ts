@@ -45,7 +45,7 @@ describe("addOnnx", () => {
     const g = groups();
     addOnnx(g, [engine("tts_webui_onnx.other", "Other (ONNX)", false)]);
     const last = g[0].entries[g[0].entries.length - 1];
-    expect(last).toMatchObject({ title: "Other (ONNX)", href: "/onnx/tts_webui_onnx.other", onnx: ["tts_webui_onnx.other"] });
+    expect(last).toMatchObject({ title: "Other", tags: ["onnx"], href: "/onnx/tts_webui_onnx.other", onnx: ["tts_webui_onnx.other"] });
     expect(last.variants.map((v) => v.label)).toEqual([ONNX_REACT]);
   });
 
@@ -100,8 +100,9 @@ describe("addOnnx, models installed from the catalog", () => {
   it("makes one Piper entry of all the voices, with one link, not an entry or a link each", () => {
     const g = groups();
     addOnnx(g, [amy, amy8, thorsten]);
-    expect(g[0].entries.map((e) => e.title)).toEqual(["Kitten TTS", "Piper (ONNX)"]);
+    expect(g[0].entries.map((e) => e.title)).toEqual(["Kitten TTS", "Piper"]);
     const piper = g[0].entries[1];
+    expect(piper.tags).toEqual(["onnx"]);
     expect(piper.description).toBe("3 voices");
     expect(piper.variants.map((v) => v.label)).toEqual(["ONNX · Piper"]);
     expect(piper.href).toBe("/onnx/onnx%3Avits-piper-en_US-amy-low");

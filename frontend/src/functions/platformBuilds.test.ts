@@ -42,6 +42,17 @@ describe("addBuilds", () => {
     expect(pocket.variants.map((v) => v.label)).toEqual(["audio.cpp · a", "audio.cpp · b"]);
   });
 
+  it("puts a family of two platforms in one entry when its Python build is not in the menu, with a badge per runtime", () => {
+    const g = groups();
+    addBuilds(g, [
+      build("gguf", { buildOf: "p.not_listed", group: "piper", groupTitle: "Piper", tags: ["audiocpp"] }),
+      build("voices", { platform: "onnx", buildOf: "p.not_listed", group: "piper", groupTitle: "Piper", tags: ["onnx"] }),
+    ]);
+    expect(g[0].entries.map((e) => e.title)).toEqual(["Kokoro", "Piper"]);
+    expect(g[0].entries[1]).toMatchObject({ audiocpp: ["gguf"], onnx: ["voices"], tags: ["audiocpp", "onnx"] });
+    expect(g[0].entries[1].variants).toHaveLength(2);
+  });
+
   it("is an entry of its own when it is a build of nothing and in no group, and falls back to its own entry when the target is not there", () => {
     const g = groups();
     addBuilds(g, [build("m"), build("n", { buildOf: "p.not_there" })]);

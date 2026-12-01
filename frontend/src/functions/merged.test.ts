@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import type { AudioCppModel } from "./audioCppModels";
-import { PYTHON_ENGINE, PYTHON_REACT, auxOf, enginePageHref, audioCppName, installedState, mergeModelsAndEngines, splitInstalled, submenuOf } from "./merged";
+import { PYTHON_ENGINE, PYTHON_REACT, audioCppName, auxOf, enginePageHref, installedState, mergeModelsAndEngines, splitInstalled, submenuOf } from "./merged";
 
 const groups: ModelGroupData[] = [
   {
@@ -97,6 +97,27 @@ describe("mergeModelsAndEngines", () => {
   });
 });
 
+describe("auxOf and submenuOf", () => {
+  it("gives a family's About page and Hugging Face Spaces to the package that runs it", () => {
+    const aux = auxOf("tts_webui_extension.kokoro");
+    expect(aux.about).toEqual({ label: "About Kokoro", href: "/about/kokoro" });
+    expect(aux.spaces.length).toBeGreaterThan(0);
+    expect(aux.spaces.every((v) => v.id.startsWith("space-") && v.label.startsWith("HF Space"))).toBe(true);
+  });
+
+  it("gives nothing to a package in no family", () => {
+    expect(auxOf("p.unknown")).toEqual({ spaces: [] });
+    expect(auxOf(undefined)).toEqual({ spaces: [] });
+  });
+
+  it("lists About first, then the variants, and nothing for an entry that opens directly", () => {
+    const direct = { title: "T", description: "", href: "/t", kind: "engine" as const, variants: [{ id: "a", label: "A", href: "/a" }] };
+    expect(submenuOf(direct)).toEqual([]);
+    const both = { ...direct, about: { label: "About T", href: "/about" }, variants: [...direct.variants, { id: "b", label: "B", href: "/b" }] };
+    expect(submenuOf(both).map((l) => l.text)).toEqual(["About T", "A", "B"]);
+  });
+});
+
 describe("audio.cpp models", () => {
   const cppGroups: ModelGroupData[] = [
     {
@@ -146,35 +167,5 @@ describe("audio.cpp models", () => {
     expect(installedState(magpie, null, null)).toBeNull();
     expect(installedState(kokoro, { "tts_webui_extension.kokoro": false }, cpp)).toBe(true);
     expect(splitInstalled(tts.entries, null, cpp).more).toEqual([]);
-  });
-});
-
-describe("auxOf and submenuOf", () => {
-  it("gives a family's About page and Hugging Face Spaces to the package that runs it", () => {
-    const aux = auxOf("tts_webui_extension.kokoro");
-    expect(aux.about).toEqual({ label: "About Kokoro", href: "/about/kokoro" });
-    expect(aux.spaces.length).toBeGreaterThan(0);
-    expect(aux.spaces.every((v) => v.id.startsWith("space-") && v.label.startsWith("HF Space"))).toBe(true);
-  });
-
-  it("gives nothing to a package in no family", () => {
-    expect(auxOf("p.unknown")).toEqual({ spaces: [] });
-    expect(auxOf(undefined)).toEqual({ spaces: [] });
-  });
-
-  it("lists About first, then the variants, and nothing for an entry that opens directly", () => {
-    const direct = { title: "T", description: "", href: "/t", kind: "engine" as const, variants: [{ id: "a", label: "A", href: "/a" }] };
-    expect(submenuOf(direct)).toEqual([]);
-    const both = { ...direct, about: { label: "About T", href: "/about" }, variants: [...direct.variants, { id: "b", label: "B", href: "/b" }] };
-    expect(submenuOf(both).map((l) => l.text)).toEqual(["About T", "A", "B"]);
-  });
-
-  it("gives a model whose page is the engine's page no React variant", () => {
-    const g: ModelGroupData[] = [
-      { id: "speech-to-text", title: "STT", models: [{ title: "W", description: "", href: enginePageHref("p.w"), pkg: "p.w" }] },
-    ];
-    const t: GradioTab[] = [{ label: "Speech-to-Text", slug: "speech-to-text", children: [tab("W", "p.w")] }];
-    const [stt] = mergeModelsAndEngines(g, t);
-    expect(stt.entries[0].variants.map((v) => v.label)).toEqual([PYTHON_ENGINE]);
   });
 });

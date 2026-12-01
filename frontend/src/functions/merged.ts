@@ -4,7 +4,7 @@ import type { AudioCppModel } from "./audioCppModels";
 import { addBuilds, audioCppBuilds } from "./platformBuilds";
 import type { OnnxEngine } from "./onnxEngines";
 import { enginePageHref } from "./enginePath";
-import { addOnnx, onnxStates } from "./mergedOnnx";
+import { onnxBuilds, onnxStates } from "./mergedOnnx";
 import { FAMILIES, familyAboutHref } from "../data/families";
 
 /**
@@ -174,8 +174,8 @@ export const mergeModelsAndEngines = (
     own.set(c.group, g);
   }
   const merged = [...out, ...own.values()];
-  addBuilds(merged, audioCppBuilds(listedAudioCpp(audioCpp ?? [])), aboutOfGroup);
-  addOnnx(merged, onnx ?? []);
+  // One call, so a family of both platforms (Piper: GGUF and ONNX) is one entry when there is no Python model to join.
+  addBuilds(merged, [...audioCppBuilds(listedAudioCpp(audioCpp ?? [])), ...onnxBuilds(onnx ?? [])], aboutOfGroup);
   return merged.filter((g) => g.entries.length > 0);
 };
 

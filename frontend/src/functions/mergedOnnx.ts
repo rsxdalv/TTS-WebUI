@@ -91,7 +91,9 @@ export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
         ids: [e.package],
         variant: onnxVariant(e),
         buildOf: e.build_of,
-        title: e.name,
+        // the runtime is the badge, not part of the name ("Kitten TTS nano 0.8 (ONNX)")
+        title: e.name.replace(/\s*\(ONNX\)\s*$/i, ""),
+        tags: ["onnx"],
         description: [e.language && `Language: ${e.language}`, e.voices ? `${e.voices} voices` : "", e.license]
           .filter(Boolean)
           .join(" · "),
@@ -104,8 +106,9 @@ export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
       variant: familyVariant(family, list),
       buildOf: list.find((e) => e.build_of)?.build_of,
       group: family,
-      groupTitle: `${cap(family)} (ONNX)`,
-      title: `${cap(family)} (ONNX)`,
+      groupTitle: cap(family),
+      title: cap(family),
+      tags: ["onnx"],
       description: `${list.length} ${list.length === 1 ? "voice" : "voices"}`,
     });
   return out;

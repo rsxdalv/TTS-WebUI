@@ -1,0 +1,23 @@
+{
+  "id": "magnet-music",
+  "name": "Magnet",
+  "pkg": "tts_webui_extension.audiocraft",
+  "nav": {
+    "group": "Audio & Music"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/magnet",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

@@ -308,10 +308,13 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
       useParameters: (_url: string, entry?: { metadata?: Record<string, any> }) => {
         const params = entry?.metadata;
         if (!params) return;
-        setStateRaw((s) => ({ ...s, ...params, seed: Number(params.seed) }));
+        // Only the page's own fields: an answer's metadata may carry keys the page never declared (Magnet's version, hash, model),
+        // and the state is what Generate sends, so a stray key would make the engine refuse the next request.
+        const own = Object.fromEntries(Object.entries(params).filter(([k]) => k in (page.state ?? {})));
+        setStateRaw((s) => ({ ...s, ...own, ...("seed" in own ? { seed: Number(own.seed) } : {}) }));
       },
     }),
-    [setStateRaw]
+    [setStateRaw, page]
   );
 
   const sendToFilter = React.useMemo(() => findHistoryFilter(page.root), [page]);

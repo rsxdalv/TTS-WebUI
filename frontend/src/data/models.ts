@@ -154,6 +154,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/facebookresearch/audiocraft",
         pkg: ext("audiocraft"),
         tags: ["Text-to-music", "Text-to-sound"],
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
       },
       {
         title: "Stable Audio",

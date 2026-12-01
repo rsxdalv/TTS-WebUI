@@ -177,6 +177,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/ACE-Step/ACE-Step",
         pkg: ext("ace_step"),
         tags: ["Music"],
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
       },
     ],
   },

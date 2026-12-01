@@ -271,3 +271,10 @@ Same move as Kokoro: the built-in `/react/text-to-speech/mms` page in the page f
 - The route now (`gradio_acestep.go`) does what the built-in page does in the browser: empty `manual_seeds` takes the request's `seed`, and a `local_cache_file` reference audio is read by its path.
 - Page id and history `ace-step` (a clean start; `aceStepParams.v1` and the old history do not carry over). History cards are labelled by `tags`. Not carried over: the tag chips with a delete button.
 - Packaged and pushed to main of rsxdalv/tts_webui_extension.ace_step (0.5.0: `ui/*.json`, `ui-src/page.tsx`, `package-data`). `sendToAceStep` opens `/python/ace_step?stage=bundled`; the old entry is `disabled` in data/models.ts.
+
+## ACE-Step's React page as an extension page (examples/ext-page-ace-step-react)
+
+- The built-in `/react/audio-music-generation/ace-step` page in the page format, no logic.js: `ext:generate` is `POST /api/gradio/ace_step_infer` (on `extPageHostEndpoints`), with `use_random_seed` omitted. State names are the route's field names and the metadata keys of its answer. Test: `src/ext-pages/ace-step.test.ts`.
+- The route now (`gradio_acestep.go`) does what the built-in page does in the browser: empty `manual_seeds` takes the request's `seed`, and a `local_cache_file` reference audio is read by its path.
+- Page id and history `ace-step` (a clean start; `aceStepParams.v1` and the old history do not carry over). History cards are labelled by `tags`. Not carried over: the tag chips with a delete button.
+- Packaged and pushed to main of rsxdalv/tts_webui_extension.ace_step (0.5.0: `ui/*.json`, `ui-src/page.tsx`, `package-data`). `sendToAceStep` opens `/python/ace_step?stage=bundled`; the old entry is `disabled` in data/models.ts.

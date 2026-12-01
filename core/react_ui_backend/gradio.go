@@ -1000,11 +1000,11 @@ func aceStepInfer(c *gradioCall, params any) (any, error) {
 	f, err := fields(params, "audio_duration", "tags", "lyrics", "infer_steps", "guidance_scale", "scheduler_type",
 		"cfg_type", "granularity_scale", "manual_seeds", "guidance_interval", "guidance_interval_decay",
 		"min_guidance_scale", "use_erg_for_tag", "use_erg_for_lyric", "use_erg_for_diffusion", "oss_steps",
-		"guidance_scale_text", "guidance_scale_lyric", "audio2audio_enable", "ref_audio_strength", "ref_audio_input")
+		"guidance_scale_text", "guidance_scale_lyric", "audio2audio_enable", "ref_audio_strength", "ref_audio_input", "seed")
 	if err != nil {
 		return nil, err
 	}
-	blob, err := c.getFile(f["ref_audio_input"])
+	blob, err := c.getFile(aceStepRefAudio(f))
 	if err != nil {
 		return nil, err
 	}

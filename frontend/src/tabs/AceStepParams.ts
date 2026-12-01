@@ -12,8 +12,8 @@ export const aceStepId = "aceStepParams.v1";
 export const sendToAceStep = (audio?: string) => {
   if (!audio) return;
   // For ACE-Step, we don't have a direct audio input parameter
-  // Just navigate to the page
-  router.push("/react/audio-music-generation/ace-step");
+  // Just open the ACE-Step page (its Bundled view)
+  router.push("/python/ace_step?stage=bundled");
 };
 
 export type AceStepParams = Seeded & {

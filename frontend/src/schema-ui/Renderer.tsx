@@ -407,7 +407,14 @@ const TextTag = ({ p }: TagProps) => <span className={cls(p.className)}>{p.value
 
 /** Markdown with no raw HTML, and only same-origin links and images. */
 const MarkdownTag = ({ node, p }: TagProps) => (
-  <div className={cn("text-sm [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1", cls(p.className))}>
+  // The page's CSS resets headings and paragraphs, so they are styled here, as SimpleMarkdown (what Mirror and Lite draw) styles
+  // them; a single line break stays a line break, as in Gradio's Markdown (CommonMark would join the lines).
+  <div
+    className={cn(
+      "text-sm [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_p]:my-2 [&_p]:whitespace-pre-line [&_h1]:mt-2 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-bold [&_h3]:mt-2 [&_h3]:text-sm [&_h3]:font-bold",
+      cls(p.className)
+    )}
+  >
     <ReactMarkdown
       skipHtml
       urlTransform={(url) => (url.startsWith("#") || isSafeUrl(url) ? url : "")}

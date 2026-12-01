@@ -205,6 +205,12 @@ describe("display and containers", () => {
     expect(out).toContain('href="/ok"');
     expect(out).toContain('src="/i.png"');
   });
+  it("Markdown styles its headings and paragraphs (the page's CSS resets them) and keeps a single line break", () => {
+    const out = html(pageOf({}, [el("Markdown", { value: "# MMS\nFirst line.\nSecond line.\n\nNext paragraph." })]));
+    expect(out).toContain("<h1>MMS</h1>");
+    expect(out).toContain("<p>First line.\nSecond line.</p>"); // one paragraph, the break kept in its text
+    for (const c of ["[&amp;_h1]:text-lg", "[&amp;_h1]:font-bold", "[&amp;_p]:my-2", "[&amp;_p]:whitespace-pre-line"]) expect(out).toContain(c);
+  });
   it("Image draws a same-origin source only", () => {
     expect(html(pageOf({}, [el("Image", { src: "/logo.png", alt: "Logo" })]))).toContain('src="/logo.png"');
     expect(compile({ type: "EnginePage", props: { id: "t", title: "T", state: {} }, children: [el("Image", { src: "https://evil.example/x.png" })] }, { trust: "trusted" }).ok).toBe(false);

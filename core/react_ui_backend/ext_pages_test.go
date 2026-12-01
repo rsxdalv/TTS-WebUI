@@ -158,6 +158,9 @@ func TestExtPagesRefusesAnEndpointOutsideTheExtensionsOwnMount(t *testing.T) {
 		`"ext":{"a":{"url":"/api/gradio/mms"}}`:                                     true,  // MMS
 		`"ext":{"a":{"url":"/api/gradio/mms_unload_model","method":"POST"}}`:        true,
 		`"ext":{"a":{"url":"/api/gradio/mms","method":"GET"}}`:                      false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/gradio/maha"}}`:                                    true,  // Maha TTS
+		`"ext":{"a":{"url":"/api/gradio/maha_tts_unload_model","method":"POST"}}`:   true,
+		`"ext":{"a":{"url":"/api/gradio/maha","method":"GET"}}`:                     false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/open_folder"}}`:                             true,  // the confined folder opener
 		`"ext":{"a":{"url":"/api/gradio/bark"}}`:                                    false, // another engine's route is not listed
 		`"ext":{"a":{"url":"/api/extensions/uninstall"}}`:                           false, // the host's own space

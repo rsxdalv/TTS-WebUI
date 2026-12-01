@@ -93,6 +93,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         href: "/react/text-to-speech/maha-tts",
         projectLink: "https://github.com/dubverse-ai/MahaTTS",
         pkg: ext("maha_tts"),
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
         tags: ["Indian languages"],
       },
       {

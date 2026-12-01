@@ -63,6 +63,7 @@ var engineOwners = map[string]string{
 
 	"maha":                    "tts_webui_extension.maha_tts",
 	"maha_tts_refresh_voices": "tts_webui_extension.maha_tts",
+	"maha_tts_unload_model":   "tts_webui_extension.maha_tts",
 
 	"rvc":              "tts_webui_extension.rvc",
 	"rvc_model_reload": "tts_webui_extension.rvc",

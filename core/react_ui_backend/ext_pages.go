@@ -79,6 +79,10 @@ var extPageHostEndpoints = map[string]bool{
 	// MMS: generate, and unload the engine's model.
 	"POST /api/gradio/mms":              true,
 	"POST /api/gradio/mms_unload_model": true,
+	// Maha TTS: generate, its speakers, and unload the engine's model.
+	"POST /api/gradio/maha":                    true,
+	"POST /api/gradio/maha_tts_refresh_voices": true,
+	"POST /api/gradio/maha_tts_unload_model":   true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

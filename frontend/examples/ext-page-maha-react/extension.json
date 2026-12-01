@@ -1,0 +1,40 @@
+{
+  "id": "maha-tts",
+  "name": "Maha TTS",
+  "pkg": "tts_webui_extension.maha_tts",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/maha",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "refresh"
+      ]
+    },
+    "speakers": {
+      "url": "/api/gradio/maha_tts_refresh_voices",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "unload_model": {
+      "url": "/api/gradio/maha_tts_unload_model",
+      "method": "POST"
+    },
+    "open_folder": {
+      "url": "/api/gradio/open_folder",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch",
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

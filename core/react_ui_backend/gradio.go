@@ -1062,6 +1062,7 @@ func optDataAt(i int) mapFn {
 var gradioEndpoints = map[string]endpointFn{
 	"maha":                    simpleEndpoint("/maha_tts"),
 	"maha_tts_refresh_voices": resolvedPassThrough("/maha_tts_refresh_voices", getChoices),
+	"maha_tts_unload_model":   passThrough("/maha_tts_unload_model"),
 	"demucs":                  resolvedPassThrough("/demucs", dataOf),
 	"musicgen":                musicgen,
 	"magnet":                  simpleEndpoint("/magnet"),

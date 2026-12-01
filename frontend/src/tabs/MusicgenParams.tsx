@@ -10,6 +10,7 @@ import { generateWithMusicgen } from "../functions/generateWithMusicgen";
 import { parseFormChange } from "../data/parseFormChange";
 import { useSeedHelper } from "../functions/results/useSeedHelper";
 import { favorite } from "../functions/favorite";
+import { toLocalCacheFile } from "../types/LocalCacheFile";
 
 export const musicgenId = "musicgenParams.v3";
 
@@ -65,14 +66,19 @@ export type MusicgenResult = {
   };
 };
 
+// The Musicgen page is the Bundled view of the engine page (musicgen-tts, tts_webui_extension.musicgen): its settings are
+// saved under ext-page.<id>, and its melody input holds a local cache file.
 export const sendToMusicgen = (melody?: string) => {
   if (!melody) return;
   updateLocalStorageWithFunction(
-    musicgenId,
-    (musicgenParams: MusicgenParams = initialMusicgenParams) =>
-      ({ ...musicgenParams, melody } as MusicgenParams)
+    "ext-page.musicgen-tts",
+    (saved: Record<string, any> = {}) => ({
+      ...initialMusicgenParams,
+      ...saved,
+      melody: toLocalCacheFile(melody),
+    })
   );
-  router.push("/musicgen");
+  router.push("/python/musicgen?stage=bundled");
 };
 
 export const useMusicgenParams = () =>

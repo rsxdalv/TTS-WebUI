@@ -1,7 +1,7 @@
 {
   "id": "musicgen-tts",
   "name": "Musicgen",
-  "pkg": "tts_webui_extension.audiocraft",
+  "pkg": "tts_webui_extension.musicgen",
   "nav": {
     "group": "Audio/Music Generation"
   },

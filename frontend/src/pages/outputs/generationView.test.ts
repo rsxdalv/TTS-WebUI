@@ -94,9 +94,15 @@ describe("generationView", () => {
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.kokoro" }, _type: "kokoro" }))?.href).toBe(
         "/react/text-to-speech/kokoro"
       );
-      // audiocraft runs Musicgen and MAGNeT.
+      // Musicgen and MAGNeT are packages of their own; older generations name audiocraft, which they were split from.
+      expect(sourceOf(gen({ _source: { package: "tts_webui_extension.magnet" }, _type: "magnet" }))?.href).toBe(
+        "/react/audio-music-generation/magnet"
+      );
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "magnet" }))?.href).toBe(
         "/react/audio-music-generation/magnet"
+      );
+      expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "musicgen" }))?.href).toBe(
+        "/react/audio-music-generation/musicgen"
       );
       // An engine with no page of its own gets its engine page.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.some_new_engine" } }))).toEqual({

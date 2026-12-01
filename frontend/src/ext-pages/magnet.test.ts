@@ -55,7 +55,7 @@ describe("the Magnet extension page", () => {
     expect(prepared.ok, prepared.ok ? "" : prepared.reasons.join("; ")).toBe(true);
     expect(built.page.calls.logic).toEqual([]);
     expect(built.page.calls.host).toEqual(["state.reset"]);
-    expect(record.pkg).toBe("tts_webui_extension.audiocraft");
+    expect(record.pkg).toBe("tts_webui_extension.magnet");
   });
 
   it("starts from the built-in page's defaults, under the same names", () => {

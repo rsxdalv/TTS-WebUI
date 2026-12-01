@@ -207,6 +207,11 @@ const labelOfPage = (page: string): string => {
   return last.replace(/[-_]/g, " ");
 };
 
+/** A package that was split into several: older generations name the old one (audiocraft, now Musicgen and MAGNeT). */
+const SPLIT_PACKAGES: Record<string, string[]> = {
+  "tts_webui_extension.audiocraft": ["tts_webui_extension.musicgen", "tts_webui_extension.magnet"],
+};
+
 export const sourceOf = (g: GenerationRaw): SourceLink | null => {
   const src = (g as unknown as { _source?: { page?: unknown; package?: unknown } })._source;
   const page = typeof src?.page === "string" ? src.page : "";
@@ -216,7 +221,7 @@ export const sourceOf = (g: GenerationRaw): SourceLink | null => {
   if (page && SAFE_PAGE.test(page)) return { href: page, label: labelOfPage(page) };
 
   if (pkg && SAFE_PACKAGE.test(pkg)) {
-    const pool = ALL_MODELS.filter((m) => m.pkg === pkg);
+    const pool = ALL_MODELS.filter((m) => (SPLIT_PACKAGES[pkg] ?? [pkg]).includes(m.pkg ?? ""));
     const m = modelOfType(type, pool) ?? pool[0];
     if (m) return { href: m.href, label: m.title };
     return {

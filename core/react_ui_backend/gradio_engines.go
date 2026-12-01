@@ -41,8 +41,8 @@ var engineOwners = map[string]string{
 	"vall_e_x_split_text_into_sentences": "tts_webui_extension.vall_e_x",
 	"vall_e_x_tokenize":                  "tts_webui_extension.vall_e_x",
 
-	"musicgen": "tts_webui_extension.audiocraft",
-	"magnet":   "tts_webui_extension.audiocraft",
+	"musicgen": "tts_webui_extension.musicgen",
+	"magnet":   "tts_webui_extension.magnet",
 
 	"stable_audio_generate": "tts_webui_extension.stable_audio",
 

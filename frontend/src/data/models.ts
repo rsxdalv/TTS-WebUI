@@ -145,8 +145,10 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         description: "MusicGen is a state-of-the-art controllable text-to-music model.",
         href: "/react/audio-music-generation/musicgen",
         projectLink: "https://github.com/facebookresearch/audiocraft",
-        pkg: ext("audiocraft"),
+        pkg: ext("musicgen"),
         tags: ["Text-to-music"],
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
       },
       {
         title: "MAGNeT",
@@ -154,7 +156,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
           "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
         href: "/react/audio-music-generation/magnet",
         projectLink: "https://github.com/facebookresearch/audiocraft",
-        pkg: ext("audiocraft"),
+        pkg: ext("magnet"),
         tags: ["Text-to-music", "Text-to-sound"],
         // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
         disabled: true,

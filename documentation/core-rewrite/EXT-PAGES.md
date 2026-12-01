@@ -263,14 +263,7 @@ Same move as Kokoro: the built-in `/react/text-to-speech/mms` page in the page f
 
 - The built-in Musicgen page in the page format: `ext:generate` is `POST /api/gradio/musicgen` (on `extPageHostEndpoints`), `use_random_seed` omitted. The built-in page's Size / Stereo / Melody switches only pick a model name, so the page has one Model menu with the eleven names. The melody is a `<FileInput>` (audio); the route now takes the `local_cache_file` it holds (`musicgenMelody`).
 - The answer's metadata names the model `model`, the request `model_name`: the route adds `model_name` to the metadata (`musicgenAnswerModelName`), so "use parameters" restores the model. The record omits the other metadata keys ("use parameters" copies them into the state, and the engine refuses a key it does not know).
-- **Not shipped:** Musicgen and MAGNeT are both in `tts_webui_extension.audiocraft`, and a package has one `ui/` folder and so one Bundled page (MAGNeT's is already there). Musicgen's page waits on a decision: one page for both, or more than one page per package. Until then the old Musicgen page and its links stay.
-
-## ACE-Step's React page as an extension page (examples/ext-page-ace-step-react)
-
-- The built-in `/react/audio-music-generation/ace-step` page in the page format, no logic.js: `ext:generate` is `POST /api/gradio/ace_step_infer` (on `extPageHostEndpoints`), with `use_random_seed` omitted. State names are the route's field names and the metadata keys of its answer. Test: `src/ext-pages/ace-step.test.ts`.
-- The route now (`gradio_acestep.go`) does what the built-in page does in the browser: empty `manual_seeds` takes the request's `seed`, and a `local_cache_file` reference audio is read by its path.
-- Page id and history `ace-step` (a clean start; `aceStepParams.v1` and the old history do not carry over). History cards are labelled by `tags`. Not carried over: the tag chips with a delete button.
-- Packaged and pushed to main of rsxdalv/tts_webui_extension.ace_step (0.5.0: `ui/*.json`, `ui-src/page.tsx`, `package-data`). `sendToAceStep` opens `/python/ace_step?stage=bundled`; the old entry is `disabled` in data/models.ts.
+- **Shipped as its own extension.** Musicgen and MAGNeT were both in `tts_webui_extension.audiocraft`, and a package has one `ui/` folder, so one Bundled page. They are now two packages and two processes: `tts_webui_extension.musicgen` (page id `musicgen-tts`) and `tts_webui_extension.magnet` (`magnet-music`), each with its Gradio tab, its page in `ui/` and a README (repos rsxdalv/tts_webui_extension.musicgen and .magnet). The audiocraft repo (0.0.7) only keeps the old tabs and says so; the catalog lists the two new ones, `engineOwners` sends `musicgen` and `magnet` to them, and older generations that name audiocraft still find their page (`SPLIT_PACKAGES`). `sendToMusicgen` writes the melody into the page's saved state (`ext-page.musicgen-tts`) and opens `/python/musicgen?stage=bundled`.
 
 ## ACE-Step's React page as an extension page (examples/ext-page-ace-step-react)
 

@@ -1,7 +1,7 @@
 {
   "id": "magnet-music",
   "name": "Magnet",
-  "pkg": "tts_webui_extension.audiocraft",
+  "pkg": "tts_webui_extension.magnet",
   "nav": {
     "group": "Audio & Music"
   },

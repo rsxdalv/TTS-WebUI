@@ -538,18 +538,33 @@
                 "extension_platform_version": "0.0.1"
             },
             {
-                "package_name": "tts_webui_extension.audiocraft",
+                "package_name": "tts_webui_extension.musicgen",
                 "recommended": true,
-                "name": "Audiocraft",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft@main",
-                "description": "Audiocraft provides MusicGen and MAGNeT models for high-quality music and audio generation",
+                "name": "Musicgen",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.musicgen@main",
+                "description": "MusicGen generates music from text, optionally following a melody, with Facebook's Audiocraft models",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
                 "author": "Facebook",
                 "extension_author": "rsxdalv",
                 "license": "MIT",
                 "website": "https://github.com/facebookresearch/audiocraft",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiocraft",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.musicgen",
+                "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.magnet",
+                "recommended": true,
+                "name": "MAGNeT",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.magnet@main",
+                "description": "MAGNeT generates music and sound from text with Facebook's Audiocraft non-autoregressive models",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Facebook",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/facebookresearch/audiocraft",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.magnet",
                 "extension_platform_version": "0.0.1"
             },
             {

@@ -447,12 +447,13 @@ func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, er
 	return out, nil
 }
 
-// proxyGradioFile is backend-utils/proxyGradioFile.tsx. typeof null is
-// "object", so a null entry throws when .url is read.
+// proxyGradioFile is backend-utils/proxyGradioFile.tsx, with one difference. The original read .url of every output, so an output
+// that is null (an engine output it did not fill: Bark's encodec_decode answers [audio, null]) made the whole call a 500
+// ("Cannot read properties of null"). A null has no file to proxy and is passed on as it is.
 func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 	switch d.(type) {
 	case nil:
-		return nil, typeError("Cannot read properties of null (reading 'url')")
+		return nil, nil
 	case *gradioObject, []any:
 	default:
 		return d, nil

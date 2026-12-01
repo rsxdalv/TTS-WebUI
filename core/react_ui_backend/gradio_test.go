@@ -331,12 +331,15 @@ func TestGradioErrorsAre500(t *testing.T) {
 	}
 }
 
-func TestGradioNullOutputIs500(t *testing.T) {
+// The original threw on a null output (proxyGradioFile read .url of null) and answered 500; an output the engine did not fill is
+// now passed on as null, so a call whose other outputs are fine still answers (Bark's encodec_decode answers [audio, null]).
+func TestGradioNullOutputPassesThrough(t *testing.T) {
 	stub := newStubGradio(t)
 	stub.script[1] = []string{stub.completed(`[null,{},"x",null]`)}
 	front := gradioFront(t, t.TempDir())
-	if status, body, _ := post(t, front+"/api/gradio/mms", "", `{"text":"hi"}`); status != 500 {
-		t.Fatalf("got %d %s; a null output makes proxyGradioFile throw", status, body)
+	status, body, _ := post(t, front+"/api/gradio/mms", "", `{"text":"hi"}`)
+	if status != 200 || body != `{"audio":null,"metadata":{},"folder_root":"x"}` {
+		t.Fatalf("got %d %s", status, body)
 	}
 }
 

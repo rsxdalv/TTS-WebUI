@@ -7,43 +7,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
 import { controlUrl, usePrivileges } from "../../functions/privileges";
+import {
+  accessOf,
+  badLine,
+  parseHosts,
+  securityBody,
+  securityProblems,
+  type Access,
+  type SecurityForm,
+  type Settings,
+} from "./serverSettingsModel";
 
-type Settings = {
-  server_name: string;
-  server_port: number | null;
-  ssl_keyfile: string;
-  ssl_certfile: string;
-  ssl_verify: boolean | null;
-  auth_users: string[];
-  ssl_keyfile_password_set: boolean;
-  allowed_hosts: string[];
-  control_port: number;
-  control_loopback_only: boolean;
-  block_privileged_on_main: boolean;
-  block_add_ons_on_control: boolean;
-  env_locked: boolean;
-};
-
-/** Who may open the app: the choice behind server_name. */
-type Access = "local" | "network" | "custom";
-
-const accessOf = (name: string): Access =>
-  ["", "127.0.0.1", "localhost"].includes(name.trim())
-    ? "local"
-    : name.trim() === "0.0.0.0"
-      ? "network"
-      : "custom";
-
-const badLine = (s: string) => s.length > 1024 || /[\r\n\0]/.test(s);
-
-/** "a.local, b.local" or one per line, to the list the server wants. */
-const parseHosts = (text: string): string[] =>
-  text
-    .split(/[\s,]+/)
-    .map((h) => h.trim())
-    .filter(Boolean);
-
-const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+// The shape, the access choice and the checks are shared with the first-start setup splash.
 
 /**
  * Where the app listens, who may open it and over what: the options the Go
@@ -109,45 +84,22 @@ export const ServerSettings = () => {
     else if (accessOf(name) !== "custom") setName("");
   };
 
-  const hostList = parseHosts(hosts);
-
   // What is wrong with the form, in the words the server uses; Go checks again.
-  const problems: string[] = [];
-  const portNumber = port.trim() === "" ? null : Number(port);
-  if (portNumber !== null && (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535)) {
-    problems.push("The port must be a whole number from 1 to 65535.");
-  }
-  if ([name, keyfile, certfile, keyPassword].some(badLine)) {
+  const form: SecurityForm = { access, name, port, hosts, controlPort, controlLocal, blockMain, blockAddOns };
+  const problems: string[] = securityProblems(form, saved);
+  if ([keyfile, certfile, keyPassword].some(badLine) && !problems.some((p) => p.startsWith("Values must be"))) {
     problems.push("Values must be single lines of at most 1024 characters.");
   }
-  if (access === "custom" && !name.trim()) problems.push("Enter the address to listen on.");
   if (!!keyfile.trim() !== !!certfile.trim()) {
     problems.push("HTTPS needs both the key file and the certificate file, or neither.");
   }
-  const controlNumber = controlPort.trim() === "" ? 7999 : Number(controlPort);
-  if (!Number.isInteger(controlNumber) || controlNumber < 1 || controlNumber > 65535) {
-    problems.push("The control port must be a whole number from 1 to 65535.");
-  }
-  if (controlNumber > 0 && controlNumber === (portNumber ?? saved?.server_port ?? 7770)) {
-    problems.push("The control port must differ from the port the app is served on.");
-  }
-  if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
-    problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
-  }
 
   // Only what differs from what is stored.
-  const body: Record<string, unknown> = {};
+  const body: Record<string, unknown> = saved ? securityBody(form, saved) : {};
   if (saved) {
-    if (name !== saved.server_name) body.server_name = name.trim();
-    if (portNumber !== null && portNumber !== saved.server_port) body.server_port = portNumber;
     if (keyfile !== saved.ssl_keyfile) body.ssl_keyfile = keyfile.trim();
     if (certfile !== saved.ssl_certfile) body.ssl_certfile = certfile.trim();
     if (verify !== (saved.ssl_verify ?? false)) body.ssl_verify = verify;
-    if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
-    if (Number.isInteger(controlNumber) && controlNumber !== saved.control_port) body.control_port = controlNumber;
-    if (controlLocal !== saved.control_loopback_only) body.control_loopback_only = controlLocal;
-    if (blockMain !== saved.block_privileged_on_main) body.block_privileged_on_main = blockMain;
-    if (blockAddOns !== (saved.block_add_ons_on_control ?? true)) body.block_add_ons_on_control = blockAddOns;
     if (removeKeyPassword) body.ssl_keyfile_password = null;
     else if (keyPassword) body.ssl_keyfile_password = keyPassword;
     if (removeAuth) body.auth = null;

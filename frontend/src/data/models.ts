@@ -195,6 +195,8 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         projectLink: "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
         pkg: ext("rvc"),
         tags: ["Voice conversion"],
+        // the engine page (its Bundled view is the React page) is the way in; the old React page is kept for now
+        disabled: true,
       },
       {
         title: "Demucs",

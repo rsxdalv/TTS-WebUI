@@ -47,7 +47,7 @@ export const sendToRVCGeneration = (audio?: string) => {
     (vocosParams: RVCParams = initialState) =>
       ({ ...vocosParams, audio } as RVCParams)
   );
-  router.push("/react/audio-conversion/rvc");
+  router.push("/python/rvc?stage=bundled");
 };
 
 export const useRVCGenerationParams = () =>

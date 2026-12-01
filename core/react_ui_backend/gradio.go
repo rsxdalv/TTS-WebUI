@@ -970,7 +970,7 @@ func rvc(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	blob, err := c.getFile(f["original_audio"])
+	blob, err := c.getFile(rvcAudio(f["original_audio"]))
 	if err != nil {
 		return nil, err
 	}
@@ -993,7 +993,9 @@ func rvc(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return obj("audio", parts[0], "metadata", parts[1]), nil
+	out := obj("audio", parts[0], "metadata", parts[1])
+	rvcAnswerStateNames(out)
+	return out, nil
 }
 
 func aceStepInfer(c *gradioCall, params any) (any, error) {

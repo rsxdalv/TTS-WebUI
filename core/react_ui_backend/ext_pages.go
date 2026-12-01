@@ -102,6 +102,12 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/vocos_wav":      true,
 	"POST /api/gradio/vocos_npz":      true,
 	"POST /api/gradio/encodec_decode": true,
+	// RVC: convert, the model and index lists, and the engine's own buttons that open their folders.
+	"POST /api/gradio/rvc":              true,
+	"POST /api/gradio/rvc_model_reload": true,
+	"POST /api/gradio/rvc_index_reload": true,
+	"POST /api/gradio/rvc_model_open":   true,
+	"POST /api/gradio/rvc_index_open":   true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

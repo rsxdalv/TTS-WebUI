@@ -168,6 +168,7 @@ func (s *Store) Catalog(ctx context.Context) CatalogDoc {
 	broken, d3 := s.catalogRead("extensions.broken.json")
 	merged := mergeCatalog(base, ext)
 	in := s.Installs(ctx)
+	over := newAppOverlay(s.load(baseFile))
 
 	mark := func(list []*Obj) []*Obj {
 		out := make([]*Obj, 0, len(list))
@@ -176,6 +177,7 @@ func (s *Store) Catalog(ctx context.Context) CatalogDoc {
 			for _, k := range e.Keys {
 				c.Set(k, e.Vals[k])
 			}
+			over.apply(c)
 			installed, version := in.Of(e.Str("package_name"), e.Str("proxy"))
 			if in.Err != nil && NeedsPip(e.Str("package_name"), e.Str("proxy")) {
 				installed, version = false, ""

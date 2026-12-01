@@ -32,7 +32,9 @@ Not wired into anything yet. Nothing reads these files.
 `core/internal/serverpy/extcatalog/catalog.go`: `Store.load` reads `extensions.json` (base, in the project root),
 `data/extensions-catalog/lib/extensions.json` (`catalogFile`: a git clone of the web catalog's repo that the old
 launcher made; gitignored as `/data/extensions-catalog/`; missing on a fresh install) and `extensions.external.json`;
-`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. That is what
+`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** `proxy` and `ui_stage` come from the base `extensions.json` whenever it says one, whichever layer the entry came
+from (`appfields.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
+embedded and fetched, Kokoro, MMS and about forty other engines lost `"proxy": "native"`: not installed, no engine page. That is what
 Installed, install-by-name and `Resolve` use. See `core/internal/serverpy/extcatalog/INTEGRATION.md`.
 
 Frontend: `frontend/src/pages/tools/extension_catalog.tsx` (the iframe plus Add from JSON via

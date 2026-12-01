@@ -152,11 +152,18 @@ func flattenTabs(doc *Obj) []*Obj {
 	return dedupe(out)
 }
 
-// Interface is get_interface_extensions: external > catalog > base.
+// Interface is get_interface_extensions: external > catalog > base. What the app decides about how an entry runs ("proxy" and
+// "ui_stage", appFields) is the base file's whenever it says one, whichever layer the entry itself came from: the web
+// catalog lists what exists, and it does not know which engines this app runs in their own environment.
 func (s *Store) Interface() []*Obj {
 	base, cat, ext := s.load(baseFile), s.catalogLayer(), s.load(externalFile)
 	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)
-	return dedupe(append(all, s.audioDerived()...))
+	out := dedupe(append(all, s.audioDerived()...))
+	over := newAppOverlay(base)
+	for _, e := range out {
+		over.apply(e)
+	}
+	return out
 }
 
 // Decorators is get_decorator_extensions: external > catalog > base.

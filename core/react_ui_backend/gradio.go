@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -501,7 +502,7 @@ func (c *gradioCall) readFromDisk(name string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsBuffer{data}, nil
+	return jsBuffer{data: data, name: uploadName(filepath.Base(target))}, nil
 }
 
 func (c *gradioCall) readFromURL(raw string) (any, error) {
@@ -510,7 +511,7 @@ func (c *gradioCall) readFromURL(raw string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return jsBlob{data}, nil
+		return jsBlob{data: data}, nil
 	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -529,7 +530,26 @@ func (c *gradioCall) readFromURL(raw string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsBlob{data}, nil
+	return jsBlob{data: data, name: uploadName(path.Base(u.Path))}, nil
+}
+
+// uploadName is the name a file is uploaded under: the last part of a path, without anything that could be read as a path or
+// markup, and not absurdly long. "" (or ".", "/") is no name, and the upload then calls the file "blob".
+func uploadName(name string) string {
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == '"' || r == '\\' || r == '/' {
+			return -1
+		}
+		return r
+	}, name)
+	name = strings.TrimSpace(name)
+	if name == "." || name == ".." {
+		return ""
+	}
+	if len(name) > 200 {
+		name = name[len(name)-200:]
+	}
+	return name
 }
 
 // decodeDataURL decodes data:[<mediatype>][;base64],<data>.

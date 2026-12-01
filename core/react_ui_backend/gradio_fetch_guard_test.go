@@ -124,3 +124,40 @@ func TestReadFromURLStillRefusesOtherSchemes(t *testing.T) {
 		}
 	}
 }
+
+func TestUploadNameKeepsTheFilesOwnName(t *testing.T) {
+	for in, want := range map[string]string{
+		"Alice.npz":      "Alice.npz",
+		"a b.wav":        "a b.wav",
+		".":              "",
+		"..":             "",
+		"/":              "",
+		"":               "",
+		"x\"y\r\n.wav":   "xy.wav",
+		"a/b\\c.npz":     "abc.npz",
+		"  spaced.npz  ": "spaced.npz",
+	} {
+		if got := uploadName(in); got != want {
+			t.Errorf("uploadName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := uploadName(strings.Repeat("a", 300) + ".npz"); len(got) != 200 || !strings.HasSuffix(got, ".npz") {
+		t.Errorf("long name: %d %q", len(got), got[len(got)-8:])
+	}
+}
+
+func TestReadFromURLNamesTheBlobAfterThePath(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte("npz")) }))
+	defer srv.Close()
+	got, err := fetchCall(hostOf(t, srv)).readFromURL(srv.URL + "/api/webui-generations/voices/Alice%20B.npz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, ok := got.(jsBlob); !ok || b.name != "Alice B.npz" {
+		t.Errorf("got %#v", got)
+	}
+	// a data: URL has no name
+	if got, _ := (&gradioCall{}).readFromURL("data:text/plain,hi"); got.(jsBlob).name != "" {
+		t.Errorf("data URL named: %#v", got)
+	}
+}

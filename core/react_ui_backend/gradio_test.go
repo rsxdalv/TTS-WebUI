@@ -69,6 +69,7 @@ type stubGradio struct {
 	mu      sync.Mutex
 	joins   []string         // queue/join bodies
 	uploads [][]byte         // uploaded file contents
+	names   []string         // the file name of each upload
 	script  map[int][]string // fn_index -> SSE messages after process_starts
 	pending map[string][]string
 }
@@ -108,16 +109,17 @@ func newStubGradio(t *testing.T) *stubGradio {
 	mux.HandleFunc("GET /gradio_api/info", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, stubInfo) })
 	mux.HandleFunc("POST /gradio_api/upload", func(w http.ResponseWriter, r *http.Request) {
 		f, h, err := r.FormFile("files")
-		if err != nil || h.Filename != "blob" {
+		if err != nil || h.Filename == "" {
 			http.Error(w, "bad upload", 400)
 			return
 		}
 		data, _ := io.ReadAll(f)
 		s.mu.Lock()
 		s.uploads = append(s.uploads, data)
+		s.names = append(s.names, h.Filename)
 		n := len(s.uploads)
 		s.mu.Unlock()
-		fmt.Fprintf(w, `["C:\\tmp\\gradio\\%d\\blob"]`, n)
+		fmt.Fprintf(w, `["C:\\tmp\\gradio\\%d\\%s"]`, n, h.Filename)
 	})
 	mux.HandleFunc("POST /gradio_api/run/rvc_model_reload", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = io.WriteString(w, `{"data":[{"choices":[["a","1"],["b","2"]],"__type__":"update"}],"duration":0.1}`)
@@ -429,7 +431,11 @@ func TestGradioUploadsLocalCacheFiles(t *testing.T) {
 	if len(stub.uploads) != 1 || string(stub.uploads[0]) != "RIFF-test" {
 		t.Fatalf("uploads %q", stub.uploads)
 	}
-	if join := stub.lastJoin(); !strings.HasPrefix(join, `{"data":[{"path":"C:\\tmp\\gradio\\1\\blob","meta":{"_type":"gradio.FileData"}}],`) {
+	// the file keeps its own name: an engine's file input checks the extension
+	if len(stub.names) != 1 || stub.names[0] != "a.wav" {
+		t.Fatalf("upload names %q", stub.names)
+	}
+	if join := stub.lastJoin(); !strings.HasPrefix(join, `{"data":[{"path":"C:\\tmp\\gradio\\1\\a.wav","meta":{"_type":"gradio.FileData"}}],`) {
 		t.Fatalf("join body %s", join)
 	}
 

@@ -26,11 +26,18 @@ type undefinedType struct{}
 // undefined is JavaScript's undefined: dropped from objects, null in arrays.
 var undefined = undefinedType{}
 
-// jsBlob is a Blob from fetch(...).blob(). JSON.stringify prints it as {}.
-type jsBlob struct{ data []byte }
+// jsBlob is a Blob from fetch(...).blob(). JSON.stringify prints it as {}. name is the file name the bytes came from ("" when
+// there is none, a data: URL); it is the name the upload carries, because the engine's file inputs check the extension.
+type jsBlob struct {
+	data []byte
+	name string
+}
 
-// jsBuffer is a Node Buffer from fs.readFile.
-type jsBuffer struct{ data []byte }
+// jsBuffer is a Node Buffer from fs.readFile; name is the file's own name.
+type jsBuffer struct {
+	data []byte
+	name string
+}
 
 // gradioObject is a plain object with insertion-ordered keys.
 type gradioObject struct {

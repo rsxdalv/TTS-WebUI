@@ -854,6 +854,7 @@ func mapDataToParams(data any, endpointInfo *gradioObject) ([]any, error) {
 type blobRef struct {
 	path []any // keys and indexes from the root
 	data []byte
+	name string // the file's name, "" when it has none
 	kind string // component type, or ""
 }
 
@@ -880,7 +881,7 @@ func (c *gradioClient) handleBlob(ctx context.Context, data []any, endpointInfo 
 	}
 	var results []uploaded
 	for _, ref := range refs {
-		fileURL, err := c.uploadFiles(ctx, ref.data)
+		fileURL, err := c.uploadFiles(ctx, ref.data, ref.name)
 		if err != nil {
 			return nil, err
 		}
@@ -907,9 +908,9 @@ func walkBlobs(v any, kind string, path []any) []blobRef {
 		}
 		return refs
 	case jsBlob:
-		return []blobRef{{path: path, data: t.data, kind: kind}}
+		return []blobRef{{path: path, data: t.data, name: t.name, kind: kind}}
 	case jsBuffer:
-		return []blobRef{{path: path, data: t.data, kind: kind}}
+		return []blobRef{{path: path, data: t.data, name: t.name, kind: kind}}
 	case *gradioObject:
 		var refs []blobRef
 		for _, k := range t.ownKeys() {
@@ -943,11 +944,15 @@ func updateObject(root any, path []any, value any) any {
 }
 
 // uploadFiles posts one file to /upload and returns its server path, or
-// undefined when the server refuses it. A network failure is an error.
-func (c *gradioClient) uploadFiles(ctx context.Context, data []byte) (any, error) {
+// undefined when the server refuses it. A network failure is an error. The file keeps its own name (an engine's file input
+// checks the extension: a ".npz" input refuses a file called "blob"); without one it is called "blob", as a Blob is.
+func (c *gradioClient) uploadFiles(ctx context.Context, data []byte, name string) (any, error) {
+	if name == "" {
+		name = "blob"
+	}
 	var form bytes.Buffer
 	w := multipart.NewWriter(&form)
-	part, err := w.CreateFormFile("files", "blob")
+	part, err := w.CreateFormFile("files", name)
 	if err != nil {
 		return nil, err
 	}

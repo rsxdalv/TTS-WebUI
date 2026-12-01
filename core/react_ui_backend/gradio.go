@@ -1091,7 +1091,8 @@ var gradioEndpoints = map[string]endpointFn{
 	"save_config_bark": resolvedPassThrough("/save_config_bark", firstOf),
 	"get_config_bark":  getConfigBark,
 
-	"mms": simpleEndpoint("/mms"),
+	"mms":              simpleEndpoint("/mms"),
+	"mms_unload_model": passThrough("/mms_unload_model"),
 
 	"vall_e_x_generate":                  simpleEndpoint("/vall_e_x_generate"),
 	"vall_e_x_split_text_into_sentences": resolvedPassThrough("/vall_e_x_split_text_into_sentences", objectOf("split_text", optDataAt(0))),

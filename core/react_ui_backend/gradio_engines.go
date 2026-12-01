@@ -30,7 +30,8 @@ import (
 var engineOwners = map[string]string{
 	"kokoro_generate": "tts_webui_extension.kokoro",
 
-	"mms": "tts_webui_extension.mms",
+	"mms":              "tts_webui_extension.mms",
+	"mms_unload_model": "tts_webui_extension.mms",
 
 	"chatterbox_tts":        "tts_webui_extension.chatterbox",
 	"get_chatterbox_voices": "tts_webui_extension.chatterbox",

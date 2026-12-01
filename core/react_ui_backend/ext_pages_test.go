@@ -153,6 +153,11 @@ func TestExtPagesRefusesAnEndpointOutsideTheExtensionsOwnMount(t *testing.T) {
 		`"ext":{"a":{"url":"/api/gradio/tortoise"}}`:                                true,  // Tortoise's one-call routes, as the host lists them
 		`"ext":{"a":{"url":"/api/gradio/tortoise_refresh_voices","method":"POST"}}`: true,
 		`"ext":{"a":{"url":"/api/gradio/tortoise","method":"GET"}}`:                 false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/gradio/kokoro_generate"}}`:                         true,  // Kokoro's one-call route
+		`"ext":{"a":{"url":"/api/gradio/kokoro_generate","method":"GET"}}`:          false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/gradio/mms"}}`:                                     true,  // MMS
+		`"ext":{"a":{"url":"/api/gradio/mms_unload_model","method":"POST"}}`:        true,
+		`"ext":{"a":{"url":"/api/gradio/mms","method":"GET"}}`:                      false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/open_folder"}}`:                             true,  // the confined folder opener
 		`"ext":{"a":{"url":"/api/gradio/bark"}}`:                                    false, // another engine's route is not listed
 		`"ext":{"a":{"url":"/api/extensions/uninstall"}}`:                           false, // the host's own space

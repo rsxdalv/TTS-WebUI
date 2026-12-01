@@ -74,6 +74,11 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/tortoise_refresh_voices": true,
 	"POST /api/gradio/tortoise_refresh_models": true,
 	"POST /api/gradio/tortoise_unload_model":   true,
+	// Kokoro: the one-call route the built-in Kokoro page and the workflow graphs use (an engine start on demand included).
+	"POST /api/gradio/kokoro_generate": true,
+	// MMS: generate, and unload the engine's model.
+	"POST /api/gradio/mms":              true,
+	"POST /api/gradio/mms_unload_model": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

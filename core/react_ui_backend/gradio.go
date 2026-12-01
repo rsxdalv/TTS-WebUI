@@ -1091,6 +1091,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"maha_tts_refresh_voices": resolvedPassThrough("/maha_tts_refresh_voices", getChoices),
 	"maha_tts_unload_model":   passThrough("/maha_tts_unload_model"),
 	"demucs":                  resolvedPassThrough("/demucs", dataOf),
+	"demucs_stems":            resolvedPassThrough("/demucs", demucsStemsOf),
 	"musicgen":                musicgen,
 	"magnet":                  simpleEndpoint("/magnet"),
 

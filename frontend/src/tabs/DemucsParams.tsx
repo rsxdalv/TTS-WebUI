@@ -40,16 +40,19 @@ const addTypeNamesToAudioOutputs = (
 
 const demucsId = "demucs-tab.v2";
 
+// The Demucs page is the Bundled view of the engine page (demucs-tts, tts_webui_extension.demucs): its input is saved under
+// ext-page.<id> and holds a local cache file.
 export const sendToDemucs = (file?: string) => {
   if (!file) return;
   updateLocalStorageWithFunction(
-    demucsId,
-    (demucsParams: DemucsParams = initialState) => ({
-      ...demucsParams,
+    "ext-page.demucs-tts",
+    (saved: Record<string, any> = {}) => ({
+      ...initialState,
+      ...saved,
       audio: toLocalCacheFile(file),
     })
   );
-  router.push("/demucs");
+  router.push("/python/demucs?stage=bundled");
 };
 
 export const useDemucsParams = () =>

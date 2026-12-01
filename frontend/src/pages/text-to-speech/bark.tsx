@@ -12,7 +12,7 @@ export const AudioConversionModelList = () => (
     <ProjectCard
       title="Demucs"
       description="Demucs is a post-processing model for Music Source Separation."
-      href="/react/audio-conversion/demucs"
+      href="/python/demucs?stage=bundled"
     />
     <ProjectCard
       title="Vocos Wav"

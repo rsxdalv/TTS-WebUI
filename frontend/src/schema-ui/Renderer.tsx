@@ -450,11 +450,11 @@ const HistoryTag = ({ p }: TagProps) => {
   return <GenerationHistorySimple name={rt.page.title || rt.page.id} historyData={rt.history} setHistoryData={rt.setHistory} funcs={rt.funcs} filter={Array.isArray(p.filter) ? p.filter.map(String) : []} getLabel={labelOf(p.labelKey)} />;
 };
 
-/** A history card's label: the first 40 characters of the metadata field the page names (`labelKey`); without it the card is numbered. */
+/** A history card's label: the first 40 characters of the metadata field (or, without one, the item field) the page names (`labelKey`); without it the card is numbered. */
 const labelOf = (key: unknown) =>
   typeof key === "string" && key
     ? (item: any) => {
-        const v = item?.metadata?.[key];
+        const v = item?.metadata?.[key] ?? item?.[key];
         return typeof v === "string" && v ? v.slice(0, 40) : "History";
       }
     : undefined;

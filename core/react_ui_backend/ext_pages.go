@@ -108,6 +108,8 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/rvc_index_reload": true,
 	"POST /api/gradio/rvc_model_open":   true,
 	"POST /api/gradio/rvc_index_open":   true,
+	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
+	"POST /api/gradio/demucs_stems": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

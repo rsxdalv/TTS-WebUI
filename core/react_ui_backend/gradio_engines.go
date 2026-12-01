@@ -72,7 +72,8 @@ var engineOwners = map[string]string{
 	"rvc_model_open":   "tts_webui_extension.rvc",
 	"rvc_index_open":   "tts_webui_extension.rvc",
 
-	"demucs": "tts_webui_extension.demucs",
+	"demucs":       "tts_webui_extension.demucs",
+	"demucs_stems": "tts_webui_extension.demucs",
 
 	"vocos_wav": "tts_webui_extension.vocos",
 	"vocos_npz": "tts_webui_extension.vocos",

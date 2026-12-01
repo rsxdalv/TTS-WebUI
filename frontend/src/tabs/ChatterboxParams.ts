@@ -14,7 +14,7 @@ export const chatterboxId = "chatterboxParams.v3";
 
 export const sendToChatterbox = (audio?: string) => {
   if (!audio) return;
-  router.push("/react/text-to-speech/chatterbox");
+  router.push("/python/chatterbox?stage=bundled");
 };
 
 export interface ChatterboxParams extends Seeded {

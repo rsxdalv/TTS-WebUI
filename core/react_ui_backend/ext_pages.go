@@ -91,6 +91,9 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/stable_audio_generate": true,
 	// Magnet (Audiocraft): the one-call route the built-in Magnet page and the workflow graphs use.
 	"POST /api/gradio/magnet": true,
+	// Chatterbox: generate, and unload the engine's model.
+	"POST /api/gradio/chatterbox_tts":          true,
+	"POST /api/gradio/chatterbox_unload_model": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

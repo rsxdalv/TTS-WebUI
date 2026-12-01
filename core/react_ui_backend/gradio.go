@@ -1110,5 +1110,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"chatterbox_tts": resolvedPassThroughWithParamsLoopback("/chatterbox_tts", objectOf(
 		"audio", optDataAt(0), "metadata", optDataAt(1), "folder_root", optDataAt(2))),
 
+	"chatterbox_unload_model": passThrough("/chatterbox_unload_model"),
+
 	"get_chatterbox_voices": resolvedPassThrough("/get_chatterbox_voices", firstOf),
 }

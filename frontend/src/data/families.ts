@@ -199,7 +199,7 @@ export const FAMILIES: Family[] = [
       {
         id: "python-react",
         label: "Python · React page",
-        href: "/react/text-to-speech/chatterbox",
+        href: enginePageHref(ext("chatterbox")) + "?stage=bundled",
         pkg: ext("chatterbox"),
       },
       ...spaceVariants("chatterbox"),

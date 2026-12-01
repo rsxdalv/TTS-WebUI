@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { extraViews, isVisible } from "./enabledViews";
 
 const tortoise = { supported: ["classic", "mirror", "lite", "bundled"], preferred: ["classic", "bundled"], declared: true };
@@ -20,5 +20,23 @@ describe("which views are in the choice", () => {
     expect(extraViews(tortoise)).toEqual(["mirror", "lite"]);
     expect(extraViews({ ...tortoise, declared: false })).toEqual([]);
     expect(extraViews(undefined)).toEqual([]);
+  });
+});
+
+// useLocalStorage reads storage again whenever the default it is given changes identity, and sets state when it does: a fresh
+// `[]` on every render was an endless "Maximum update depth exceeded" on the engine page.
+describe("useEnabledViews", () => {
+  it("hands useLocalStorage the same default every time", async () => {
+    const seen: unknown[] = [];
+    vi.resetModules();
+    vi.doMock("../hooks/useLocalStorage", () => ({ default: (_key: string, initial: unknown) => (seen.push(initial), [initial, () => {}]) }));
+    const { useEnabledViews } = await import("./enabledViews");
+    useEnabledViews("tts_webui_extension.tortoise_tts");
+    useEnabledViews("tts_webui_extension.tortoise_tts");
+    useEnabledViews("tts_webui_extension.kokoro");
+    expect(seen).toHaveLength(3);
+    expect(seen[1]).toBe(seen[0]);
+    expect(seen[2]).toBe(seen[0]);
+    vi.doUnmock("../hooks/useLocalStorage");
   });
 });

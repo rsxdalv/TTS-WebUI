@@ -5,7 +5,9 @@ import { STAGES, type StageId, type UIViews } from "./registry";
  * The supported views an extension does not prefer are out of the choice by default; the user turns them on in the engine's
  * Settings. That is a choice about this browser's page, not something the core needs, so it is kept here (one list per package).
  */
-export const useEnabledViews = (pkg: string) => useLocalStorage<string[]>(`engine-views.${pkg}`, []);
+// One array for every render: useLocalStorage reads storage again whenever its default changes identity, so a new `[]` each time is a render loop.
+const NONE: string[] = [];
+export const useEnabledViews = (pkg: string) => useLocalStorage<string[]>(`engine-views.${pkg}`, NONE);
 
 /** The views the user may turn on: supported by the extension, and not preferred. Only an extension that declared its views has any. */
 export const extraViews = (views: UIViews | undefined): StageId[] =>

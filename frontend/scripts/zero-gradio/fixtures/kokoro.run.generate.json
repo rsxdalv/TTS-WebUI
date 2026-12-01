@@ -1,0 +1,18 @@
+{
+ "data": [
+  {
+   "path": "C:\\app\\temp\\gradio\\d19aebc6ce378948a786b801ed8b504aed7c648c6d0222a0f4df08567cd864c5\\audio.wav",
+   "url": "http://127.0.0.1:7770/tts_webui_extension.kokoro/gradio_api/file=C:\\app\\temp\\gradio\\d19aebc6ce378948a786b801ed8b504aed7c648c6d0222a0f4df08567cd864c5\\audio.wav",
+   "size": null,
+   "orig_name": "audio.wav",
+   "mime_type": null,
+   "is_stream": false,
+   "meta": {
+    "_type": "gradio.FileData"
+   }
+  },
+  "hˈI.",
+  "root={'_version': '0.0.1', '_hash_version': '0.0.2', 'text': 'Hi.', 'voice': 'af_heart', 'speed': 1, 'use_gpu': False, 'model_name': 'hexgrad/Kokoro-82M', 'seed': '12345', 'outputs': None, '_source': {'package': 'tts_webui_extension.kokoro'}, 'date': '2026-12-01 02:15:36.672257', 'hash': '93ba10b3da72aab71c43e72491924d9f9415a2e91eb240e52c15e4a6e2f29e13'}",
+  "outputs\\2026-12-01_02-15-36__kokoro__Hi_"
+ ]
+}

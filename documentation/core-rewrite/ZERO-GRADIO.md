@@ -191,9 +191,9 @@ measure the dev server (unbundled modules). The scratch tooling is in `explore/g
    `Renderer.tsx` (one case) and `SUPPORTED_TYPES`.
 3. Start its shim variant. If the extension uses something the shim lacks, the process fails at import with
    `gradio shim has no 'X'`; add `X` to `tts_webui/zero_gradio/shim/gradio/__init__.py`.
-4. Optional, for a hand-made UI (**ejection**): `node scripts/zero-gradio/gen-tsx.mjs <config.json> <Name> > <file>.tsx` turns the UI the engine serves
-   into plain React code you own. It is a starting point, not a view: adapt it into the extension's Bundled page (EXT-PAGES.md) or ship it as an
-   extension of its own. (Not done: ejecting straight to the page format, which needs the engine's functions mapped to routes the host lists.)
+4. Optional, for a hand-made UI (**ejection**): `node scripts/zero-gradio/eject-page.mjs <config.json> --pkg <package> --id <page id> --name <title> --out <dir>`
+   turns the UI the engine serves (its `/config`) into the files of a Bundled page you own: `page.tsx`, `logic.js`, `extension.json`, `views.json` (EXT-PAGES.md,
+   "Ejecting an engine's UI"). `gen-tsx.mjs` is the older tool that writes React code instead, for a UI that is not a page.
 
 ## What the shim does not cover (found by scanning 97 local Python files, builtin extensions and `tts_webui/`)
 

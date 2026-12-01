@@ -173,6 +173,31 @@ tts_webui_extension/tortoise_tts/ui/        (inside the extension's package, so 
   `extension-ui-stage` op (`appconfig.SetExtensionUIStage`). The override is read first by the resolver of the preferred views, so it wins in both directions, and a view
   that cannot be shown falls through to the next one.
 
+## Ejecting an engine's UI to a Bundled page
+
+`frontend/scripts/zero-gradio/eject-page.mjs <config.json> --pkg <package> --id <id> --name <title> --out <dir>` turns the UI an engine serves (its Gradio `/config`,
+the one Mirror and Lite draw) into the four files of a Bundled page, which are yours to edit from then on: `page.tsx` (the layout and inputs in the page format),
+`logic.js` (one function per button), `extension.json` (the record) and `views.json`. `examples/ext-page-kokoro/` is Kokoro ejected; build it like any page
+(`node examples/install-page.mjs kokoro --out DIR`, or into the extension's `ui/`).
+
+- **How it reaches the engine: Gradio's own one-call route**, `POST /<pkg>/gradio_api/run/<api_name>` with `{"data": [...]}` answering `{"data": [...]}`. It is under the
+  extension's own mount, so the host's rules for pages already allow it: **no host change was needed**. The page needs the Gradio engine running, like every Bundled page.
+- **Mapping.** Containers (row, column, group, accordion, tabs) become layout tags; textbox, number, slider, checkbox, dropdown and radio become `TextInput`/`TextArea`,
+  `NumberInput`, `Slider`, `Toggle`, `Select`, `Radio`; markdown stays markdown; an audio output is `AudioOutput`. Each component the page keeps gets a state field named from its
+  label (or its accordion's). A button's click, and what Gradio runs after it (`.then`), becomes one function in `logic.js`: its steps call the engine in order, the inputs come
+  from the fields (and from earlier steps: Kokoro's Generate randomizes the seed, then generates with it), the outputs go into fields. A choice whose values are not text
+  (Kokoro's Hardware: true/false) is held as text and converted back. A file answer becomes an address on this origin. A button that only changes its own label while it works is dropped.
+  An audio result also becomes a history item (`host:history.add`). `$logic.working` turns the buttons off while a call runs, and on again after a failure.
+- **Not ejected, and said so** (on the console, and as a note in `page.tsx`): an event other than a button's click (a `change`, a load), a component with no tag in the page
+  format (a gallery), a file or audio **input** (the engine needs a file only the host can hand over), streaming and progress (the answer is the final one), and choices that
+  change at run time (the page keeps the `/config`'s list).
+- **Checked** (`src/ext-pages/eject.test.ts`, from Kokoro's real `/config` and a real answer, both in `scripts/zero-gradio/fixtures/`): no diagnostics for Kokoro; the record names
+  only the engine's own routes; the page builds as an untrusted page and passes `prepareExtPage`; Generate calls `randomize_seed` then `kokoro` with the right data and puts the
+  answers in the right fields; a failing call still turns the buttons on; Tokenize and Unload are one call each. In Chromium, against the live Kokoro engine (the page's files from a
+  folder, the engine through the live app, nothing installed): Generate randomized the seed, made a clip that loads as `audio/wav` and added a history item; Tokenize filled
+  the read-only tokens field; Unload ran with no error. **Not done:** installing the ejected page into the Kokoro extension's package, and ejecting MMS, Tortoise or any other engine
+  (each will show its own diagnostics); the generator writes its preferred views as classic then bundled, which the author should set.
+
 ## What was run (2026-11-30)
 
 - `go test ./react_ui_backend -run ExtPages`: 9 tests (listing, empty/bad manifest, only the two files, bad entries, 14 endpoint cases,

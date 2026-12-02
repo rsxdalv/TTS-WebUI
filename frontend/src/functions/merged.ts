@@ -106,13 +106,13 @@ export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>
 
 const onEnginePage = (m: Model) => !!m.pkg && m.href === enginePageHref(m.pkg);
 
-/** A model whose React page is turned off in the lists (`disabled`) opens its engine's page, like one that has no React page. */
-const reactOff = (m: Model) => onEnginePage(m) || (!!m.disabled && !!m.pkg);
+/** A model whose page is its engine's own page (Whisper, Kokoro, ...: the page ships in the extension) has no React variant. */
+const reactOff = onEnginePage;
 
 const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
   title: m.title,
   description: m.description,
-  href: m.disabled && m.pkg ? enginePageHref(m.pkg) : m.href,
+  href: m.href,
   pkg: m.pkg,
   // The model's own page is the React page of its engine; the engine's Gradio page is the second variant.
   variants: [

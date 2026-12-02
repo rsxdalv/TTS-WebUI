@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 import { RegisteredPage } from "./ext-host/RegisteredPage";
+import { LEGACY_MODEL_PAGES } from "./functions/legacyModelPages";
 
 /**
  * The routes of the app.
@@ -55,7 +56,6 @@ const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginesOverview = lazy(() => import("./pages/engines/overview"));
-const ReactPageEngines = lazy(() => import("./pages/engines/reactPages"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
 
 
@@ -67,41 +67,8 @@ const OutputsFfmpegMetadata = lazy(() =>
 const OutputsGenerations = lazy(() => import("./pages/outputs/generations"));
 const OutputsVoiceDrafts = lazy(() => import("./pages/outputs/voice-drafts"));
 
-/** The text-to-speech pages. */
-const Bark = lazy(() => import("./pages/text-to-speech/bark"));
-const BarkGeneration = lazy(() =>
-  import("./pages/text-to-speech/bark/generation")
-);
-const BarkVoiceGeneration = lazy(() =>
-  import("./pages/text-to-speech/bark/bark_voice_generation")
-);
-const BarkVoices = lazy(() => import("./pages/text-to-speech/bark/voices"));
-const BarkSettings = lazy(() =>
-  import("./pages/text-to-speech/bark/bark_settings")
-);
-const BarkVocosNpz = lazy(() =>
-  import("./pages/text-to-speech/bark/vocos_npz")
-);
-const Chatterbox = lazy(() => import("./pages/text-to-speech/chatterbox"));
-const Kokoro = lazy(() => import("./pages/text-to-speech/kokoro"));
-const MahaTts = lazy(() => import("./pages/text-to-speech/maha-tts"));
+/** The text-to-speech pages (the models' own pages ship with their extensions: see functions/legacyModelPages.ts). */
 const MinimaxTts = lazy(() => import("./pages/text-to-speech/minimax-tts"));
-const Mms = lazy(() => import("./pages/text-to-speech/mms"));
-const Tortoise = lazy(() => import("./pages/text-to-speech/tortoise"));
-const Vallex = lazy(() => import("./pages/text-to-speech/vallex"));
-
-/** The audio-conversion pages. */
-const Demucs = lazy(() => import("./pages/audio-conversion/demucs"));
-const Rvc = lazy(() => import("./pages/audio-conversion/rvc"));
-const VocosWav = lazy(() => import("./pages/audio-conversion/vocos_wav"));
-
-/** The audio-music-generation pages. */
-const AceStep = lazy(() => import("./pages/audio-music-generation/ace-step"));
-const Magnet = lazy(() => import("./pages/audio-music-generation/magnet"));
-const Musicgen = lazy(() => import("./pages/audio-music-generation/musicgen"));
-const StableAudio = lazy(() =>
-  import("./pages/audio-music-generation/stable-audio")
-);
 
 /** The extension pages. */
 const Extension = lazy(() => import("./pages/extensions/[name]"));
@@ -146,43 +113,16 @@ export const AppRoutes = () => (
       <Route path="/react/audio-music-generation" element={<AudioMusicGeneration />} />
       <Route path="/react/audio-conversion" element={<AudioConversion />} />
       <Route path="/react/conversational-ai" element={<ConversationalAI />} />
-      <Route path="/react/text-to-speech/bark" element={<Bark />} />
-      <Route
-        path="/react/text-to-speech/bark/generation"
-        element={<BarkGeneration />}
-      />
-      <Route
-        path="/react/text-to-speech/bark/bark_voice_generation"
-        element={<BarkVoiceGeneration />}
-      />
-      <Route path="/react/text-to-speech/bark/voices" element={<BarkVoices />} />
-      <Route
-        path="/react/text-to-speech/bark/bark_settings"
-        element={<BarkSettings />}
-      />
-      <Route path="/react/text-to-speech/bark/vocos_npz" element={<BarkVocosNpz />} />
-      <Route path="/react/text-to-speech/chatterbox" element={<Chatterbox />} />
-      <Route path="/react/text-to-speech/kokoro" element={<Kokoro />} />
-      <Route path="/react/text-to-speech/maha-tts" element={<MahaTts />} />
       <Route path="/react/text-to-speech/minimax-tts" element={<MinimaxTts />} />
-      <Route path="/react/text-to-speech/mms" element={<Mms />} />
-      <Route path="/react/text-to-speech/tortoise" element={<Tortoise />} />
-      <Route path="/react/text-to-speech/vallex" element={<Vallex />} />
+      {/* The model pages that used to live here ship with their extensions now; the old addresses open the engine page's Bundled view. */}
+      {Object.entries(LEGACY_MODEL_PAGES).map(([from, to]) => (
+        <Route key={from} path={from} element={<Navigate to={to} replace />} />
+      ))}
 
       <Route path="/audio-music-generation" element={<MergedGroupPage group="audio-music-generation" />} />
-      <Route path="/react/audio-music-generation/ace-step" element={<AceStep />} />
-      <Route path="/react/audio-music-generation/magnet" element={<Magnet />} />
-      <Route path="/react/audio-music-generation/musicgen" element={<Musicgen />} />
-      <Route
-        path="/react/audio-music-generation/stable-audio"
-        element={<StableAudio />}
-      />
 
       <Route path="/audio-conversion" element={<MergedGroupPage group="audio-conversion" />} />
       <Route path="/conversational-ai" element={<MergedGroupPage group="conversational-ai" />} />
-      <Route path="/react/audio-conversion/demucs" element={<Demucs />} />
-      <Route path="/react/audio-conversion/rvc" element={<Rvc />} />
-      <Route path="/react/audio-conversion/vocos_wav" element={<VocosWav />} />
 
       <Route path="/outputs" element={<Outputs />} />
       <Route
@@ -208,7 +148,7 @@ export const AppRoutes = () => (
       <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
-      <Route path="/react" element={<ReactPageEngines />} />
+      <Route path="/react" element={<Navigate to="/python" replace />} />
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/installed" element={<ToolsInstalled />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />

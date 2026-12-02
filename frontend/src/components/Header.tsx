@@ -105,8 +105,6 @@ export const routes: Route[] = [
         text: "Engines",
         subroutes: [
           { href: "/python", text: "Python" },
-          // the Python engines that have a React page of their own
-          { href: "/react", text: "React page" },
           { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },

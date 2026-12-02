@@ -71,15 +71,12 @@ describe("generationView", () => {
   describe("sourceOf", () => {
     it("follows the page a new generation names", () => {
       expect(sourceOf(gen({ _source: { page: "/assistant" } }))).toEqual({ href: "/assistant", label: "Assistant" });
-      expect(sourceOf(gen({ _source: { page: "/text-to-speech/kokoro" } }))).toEqual({
-        href: "/text-to-speech/kokoro",
-        label: "Kokoro",
-      });
-      // The model pages moved under /react; a generation saved with either path gets the same label.
-      expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/kokoro" } }))).toEqual({
-        href: "/react/text-to-speech/kokoro",
-        label: "Kokoro",
-      });
+      // The model pages ship with their extensions now: a generation saved with the old address (with or without /react)
+      // opens the engine page's Bundled view, under the model's name.
+      const kokoro = { href: "/python/kokoro?stage=bundled", label: "Kokoro" };
+      expect(sourceOf(gen({ _source: { page: "/text-to-speech/kokoro" } }))).toEqual(kokoro);
+      expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/kokoro" } }))).toEqual(kokoro);
+      expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/bark/voices" } }))).toEqual({ href: "/python/bark?stage=bundled", label: "Bark" });
       expect(sourceOf(gen({ _source: { page: "/react/text-to-speech/minimax-tts" } }))?.label).toBe("MiniMax TTS");
       expect(sourceOf(gen({ _source: { page: "/text-to-speech/minimax-tts" } }))?.label).toBe("MiniMax TTS");
     });
@@ -92,17 +89,17 @@ describe("generationView", () => {
 
     it("uses the extension package, and the model name to pick among its pages", () => {
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.kokoro" }, _type: "kokoro" }))?.href).toBe(
-        "/react/text-to-speech/kokoro"
+        "/python/kokoro"
       );
       // Musicgen and MAGNeT are packages of their own; older generations name audiocraft, which they were split from.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.magnet" }, _type: "magnet" }))?.href).toBe(
-        "/react/audio-music-generation/magnet"
+        "/python/magnet"
       );
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "magnet" }))?.href).toBe(
-        "/react/audio-music-generation/magnet"
+        "/python/magnet"
       );
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.audiocraft" }, _type: "musicgen" }))?.href).toBe(
-        "/react/audio-music-generation/musicgen"
+        "/python/musicgen"
       );
       // An engine with no page of its own gets its engine page.
       expect(sourceOf(gen({ _source: { package: "tts_webui_extension.some_new_engine" } }))).toEqual({
@@ -114,11 +111,11 @@ describe("generationView", () => {
 
     it("works out older generations from the model name or the folder", () => {
       expect(sourceOf(gen({ folder_root: "outputs\\2026-04-07_20-08-20__chatterbox__For_better" }))).toEqual({
-        href: "/react/text-to-speech/chatterbox",
+        href: "/python/chatterbox",
         label: "Chatterbox",
       });
-      expect(sourceOf(gen({ _type: "maha_tts" }))?.href).toBe("/react/text-to-speech/maha-tts");
-      expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/react/text-to-speech/tortoise");
+      expect(sourceOf(gen({ _type: "maha_tts" }))?.href).toBe("/python/maha_tts");
+      expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/python/tortoise_tts");
       expect(sourceOf(gen({ _type: "minimax_cloud_tts" }))?.href).toBe("/react/text-to-speech/minimax-tts");
       expect(sourceOf(gen({ _type: "onnx_kokoro" }))?.href).toBe("/onnx");
       expect(sourceOf(gen({ _type: "mystery" }))).toBeNull();

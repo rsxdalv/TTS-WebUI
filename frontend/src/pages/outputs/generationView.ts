@@ -1,6 +1,7 @@
 import { MODEL_GROUPS, Model } from "../../data/models";
 import { GenerationRaw } from "../../types/Generation";
 import { enginePageHref } from "../../functions/enginePath";
+import { legacyModelPage } from "../../functions/legacyModelPages";
 
 /**
  * What a History card shows about a generation, worked out from its metadata
@@ -217,6 +218,13 @@ export const sourceOf = (g: GenerationRaw): SourceLink | null => {
   const page = typeof src?.page === "string" ? src.page : "";
   const pkg = typeof src?.package === "string" ? src.package : "";
   const type = modelOf(g);
+
+  // The model pages that used to be this app's own now ship with their extensions: an old address names the engine page.
+  const legacy = page ? legacyModelPage(page) : null;
+  if (legacy) {
+    const model = ALL_MODELS.find((x) => x.href === legacy.split("?")[0]);
+    return { href: legacy, label: model?.title ?? labelOfPage(page) };
+  }
 
   if (page && SAFE_PAGE.test(page)) return { href: page, label: labelOfPage(page) };
 

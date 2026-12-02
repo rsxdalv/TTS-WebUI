@@ -29,17 +29,6 @@ export default function ReactPageEngines() {
                     <Link to={e.engineHref} className="underline">
                       Engine page
                     </Link>
-                    {(e.pages ?? []).map((p) =>
-                      p.external ? (
-                        <a key={p.href} href={p.href} target="_blank" rel="noreferrer" className="underline">
-                          {p.label} ↗
-                        </a>
-                      ) : (
-                        <Link key={p.href} to={p.href} className="underline">
-                          {p.label}
-                        </Link>
-                      )
-                    )}
                     {e.disabled && (
                       <span className="rounded-full border px-2 py-0.5" title="Left out of the sidebar and the model lists; this page still works." data-testid="disabled-label">
                         disabled

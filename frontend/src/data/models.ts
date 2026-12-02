@@ -6,9 +6,6 @@ import { enginePageHref } from "../functions/enginePath";
  * `pkg` is the extension package that runs the model, when there is one; with
  * it the card shows whether it is installed (see useInstalledEngines).
  */
-/** A page or tool that belongs to a model besides its main page (Bark's Voices, Settings, ...); `external` opens in a new tab. */
-export type ModelPage = { label: string; href: string; external?: boolean };
-
 export type Model = {
   title: string;
   description: string;
@@ -21,8 +18,6 @@ export type Model = {
    * React page stays reachable at `href` and listed in Engines > React page, labelled disabled.
    */
   disabled?: boolean;
-  /** The model's other pages and tools: listed under it in the menu and the lists. */
-  pages?: ModelPage[];
 };
 
 export type ModelGroupId =
@@ -71,8 +66,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         pkg: ext("bark"),
         tags: ["Speech", "Voices"],
         // the engine page (its Bundled view is the React page: Generate, Voice Generation, Voices and Settings as tabs) is the way in;
-        // the old React pages are kept for now. Only the link out stays in the menu.
-        pages: [{ label: "More Voices", href: "https://ttswebui.com/promptecho/?utm_source=react_ui", external: true }],
+        // the old React pages are kept for now.
         disabled: true,
       },
       {

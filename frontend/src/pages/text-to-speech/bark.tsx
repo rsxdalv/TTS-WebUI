@@ -50,19 +50,6 @@ export const AudioConversionModelList = () => (
       description="Vocos NPZ is a post-processing model that can refine the output of a Bark."
       href="/react/text-to-speech/bark/vocos_npz"
     />
-    <h3 className="text-xl font-bold">More Voices:</h3>
-    <ProjectCard
-      title="PromptEcho"
-      description="A collection of voices for Bark."
-      href="https://ttswebui.com/promptecho/?utm_source=react_ui"
-      target="_blank"
-    />
-    <ProjectCard
-      title="Bark Speaker Directory"
-      description="A collection of voices for Bark."
-      href="https://rsxdalv.github.io/bark-speaker-directory/"
-      target="_blank"
-    />
   </div>
 );
 

@@ -1,4 +1,4 @@
-import { MODEL_GROUPS, type Model, type ModelGroupData, type ModelPage } from "../data/models";
+import { MODEL_GROUPS, type Model, type ModelGroupData } from "../data/models";
 import type { GradioTab } from "./gradioTabs";
 import type { AudioCppModel } from "./audioCppModels";
 import { addBuilds, audioCppBuilds } from "./platformBuilds";
@@ -41,8 +41,6 @@ export type MergedEntry = {
   onnx?: string[];
   /** The About page of the model's family, when it has one. */
   about?: MergedAbout;
-  /** The model's other pages and tools (Bark's Voices and Settings), listed after the ways to open it. */
-  pages?: ModelPage[];
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
   tags?: string[];
@@ -95,15 +93,14 @@ const aboutOfGroup = (group: string): MergedAbout | undefined => {
 };
 
 /**
- * The links under an entry in the menu: its About page first, then its variants, then its other pages and tools
- * (an external one opens in a new tab). Empty when the entry opens directly (one variant, nothing else about it).
+ * The links under an entry in the menu: its About page first, then its variants.
+ * Empty when the entry opens directly (one variant, nothing else about it).
  */
-export const submenuOf = (e: MergedEntry): { href: string; text: string; target?: string }[] =>
-  e.variants.length > 1 || e.about || e.pages?.length
+export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>
+  e.variants.length > 1 || e.about
     ? [
         ...(e.about ? [{ href: e.about.href, text: e.about.label }] : []),
         ...e.variants.map((v) => ({ href: v.href, text: v.label })),
-        ...(e.pages ?? []).map((p) => ({ href: p.href, text: p.external ? `${p.label} ↗` : p.label, ...(p.external ? { target: "_blank" } : {}) })),
       ]
     : [];
 
@@ -127,7 +124,6 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
     ...auxOf(m.pkg).spaces,
   ],
   ...(auxOf(m.pkg).about ? { about: auxOf(m.pkg).about } : {}),
-  ...(m.pages?.length ? { pages: m.pages } : {}),
   kind: "page",
   ...(m.tags ? { tags: m.tags } : {}),
 });

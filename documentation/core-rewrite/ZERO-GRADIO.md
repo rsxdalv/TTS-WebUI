@@ -275,7 +275,7 @@ repo's `tts_webui` first on its path, so by reading, these three fail at import 
 - It serves only the api names it recorded and only audio files it wrote (by id, no path parameter).
 - Starting a variant is the same request as opening the engine (same Origin, JSON and loopback rules; the engine must be
   an installed catalog engine); stopping is the same stop route.
-- Backend addresses set in the page are kept in this browser, must be http(s) or a path, and end up in `fetch` and an
+- Backend addresses set by ?gradio= and ?shim= are kept in this browser, must be http(s) or a path, and end up in `fetch` and an
   iframe `src`.
 
 ## Verified for real (2026-11-28, integration install, Windows, GTX 1070)
@@ -324,7 +324,7 @@ the page's own origin. Pointed at the integration app instead (the dev frontend 
 http://127.0.0.1:7770/python/kokoro?stage=lite&gradio=http://127.0.0.1:8121/tts_webui_extension.kokoro&shim=http://127.0.0.1:8121/zero-gradio/shim/tts_webui_extension.kokoro
 ```
 
-The addresses are then kept in that browser (field "Backend addresses" on the page). For a cross-origin shim set
+The addresses are then kept in that browser (there is no field for them on the page; the engine settings say when one is in use and can reset it). For a cross-origin shim set
 `TTS_SHIM_CORS_ORIGINS=http://127.0.0.1:7770` in the launcher's environment; same-origin pages need nothing.
 
 Start and stop a variant (what the page's buttons call; JSON body, `Origin` of the app):

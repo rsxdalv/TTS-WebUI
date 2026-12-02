@@ -1,11 +1,12 @@
 import React from "react";
-import { CopyIcon, RefreshCwIcon } from "lucide-react";
+import { ChevronRightIcon, CopyIcon, MaximizeIcon, RefreshCwIcon } from "lucide-react";
 import { Button } from "../../components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../components/ui/dialog";
 import { errorText, goGetJson } from "../../functions/goData";
 import { consoleLines, emptyConsoleText, isNeverStarted, lastLines, logsPath, type EngineVariant } from "./consoleModel";
 
 /**
- * What an engine printed, read from the app (GET /api/go-data/engines/<pkg>/logs): the console under the engine's Settings, and
+ * What an engine printed, read from the app (GET /api/go-data/engines/<pkg>/logs): the console of each backend under the engine's Settings, and
  * the tail under the banner that says it did not start. `everyMs` reloads while the engine is starting or running.
  */
 export function useEngineLog(base: string, variant: EngineVariant, enabled: boolean, tail: number, everyMs?: number) {
@@ -35,55 +36,81 @@ export function useEngineLog(base: string, variant: EngineVariant, enabled: bool
   return { lines, problem, reload: load };
 }
 
-/** The console of the engine settings: the Gradio engine's output, or the shim's, with Refresh and Copy. */
-export function EngineConsole({ base, live, initial = "gradio" }: { base: string; live: boolean; initial?: EngineVariant }) {
-  const [variant, setVariant] = React.useState<EngineVariant>(initial);
-  const { lines, problem, reload } = useEngineLog(base, variant, true, 400, live ? 2000 : undefined);
-  const box = React.useRef<HTMLPreElement>(null);
-  // new output: scroll to the end, as a terminal does
+/** The output box: the lines, newest last, scrolled to the end as a terminal does; the empty and the unreadable cases are said inside it. */
+function ConsoleBox({ lines, problem, variant, className }: { lines: string[] | null; problem: string; variant: EngineVariant; className: string }) {
+  const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [lines]);
   const drawn = consoleLines(lines ?? []);
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="engine-console">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="text-sm font-medium">Console</div>
-        <div className="ml-auto flex items-center gap-1">
-          {(["gradio", "shim"] as const).map((v) => (
-            <Button key={v} size="sm" variant={variant === v ? "secondary" : "ghost"} aria-pressed={variant === v} onClick={() => setVariant(v)}>
-              {v === "gradio" ? "Gradio engine" : "Gradio-free shim"}
-            </Button>
-          ))}
-          <Button size="sm" variant="ghost" title="Reload the output" aria-label="Reload the output" onClick={() => void reload()}>
-            <RefreshCwIcon className="h-3.5 w-3.5" aria-hidden />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            title="Copy the output"
-            aria-label="Copy the output"
-            disabled={drawn.length === 0}
-            onClick={() => void navigator.clipboard?.writeText(drawn.map((l) => l.text).join("\n"))}
-          >
-            <CopyIcon className="h-3.5 w-3.5" aria-hidden />
-          </Button>
-        </div>
-      </div>
+    <div ref={box} className={`overflow-auto rounded bg-muted p-2 font-mono text-xs leading-snug ${className}`} data-testid="engine-console-output">
       {problem ? (
-        <p className="text-xs text-red-600 dark:text-red-400">The output could not be read: {problem}</p>
+        <div className="text-red-600 dark:text-red-400">The output could not be read: {problem}</div>
       ) : lines && lines.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{emptyConsoleText(variant)}</p>
+        <div className="font-sans italic text-muted-foreground">{emptyConsoleText(variant)}</div>
       ) : (
-        <pre ref={box} className="max-h-72 overflow-auto rounded bg-muted p-2 text-xs leading-snug" data-testid="engine-console-output">
-          {drawn.map((l, i) => (
-            <div key={i} className={l.stderr ? "whitespace-pre-wrap break-all text-red-700 dark:text-red-300" : "whitespace-pre-wrap break-all"}>
-              {l.text}
-            </div>
-          ))}
-        </pre>
+        drawn.map((l, i) => (
+          <div key={i} className={l.stderr ? "whitespace-pre-wrap break-all text-red-700 dark:text-red-300" : "whitespace-pre-wrap break-all"}>
+            {l.text}
+          </div>
+        ))
       )}
-      <p className="text-xs text-muted-foreground">What the engine printed since the app started, newest last. Only this computer can read it.</p>
+    </div>
+  );
+}
+
+/**
+ * What one backend printed, under its row in the engine settings: folded away or open, with Refresh, Copy and Full screen.
+ * Reads the output only while it is open or in full screen.
+ */
+export function BackendConsole({ base, variant, live, title, defaultOpen = false }: { base: string; variant: EngineVariant; live: boolean; title: string; defaultOpen?: boolean }) {
+  const [open, setOpen] = React.useState(defaultOpen);
+  const [full, setFull] = React.useState(false);
+  const { lines, problem, reload } = useEngineLog(base, variant, open || full, 400, live ? 2000 : undefined);
+  const drawn = consoleLines(lines ?? []);
+  return (
+    <div className="flex flex-col gap-1.5" data-testid={`engine-console-${variant}`}>
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <ChevronRightIcon className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
+          Console
+        </button>
+        {open && (
+          <div className="ml-auto flex items-center">
+            <Button size="icon" variant="ghost" className="h-6 w-6" title="Reload the output" aria-label="Reload the output" onClick={() => void reload()}>
+              <RefreshCwIcon className="h-3 w-3" aria-hidden />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-6 w-6"
+              title="Copy the output"
+              aria-label="Copy the output"
+              disabled={drawn.length === 0}
+              onClick={() => void navigator.clipboard?.writeText(drawn.map((l) => l.text).join("\n"))}
+            >
+              <CopyIcon className="h-3 w-3" aria-hidden />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-6 w-6" title="Full screen" aria-label="Show the console in full screen" onClick={() => setFull(true)}>
+              <MaximizeIcon className="h-3 w-3" aria-hidden />
+            </Button>
+          </div>
+        )}
+      </div>
+      {open && <ConsoleBox lines={lines} problem={problem} variant={variant} className="max-h-60" />}
+      <Dialog open={full} onOpenChange={setFull}>
+        <DialogContent className="flex h-[90vh] w-[95vw] max-w-[95vw] flex-col gap-3 p-4">
+          <DialogTitle className="pr-8 text-sm">{title} console</DialogTitle>
+          <DialogDescription className="sr-only">What {title} printed since the app started, newest last.</DialogDescription>
+          <ConsoleBox lines={lines} problem={problem} variant={variant} className="min-h-0 flex-1" />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

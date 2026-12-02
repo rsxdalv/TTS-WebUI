@@ -36,3 +36,14 @@ export const usePrivileges = (): Privileges | null => {
   }, []);
   return p;
 };
+
+/**
+ * Why `what` cannot be done from this page, for the tooltip of a disabled button; "" while privileged actions work here
+ * (or while the answer is not in yet: the button then works and the server says no if it must).
+ */
+export const whyNot = (p: Privileges | null, what: string): string => {
+  if (!p || p.allowed) return "";
+  return p.mode === "blocked"
+    ? `${what} is off on this port. It is done on the control port${p.control_port ? ` (${p.control_port})` : ""}.`
+    : `${what} is only available from this computer, not over the network.`;
+};

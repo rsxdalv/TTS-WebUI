@@ -15,8 +15,10 @@ import { ENGINES, STAGES, stageTitle, type StageId } from "../../zero-gradio/reg
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
-import { BackendAddresses, BackendStatus, Bundled, Rendered, StageLinks } from "../../zero-gradio/StageView";
-import { EngineConsole, EngineFailureTail } from "./EngineConsole";
+import { BackendStatus, Bundled, BundledPermissions, Rendered, StageLinks } from "../../zero-gradio/StageView";
+import { BackendConsole, EngineFailureTail } from "./EngineConsole";
+import { HelpTip } from "../../components/HelpTip";
+import { usePrivileges, whyNot } from "../../functions/privileges";
 
 /**
  * /python/<name>: one Python engine, on one page. A header card says what the engine is doing and holds its one
@@ -43,6 +45,7 @@ const EnginePage = () => {
   const asked = useSearchParams()[0].get("stage");
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
   const answer = useEngineAnswer(pkg, 2000);
+  const privileges = usePrivileges();
   const { def } = useEngineDef(pkg);
   const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [info, setInfo] = React.useState<ExtState | null>(null);
@@ -176,6 +179,8 @@ const EnginePage = () => {
   const title = def?.title ?? pkg.split(".").pop() ?? "Python engine";
   const status = !installed ? "not installed" : up ? "running" : starting ? "starting…" : failed ? answer!.state : "stopped";
   const settings = showSettings ?? false;
+  // the view the engine opens on is a setting in config.json: the control port's
+  const opensOnBlocked = whyNot(privileges, "Changing the opening view");
 
   // The name the menu gives the model ("Tortoise"), else its family's, else the engine's own title.
   const familyName =
@@ -225,14 +230,39 @@ const EnginePage = () => {
                       enabled={info?.enabled ?? true}
                       autostart={info?.autostart ?? false}
                       actions={actions}
+                      blocked={whyNot(privileges, "Changing an extension")}
                     />
                     {shown && (
+                      <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="backends-card">
+                        <div className="text-sm font-medium">Backends</div>
+                        <BackendStatus
+                          def={shown}
+                          st={st}
+                          stopBlocked={whyNot(privileges, "Stopping an engine")}
+                          extra={(which) => (
+                            <BackendConsole
+                              base={base}
+                              variant={which}
+                              live={up || starting}
+                              title={which === "shim" ? "Gradio-free shim" : "Gradio engine"}
+                              defaultOpen={which === needs(stage.id)}
+                            />
+                          )}
+                        />
+                      </div>
+                    )}
+                    {shown && (
                       <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="opens-on">
-                        <label className="flex flex-wrap items-center gap-2 text-sm">
+                        <label className="flex flex-wrap items-center gap-2 text-sm" title={opensOnBlocked}>
                           <span className="font-medium">Opens on</span>
+                          <HelpTip label="About the opening view">
+                            Your choice for this computer, kept in config.json; it wins over what the extension prefers. A view that cannot be shown (no bundled page, a shim
+                            that failed) falls back to the next one.
+                          </HelpTip>
                           <select
-                            className="h-8 rounded-md border bg-background px-2 text-sm"
+                            className="ml-auto h-8 rounded-md border bg-background px-2 text-sm disabled:opacity-50"
                             value={chosen}
+                            disabled={!!opensOnBlocked}
                             aria-label="The view this engine opens on"
                             onChange={(e) => setOpensOn(e.target.value)}
                           >
@@ -245,19 +275,17 @@ const EnginePage = () => {
                             ))}
                           </select>
                         </label>
-                        <p className="text-xs text-muted-foreground">
-                          Your choice for this computer, kept in config.json; it wins over what the extension prefers. A view that cannot be shown (no bundled page, a
-                          shim that failed) falls back to the next one.
-                        </p>
                       </div>
                     )}
                     {shown && st.extras.length > 0 && (
                       <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="views-setting">
-                        <div className="text-sm font-medium">More views</div>
-                        <p className="text-xs text-muted-foreground">
-                          {title} prefers {st.views?.preferred.map((id) => stageTitle(STAGES.find((s) => s.id === id)!)).join(", then ")}, so those are the views shown. It also
-                          supports these; turn one on to show it next to them (kept in this browser).
-                        </p>
+                        <div className="flex items-center gap-2 text-sm font-medium">
+                          More views
+                          <HelpTip label="About more views">
+                            {title} prefers {st.views?.preferred.map((id) => stageTitle(STAGES.find((s) => s.id === id)!)).join(", then ")}, so those are the views shown. It
+                            also supports these; turn one on to show it next to them (kept in this browser).
+                          </HelpTip>
+                        </div>
                         {st.extras.map((id) => {
                           const stage = STAGES.find((s) => s.id === id)!;
                           return (
@@ -274,14 +302,7 @@ const EnginePage = () => {
                         })}
                       </div>
                     )}
-                    {installed && <EngineConsole base={base} live={up || starting} initial={needs(stage.id)} />}
-                    {shown && (
-                      <div className="flex flex-col gap-2 rounded-md border p-3">
-                        <div className="text-sm font-medium">Backends</div>
-                        <BackendStatus def={shown} st={st} />
-                        <BackendAddresses def={shown} />
-                      </div>
-                    )}
+                    {shown && <BundledPermissions st={st} />}
                   </div>
                 ) : null}
               </PopoverContent>

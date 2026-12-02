@@ -1,16 +1,16 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { AppWindowIcon, CopyIcon, PackageIcon, PlayIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
+import { AppWindowIcon, ChevronRightIcon, CodeIcon, CopyIcon, LockIcon, NetworkIcon, PackageIcon, PlayIcon, RotateCcwIcon, ShieldCheckIcon, SlidersHorizontalIcon, SquareIcon, ZapIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../components/ui/button";
-import { Input } from "../components/ui/input";
+import { HelpTip } from "../components/HelpTip";
 import { Engine } from "./engine";
 import { Page, StatusBar, WireLog } from "./Renderer";
 import { errorText, goSendJson } from "../functions/goData";
-import { Backend, EngineDef, STAGES, StageId, cleanBase, defaultBase, saveBase, savedBase, stageHref, stageTitle } from "./registry";
+import { Backend, EngineDef, STAGES, StageId, defaultBase, saveBase, stageHref, stageTitle } from "./registry";
 import type { BackendState } from "./useBackend";
 import type { StageState } from "./stageState";
 import { SchemaView } from "../schema-ui/SchemaView";
-import { describeApproval } from "../ext-pages/prepare";
+import { permissionItems, type PermissionItem } from "../ext-pages/permissions";
 
 const dot = (s: BackendState) =>
   s.kind === "up" ? "bg-green-500" : s.kind === "checking" ? "bg-yellow-400" : "bg-gray-400";
@@ -21,7 +21,7 @@ const word = (s: BackendState) => (s.kind === "up" ? "running" : s.kind === "che
  * (a second process of the same package). Only offered while the backend is at its router address: an address
  * typed in by hand is somebody else's process.
  */
-const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Backend; state: BackendState; base: string }) => {
+const BackendControl = ({ def, which, state, base, stopBlocked }: { def: EngineDef; which: Backend; state: BackendState; base: string; stopBlocked: string }) => {
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState("");
   // the answer of the poll in useBackend ends the wait
@@ -46,12 +46,15 @@ const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Ba
   return (
     <span className="flex items-center gap-2">
       {state.kind === "up" ? (
-        <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" onClick={() => run("stop")}>
-          <SquareIcon className="h-3 w-3" aria-hidden />
-          Stop
-        </Button>
+        // stopping is for the control port: disabled here, the reason on hover
+        <span title={stopBlocked || "Stop this backend"}>
+          <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" disabled={!!stopBlocked} onClick={() => run("stop")}>
+            {stopBlocked ? <LockIcon className="h-3 w-3" aria-hidden /> : <SquareIcon className="h-3 w-3" aria-hidden />}
+            Stop
+          </Button>
+        </span>
       ) : (
-        <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" disabled={pending} onClick={() => run("open")}>
+        <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" title="Start this backend" disabled={pending} onClick={() => run("open")}>
           <PlayIcon className="h-3 w-3" aria-hidden />
           {pending ? "Starting…" : "Start"}
         </Button>
@@ -61,19 +64,94 @@ const BackendControl = ({ def, which, state, base }: { def: EngineDef; which: Ba
   );
 };
 
-/** The two backends of an engine, whether each answers, and a button to start or stop it. */
-export const BackendStatus = ({ def, st }: { def: EngineDef; st: StageState }) => (
-  <div className="flex flex-col gap-1 text-xs" data-testid="backends">
-    <span className="flex items-center gap-2">
-      <span className={`inline-block h-2 w-2 rounded-full ${dot(st.gradio)}`} />
-      Gradio engine: {word(st.gradio)} <code className="text-muted-foreground">{st.gradioBase}</code>
-      <BackendControl def={def} which="gradio" state={st.gradio} base={st.gradioBase} />
-    </span>
-    <span className="flex items-center gap-2">
-      <span className={`inline-block h-2 w-2 rounded-full ${dot(st.shim)}`} />
-      Gradio-free shim: {word(st.shim)} <code className="text-muted-foreground">{st.shimBase}</code>
-      <BackendControl def={def} which="shim" state={st.shim} base={st.shimBase} />
-    </span>
+/**
+ * Says so when a backend is not at its own router address (a ?gradio= or ?shim= address kept in this browser, for development):
+ * then the page talks to a process this app does not manage, and Start / Stop are not offered. Nothing at the usual address.
+ */
+const CustomAddress = ({ def, which, base }: { def: EngineDef; which: Backend; base: string }) => {
+  if (base === defaultBase(def.pkg, which)) return null;
+  return (
+    <div className="flex items-center gap-1 text-amber-600" data-testid={`custom-address-${which}`}>
+      <span className="min-w-0 flex-1 truncate" title={base}>
+        Using another address: <code>{base}</code>
+      </span>
+      <Button
+        size="sm"
+        variant="ghost"
+        className="h-6 gap-1 px-1.5 text-xs"
+        title={`Back to ${defaultBase(def.pkg, which)}`}
+        onClick={() => {
+          saveBase(def.pkg, which, defaultBase(def.pkg, which));
+          window.location.reload();
+        }}
+      >
+        <RotateCcwIcon className="h-3 w-3" aria-hidden />
+        Reset
+      </Button>
+    </div>
+  );
+};
+
+/** One backend: its state and Start / Stop on top (what it is, on hover of the (?)), then whatever the page adds (its console). */
+const BackendRow = ({
+  def,
+  which,
+  state,
+  base,
+  title,
+  blurb,
+  stopBlocked,
+  extra,
+}: {
+  def: EngineDef;
+  which: Backend;
+  state: BackendState;
+  base: string;
+  title: string;
+  blurb: string;
+  stopBlocked: string;
+  extra?: React.ReactNode;
+}) => (
+  <div className="flex flex-col gap-1.5 rounded-md bg-muted/40 p-2.5" data-testid={`backend-${which}`}>
+    <div className="flex items-center gap-2">
+      <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${dot(state)}`} aria-hidden />
+      <span className="font-medium">{title}</span>
+      <HelpTip label={`What is the ${title}?`}>{blurb}</HelpTip>
+      <span className="text-muted-foreground">{word(state)}</span>
+      <span className="ml-auto">
+        <BackendControl def={def} which={which} state={state} base={base} stopBlocked={stopBlocked} />
+      </span>
+    </div>
+    <CustomAddress def={def} which={which} base={base} />
+    {extra}
+  </div>
+);
+
+/** The two backends of an engine: whether each answers, a button to start or stop it, and the address it answers on. */
+export const BackendStatus = ({
+  def,
+  st,
+  stopBlocked = "",
+  extra,
+}: {
+  def: EngineDef;
+  st: StageState;
+  /** Why Stop cannot be used from this page ("" when it can). */
+  stopBlocked?: string;
+  extra?: (which: Backend) => React.ReactNode;
+}) => (
+  <div className="flex flex-col gap-2 text-xs" data-testid="backends">
+    <BackendRow
+      def={def}
+      which="gradio"
+      state={st.gradio}
+      base={st.gradioBase}
+      title="Gradio engine"
+      stopBlocked={stopBlocked}
+      blurb="The extension's own Gradio app. Behind the Gradio, Mirror and React views."
+      extra={extra?.("gradio")}
+    />
+    <BackendRow def={def} which="shim" state={st.shim} base={st.shimBase} title="Gradio-free shim" blurb="The same engine without Gradio. Behind the Lite view." stopBlocked={stopBlocked} extra={extra?.("shim")} />
     {st.fallback && (
       <span className="text-amber-600" data-testid="fallback">
         The shim failed to start, so the engine runs on Gradio: {st.fallback}
@@ -165,65 +243,71 @@ export const Rendered = ({ base }: { base: string }) => {
   );
 };
 
-/** The Bundled stage: the extension page the engine's package brings (checked already: `why("bundled")` is empty), and what it may do. */
+/** The Bundled stage: the extension page the engine's package brings (checked already: `why("bundled")` is empty). */
 export const Bundled = ({ st }: { st: StageState }) => {
   const rec = st.bundled;
   if (!rec || rec.status !== "ok" || !rec.page || !rec.options) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="bundled-page">
       <SchemaView key={rec.entry.id} json={rec.page} options={rec.options} />
-      <details className="text-xs text-muted-foreground">
-        <summary className="cursor-pointer">What this page is allowed to do</summary>
-        <ul className="mt-1 list-disc pl-5">
-          {describeApproval(rec.entry, rec.page).map((l, i) => (
-            <li key={i}>{l}</li>
-          ))}
-        </ul>
-      </details>
     </div>
   );
 };
 
-const BackendField = ({ pkg, which, label }: { pkg: string; which: Backend; label: string }) => {
-  const [value, setValue] = React.useState(() => savedBase(pkg, which));
-  const [bad, setBad] = React.useState(false);
+const PERMISSION_ICON: Record<PermissionItem["id"], LucideIcon> = {
+  page: ShieldCheckIcon,
+  api: NetworkIcon,
+  host: SlidersHorizontalIcon,
+  code: CodeIcon,
+};
+
+/**
+ * What the Bundled page may do, for the engine's settings popover: folded by default, and when open a list like a phone's
+ * permissions (an icon, what the page may do in a few words, and the exact endpoints under it). Nothing when the engine has
+ * no checked page.
+ */
+export const BundledPermissions = ({ st }: { st: StageState }) => {
+  const [open, setOpen] = React.useState(false);
+  const rec = st.bundled;
+  if (!rec || rec.status !== "ok" || !rec.page || !rec.options) return null;
+  const items = permissionItems(rec.entry, rec.page);
   return (
-    <label className="flex flex-col gap-1 text-xs">
-      {label}
-      <div className="flex gap-2">
-        <Input
-          className="h-8"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
-            setBad(false);
-          }}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            const ok = cleanBase(value);
-            if (!ok) return setBad(true);
-            saveBase(pkg, which, ok);
-            window.location.reload();
-          }}
-        >
-          Save
-        </Button>
-      </div>
-      {bad && <span className="text-red-600">Use an http(s) address or a path such as /name.</span>}
-    </label>
+    <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="bundled-permissions">
+      <button type="button" className="flex items-center gap-2 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ShieldCheckIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+        <span className="text-sm font-medium">What the React page is allowed to do</span>
+        <span className="ml-auto text-xs text-muted-foreground">{items.length} permissions</span>
+        <ChevronRightIcon className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-90" : ""}`} aria-hidden />
+      </button>
+      {open && (
+        <ul className="flex flex-col divide-y">
+          {items.map((it) => {
+            const Icon = PERMISSION_ICON[it.id];
+            return (
+              <li key={it.id} className="flex gap-3 py-2.5 first:pt-1 last:pb-0" data-testid={`permission-${it.id}`}>
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted">
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="text-sm font-medium">{it.title}</div>
+                  <p className="text-xs text-muted-foreground">{it.detail}</p>
+                  {it.rows.length > 0 && (
+                    <ul className="mt-1 flex flex-col gap-1">
+                      {it.rows.map((r) => (
+                        <li key={r.label + r.value} className="flex flex-wrap items-baseline gap-x-2 rounded bg-muted/50 px-2 py-1 text-xs">
+                          <span className="font-medium">{r.label}</span>
+                          <code className="min-w-0 break-all text-muted-foreground">{r.value}</code>
+                          {r.note && <span className="text-muted-foreground">· {r.note}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 };
-
-/** Where the two backends answer; kept in this browser. */
-export const BackendAddresses = ({ def }: { def: EngineDef }) => (
-  <details className="text-sm">
-    <summary className="cursor-pointer text-xs text-muted-foreground">Backend addresses</summary>
-    <div className="mt-2 grid gap-2 md:grid-cols-2">
-      <BackendField pkg={def.pkg} which="gradio" label="Gradio engine" />
-      <BackendField pkg={def.pkg} which="shim" label="Gradio-free shim" />
-    </div>
-  </details>
-);

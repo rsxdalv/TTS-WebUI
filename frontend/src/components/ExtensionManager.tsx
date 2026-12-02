@@ -1,6 +1,7 @@
 import React from "react";
-import { DownloadIcon, PowerIcon, PowerOffIcon, RefreshCwIcon, RocketIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, LockIcon, PowerIcon, PowerOffIcon, RefreshCwIcon, RocketIcon, Trash2Icon } from "lucide-react";
 import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 
 /**
  * The settings of an extension that runs in its own venv: Install / Update, Uninstall, Disable / Enable and Start
@@ -23,12 +24,15 @@ export const ExtensionManager = ({
   enabled = true,
   autostart = false,
   actions = {},
+  blocked = "",
 }: {
   name: string;
   installed: boolean;
   enabled?: boolean;
   autostart?: boolean;
   actions?: ExtensionActions;
+  /** Why none of these can be done from this page (the control port does them); "" when they can. Shown on hover, the buttons disabled. */
+  blocked?: string;
 }) => {
   const [busy, setBusy] = React.useState("");
   const [lines, setLines] = React.useState<string[]>([]);
@@ -57,50 +61,73 @@ export const ExtensionManager = ({
     }
   };
 
-  const disabled = !!busy;
+  const busyNow = !!busy;
+  // Every action here changes the machine: the control port only (react_ui_backend/privileged.go). Said on hover, with a lock.
+  const locked = !!blocked;
+  const disabled = busyNow || locked;
+  const tip = (what: string) => (locked ? blocked : what);
 
   return (
     <div className="flex w-full flex-col gap-3 rounded-md border bg-card p-3 text-card-foreground">
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={disabled} onClick={() => run(installed ? "Update" : "Install", actions.install)}>
-          {installed ? <RefreshCwIcon className="mr-1.5 h-4 w-4" aria-hidden /> : <DownloadIcon className="mr-1.5 h-4 w-4" aria-hidden />}
-          {busy === "Install" || busy === "Update" ? "Working…" : installed ? "Update" : "Install"}
-        </Button>
-        <label className="flex h-10 items-center gap-2 rounded-md border px-3 text-sm">
-          <input
-            type="checkbox"
+        <span title={tip(installed ? `Update ${name} to the newest version` : `Install ${name}`)} data-testid="ext-install">
+          <Button size="sm" variant={installed ? "outline" : "default"} className="gap-1.5" disabled={disabled} onClick={() => run(installed ? "Update" : "Install", actions.install)}>
+            {locked ? <LockIcon className="h-4 w-4" aria-hidden /> : installed ? <RefreshCwIcon className="h-4 w-4" aria-hidden /> : <DownloadIcon className="h-4 w-4" aria-hidden />}
+            {busy === "Install" || busy === "Update" ? "Working…" : installed ? "Update" : "Install"}
+          </Button>
+        </span>
+        <label
+          className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${disabled ? "opacity-60" : ""}`}
+          title={tip("Start this engine whenever the app starts")}
+          data-testid="ext-autostart"
+        >
+          {locked ? <LockIcon className="h-4 w-4 text-muted-foreground" aria-hidden /> : <RocketIcon className="h-4 w-4 text-muted-foreground" aria-hidden />}
+          Start with WebUI
+          <Switch
+            className="h-5 w-9"
             checked={autostartNow}
             disabled={disabled}
-            onChange={(e) => {
-              const v = e.target.checked;
+            onCheckedChange={(v) => {
               setAutostartNow(v);
               run("Start with WebUI", actions.setAutostart && ((l) => actions.setAutostart!(v, l)));
             }}
           />
-          <RocketIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
-          Start with WebUI
         </label>
-        <Button
-          variant="secondary"
-          disabled={disabled}
-          onClick={() => {
-            const v = !enabledNow;
-            setEnabledNow(v);
-            run(v ? "Enable" : "Disable", actions.setEnabled && ((l) => actions.setEnabled!(v, l)));
-          }}
+        <label
+          className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${disabled ? "opacity-60" : ""}`}
+          title={tip(enabledNow ? "Turn this extension off (applies the next time the app starts)" : "Turn this extension on (applies the next time the app starts)")}
+          data-testid="ext-enabled"
         >
-          {enabledNow ? <PowerOffIcon className="mr-1.5 h-4 w-4" aria-hidden /> : <PowerIcon className="mr-1.5 h-4 w-4" aria-hidden />}
-          {enabledNow ? "Disable" : "Enable"}
-        </Button>
-        <Button
-          variant="destructive"
-          className="ml-auto"
-          disabled={disabled || !installed}
-          onClick={() => window.confirm(`Uninstall ${name}?`) && run("Uninstall", actions.uninstall)}
-        >
-          <Trash2Icon className="mr-1.5 h-4 w-4" aria-hidden />
-          Uninstall
-        </Button>
+          {locked ? (
+            <LockIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          ) : enabledNow ? (
+            <PowerIcon className="h-4 w-4 text-green-600" aria-hidden />
+          ) : (
+            <PowerOffIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          )}
+          {enabledNow ? "Enabled" : "Disabled"}
+          <Switch
+            className="h-5 w-9"
+            checked={enabledNow}
+            disabled={disabled}
+            onCheckedChange={(v) => {
+              setEnabledNow(v);
+              run(v ? "Enable" : "Disable", actions.setEnabled && ((l) => actions.setEnabled!(v, l)));
+            }}
+          />
+        </label>
+        <span className="ml-auto" title={tip(installed ? `Remove ${name} and its Python environment` : `${name} is not installed`)} data-testid="ext-uninstall">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            disabled={disabled || !installed}
+            onClick={() => window.confirm(`Uninstall ${name}?`) && run("Uninstall", actions.uninstall)}
+          >
+            {locked ? <LockIcon className="h-4 w-4" aria-hidden /> : <Trash2Icon className="h-4 w-4" aria-hidden />}
+            Uninstall
+          </Button>
+        </span>
       </div>
 
       {lines.length > 0 && (

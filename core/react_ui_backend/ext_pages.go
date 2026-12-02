@@ -79,6 +79,9 @@ var extPageHostEndpoints = map[string]bool{
 	// MMS: generate, and unload the engine's model.
 	"POST /api/gradio/mms":              true,
 	"POST /api/gradio/mms_unload_model": true,
+	// Chatterbox: generate, and unload the engine's model.
+	"POST /api/gradio/chatterbox_tts":          true,
+	"POST /api/gradio/chatterbox_unload_model": true,
 	// Maha TTS: generate, its speakers, and unload the engine's model.
 	"POST /api/gradio/maha":                    true,
 	"POST /api/gradio/maha_tts_refresh_voices": true,
@@ -91,13 +94,12 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/stable_audio_generate": true,
 	// Magnet (Audiocraft): the one-call route the built-in Magnet page and the workflow graphs use.
 	"POST /api/gradio/magnet": true,
-	// Chatterbox: generate, and unload the engine's model.
-	"POST /api/gradio/chatterbox_tts":          true,
-	"POST /api/gradio/chatterbox_unload_model": true,
 	// Musicgen: generate (the audiocraft engine's route; the melody may be a local_cache_file).
 	"POST /api/gradio/musicgen": true,
 	// ACE-Step: the one-call route the built-in page uses.
 	"POST /api/gradio/ace_step_infer": true,
+	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
+	"POST /api/gradio/demucs_stems": true,
 	// Vocos (one page, two tabs): the wav restore, the NPZ restore, and the Encodec decode of the NPZ tab.
 	"POST /api/gradio/vocos_wav":      true,
 	"POST /api/gradio/vocos_npz":      true,
@@ -118,8 +120,6 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/rvc_index_reload": true,
 	"POST /api/gradio/rvc_model_open":   true,
 	"POST /api/gradio/rvc_index_open":   true,
-	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
-	"POST /api/gradio/demucs_stems": true,
 	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,

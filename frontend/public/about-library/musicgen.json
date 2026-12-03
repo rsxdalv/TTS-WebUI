@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "musicgen",
+  "tagline": "A model that makes music from a text description, optionally following a melody.",
+  "summary": "MusicGen is Meta AI's text-to-music model, part of the AudioCraft library. A single transformer writes the tokens of a 32 kHz EnCodec audio tokenizer. It comes in 300M, 1.5B and 3.3B parameter sizes, with melody-guided and stereo versions, and was trained on 20,000 hours of licensed music. It cannot make realistic vocals, and it works best with English descriptions. The code is under the MIT license, but the weights are under CC-BY-NC 4.0, which does not allow commercial use. The MusicGen extension also offers AudioGen, a sister model for sound effects; the Apple Silicon extension offers the mono small, medium, large and melody models.",
+  "facts": [
+    "300M / 1.5B / 3.3B models",
+    "Text and melody to music",
+    "Mono and stereo, 32 kHz",
+    "Code MIT, weights CC-BY-NC 4.0",
+    "Released June 2023",
+    "by Meta AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/facebook/MusicGen",
+      "note": "Meta's own Hugging Face Space. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://ai.honu.io/papers/musicgen/",
+      "note": "The sample page that the official MusicGen documentation links to, with audio from the paper."
+    },
+    {
+      "kind": "code",
+      "label": "MusicGen in AudioCraft",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/docs/MUSICGEN.md",
+      "note": "Usage, the list of models, hardware needs and training, in Meta's AudioCraft repository."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MusicGen Medium",
+      "href": "https://huggingface.co/facebook/musicgen-medium",
+      "note": "The 1.5B text-to-music model. The documentation names it, with Melody, as the best balance of quality and compute."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MusicGen Melody",
+      "href": "https://huggingface.co/facebook/musicgen-melody",
+      "note": "The 1.5B model that can also follow the tune of an audio clip."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: AudioGen Medium",
+      "href": "https://huggingface.co/facebook/audiogen-medium",
+      "note": "The sound-effects model that the MusicGen extension also offers. Weights under CC-BY-NC 4.0."
+    },
+    {
+      "kind": "library",
+      "label": "MusicGen in Transformers",
+      "href": "https://huggingface.co/docs/transformers/model_doc/musicgen",
+      "note": "Another way to run the model: the Hugging Face Transformers documentation for MusicGen."
+    },
+    {
+      "kind": "library",
+      "label": "EnCodec on GitHub",
+      "href": "https://github.com/facebookresearch/encodec",
+      "note": "Meta's neural audio codec, the kind of tokenizer MusicGen generates into."
+    },
+    {
+      "kind": "paper",
+      "label": "Simple and Controllable Music Generation",
+      "href": "https://arxiv.org/abs/2306.05284",
+      "note": "Copet et al., 2023. The MusicGen paper."
+    }
+  ],
+  "caution": "The model weights are licensed CC-BY-NC 4.0: no commercial use. Meta's model card describes MusicGen as a research model that should not be used in downstream applications without further investigation and risk mitigation."
+}

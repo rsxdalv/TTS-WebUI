@@ -1,8 +1,19 @@
 # platform/onnx: the onnx platform (P8)
 
-Design and reasons for the pick: [PLATFORM-DESIGN-ONNX.md](../../../../documentation/core-rewrite/PLATFORM-DESIGN-ONNX.md).
+The design written before the build is in git: `git show 9036666c:documentation/core-rewrite/PLATFORM-DESIGN-ONNX.md`.
 Seam: D23 and [platform/INTEGRATION.md](../INTEGRATION.md). This file says what was built, what differs from the design
 and what was run. **Windows x64 and CPU only.**
+
+## Why it is built this way
+
+- A platform and not a `uv` entry: sherpa-onnx's `sherpa-onnx-offline-tts` is a native program with onnxruntime inside
+  its archive, so no Python, torch or venv is involved. It is run as a child process, not linked (D1, D2).
+- The Windows archive is `shared-MT`: small, with the MSVC runtime linked in (not tried on a machine without that
+  runtime). The `static` archives are 100 MB to 1 GB.
+- Models are installed on demand from a live list because the sherpa-onnx `tts-models` release holds hundreds of
+  voices; a pinned catalog entry per model does not scale. Only the curated Kitten nano is pinned.
+- Licences: sherpa-onnx and the pinned Kitten nano model are Apache-2.0. The model folder carries `espeak-ng-data/`
+  (espeak-ng is GPL-3.0, not verified from the folder); it is downloaded at install and never redistributed.
 
 ## What it is
 
@@ -52,7 +63,7 @@ and what was run. **Windows x64 and CPU only.**
 
 - Linux, WSL, macOS: the pin refuses them ("Windows x64 only in this version"). Not run.
 - GPU runtimes (CUDA, DirectML): not built, not run.
-- A wrong checksum against the real downloads: run on 2026-11-26 on Linux through a remapped pin, see [CHECKSUM-CHECKS.md](../../../../documentation/core-rewrite/CHECKSUM-CHECKS.md) (not run on Windows).
+- A wrong checksum against the real downloads: run on 2026-11-26 on Linux through a remapped pin (not run on Windows).
 - The Cancel button of the `/onnx` page (the same request abort was done with `curl`).
 - The Generate button was not tried with a speed value, and voices other than 0 were only run from the command line
   (sid 0, 3, 7, 8, 15, 99 gave clips).

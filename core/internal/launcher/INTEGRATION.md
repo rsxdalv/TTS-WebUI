@@ -14,7 +14,7 @@
 > `installer_files/` any more, and an old install is left as it is (delete the folder by hand). The text below that
 > describes those steps is history.
 
-Item P4 of [PLAN.md](../../../documentation/core-rewrite/PLAN.md); decisions D26, D30, D32. This says what was
+Item P4 of the port plan; decisions D26, D30, D32. This says what was
 built, how it differs from the plan, and what was run. What was only in tests or not run is at the end.
 
 ## What it is
@@ -26,7 +26,7 @@ built, how it differs from the plan, and what was run. What was only in tests or
 | Running binary (`selfswap.go`) | The zip entry that is the running launcher is written as `<exe>.new`. At the next start `SwapPendingBinary` renames the exe to `<exe>.old`, moves `.new` in, runs it with the same arguments and exits with its code. A failed swap is reported on stderr and the old launcher keeps running. |
 | Cannot check | A folder with no `archive.json` and no `.git` says its version is unknown; a git clone says to use `git pull`; no network or a 404 says "Could not check for an update: ...". Each is `detail` on the update step, shown amber in the Setup tab; none is "up to date". An old-env install with no git on PATH says so too (it used to count as up to date). |
 | Setup tab | The Start button no longer waits for the update step (an update that is waiting or cannot be checked never hides it). `detail` is shown under a step. |
-| Notice | `GET /api/app/notice` is `{legacy, text, url}`; a legacy folder gets the text and the link to [MIGRATION.md](../../../documentation/core-rewrite/MIGRATION.md) on both launcher pages. The Vite UI does not show it. |
+| Notice | `GET /api/app/notice` is `{legacy, text, url}`; a legacy folder gets the text and a link to the migration page on both launcher pages. The Vite UI does not show it. |
 | React UI | `frontend/out` is shipped. A folder without it says to run Update or download the zip again. A clone that builds it itself runs `npm` from PATH (`react_ui_mode.go`); only the old env and `system` run it through the platform. |
 | ffprobe | `react_ui_backend` also looks in `platforms/uv/tools/ffmpeg/bin` (Linux: `LD_LIBRARY_PATH` set to the tool's `lib`). The FFMPEG Metadata page, on the 503, links to the launcher's Extensions page (installing any engine installs uv first, which fetches ffmpeg). |
 | db | The `db` page, `databaseApi.ts` and `VITE_DB_API_URL` are deleted from `react-ui`. The old installer step still sets up its database, for an old-env install. |

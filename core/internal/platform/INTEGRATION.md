@@ -5,11 +5,10 @@
 > `python` runs only for an own-venv entry (its own venv), `uv` is the uv platform's. An old micromamba env is not
 > adopted. `requires.Derive` gives an in-process entry the requirement `main-python` (provided by `system`), so on a
 > default install it is missing with a reason; nothing requires `gradio-host`. `system.Options.Prefix` is for tests.
-> The text below describes the platforms before this change.
+> The text below describes the platforms before this change, except the last section, on `requires`.
 
-Design: [PLATFORM-DESIGN.md](../../../documentation/core-rewrite/PLATFORM-DESIGN.md). Decisions D23 and D24 of
-[PLAN.md](../../../documentation/core-rewrite/PLAN.md). This is what was built, what differs from the design, and what
-was checked.
+Decisions D23 and D24 of the port plan. This is what was built, what differs from the P1 design, and what
+was checked. The design itself is in git: `git show 9036666c:documentation/core-rewrite/PLATFORM-DESIGN.md`.
 
 ## What it is
 
@@ -53,7 +52,7 @@ removal, "installed" for a native extension meaning the directory exists (the P0
 ## Verification
 
 Run on 2026-11-24 from `platform/p1-seam`, Windows 10 (Go 1.27.4) and WSL `tts-linux-test`, in scratch copies made by
-`git archive` as in [P0-BASELINE.md](../../../documentation/core-rewrite/P0-BASELINE.md) (`installer_files` a junction or
+`git archive` as in the P0 baseline run (`installer_files` a junction or
 symlink to the real install, a copy of `.gpu`, `server_port` 17930/17940, `frontend/out` copied from the P0 scratch).
 
 | Line | Windows | Linux (WSL) |
@@ -81,3 +80,17 @@ symlink to the real install, a copy of `.gpu`, `server_port` 17930/17940, `front
   line, checked by tests that read the command that would run.
 - The Vite pages other than the launcher's Extensions page. The embedded bundle was rebuilt with Node 22.9 from the
   existing env, which Vite warns about (it asks for 22.12); `tsc -b` and the build ran.
+
+## `requires` (current)
+
+A catalog entry may list `requires`: platform names or other entries' `package_name`s, with no version ranges
+(`platform/requires`, `extcatalog/requires.go`).
+
+- Without the field it is derived: `"proxy": "native"` needs `uv`, anything else `main-python`. An explicit list
+  replaces the derived one.
+- `openai`, `uv`, `audiocpp`, `onnx`, `system` and `main-python` are reserved: no entry may take one as its name.
+- A name is only looked up, never executed (the online catalog and pasted entries are untrusted).
+- An install is planned before anything runs: missing platforms first, then entries, dependencies first. An unknown
+  name or a cycle is an error, and a failed step stops the plan. Removing what an installed entry requires is refused.
+- Of the manifest fields D5 names, nothing reads `launch`, `health`, `api`, `ui`, `cancel` or `keep_alive`. Add a field
+  only together with the code that reads it.

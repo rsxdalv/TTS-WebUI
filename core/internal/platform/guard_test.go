@@ -14,7 +14,7 @@ import (
 // MAMBA_ROOT_PREFIX. The allow-list is the installer step (installer_scripts and
 // the launcher's step files, which P4 removes), the paths package that names the
 // folder, and the files that keep a direct reference until what they serve is
-// deleted (PLATFORM-DESIGN.md, section 6). Adding a file here is a reviewed
+// deleted. Adding a file here is a reviewed
 // change.
 var allowed = []string{
 	"installer_scripts/",

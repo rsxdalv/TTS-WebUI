@@ -1,7 +1,7 @@
 # The OpenAI-compatible speech API: how it works now
 
-State of 2026-11-28 on `epic/ui-fusion`. The plan that got here, and what is still to do, is in
-[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md); the engine patches are in
+State of 2026-11-28 on `epic/ui-fusion`. What is still to do is in
+[OPEN-ITEMS.md](OPEN-ITEMS.md); the engine patches are in
 [engine-patches/](engine-patches/README.md).
 
 ## The parts

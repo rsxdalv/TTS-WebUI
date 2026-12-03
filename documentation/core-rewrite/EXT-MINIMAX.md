@@ -12,7 +12,7 @@ This branch makes the same call in Go and points the Vite page at it. The Gradio
 extension and from MiniMax's public reference, and tested against a stand-in server. See
 [Not verified: real MiniMax service (no key)](#not-verified-real-minimax-service-no-key).
 
-Earlier decision: `LEAF-TABS.md` item 10 recorded "MiniMax is not part of the core" and dropped an earlier Go handler. This
+Earlier decision: item 10 of the leaf-tabs record (removed, see OPEN-ITEMS.md) recorded "MiniMax is not part of the core" and dropped an earlier Go handler. This
 branch is a new, explicit request, kept outside the platform packages (`internal/cloud/minimax`), and is only a draft until Rob
 decides.
 

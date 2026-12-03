@@ -1,8 +1,8 @@
 # Native extension catalog
 
-The Extension Catalog page (`/tools/extension-catalog`) shows the online catalog
-(https://rsxdalv.github.io/tts-webui-extension-catalog/, a Next.js app) in an iframe and takes the
-`install-extension` message it posts. The goal: the app has its own catalog, from a Go-held copy of the catalog's
+Before stage 2, the Extension Catalog page (`/tools/extension-catalog`) showed the online catalog
+(https://rsxdalv.github.io/tts-webui-extension-catalog/, a Next.js app) in an iframe and took the
+`install-extension` message it posted. The goal: the app has its own catalog, from a Go-held copy of the catalog's
 data, drawn in our UI, with no iframe and no internet needed to browse. Later the engine searchers (ONNX, audio.cpp)
 join it in the "one ui" search (`Chatterbox ONNX`, `Chatterbox AudioCPP` find the extension and each engine's model).
 
@@ -25,7 +25,8 @@ Entry shape (the catalog's `lib/types.ts`): `package_name, name, requirements, d
 ("interface"|"decorator"), extension_class, author, extension_author, license, website, extension_website,
 extension_platform_version`, optional `recommended`, `featured`, `proxy` (`"native"` = own venv).
 
-Not wired into anything yet. Nothing reads these files.
+The binary embeds these files (`catalogdata.go`). They are the last fallback, behind a fetched copy and a clone on disk
+(see "The fetch (2b)").
 
 ## What already reads a catalog
 

@@ -4,7 +4,7 @@ A single exe that sets up and runs TTS WebUI: it serves the app's own pages on a
 (the Launcher page: install steps (download, pre-flight, update), starting and stopping the app; the Extension Installer page: the uv platform and the engines),
 then starts and stops the app. There is no micromamba env any more; an old `installer_files/` is not used and can be deleted.
 
-**Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`, and the official MCP SDK, D22).
+**Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`; the official MCP SDK, D22; and the audio encoders `mewkiz/flac` and `thesyncim/gopus`, D23, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ## Run
 
@@ -68,6 +68,21 @@ With `air` (it runs the launcher with `-dev`) the React UI on http://127.0.0.1:7
 The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, proxies
 `/api` to the Go server on the public port, or `VITE_API_PROXY`).
 
+## What runs
+
+```
+public port (config.json server_port, 7770): the router
+  /                             React UI and its API, in process (react_ui_backend)
+  /<package>                    an engine's own page: a process in .venvs/<package>,
+                                running tts_webui.extensions_loader.proxy_harness (Gradio)
+  /zero-gradio/shim/<package>   the shim variant of an engine (tts_webui.zero_gradio.shim_harness)
+```
+
+Beside it are the control port (7999, below) and the OpenAI-compatible speech API, a Go listener (7778 by default, set on
+its Settings page); the other ports (engines, control API, audio.cpp) are loopback and picked automatically. Engines that
+are enabled, installed and set to autostart start with the app (`internal/launcher/autostart.go`). Python runs only inside
+an engine's venv, which the uv platform makes when the engine is installed.
+
 ## Layout
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
@@ -76,6 +91,8 @@ The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, pr
 - `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/INTEGRATION.md)); `modelcatalog/` is the live catalog it uses
 - `cmd/onnx-models/` - the live model catalog of the Onnx searcher page as a standalone server ([README](cmd/onnx-models/README.md)); the app mounts the same catalog itself
 - `internal/launcher/` - the setup steps and the app supervisor
+- `internal/serverpy/` - `supervise/` (starts and stops the Go side and the React front), `router/` (path-prefix routing of the public port), `extprocs/` (engine processes: start, stop, variants, logs), `extcatalog/` (the catalog from `extensions.json`, installs)
+- `internal/platform/` - the seam to the runtime an entry runs on: `uv/`, `audiocpp/`, `openai/`, `system/`, `onnx/` ([notes](internal/platform/INTEGRATION.md))
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
 - `internal/switches/` - the switches that turn the Go ports on
 - `internal/server/` - local HTTP server (token, host/origin checks, SSE)

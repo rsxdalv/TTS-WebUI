@@ -293,7 +293,8 @@ trusts.
 Consequences to keep in mind:
 
 - Without LAN mode, the UI cannot be opened from another device while the proxy is on.
-- Docker runs `python3 server.py --docker` and never uses the launcher, so it is not affected.
+- Docker runs the launcher (`tts-webui launch --docker`, listening on 0.0.0.0:7770), and `docker-compose.yml` turns LAN
+  mode on (`TTS_GO_PROXY_LISTEN=lan`, `TTS_GO_PROXY_ALLOWED_HOSTS`). The old `server.py` start is gone.
 - The internal Next port has no Host or Origin check. It is a random loopback port, so this is no wider than port 3000
   is today.
 

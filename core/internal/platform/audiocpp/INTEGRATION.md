@@ -3,7 +3,7 @@
 > **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
 > what was run and seen then.
 
-Plan: [PLAN.md](../../../../documentation/core-rewrite/PLAN.md) item P7, decisions D2, D23, D27. The platform is the audio.cpp
+Port plan item P7, decisions D2, D23, D27. The platform is the audio.cpp
 server binary, pinned and checksummed, plus its models as catalog entries. Nothing here is Python. This file says what was
 built, what Rob decided, what was run and what was not.
 
@@ -38,7 +38,7 @@ Measured on 2026-11-25 against `audiocpp_server` v0.9.6 (CPU build, Windows), no
 So the platform configures every model in streaming mode and asks for SSE; a model that cannot stream has no cancel except
 stopping the process, which is what the fallback does. The fallback was only run against a fake server (below).
 
-The manifest field `cancel` of PLATFORM-DESIGN section 2 was **not added**: nothing reads it. Cancel is code in this platform.
+The manifest field `cancel` (D5) was **not added**: nothing reads it. Cancel is code in this platform.
 
 ## Verification (2026-11-25)
 
@@ -69,8 +69,8 @@ real pages, as in P5). Cold downloads from GitHub and Hugging Face.
 
 ### Also checked (Linux, 2026-11-26)
 
-A wrong checksum of the zip and of each model file with real downloads, a 404, a cut-off and a truncated download, each with a retry:
-[CHECKSUM-CHECKS.md](../../../../documentation/core-rewrite/CHECKSUM-CHECKS.md). A kept model file is now hashed again, not trusted by its size.
+A wrong checksum of the zip and of each model file with real downloads, a 404, a cut-off and a truncated download, each with a retry,
+were all refused. A kept model file is now hashed again, not trusted by its size.
 
 ### Not run
 

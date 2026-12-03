@@ -1,6 +1,6 @@
 // Package requires is the `requires` of a catalog entry: the platforms and
-// entries that must be present before it installs (PLATFORM-DESIGN.md,
-// section 2 and 3). It knows names, not catalogs: the caller hands it the
+// entries that must be present before it installs (see "requires" in
+// ../INTEGRATION.md). It knows names, not catalogs: the caller hands it the
 // entries and what the active platform provides.
 package requires
 

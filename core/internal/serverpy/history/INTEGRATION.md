@@ -8,7 +8,7 @@
 > create, save to a collection, delete, favorite, open folder, save to voices).
 > The `rows`, `items` and `select` operations and `bridge.history` are not used
 > by anything but the bridge tests now. The text below is how the tabs used to
-> work, kept for the operations that remain.
+> work, kept for the operations that remain; the last section is about the React page.
 
 Package `core/internal/serverpy/history`. Two tabs used it, both thin Gradio
 over this package:
@@ -220,3 +220,21 @@ project python, `python -m unittest tts_webui.core_bridge.test_core_bridge`
   directory and a dropdown), and the hidden "Delete (API ONLY)" button of the
   favorites tab gets a `delete_generation_N` name. That is the same as before
   this port; the React UI has always called the first one.
+
+## The History page and `_source`
+
+The page is `/outputs/<collection>` (`paged.tsx`; a card is `GenerationCard.tsx`, its handling of the fields
+`generationView.ts`). A generation is a folder `outputs/<date>__<model>__<title>/` with files of the same name (`.wav`
+and/or `.ogg`, `.json`, `.png`); the card shows what the `.json` says.
+
+The metadata may say where the clip was made, and the card then links back:
+
+```json
+"_source": { "page": "/assistant", "package": "tts_webui_extension.kokoro" }
+```
+
+Both fields are optional. Go writes `page` for the clips it saves (`platform/openai/save.go`, `pageOf`); the Python
+decorator `tts_webui/decorators/decorator_save_metadata.py` writes `package` (test:
+`python tts_webui/decorators/test_save_metadata.py`). `sourceOf` in `generationView.ts` has the fallbacks for clips
+without it and the checks on values that came with a copied folder. An extension from another repository gets
+`package` only if it uses this repo's decorator.

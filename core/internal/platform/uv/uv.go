@@ -341,7 +341,7 @@ func (p *Platform) runCapture(ctx context.Context, emit platform.Emit, args ...s
 
 // checkSameVolume says so when the cache and the venvs are not on one volume:
 // uv then copies every file instead of linking it, so each venv holds its own
-// copy of torch (PLAN, P2). It tries a hardlink, which is what uv would do.
+// copy of torch (port plan, P2). It tries a hardlink, which is what uv would do.
 func (p *Platform) checkSameVolume(emit platform.Emit) {
 	venvs := filepath.Join(p.root.Dir(), ".venvs")
 	if err := os.MkdirAll(venvs, 0o755); err != nil {

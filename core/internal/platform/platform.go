@@ -1,5 +1,5 @@
 // Package platform is the seam between the core and the runtime an entry runs
-// on (PLATFORM-DESIGN.md). A platform answers four questions about the
+// on (INTEGRATION.md in this folder). A platform answers four questions about the
 // runtime (status, install, repair, uninstall) and four about one entry on it
 // (create, status, remove, command). Every other package asks a Platform for a
 // command instead of building the main env's command line itself.

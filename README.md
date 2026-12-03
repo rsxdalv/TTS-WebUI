@@ -111,7 +111,7 @@ For other platforms, download the latest release from the [releases page](https:
 * Download the [latest version](https://github.com/rsxdalv/TTS-WebUI/releases/download/v0.0.0/tts-webui-installer.zip) and extract it.
 * Start the launcher: run `tts-webui.exe` on Windows, `./tts-webui launch --start` on Linux (`tts-webui-linux-<amd64|arm64>` if the binary has that name), or double-click `start_tts_webui.command` on macOS. It starts the app and opens the React UI at http://localhost:7770.
 * There is no base environment to install. Each engine is installed from the launcher's Extensions page into its own venv: it asks for the GPU/Chip you are using, then fetches uv and the engine. Each model needs 2-8 GB on top of that.
-* A folder from the old installer (micromamba, `installer_files/`) is not used any more.
+* Coming from the old installer (micromamba, `installer_files/`)? Its environment is not used any more. Extract the zip into a new folder and install your engines there, then, with both stopped, copy over `outputs/`, `favorites/`, `collections/`, `voices/`, `data/`, `config.json`, `.env` and `.env.user`, whichever you have. A Hugging Face cache outside the old folder is reused as it is. Nothing deletes the old folder for you.
 
 ### Manual installation
 
@@ -143,8 +143,6 @@ Prerequisites:
    ```bash
    ./tts-webui launch --start
    ```
-
-For detailed manual installation instructions, please refer to the [Manual Installation Guide](./documentation/manual_installation.md).
 
 ### Docker Setup
 

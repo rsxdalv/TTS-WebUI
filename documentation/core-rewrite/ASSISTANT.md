@@ -170,7 +170,7 @@ nothing of it was copied, only its rules and its UI structure were ported). Its 
 `lib/tool-policy.ts` are the places to look if masking of personal data or per-tool groups are ever wanted here.
 
 **Coupling to watch.** The route borrows from the OpenAI TTS API's code in `react_ui_backend` (see
-[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md), which is moving that API into Go): `apiConfigOf`,
+[OPENAI-API.md](OPENAI-API.md)): `apiConfigOf`,
 `openAIAPI.effectiveKey` and `.probe` (where the speech API is, its key, whether it runs), `loadNamedSection` (the
 `config.json` sections), `thisMachine`, `requireJSON`, `readBody`, `writeAPIError`, `badText`, and
 `openai.SaveClipFields` from `internal/platform/openai` (the History layout). If any of those change, run the

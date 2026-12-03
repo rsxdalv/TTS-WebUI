@@ -1,4 +1,4 @@
-# Changelog 2025 (Until June)
+# Changelog 2025
 
 
 ## September 2025

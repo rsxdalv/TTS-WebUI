@@ -3,9 +3,8 @@
 > **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
 > what was run and seen then.
 
-Design: D23, D25, D28, D29 in [PLAN.md](../../../../documentation/core-rewrite/PLAN.md); layout in
-[PLATFORM-DESIGN.md](../../../../documentation/core-rewrite/PLATFORM-DESIGN.md) section 5. This file says what was
-built, what differs, and what was run. P2 is not finished: see "Not done".
+Design: D23, D25, D28, D29 of the port plan; the disk layout is in the package comment of `uv.go`. This file says
+what was built, what differs, and what was run. P2 is not finished: see "Not done".
 
 ## What it is
 
@@ -174,7 +173,7 @@ big torch is not shown**. `TTS_PREFETCH_WHEELS=0` is there to compare.
 
 ## Checksum refusals
 
-A wrong checksum of uv, ffmpeg and git with real downloads, a 404, a cut-off and a truncated download, each with a retry, and the pin of every archive against its server: [CHECKSUM-CHECKS.md](../../../../documentation/core-rewrite/CHECKSUM-CHECKS.md) (Linux, 2026-11-26). It found that `uv python find` warnings broke the ffmpeg unpack; fixed.
+A wrong checksum of uv, ffmpeg and git with real downloads, a 404, a cut-off and a truncated download, each with a retry, and the pin of every archive against its server, were checked on Linux on 2026-11-26. It found that `uv python find` warnings broke the ffmpeg unpack; fixed.
 
 ## Not done
 

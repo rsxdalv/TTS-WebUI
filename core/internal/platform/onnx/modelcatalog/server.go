@@ -11,8 +11,8 @@ import (
 )
 
 // Server is the HTTP face of several providers, merged into one list. It is a
-// plain http.Handler so it can be run on its own (cmd/onnx-models) or, later,
-// mounted under a prefix.
+// plain http.Handler so it can be run on its own (cmd/onnx-models) or mounted
+// under a prefix, as the onnx platform does.
 type Server struct {
 	Providers []Provider
 	// PinnedURLs says which archive URLs pin.go already installs; may be nil.

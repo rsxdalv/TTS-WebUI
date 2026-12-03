@@ -40,6 +40,9 @@ type kindSpec struct {
 }
 
 var kinds = map[string]kindSpec{
+	// kitten: the voice count of 8 is not verified (the runtime accepted sid 0 to
+	// 99), voice numbers are not mapped to speaker names, and no clip has been made
+	// from micro or mini installed from the catalog.
 	"kitten": {
 		engines: []string{"v1.13.8"},
 		voices:  8, // as the pinned nano: not verified for micro and mini

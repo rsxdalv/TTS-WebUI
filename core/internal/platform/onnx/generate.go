@@ -21,7 +21,7 @@ type Request struct {
 	Package string  // the entry
 	Text    string  // the text to speak
 	Voice   int     // speaker id 0..Voices-1
-	Speed   float64 // 1 = normal; 0 = normal
+	Speed   float64 // 1 = normal; 0 = normal; otherwise 0.25 to 4
 }
 
 // ErrInvalid marks a request the caller got wrong (HTTP 400).
@@ -31,6 +31,8 @@ func invalidf(format string, a ...any) error {
 	return fmt.Errorf("%w: %s", ErrInvalid, fmt.Sprintf(format, a...))
 }
 
+// check refuses a request the runtime should not get, rather than adjusting it;
+// only the white space around the text is trimmed.
 func (p *Platform) check(r Request) (Model, error) {
 	m, ok := p.model(r.Package)
 	if !ok {

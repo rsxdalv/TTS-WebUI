@@ -22,7 +22,9 @@ import (
 // was installed is written next to it (entry.json).
 var DefaultModelPrefixes = []string{"https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/"}
 
-// maxModelBytes refuses an archive larger than this (it is unpacked on disk).
+// maxModelBytes refuses a model whose stated size is larger than this (it is
+// unpacked on disk). Only the stated size is checked, not the bytes downloaded or
+// unpacked.
 const maxModelBytes = 1 << 30
 
 var sha256Re = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
@@ -36,7 +38,10 @@ type ModelSpec struct {
 	Size   int64
 }
 
-// checkSpec says whether a model can be installed and what it needs.
+// checkSpec says whether a model can be installed and what it needs. The spec
+// comes from a request and is not trusted: the name must be a bare .tar.bz2 file
+// name, the URL exactly an allowed prefix plus that name, a checksum is required,
+// the stated size is capped, and a pinned model is not installed a second time.
 func (p *Platform) checkSpec(s ModelSpec) (Need, error) {
 	switch {
 	case s.Name == "" || strings.ContainsAny(s.Name, `/\`) || !strings.HasSuffix(s.Name, ".tar.bz2") || strings.HasPrefix(s.Name, "."):
@@ -71,7 +76,9 @@ func (p *Platform) checkSpec(s ModelSpec) (Need, error) {
 // caller's.
 func (p *Platform) CheckModel(s ModelSpec) error { _, err := p.checkSpec(s); return err }
 
-// dirFor is the short folder name of a model (Windows paths).
+// dirFor is the short folder name of a model: the archive's name without "vits-",
+// cut to 40 characters (Windows path length). Two names that agree that far share
+// a folder, and installing the second replaces the first.
 func dirFor(base string) string {
 	d := strings.TrimPrefix(base, "vits-")
 	if len(d) > 40 {

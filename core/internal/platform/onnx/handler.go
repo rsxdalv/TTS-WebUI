@@ -21,8 +21,10 @@ import (
 // Prefix is where the handler is mounted on the control API.
 const Prefix = "/api/onnx/"
 
-// Handler is the control API of the platform (loopback, token), like the openai
-// platform's. The browser reaches it only through port 3000's routes.
+// Handler is the control API of the platform: loopback and the token header only
+// (403 otherwise), like the openai platform's. The browser reaches it only
+// through port 3000's routes (react_ui_backend/core_onnx.go, which also says
+// which of them are privileged or local-only).
 //
 //	GET  /api/onnx/engines     the models (pinned and installed from the catalog), whether each can generate
 //	POST /api/onnx/speech      generate and save: {package, input, voice, speed}
@@ -40,7 +42,10 @@ type Handler struct {
 	Catalog     http.Handler
 	catalogOnce sync.Once
 
-	busy  sync.Mutex // one install at a time
+	// busy is shared by install, uninstall, uninstall-runtime and restore-runtime
+	// (409 while it is held). The Extensions page installs through extcatalog with
+	// its own lock, which this one does not cover.
+	busy  sync.Mutex
 	p     *Platform
 	token string
 	logf  func(string, ...any)
@@ -112,7 +117,9 @@ type Engine struct {
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
-// whether each can generate now (its engine is installed too).
+// whether each can generate now (its engine is installed too). Names and groups
+// are read from the archive name (title.go) on every listing, so models installed
+// earlier get them without a reinstall.
 func (p *Platform) Engines(ctx context.Context) []Engine {
 	var out []Engine
 	for _, m := range p.allModels() {
@@ -207,7 +214,8 @@ func (h *Handler) catalog() http.Handler {
 	return h.Catalog
 }
 
-// InstallRequest is the body of POST install.
+// InstallRequest is the body of POST install, sent by the Onnx searcher page
+// (/onnx-search). It is not trusted: see checkSpec.
 type InstallRequest struct {
 	Name   string `json:"name"`
 	URL    string `json:"url"`
@@ -215,6 +223,8 @@ type InstallRequest struct {
 	Size   int64  `json:"size"`
 }
 
+// decodeJSON reads a POST body: application/json, at most 1 MB, no unknown
+// fields. Anything else is answered with a 400 and false is returned.
 func decodeJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeErr(w, http.StatusBadRequest, "Content-Type must be application/json")
@@ -267,6 +277,9 @@ func (h *Handler) install(w http.ResponseWriter, r *http.Request) {
 	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
 }
 
+// uninstall removes a model installed from the catalog; its engine stays. A
+// pinned model is refused with a 400 (it is removed on the Extensions page), an
+// unknown one with a 404.
 func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Package string `json:"package"`
@@ -297,7 +310,8 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 }
 
 // uninstallRuntime removes the runtime and keeps the models (they cannot generate until it is installed again).
-// It waits for no install: a download in progress refuses it.
+// It waits for no install: a download in progress refuses it. It answers
+// {"removed": true}, or 404 when there is no runtime.
 func (h *Handler) uninstallRuntime(w http.ResponseWriter, r *http.Request) {
 	if !h.busy.TryLock() {
 		writeErr(w, http.StatusConflict, "a model is being installed: wait for it")
@@ -351,6 +365,14 @@ func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
 	send(map[string]any{"done": true, "ok": err == nil})
 }
 
+// speech generates one clip and saves it with openai.SaveClip, in the layout
+// History reads, under the label onnx_<model dir> (the folder name and the
+// metadata's "endpoint"); History links such clips to /onnx. The metadata records
+// speed 1 whatever speed was asked.
+//
+// The body rules are decodeJSON's. It answers a Clip, 400 for a bad request, 499
+// when cancelled, 502 when the runtime fails or something is not installed, and
+// 500 when the clip cannot be saved.
 func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		writeErr(w, http.StatusBadRequest, "Content-Type must be application/json")

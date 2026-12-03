@@ -1,8 +1,8 @@
-// Package modelcatalog lists and searches the ONNX TTS models that the
-// k2-fsa/sherpa-onnx `tts-models` GitHub release publishes, without a hand
-// written list: the release's asset list (name, size, sha256) is fetched live,
-// cached, and every asset name is parsed into a family, language, voice and
-// precision so it can be filtered.
+// Package modelcatalog lists and searches ONNX speech and audio models without a
+// hand written list: the assets of the k2-fsa/sherpa-onnx model releases on
+// GitHub (SherpaReleases) and Hugging Face's onnx-tagged audio models (HFSource).
+// The lists are fetched live and cached (Catalog), and a sherpa-onnx asset name
+// is parsed into a family, language, voice and precision so it can be filtered.
 //
 // It does not import the app: the onnx platform mounts it (Platform.CatalogServer)
 // and cmd/onnx-models runs it alone. Listing installs nothing: the app installs a

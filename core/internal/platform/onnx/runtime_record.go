@@ -17,6 +17,8 @@ import (
 
 // RuntimeRecord is what was there when the runtime was removed (RemoveRuntime), kept next to the models so
 // RestoreRuntime can download the same engines again: the undo of a removal.
+// It is runtime-removed.json, which react_ui_backend's disk route (Settings >
+// Storage) also reads and reports as "removed", so the JSON names are shared.
 type RuntimeRecord struct {
 	// Label is the runtime as the page names it: "sherpa-onnx v1.13.8", with "+ v2.0.3" for another engine.
 	Label string `json:"label"`
@@ -113,8 +115,10 @@ func (p *Platform) neededEngines(rec RuntimeRecord) []string {
 }
 
 // RestoreRuntime installs again what RemoveRuntime removed: the default engine, and every other one that was
-// there or that an installed model needs. The models are left alone. The record is forgotten once everything is
-// installed; it can be run again after a cancel or a failure (an engine that is ready is not downloaded again).
+// there or that an installed model needs. The models are left alone. An engine that is ready is not downloaded
+// again. It can be run again after a cancel or a failure of the default engine. Install forgets the record as soon
+// as that engine is in, so after a cancel or a failure in another engine there is nothing left to restore from
+// (no model kind runs on another engine today).
 func (p *Platform) RestoreRuntime(ctx context.Context, emit platform.Emit) error {
 	rec, ok := p.RemovedRuntime()
 	if !ok {

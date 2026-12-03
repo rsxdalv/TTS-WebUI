@@ -9,14 +9,15 @@ import "fmt"
 // More than one engine can be installed side by side. v2.x dropped espeak-ng, and
 // the Kitten and Piper packages fail there ("No lexicon available", run on
 // 2026-11-25), so those stay on v1.x; the model kinds (kinds.go) say which engine
-// each one is known to run on.
+// each one is known to run on. Moving them to 2.x needs a lexicon or an external
+// phonemizer.
 const RuntimeVersion = "v1.13.8"
 
 // Archive is a downloadable archive and its checksum.
 type Archive struct {
 	URL    string
 	SHA256 string
-	Size   int64 // bytes, for the disk check and the message; 0 = unknown
+	Size   int64 // bytes, for the message; 0 = unknown
 }
 
 // EngineSpec is one pinned sherpa-onnx release.
@@ -30,6 +31,10 @@ type EngineSpec struct {
 // 2026-11-25 (v1.13.8; a download hashed to the same value) and 2026-11-30
 // (v2.0.3; not downloaded or run yet: no model kind lists it). Windows x64 only in
 // this version; any other OS or architecture is refused with a message.
+//
+// The pinned archive is the shared-MT one: small, with the MSVC runtime linked in
+// (the static archives are far larger). Not verified: that it starts on a machine
+// without the MSVC runtime.
 var engines = []EngineSpec{
 	{Version: "v1.13.8", Archives: map[string]Archive{
 		"windows/amd64": {
@@ -110,6 +115,13 @@ func (m Model) engine() string {
 // models: the checksum and size are the ones GitHub lists for the asset of the
 // k2-fsa/sherpa-onnx `tts-models` release, read on 2026-11-25; a download hashed to
 // the same value.
+//
+// Only Kitten nano is pinned. The release holds hundreds of voices and a pin per
+// model does not scale, so the others are installed from the catalog
+// (InstallModel). The URL, checksum and size are here, not in the catalog entry
+// tts_webui_onnx.kitten_nano (extensions.json, "requires": ["onnx"]), which is
+// installed on the Extensions page. platform.Entry has no model field, so a model
+// is found by the entry's package_name.
 var models = []Model{{
 	Package: "tts_webui_onnx.kitten_nano",
 	Dir:     "kitten-nano",

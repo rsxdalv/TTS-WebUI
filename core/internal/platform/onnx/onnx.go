@@ -1,14 +1,3 @@
-// Package onnx is the onnx platform (P8, D23, D28): a pinned sherpa-onnx runtime
-// (a native program with onnxruntime inside; no Python, no uv) and, as its
-// entries, pinned ONNX model packages. Everything lives in the install folder and
-// goes away by deleting it:
-//
-//	platforms/onnx/runtime/              the unpacked runtime (bin/sherpa-onnx-offline-tts)
-//	platforms/onnx/platform.json         written last: no file, not installed
-//	platforms/onnx/models/<dir>/         one folder per entry; entry.json written last
-//
-// One generation is one child process. Cancelling it kills the process and the
-// temporary clip goes with it.
 package onnx
 
 import (
@@ -217,7 +206,8 @@ func (p *Platform) engineReady(ctx context.Context, version string) platform.Sta
 }
 
 // InstallEngine installs one engine next to the others. The default engine is the
-// platform itself (Install). It can be run again after a cancel or a failure.
+// platform itself (Install). It can be run again after a cancel or a failure: the
+// old engine.json goes first, so a repair reads as not installed until it is done.
 func (p *Platform) InstallEngine(ctx context.Context, version string, emit platform.Emit) error {
 	if version == "" || version == RuntimeVersion {
 		return p.Install(ctx, emit)
@@ -268,7 +258,9 @@ func (p *Platform) pinned() []Model {
 }
 
 // fetch downloads a checked archive and unpacks it into final, through
-// final+".new", so a cancel or a bad archive leaves final as it was.
+// final+".new", so a cancel or a bad archive leaves final as it was: the unpacked
+// folder replaces it only after probe has found what it must hold. Nothing checks
+// free disk space or path length before the download.
 func (p *Platform) fetch(ctx context.Context, emit platform.Emit, what string, a Archive, final string, probe func(dir string) error) error {
 	if err := os.MkdirAll(filepath.Dir(final), 0o755); err != nil {
 		return err
@@ -303,7 +295,9 @@ func (p *Platform) fetch(ctx context.Context, emit platform.Emit, what string, a
 	return os.Rename(tmp, final)
 }
 
-// Install makes the platform. It can be run again after a cancel or a failure.
+// Install makes the platform: the default engine. It can be run again after a
+// cancel or a failure. It also forgets the record RemoveRuntime left, whoever
+// asked for the install.
 func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	a, err := p.archive()
 	if err != nil {
@@ -342,8 +336,10 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 // Repair is Install again.
 func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error { return p.Install(ctx, emit) }
 
-// Uninstall removes platforms/onnx, models included. The caller refuses while
-// an entry needs it.
+// Uninstall removes platforms/onnx, models included. The caller (extcatalog)
+// refuses while an installed entry requires the platform, and while a model
+// installed from the catalog exists: those are in no catalog entry and would be
+// deleted silently.
 func (p *Platform) Uninstall(_ context.Context, emit platform.Emit) error {
 	if err := os.RemoveAll(p.Dir()); err != nil {
 		return err
@@ -386,6 +382,7 @@ func (p *Platform) environ() []string {
 
 // Command resolves the logical program "offline-tts" of an entry: the runtime's
 // program with the arguments that name the entry's model files, then argv[1:].
+// The program is run directly, not through a shell.
 func (p *Platform) Command(e *platform.Entry, argv []string) (platform.Command, error) {
 	if len(argv) == 0 {
 		return platform.Command{}, errors.New("empty command")

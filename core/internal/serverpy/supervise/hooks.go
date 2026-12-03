@@ -22,7 +22,8 @@ type Plan struct {
 	// PublicTLS overrides Config.PublicTLS for this run (config.json names a
 	// certificate and key, and the router terminates TLS).
 	PublicTLS bool
-	// OpenBrowser overrides Config.OpenBrowser for this run.
+	// OpenBrowser overrides Config.OpenBrowser for this run. The launcher sets it from
+	// inbrowser in config.json, and --no-browser turns it off.
 	OpenBrowser *bool
 	// ControlPort is the port of the control listener, the one that serves the
 	// privileged actions. BlockPrivilegedOnMain makes the
@@ -59,11 +60,12 @@ type ProcRef struct {
 	PID  int
 }
 
-// extraRunner is the part of a runner the wrappers need beyond the interface.
+// pidder is a runner that is a process and can report its pid.
 type pidder interface{ Pid() int }
 
-// frontRunner stands in for the React child: Go serves the static export, so no
-// process runs. It is alive until stopped, and stopping closes the front.
+// frontRunner stands in where there is no child process: Go serves the static
+// export itself. It is alive until stopped, and stopping calls closeFront. A second
+// one holds the Go side (NameCore).
 type frontRunner struct {
 	closeFront func()
 	once       sync.Once

@@ -1,10 +1,17 @@
-// Package supervise runs the TTS WebUI app under supervision: the Go side (the
+// Package supervise is the launcher's app supervisor. One run is the Go side (the
 // router on the public port, the control API, the engine processes) and the React
-// UI front it serves.
+// UI front that Go serves from the static export (frontend/out).
 //
-// It reports the readiness of the front (starting, ready, exited, failed) in the
-// status, serves it on a configurable public port, and opens the browser once it
-// is ready. There is no auto-restart.
+// No child processes are started for them: the front is an in-process server or a
+// route on the router, and a stand-in runner holds its place in the status until
+// Stop. Parts of the status and of the hooks are left over from when the parts
+// were child processes.
+//
+// The package does not import launcher. The launcher plugs in through Config (see
+// core/internal/launcher/app_supervisor.go).
+//
+// The status reports the readiness of the front, and a browser can be opened once
+// it is ready. There is no auto-restart.
 package supervise
 
 import (
@@ -22,7 +29,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
-// Process names, as they appear in the status.
+// Part names. NameReact is the app's one part and the one entry of the status.
 const (
 	NameReact = "react-ui"
 	// NameCore is the Go side (router, control API, services). It is held for
@@ -36,20 +43,22 @@ type State string
 
 const (
 	StateStopped  State = "stopped"  // never started, or stopped on request
-	StateStarting State = "starting" // spawned, port not answering yet
-	StateReady    State = "ready"    // port answers
-	StateStopping State = "stopping" // Stop requested, process still alive
-	StateExited   State = "exited"   // ended by itself
+	StateStarting State = "starting" // started, port not answering yet
+	StateReady    State = "ready"    // port accepts a TCP connection
+	StateStopping State = "stopping" // Stop requested, not finished
+	StateExited   State = "exited"   // ended by itself; does not occur today
 	StateFailed   State = "failed"   // could not start, or not ready in time
 	StateDisabled State = "disabled" // not part of this run (NoReact)
 )
 
-// ErrAlreadyRunning is returned by Start while any process is alive. Its text
-// matches what the launcher handlers compare against.
+// ErrAlreadyRunning is returned when a start is refused because the app is
+// already up (see StartParts). Do not reword its text: the launcher compares it, and its start API
+// answers 409 for it.
 var ErrAlreadyRunning = errors.New("app already running")
 
-// ProcessStatus is one entry of the status JSON. name and running are the
-// legacy fields; the rest is additive.
+// ProcessStatus is one entry of the status JSON. name and running are the legacy
+// fields; the rest is additive. No part is a process today, so pid, exit_code and
+// log_tail are never set.
 type ProcessStatus struct {
 	Name     string   `json:"name"`
 	Running  bool     `json:"running"`
@@ -61,8 +70,9 @@ type ProcessStatus struct {
 	LogTail  []string `json:"log_tail,omitempty"`
 }
 
-// runner is the part of *procs.Proc the supervisor uses. A runner that also
-// has `Pid() int` (procs.Proc does) gets its pid reported.
+// runner is the part of *procs.Proc the supervisor uses; frontRunner is the
+// implementation in use. A runner that also has `Pid() int` (procs.Proc does)
+// gets its pid reported.
 type runner interface {
 	Start(ctx context.Context, name string, args []string, cwd string, env []string) error
 	Stop() error
@@ -71,7 +81,8 @@ type runner interface {
 	Lines() []string
 }
 
-// managed is one child. Mutable fields are guarded by Supervisor.mu.
+// managed is one part of a run, or the hold on the Go side. Mutable fields are
+// guarded by Supervisor.mu.
 type managed struct {
 	name  string
 	port  int // the port reported in the status
@@ -117,7 +128,7 @@ func (m *managed) markGone() { // mu held
 
 type statusSub struct{ ch chan string }
 
-// Supervisor manages the app process group.
+// Supervisor holds one run of the app at a time.
 type Supervisor struct {
 	cfg       Config
 	newRunner func() runner
@@ -197,15 +208,28 @@ type runState struct {
 	ctx  context.Context
 }
 
-// Start launches the app: the Go side and the React UI front.
+// Start is StartParts of NameReact: the Go side and the React UI front.
 func (s *Supervisor) Start(setupCtx context.Context) error {
 	return s.StartParts(setupCtx, NameReact)
 }
 
-// StartParts launches the named parts (NameReact is the only one). With nothing
-// running, it starts a run and only those parts in it. With a run up, it starts
-// the wanted parts that are not alive. ErrAlreadyRunning means every wanted part
-// is already alive. With NoReact the run is the Go side alone.
+// StartParts launches the named parts; NameReact is the only one. With nothing
+// running it starts a run with only those parts in it, and with a run up it starts
+// the wanted parts that are not alive. With NoReact the run is the Go side alone.
+//
+// A fresh run goes in this order. An error ends the start, and a Go side that had
+// started is closed again:
+//
+//  1. Config.Prepare returns the Plan for the run.
+//  2. Config.PrepareFront runs, when the front is wanted.
+//  3. Config.StartGoSide runs. It comes before the front, which may be mounted on
+//     its router. The control API's URL and token go into the shared Core and are
+//     cleared when the side closes.
+//  4. The front starts, then Config.OnStarted is called.
+//
+// ErrAlreadyRunning means every wanted part is already alive, or the previous run
+// is still stopping. Starts are serialized, so two requests at once cannot both
+// bind the ports. setupCtx covers setup work only: the run does not end with it.
 func (s *Supervisor) StartParts(setupCtx context.Context, parts ...string) error {
 	if err := setupCtx.Err(); err != nil {
 		return err
@@ -298,10 +322,8 @@ func (s *Supervisor) launchChild(ctx context.Context, d procDef, closeFront func
 	return m, nil
 }
 
-// startFresh starts a run with the wanted parts. setupCtx covers setup work
-// only; the run lives under a supervisor-owned context. On a partial start
-// failure everything already started is stopped and the error names the
-// failed part.
+// startFresh starts a run with the wanted parts, under a supervisor-owned context.
+// On a partial start failure everything already started is stopped.
 func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) error {
 	var plan Plan
 	if s.cfg.Prepare != nil {
@@ -530,8 +552,8 @@ func (s *Supervisor) StopPart(name string) {
 	}
 }
 
-// Stop stops the app and cancels the supervisor context. A front that exited or
-// failed on its own keeps its status until the next Start.
+// Stop stops the app and cancels the supervisor context. A part that is no longer
+// alive keeps its status until the next start.
 func (s *Supervisor) Stop() {
 	s.mu.Lock()
 	cancel := s.supCancel
@@ -579,7 +601,7 @@ func (s *Supervisor) stopGeneration(gen []*managed, cancel context.CancelFunc) {
 	s.publish()
 }
 
-// Restart stops then starts; the new children get a fresh supervisor context.
+// Restart stops then starts; the new run gets a fresh supervisor context.
 func (s *Supervisor) Restart(setupCtx context.Context) error {
 	s.Stop()
 	return s.Start(setupCtx)
@@ -670,7 +692,8 @@ func (s *Supervisor) openBrowser(ctx context.Context, gen []*managed, url string
 	}
 }
 
-// Statuses returns the current status of every process.
+// Statuses returns the status of the React part, the one entry there is. The Go
+// side is not listed.
 func (s *Supervisor) Statuses() []ProcessStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -768,7 +791,10 @@ func (s *Supervisor) publicPortLocked() int {
 	return s.cfg.PublicPort
 }
 
-// AppLink returns the public URL when it answers, else "".
+// AppLink returns the public URL when it answers with a status from 200 to 399,
+// else "". The router answers 502 while the front is still starting, which is not
+// a link yet. Over TLS the certificate is not verified: this only asks our own
+// router on 127.0.0.1, and the certificate is usually issued for another name.
 func (s *Supervisor) AppLink() string {
 	s.mu.Lock()
 	port := s.publicPortLocked()
@@ -784,7 +810,6 @@ func (s *Supervisor) AppLink() string {
 		return ""
 	}
 	_ = resp.Body.Close()
-	// The router answers 502 while the front is still starting; that is not a link yet.
 	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
 		return ""
 	}

@@ -7,7 +7,8 @@ import (
 )
 
 // OpenURL opens url in the system default browser. It is the default
-// Config.Opener; no shell string interpolation is involved.
+// Config.Opener; no shell string interpolation is involved. Tests set their own
+// Opener, so none of them opens a real browser.
 func OpenURL(url string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {

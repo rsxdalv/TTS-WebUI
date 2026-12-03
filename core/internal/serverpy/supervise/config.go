@@ -35,17 +35,19 @@ type Config struct {
 	// Core, when set, is the control-API handle the React fronts share; the
 	// supervisor fills it for each run and clears it when the run ends.
 	Core *react_ui_backend.Core
-	// Root is the install root (cwd of every child).
+	// Root is the install root. Required.
 	Root paths.Root
 
-	// PublicPort is the port the router answers on. It is used for readiness,
-	// AppLink and the browser URL. 0 = 7770.
+	// PublicPort is the port the router answers on. AppLink uses it, and when the
+	// router serves the front so do the readiness probe and the browser URL.
+	// 0 = 7770.
 	PublicPort int
-	// PublicTLS is set when the router serves the public port over TLS (the
-	// readiness probe and the app link then use https). Plan.PublicTLS sets it
-	// for one run.
+	// PublicTLS is set when the router serves the public port over TLS: the app link,
+	// and the browser URL when the router serves the front, then use https.
+	// Plan.PublicTLS sets it for one run.
 	PublicTLS bool
-	// ReactPort is the port the Go front serves the React UI on. 0 = 3000.
+	// ReactPort is the port the front serves the React UI on when the router does not.
+	// 0 = 3000. It must differ from PublicPort unless NoReact.
 	ReactPort int
 	// FrontInRouter serves the React UI from the router on the public port (at
 	// "/") instead of a port of its own, when the Go side offers a router
@@ -56,18 +58,19 @@ type Config struct {
 	// from a Vite dev server (hot reload) instead of frontend/out. The export is
 	// not built; the API routes are still the server's.
 	FrontDevURL string
-	// NoReact leaves the React UI out: the Go side (router, engines, the OpenAI
-	// API) runs alone.
+	// NoReact leaves the React UI out: the Go side (router, engines, the OpenAI API)
+	// runs alone. It still counts as running, and the status shows NameReact as
+	// disabled.
 	NoReact bool
 
-	// ExtraEnv (KEY=VALUE) is added to the platform's commands after the
-	// inherited environment, so it overrides inherited values.
+	// ExtraEnv (KEY=VALUE) is added to the commands of the platform New builds (see
+	// Platform) after the inherited environment, so it overrides inherited values.
 	ExtraEnv []string
-	// OpenBrowser opens the app in a browser once the React UI is ready.
+	// OpenBrowser opens the front's URL in a browser once a fresh run's front is ready.
 	OpenBrowser bool
 
-	// ReadyTimeout bounds how long a child may stay in "starting". 0 = 10 min.
-	// A child that misses it is marked failed; it is not killed.
+	// ReadyTimeout bounds how long the front may stay in "starting". 0 = 10 min. A
+	// front that misses it is marked failed; nothing is stopped.
 	ReadyTimeout time.Duration
 
 	// SystemPython selects the system platform: python, npm and uv straight
@@ -75,22 +78,25 @@ type Config struct {
 	// replaces Platform.
 	SystemPython bool
 
-	// Prepare runs at the start of every Start, after the GPU check and before
-	// anything is started (switch checks, orphan sweep, React recover and
-	// build). Its error aborts the Start. nil = the zero Plan.
+	// Prepare runs first on a fresh run, before anything is started. The launcher
+	// checks the TTS_GO_* switches there, so that a typo never starts a build or a
+	// process, then sweeps orphans and fills in the ports, TLS and the browser choice.
+	// Its error aborts the start. nil = the zero Plan.
 	Prepare func(ctx context.Context) (Plan, error)
-	// PrepareFront runs before the React UI front starts, in a Start and in a
-	// later start of that part alone (it builds the static export). Its error
-	// aborts that start. nil = nothing to prepare.
+	// PrepareFront runs before the React UI front starts, in a fresh run and in a
+	// later start of that part alone. The launcher builds the static export there,
+	// unless a Vite dev server answers the pages (FrontDevURL). Its error aborts that
+	// start. nil = nothing to prepare.
 	PrepareFront func(ctx context.Context, plan Plan) error
 	// StartGoSide starts the Go side (router, control API, extension processes) on
 	// the platform the engines run on. nil = none.
 	StartGoSide func(p platform.Platform) (*GoSide, error)
-	// OnStarted is called with the processes after a successful Start (the
-	// launcher records them for the orphan sweep).
+	// OnStarted is called after a successful start with the processes of the run,
+	// which the launcher records for the orphan sweep. No part is a process today, so
+	// the list is empty and the record names none.
 	OnStarted func([]ProcRef)
-	// OnStopped is called after every Stop, even when nothing ran, and after
-	// a failed Start has stopped what it started.
+	// OnStopped is called at the end of every Stop, even when nothing ran. A start
+	// whose Go side or front fails returns without calling it.
 	OnStopped func()
 
 	// Platform is the runtime the engines run on. nil = the platform of the

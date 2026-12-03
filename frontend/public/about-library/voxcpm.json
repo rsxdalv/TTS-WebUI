@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "family": "voxcpm",
+  "tagline": "A tokenizer-free text-to-speech family with voice cloning from OpenBMB.",
+  "summary": "VoxCPM is OpenBMB's text-to-speech family. Instead of turning speech into discrete tokens, a diffusion autoregressive model built on a MiniCPM-4 backbone generates a continuous representation of the audio directly from text. VoxCPM-0.5B (September 2025) speaks Chinese and English at 16 kHz and clones a voice from a reference clip; it is the model this app's Python extension runs. VoxCPM1.5 (December 2025) keeps the two languages and raises the output to 44.1 kHz, and VoxCPM2 (April 2026, 2 billion parameters) covers 30 languages and 9 Chinese dialects at 48 kHz, designs a voice from a written description and can steer the style of a cloned one. The audio.cpp builds cover VoxCPM-0.5B and VoxCPM2. The code and the weights are under the Apache-2.0 license.",
+  "facts": [
+    "0.5B to 2B parameters",
+    "30 languages in VoxCPM2",
+    "Voice cloning",
+    "16 to 48 kHz output",
+    "Apache-2.0 code and weights",
+    "by OpenBMB"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/OpenBMB/VoxCPM-Demo",
+      "note": "OpenBMB's own Hugging Face Space, running VoxCPM2. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "VoxCPM2 audio samples",
+      "href": "https://openbmb.github.io/voxcpm2-demopage/",
+      "note": "Samples of VoxCPM2 on OpenBMB's demo page."
+    },
+    {
+      "kind": "demo",
+      "label": "VoxCPM-0.5B audio samples",
+      "href": "https://openbmb.github.io/VoxCPM-demopage/",
+      "note": "Samples of the first model on OpenBMB's demo page."
+    },
+    {
+      "kind": "code",
+      "label": "VoxCPM on GitHub",
+      "href": "https://github.com/OpenBMB/VoxCPM",
+      "note": "The Python package, installed with pip install voxcpm, with a comparison of the three models and fine-tuning."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: VoxCPM2",
+      "href": "https://huggingface.co/openbmb/VoxCPM2",
+      "note": "The current model, 2B, 30 languages."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: VoxCPM1.5",
+      "href": "https://huggingface.co/openbmb/VoxCPM1.5",
+      "note": "The Chinese and English model with 44.1 kHz output."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: VoxCPM-0.5B",
+      "href": "https://huggingface.co/openbmb/VoxCPM-0.5B",
+      "note": "The first model, the one the Python extension downloads."
+    },
+    {
+      "kind": "library",
+      "label": "VoxCPM documentation",
+      "href": "https://voxcpm.readthedocs.io/en/latest/",
+      "note": "Quick start, usage guide, cookbook and architecture notes."
+    },
+    {
+      "kind": "paper",
+      "label": "VoxCPM2 Technical Report",
+      "href": "https://arxiv.org/abs/2606.06928",
+      "note": "The report on VoxCPM2, June 2026."
+    },
+    {
+      "kind": "paper",
+      "label": "VoxCPM: Tokenizer-Free TTS",
+      "href": "https://arxiv.org/abs/2509.24650",
+      "note": "The report on the first model, September 2025."
+    }
+  ],
+  "caution": "VoxCPM can produce very realistic cloned voices. OpenBMB's README strictly forbids using it for impersonation, fraud or disinformation, and strongly recommends marking AI-generated content."
+}

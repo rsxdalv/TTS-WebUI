@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "family": "rvc",
+  "tagline": "Voice conversion: it takes a recording of speech or singing and gives it another voice.",
+  "summary": "RVC (Retrieval-based Voice Conversion) is a framework by RVC-Project that changes the voice of existing audio; it does not turn text into speech. A target voice is its own model file (.pth), often with a retrieval index (.index): features of the source are replaced with the closest ones from the training set, so that less of the original voice leaks through. The upstream project can train a voice, for which it recommends at least 10 minutes of low-noise speech, and has a real-time voice changer. In this app the Python extension converts audio files with a voice model you add yourself; it does not train. The upstream code is MIT licensed, and the model repository with the base models is marked MIT.",
+  "facts": ["Voice conversion", "One model per voice", "Retrieval index", "MIT license", "by RVC-Project"],
+  "links": [
+    {
+      "kind": "code",
+      "label": "RVC WebUI on GitHub",
+      "href": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
+      "note": "The upstream project: training, conversion, the real-time voice changer and the README."
+    },
+    {
+      "kind": "code",
+      "label": "RVC extension for this app",
+      "href": "https://github.com/rsxdalv/tts_webui_extension.rvc",
+      "note": "The Python extension that runs RVC here."
+    },
+    {
+      "kind": "weights",
+      "label": "VoiceConversionWebUI on Hugging Face",
+      "href": "https://huggingface.co/lj1995/VoiceConversionWebUI",
+      "note": "The base files: HuBERT, the RMVPE pitch model and the pretrained models used for training. Not voices to convert to."
+    },
+    {
+      "kind": "library",
+      "label": "The rvc package used here",
+      "href": "https://github.com/rsxdalv/Retrieval-based-Voice-Conversion",
+      "note": "rsxdalv's fork of RVC-Project's library, whose release the extension installs."
+    },
+    {
+      "kind": "paper",
+      "label": "VITS",
+      "href": "https://arxiv.org/abs/2106.06103",
+      "note": "The model RVC is based on. The RVC README lists no paper of RVC's own."
+    },
+    {
+      "kind": "paper",
+      "label": "ContentVec",
+      "href": "https://arxiv.org/abs/2204.09224",
+      "note": "A speech representation that separates content from speaker, credited by the RVC README."
+    },
+    {
+      "kind": "paper",
+      "label": "RMVPE",
+      "href": "https://arxiv.org/abs/2306.15412",
+      "note": "The pitch estimation method behind the rmvpe choice, one of several pitch methods in the app."
+    },
+    {
+      "kind": "article",
+      "label": "RVC FAQ",
+      "href": "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/wiki/FAQ-(Frequently-Asked-Questions)",
+      "note": "The project's answers to common problems with training, index files and sharing models."
+    }
+  ],
+  "caution": "Use only voices you have the right to use. The license of the base files does not cover voice models that other people share; check where each comes from. The project's license notice puts full responsibility on whoever uses the software or spreads the audio it makes. The voices packaged with the audio.cpp build (manthos, chocola, fraise) have no documented source or license, according to audio.cpp (as of September 2026)."
+}

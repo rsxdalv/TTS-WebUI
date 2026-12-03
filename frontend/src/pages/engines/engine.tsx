@@ -182,10 +182,11 @@ const EnginePage = () => {
   // the view the engine opens on is a setting in config.json: the control port's
   const opensOnBlocked = whyNot(privileges, "Changing the opening view");
 
-  // The name the menu gives the model ("Tortoise"), else its family's, else the engine's own title.
+  // The name the menu gives the model ("Tortoise"), else its family's, else the engine's own title. A family of
+  // several packages (OpenVoice V1 and V2) does not name one of them.
   const familyName =
     MODEL_GROUPS.flatMap((g) => g.models).find((m) => m.pkg === pkg)?.title ??
-    FAMILIES.find((f) => f.variants.some((v) => v.pkg === pkg))?.title ??
+    FAMILIES.find((f) => f.variants.some((v) => v.pkg === pkg) && new Set(f.variants.flatMap((v) => v.pkg ?? [])).size === 1)?.title ??
     title;
   const shown = def && installed ? def : undefined;
   const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];

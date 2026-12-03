@@ -86,9 +86,12 @@ export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAb
   };
 };
 
-/** The About page of a group of native models that fold into one entry (Pocket TTS): the family with the group's id. */
+/**
+ * The About page of a group of native models that fold into one entry (Pocket TTS): the family with the group's id,
+ * or the one that names the group in `groups`.
+ */
 const aboutOfGroup = (group: string): MergedAbout | undefined => {
-  const family = FAMILIES.find((f) => f.id === group);
+  const family = FAMILIES.find((f) => f.id === group || f.groups?.includes(group));
   return family?.about || family?.library ? { label: `About ${family.title}`, href: familyAboutHref(family.id) } : undefined;
 };
 

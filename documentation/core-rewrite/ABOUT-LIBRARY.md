@@ -30,6 +30,13 @@ server (the pages can carry samples and grow to megabytes) is a change of that o
 to decide then: the address to ship as the default, and that a remote library means the app asks that server for a file whenever someone opens an About
 page (it sends the family name and the computer's address, nothing else).
 
+## Adding a page
+
+Write `<family>.json`, give the family a row in `data/families.ts` (`LIBRARY_FAMILIES`: id, title, group, Python packages, and any other
+native group that shows the same page), and check it from `frontend/` with `npx vite-node scripts/check-about.mjs <family>` (the app's
+schema, then every link). What a page says, and the native-only families still without one: [ABOUT-PAGES-PLAN.md](ABOUT-PAGES-PLAN.md).
+The models of the Python catalog all have a page (2026-12-03).
+
 ## Not done
 
 - **A third party's own About** (an extension that carries its `about.json` for a model the library does not know): the same file and the same checks

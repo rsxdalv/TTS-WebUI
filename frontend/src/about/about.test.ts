@@ -107,6 +107,31 @@ describe("fetchAbout", () => {
   });
 });
 
+describe("the families", () => {
+  const packages = FAMILIES.flatMap((f) => [...new Set(f.variants.flatMap((v) => v.pkg ?? []))]);
+  const groups = FAMILIES.flatMap((f) => [f.id, ...(f.groups ?? [])]);
+
+  it("name each package and each native group once", () => {
+    expect(packages).toEqual([...new Set(packages)]);
+    expect(groups).toEqual([...new Set(groups)]);
+  });
+
+  it("name only packages the catalog or the model list has", () => {
+    const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "..", "extensions.json"), "utf8"));
+    const known = new Set([
+      ...Object.values(catalog.tabsInGroups).flat(),
+      ...MODEL_GROUPS.flatMap((g) => g.models),
+    ].map((x: any) => x.package_name ?? x.pkg));
+    expect(packages.filter((p) => !known.has(p))).toEqual([]);
+  });
+
+  it("give a native group under another name the family's page", () => {
+    const m: AudioCppModel = { id: "c3", name: "CosyVoice3 (audio.cpp)", installed: true, family: "cosyvoice3", group: "cosyvoice3", group_title: "CosyVoice3" };
+    const g = mergeModelsAndEngines([{ id: "text-to-speech", title: "Text-to-Speech", models: [] }], null, [m])[0];
+    expect(g.entries[0].about).toEqual({ label: "About CosyVoice", href: "/about/cosyvoice" });
+  });
+});
+
 describe("who gets the Bark page", () => {
   it("the Python extension's entry links to it", () => {
     expect(auxOf("tts_webui_extension.bark").about).toEqual({ label: "About Bark", href: "/about/bark" });

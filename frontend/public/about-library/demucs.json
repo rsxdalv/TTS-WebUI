@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "demucs",
+  "tagline": "A music source separation model that splits a song into drums, bass, vocals and the rest.",
+  "summary": "Demucs takes a finished mix and separates it into stems: drums, bass, vocals and everything else. It was made at Meta by Alexandre Défossez and co-authors, and Défossez, who has since left Meta, keeps the maintained copy. Version 4, Hybrid Transformer Demucs, works on the waveform and the spectrogram together, with a Transformer between the two. The default model is htdemucs, which the Python extension runs; htdemucs_ft is a fine-tuned version that takes four times as long and might be a bit better. htdemucs_6s adds guitar and piano stems, though the piano one does not work well, and audio.cpp has builds of htdemucs and of this six-stem model. The code is under the MIT license, but the license of the weights is not clear.",
+  "facts": [
+    "Drums, bass, vocals, other",
+    "Six-stem variant: adds guitar, piano",
+    "44.1 kHz stereo",
+    "Code: MIT",
+    "Weights: license unclear",
+    "by Meta / Alexandre Défossez"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://ai.honu.io/papers/htdemucs/index.html",
+      "note": "The sample page of the Hybrid Transformer Demucs paper, linked from the README. Audio to listen to, not a tool to upload to."
+    },
+    {
+      "kind": "code",
+      "label": "demucs on GitHub (maintained copy)",
+      "href": "https://github.com/adefossez/demucs",
+      "note": "Défossez's fork: the Python package, the command line, the list of models and the release notes."
+    },
+    {
+      "kind": "code",
+      "label": "Meta's original repository",
+      "href": "https://github.com/facebookresearch/demucs",
+      "note": "Where Demucs was first published. Archived and no longer maintained."
+    },
+    {
+      "kind": "weights",
+      "label": "Model: htdemucs",
+      "href": "https://huggingface.co/adefossez/HTDemucs",
+      "note": "The default four-stem weights. Demucs 4.1.0 and later look here first."
+    },
+    {
+      "kind": "weights",
+      "label": "Model: htdemucs_ft",
+      "href": "https://huggingface.co/adefossez/HTDemucs-ft",
+      "note": "The fine-tuned version: four models whose outputs are combined."
+    },
+    {
+      "kind": "weights",
+      "label": "Model: htdemucs_6s",
+      "href": "https://huggingface.co/adefossez/HTDemucs-6s",
+      "note": "The six-stem version, with guitar and piano."
+    },
+    {
+      "kind": "paper",
+      "label": "Hybrid Transformers for Music Source Separation",
+      "href": "https://arxiv.org/abs/2211.08553",
+      "note": "Rouard, Massa and Défossez, 2022. The version 4 model."
+    },
+    {
+      "kind": "paper",
+      "label": "Hybrid Spectrogram and Waveform Source Separation",
+      "href": "https://arxiv.org/abs/2111.03600",
+      "note": "Défossez, 2021. The hybrid design of version 3."
+    },
+    {
+      "kind": "paper",
+      "label": "Music Source Separation in the Waveform Domain",
+      "href": "https://arxiv.org/abs/1911.13254",
+      "note": "Défossez, Usunier, Bottou and Bach, 2019. The first Demucs."
+    }
+  ],
+  "caution": "The README says the license of the weights is not clear and that the author cannot grant one: the MusDB training set contains some data that was only usable for research, and for the six-stem model, trained on Meta's internal data, a non-commercial license (CC BY-NC) likely applies. As of December 2026 Demucs is not actively developed: expect slow replies and no new features."
+}

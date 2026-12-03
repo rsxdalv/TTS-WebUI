@@ -1,12 +1,18 @@
-// Package logview is the Go side of the Log Viewer (the React page
-// /tools/log_viewer; formerly the Gradio tab extension_log_viewer): list, read,
-// search, analyse and delete the *.log files in installer_scripts/logs. The
-// React server calls it (react_ui_backend/core_routes.go); Go does all the file
-// work, so the path checks live in one place.
+// Package logview is the Go side of Settings > Logs
+// (frontend/src/components/settings/LogsSettings.tsx; the old /tools/log_viewer
+// address redirects there): list, read, search, analyse and delete the *.log
+// files in installer_scripts/logs. All the file work is here, so the path checks
+// live in one place.
 //
-// Names from clients are single file names inside the logs directory: no
-// separators, no "..", no drive letters, must end in ".log", must be a regular
-// file (symlinks are never followed, read or deleted).
+// The launcher mounts the API (launcher/serverpy.go); [Store.Handler] describes
+// it. The React server forwards /api/go-data/logs/{op} to /api/logs/{op} for the
+// known operations only (route group core-logs, react_ui_backend/core_routes.go).
+// There the POST routes, which delete files, are LocalOnly; the GET routes are
+// not.
+//
+// Client text picks which files are read and deleted, so a client names a file,
+// never a path, and only regular files are touched: symlinks are never followed,
+// read or deleted.
 package logview
 
 import (
@@ -22,7 +28,9 @@ import (
 )
 
 const (
-	// maxRead is how much of one file is read (its tail).
+	// maxRead is how much of one file is read: its tail. Read says so in its
+	// text; Analyze and Summary do not, so for a larger file their result covers
+	// that tail only.
 	maxRead = 32 << 20
 	// MaxLinesLimit is the largest max_lines accepted.
 	MaxLinesLimit = 100000
@@ -40,7 +48,9 @@ func invalidf(format string, a ...any) error {
 type Options struct {
 	Root  string // project root: logs live in Root/installer_scripts/logs
 	Token string // required; requests without it get 403
-	Logf  func(format string, args ...any)
+	// Logf receives deletes and the failures answered with 500; nil discards
+	// them. File contents, search terms and listings are never logged.
+	Logf func(format string, args ...any)
 }
 
 // Store serves the log API for one project root.
@@ -65,8 +75,12 @@ var reservedNames = map[string]bool{
 	"lpt6": true, "lpt7": true, "lpt8": true, "lpt9": true,
 }
 
-// validName reports whether s is a safe single file name on every platform we
-// run on (Windows is the strictest) that ends in .log.
+// validName reports whether s is a file name a client may use. Client text picks
+// which files are read and deleted, so a name is one path element ending in .log
+// (any case), at most 255 bytes, with no control characters and none of
+// <>:"/\|?* (hence no drive letter or UNC path), no leading ".", no trailing
+// space and no Windows reserved device name. Windows is the strictest platform,
+// so its rules apply everywhere. Separators are rejected, not translated.
 func validName(s string) bool {
 	if s == "" || s == "." || s == ".." || len(s) > 255 {
 		return false
@@ -89,6 +103,9 @@ func validName(s string) bool {
 	return !reservedNames[strings.ToLower(strings.TrimRight(stem, " "))]
 }
 
+// path turns a client's name into installer_scripts/logs/<name>, the only path
+// ever built from one, or fails with errInvalid (400). The logs directory itself
+// is not checked: if it is a link, it is followed.
 func (s *Store) path(name string) (string, error) {
 	if !validName(name) {
 		return "", invalidf("%q is not a log file name", name)
@@ -102,8 +119,10 @@ type entry struct {
 	mtime time.Time
 }
 
-// entries lists the regular *.log files, newest first (ties by name). A
-// missing logs directory is an empty list; it is not created.
+// entries lists the regular *.log files with valid names, newest first (ties by
+// name); directories and symlinks are skipped. A missing logs directory is an
+// empty list. This package never creates it: an install that writes a log does
+// (writeLog in extcatalog).
 func (s *Store) entries() ([]entry, error) {
 	ents, err := os.ReadDir(s.dir)
 	if err != nil {
@@ -242,7 +261,9 @@ func (s *Store) readText(name string) (text string, truncated, found bool, err e
 	return t, truncated, true, nil
 }
 
-// Info is the Markdown header of a selected file.
+// Info is the Markdown header of a selected file: name, size in KB and
+// modification time. A missing file is the in-band "File not found"; anything
+// but a regular file is refused.
 func (s *Store) Info(name string) (string, error) {
 	p, err := s.path(name)
 	if err != nil {
@@ -263,8 +284,9 @@ func (s *Store) Info(name string) (string, error) {
 }
 
 // Read returns the file's text filtered by a case-insensitive search term and
-// limited to its last maxLines lines. Messages (not found, empty, no match,
-// read errors) are returned in-band as the original extension did.
+// then limited to the last maxLines of the matching lines. Messages (not found,
+// empty, no match, read errors) are returned in-band as the original extension
+// did.
 func (s *Store) Read(name, search string, maxLines int) (string, error) {
 	if maxLines < 1 || maxLines > MaxLinesLimit {
 		return "", invalidf("max_lines must be between 1 and %d", MaxLinesLimit)
@@ -348,7 +370,8 @@ func (s *Store) Delete(name string) (DeleteResult, error) {
 	return DeleteResult{Status: status, Files: files}, err
 }
 
-// DeleteAll removes every regular *.log file of the logs directory.
+// DeleteAll removes the files the listing shows and no others. Those it cannot
+// remove are named under "Errors:" in the status.
 func (s *Store) DeleteAll() (DeleteResult, error) {
 	s.mu.Lock()
 	es, err := s.entries()

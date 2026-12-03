@@ -36,7 +36,8 @@ func unique(lines []string) []string {
 }
 
 // Analyze is the Markdown analysis of a pip install/uninstall log: status,
-// counts, and the first unique success (5), error (10) and warning (5) lines.
+// counts, and the first unique success (5), error (10) and warning (5) lines in
+// file order. Any error line makes the status FAILED.
 func (s *Store) Analyze(name string) (string, error) {
 	text, _, found, err := s.readText(name)
 	if errors.Is(err, errInvalid) {
@@ -95,9 +96,13 @@ func (s *Store) Analyze(name string) (string, error) {
 	return strings.Join(r, "\n"), nil
 }
 
-// Summary is the Markdown of the left column of the pip tabs. For "install" it
-// is the summary of all pip logs with the status of the ten newest installs;
-// for "uninstall" it is the count line.
+// Summary is the Markdown shown with the install and uninstall log lists. For
+// "install" it is the log counts and the status of the ten newest installs; for
+// "uninstall" it is the count line.
+//
+// The status is judged differently from Analyze's and the two can disagree: a
+// log that has errors and also "Successfully installed" or "Requirement already
+// satisfied" shows ✅ here and FAILED there.
 func (s *Store) Summary(kind string) (string, error) {
 	if _, err := kindPrefix(kind); err != nil {
 		return "", err

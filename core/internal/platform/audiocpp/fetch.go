@@ -100,8 +100,8 @@ func fileMatches(path, want string) bool {
 	return strings.EqualFold(hex.EncodeToString(h.Sum(nil)), want)
 }
 
-// extractZip unpacks a zip into dest. A member that would land outside dest, or
-// a link, is an error.
+// extractZip unpacks a zip into dest. A member with .. in its name, one that would land
+// outside dest, or a link, is an error.
 func extractZip(archive, dest string) error {
 	zr, err := zip.OpenReader(archive)
 	if err != nil {

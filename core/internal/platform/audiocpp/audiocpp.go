@@ -1,11 +1,26 @@
-// Package audiocpp is the audiocpp platform (P7, D2, D23): the audio.cpp server
-// binary, pinned and checksummed, and its models as entries. Nothing here is
-// Python. Everything lives in the install folder and goes away by deleting it:
+// Package audiocpp is the audiocpp platform: the audio.cpp server binary, pinned and
+// checksummed, and its models as catalog entries. All inference is out of process (D2 in
+// documentation/core-rewrite/DECISIONS.md) and nothing here is Python. Everything it installs
+// is under platforms/audiocpp/ in the install folder and goes away by deleting it:
 //
-//	platforms/audiocpp/bin/            the release's files (audiocpp_server, its DLLs)
-//	platforms/audiocpp/platform.json   written last: no file, not installed
-//	platforms/audiocpp/models/<dir>/   one folder per model (model.json written last)
-//	platforms/audiocpp/server/         the server's config and log
+//	bin/                  the release's files (audiocpp_server, its DLLs)
+//	platform.json         written last: no file, not installed
+//	runtime-removed.json  left by RemoveRuntime, read by RestoreRuntime
+//	models/<dir>/         one folder per model (model.json written last)
+//	server/               the generated server.json
+//
+// [Platform] installs and removes the runtime and the models, [Server] runs the one
+// audiocpp_server of an install folder and [Handler] is the control API. The browser reaches
+// it through react_ui_backend/core_audiocpp.go. Generated clips are saved by openai.SaveClip
+// in the outputs/ layout History reads.
+//
+// Installing is done on the Extensions pages: a platform row for audio.cpp and one card per
+// model. The build ([Row]) is chosen then and sent as audiocpp_row (cpu, the default, or
+// vulkan). The platform is installed before a model, and extcatalog refuses to remove it
+// while a model needs it. The page is frontend/src/pages/audiocpp.tsx: /audiocpp lists the
+// installed models, /audiocpp/<id> generates. It has not been tried from another machine.
+//
+// The searcher over every model audio.cpp knows is the subpackage modelsearch.
 package audiocpp
 
 import (
@@ -103,7 +118,7 @@ func (p *Platform) BinDir() string { return filepath.Join(p.Dir(), "bin") }
 // ModelsDir holds one folder per model.
 func (p *Platform) ModelsDir() string { return filepath.Join(p.Dir(), "models") }
 
-// ServerDir holds the generated config and the log.
+// ServerDir holds the generated server.json.
 func (p *Platform) ServerDir() string { return filepath.Join(p.Dir(), "server") }
 
 // ServerPath is the audio.cpp server program.
@@ -167,9 +182,12 @@ func (p *Platform) Status(context.Context) platform.Status {
 	return platform.Status{Ready: true}
 }
 
-// Install downloads the pinned build, checks its sha256, unpacks it beside bin/
-// and swaps it in, then writes platform.json. It can be run again after a cancel
-// or a failure. The row must be set first.
+// Install downloads the pinned build, checks its sha256, unpacks it beside bin/, checks the
+// server program is in it, swaps it in and writes platform.json last. The row is cpu unless
+// one was set. With the pinned build of that row already recorded and the server program
+// there, it does nothing. Otherwise platform.json is removed first, so a cancelled or failed
+// install leaves the platform not installed, and it can be run again. There is no disk-space
+// or Windows path-length check before it.
 func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	row := p.row
 	if row == "" {
@@ -238,7 +256,9 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	return nil
 }
 
-// Repair is Install again.
+// Repair is Install again, with the installed row. It therefore does nothing while
+// platform.json matches and the server program is there, even if another file of the build
+// is damaged.
 func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error {
 	if s, ok := p.Info(); ok && p.row == "" {
 		p = p.WithRow(s.Row)
@@ -246,8 +266,8 @@ func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error {
 	return p.Install(ctx, emit)
 }
 
-// Uninstall removes platforms/audiocpp, models included. The caller refuses
-// while a model entry needs it and stops the server first.
+// Uninstall removes platforms/audiocpp, models included, after stopping the server. The
+// caller refuses while a model entry needs the platform.
 func (p *Platform) Uninstall(_ context.Context, emit platform.Emit) error {
 	ServerFor(p.root).Stop()
 	if err := os.RemoveAll(p.Dir()); err != nil {

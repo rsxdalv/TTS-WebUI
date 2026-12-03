@@ -3,7 +3,8 @@
 // files, community repos), each with tags ("test-model", "broken", "third-party", "gated",
 // ...) to filter on. The list is catalog.json, written by core/cmd/audiocpp-models -all and
 // embedded here; nothing in this package downloads a model. The main server mounts it at
-// /api/go-data/audiocpp-search (react_ui_backend/core_audiocpp_search.go).
+// /api/go-data/audiocpp-search (react_ui_backend/core_audiocpp_search.go, switch
+// core-audiocpp-search) for the page /audiocpp-search.
 package modelsearch
 
 import (
@@ -371,8 +372,8 @@ func (c *Catalog) Handler(cors bool) http.Handler {
 		writeJSON(w, 404, map[string]string{"error": "no family " + id})
 	})
 	mux.HandleFunc("GET /facets", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, c.Facets()) })
-	// The app's page is another origin (its own port) and reads this server from the
-	// browser. The list is public data and the server only reads, so any page may.
+	// cors is for a page of another origin that reads this from the browser. The list is
+	// public data and the handler only reads, so then any page may.
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if cors {
 			w.Header().Set("Access-Control-Allow-Origin", "*")

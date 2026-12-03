@@ -25,16 +25,13 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
 
-// The server is one process per install folder, shared by every launcher object
-// that asks for it. It serves every installed model; when the set of installed
-// models changes it is restarted with a new config on the next generation.
-
 var (
 	regMu    sync.Mutex
 	registry = map[string]*Server{}
 )
 
-// ServerFor is the server of an install folder.
+// ServerFor is the server of an install folder: one per folder, shared by everything in the
+// process that asks for it.
 func ServerFor(root paths.Root) *Server {
 	regMu.Lock()
 	defer regMu.Unlock()
@@ -53,7 +50,12 @@ var ErrBusy = errors.New("the audio.cpp server is busy with another generation")
 // ErrCancelled is what a cancelled generation returns.
 var ErrCancelled = errors.New("the generation was cancelled")
 
-// Server supervises audiocpp_server.
+// Server supervises audiocpp_server. The first generation starts it, on a free loopback
+// port, and one process serves every installed model; when the set of installed models
+// changes it is restarted with a new config at the next generation. It is stopped before a
+// model, the runtime or the platform is removed, and with the app; on Windows the job object
+// also ends it when the launcher is killed. There is no idle stop. It runs one generation at
+// a time: a second one gets ErrBusy.
 type Server struct {
 	root paths.Root
 
@@ -153,8 +155,9 @@ type modelConf struct {
 	Preset      map[string]any `json:"default_voice_preset,omitempty"`
 }
 
-// config is the server.json for these models: loopback only, one model loaded
-// at a time, streaming mode (the only mode a client disconnect can stop).
+// config is the server.json for these models: loopback only, one model loaded at a time (a
+// second model swaps the first out of memory), request bodies not logged, and each model in
+// its own mode (Model.Mode).
 func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	backend := "cpu"
 	if p.RowName() == RowVulkan {
@@ -170,6 +173,10 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	conf := map[string]any{
 		"host": "127.0.0.1", "port": port, "backend": backend, "threads": threads,
 		"lazy_load": true, "max_loaded_models": 1, "log_request_body": false,
+		// Known gap, from reading the code only: a reference clip over about 16 s (24 kHz
+		// mono) is larger than this as base64, while the page sends up to 30 s
+		// (referenceWav.ts, about 1.4 MB) and Speak accepts MaxReference. The only real run
+		// used a 5.6 s clip; whether audio.cpp enforces this for speech was not tried.
 		"max_request_body_bytes": 1 << 20,
 	}
 	var ms []modelConf
@@ -360,9 +367,10 @@ type Clip struct {
 
 const maxPCM = 512 << 20
 
-// Speak generates one clip: it asks the server for a streamed answer (SSE) and
-// collects the PCM. Closing the stream is how the server is told to stop, so
-// Cancel works by cancelling the request's context.
+// Speak generates one clip. A streaming model is asked for a streamed answer (SSE) and the
+// PCM is collected; an offline one is asked for the whole WAV. Cancel works by cancelling
+// the request's context, which closes the request; settle then makes sure the server
+// stopped working on it.
 func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	m, ok := s.modelByID(r.Model)
 	if !ok {
@@ -541,9 +549,12 @@ func parseWAV(b []byte) ([]byte, int, error) {
 	return nil, 0, errors.New("no data chunk")
 }
 
-// rateOf is the sample rate of a streaming model whose rate is not pinned: the
-// stream carries bare PCM, so the first time one is used a one-word clip is asked for
-// as a WAV and its header is read. The answer is kept for the life of the process.
+// rateOf is the sample rate of a streaming model whose rate is not pinned (no model spec
+// states one): the stream carries bare PCM, so the first time such a model is used a
+// one-word clip is asked for as a WAV and its header is read. The answer is kept for the
+// life of the process; if that fails it is 24000. A rate cannot just be assumed: Piper
+// Lessac (an offline model, whose rate whole reads from its WAV) is 22050 Hz and would play
+// too fast at 24000.
 func (s *Server) rateOf(ctx context.Context, base string, m Model, voice string, extra map[string]any) int {
 	s.mu.Lock()
 	if r, ok := s.rates[m.ID]; ok {
@@ -630,10 +641,20 @@ func (s *Server) stream(ctx context.Context, base string, m Model, voice, input 
 	return pcm, nil
 }
 
-// settle checks, after a cancelled stream, that the server went back to idle: a
-// request with a short busy timeout is refused with 503 while a generation still
-// runs. If it is still busy after SettleTimeout the server is stopped (the next
-// generation starts it again). It reports whether it had to stop it.
+// settle checks, after a cancelled generation, that the server went back to idle, and stops
+// it if it is still busy after SettleTimeout (the next generation starts it again). It
+// reports whether it had to stop it. Measured against audiocpp_server v0.9.6 (CPU build,
+// Windows), not read from its docs:
+//
+//   - Streaming mode, SSE request, client closes: the run stops; the next short request is
+//     answered in about a second.
+//   - Offline mode, plain request, client closes: the run is not cancelled. It finishes on
+//     its own and the server answers nothing else until then, so stopping the process is the
+//     only cancel.
+//   - GET /health and GET /v1/models answer at once while busy, so they say nothing about
+//     it. A request with busy_timeout_ms does: 503 server_busy.
+//
+// The stop has only been tried against a fake server, and cancel was not tried with Kokoro.
 func (s *Server) settle(base string) (killed bool) {
 	limit := s.SettleTimeout
 	if limit == 0 {
@@ -650,8 +671,9 @@ func (s *Server) settle(base string) (killed bool) {
 	return true
 }
 
-// idle asks for a one-word clip with busy_timeout_ms 1000: 200 means the model
-// was free, 503 that it is still busy with the abandoned run.
+// idle asks the first of the served models for a one-word clip, with its default voice, no
+// reference clip and busy_timeout_ms 1000. 200 means the server was free; 503, like any
+// other failure, counts as still busy.
 func (s *Server) idle(base string) bool {
 	s.mu.Lock()
 	model := ""

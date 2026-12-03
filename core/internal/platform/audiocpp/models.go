@@ -3,7 +3,9 @@ package audiocpp
 import "strings"
 
 // File is one file of a model package: where it comes from, what it must hash to
-// and where it goes (relative to the model's folder).
+// and where it goes (relative to the model's folder). URL, size and sha256 are fixed in
+// the source tree, and model files come from a fixed Hugging Face commit, not main, so a
+// file can change only by a reviewed edit.
 type File struct {
 	Rel    string
 	URL    string
@@ -28,10 +30,13 @@ type Model struct {
 	GGUFs []string
 	// Repo is the Hugging Face repository the files come from when it is not the main
 	// audio-cpp/audio.cpp-gguf one (another audio-cpp repository, or a community or vendor
-	// one). Empty for the main repository.
-	Repo         string
-	LoadOptions  map[string]any
-	SampleRate   int // of the PCM the server streams (16-bit mono)
+	// one). Empty for the main repository. Such files are fetched at a fixed commit and checked
+	// like any other, and the catalog card says who hosts them.
+	Repo string
+	// LoadOptions go to the server with the model (Pocket TTS needs "language").
+	LoadOptions map[string]any
+	SampleRate  int // of the PCM the server streams (16-bit mono)
+	// A model with no built-in Voices takes none: a request that names one is refused.
 	Voices       []string
 	DefaultVoice string
 	License      string
@@ -51,18 +56,25 @@ type Model struct {
 	// Source is the package id (models.generated.json) this hand-written entry stands
 	// for, so the generated one is not added twice.
 	Source string
-	// Verified is true for a model somebody ran in this app. A generated model is
-	// installed with its checksums checked, but nobody has heard it: its voices,
-	// languages, sample rate and load options are what audio.cpp's spec says.
+	// Verified is true for a model somebody ran in this app. A generated model is installed
+	// with its checksums checked and its catalog card says "Not checked in this app": its
+	// voices, languages and modes are what audio.cpp's spec says. Of the generated ones only
+	// Pocket TTS Small, Piper Lessac Medium, LFM2.5-Audio 1.5B and ZONOS3-Mini have produced a
+	// clip (the last two have several GGUF files) and XTTS v2 was only installed, not run with
+	// a reference clip. Whether the rest need a load option, a reference clip or eSpeak data
+	// they do not get is unknown. No output has been listened to, including whether a cloned
+	// voice follows its reference.
 	Verified bool
 	// Description, Status, Languages and Commercial come from the generated list and
 	// make the catalog card.
 	Description string
 	// Clone is true when the family clones a voice from a reference clip (its spec lists the
-	// "clone" task). Some need one (no built-in voices), the rest take one instead of a voice.
+	// "clone" task or the "speaker_reference" capability). Some need one (no built-in voices),
+	// the rest take one instead of a voice.
 	Clone bool
 	// ReferenceText is "optional" or "required" when the model takes the transcript of the
-	// reference clip, "" when it does not (it refuses a request that sends one).
+	// reference clip, "" when it does not: such a model refuses a request that sends one
+	// (XTTS v2 does).
 	ReferenceText string
 	Status        string
 	Languages     []string
@@ -91,9 +103,10 @@ type Bundle struct {
 // (read 2026-11-25): a file there can change only by a reviewed edit of this table.
 const hf = "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/047ec541cc3f7e50c583acd56e0177ae286c4078/"
 
-// Models is the pinned list. The sizes and sha256 are the ones Hugging Face lists for
-// each file (the LFS object id is the sha256); the three files of the first
-// model were downloaded and hashed to the same values.
+// handModels are the models somebody ran in this app. They carry what running them showed
+// (voices, load options, sample rate, eSpeak), and Source names the generated package each
+// one replaces. The sizes and sha256 are the ones Hugging Face lists for each file (the LFS
+// object id is the sha256).
 var handModels = []Model{
 	{
 		Package:      "audiocpp_pocket_tts_en",
@@ -121,6 +134,9 @@ var handModels = []Model{
 		},
 	},
 	{
+		// Not run: voices and languages other than one English and one Mandarin voice,
+		// the CPU build through the server, cancelling, and removing the model while its
+		// eSpeak folder is in use.
 		Package:      "audiocpp_kokoro_82m",
 		ID:           "kokoro-82m",
 		Name:         "Kokoro 82M (audio.cpp)",
@@ -137,10 +153,11 @@ var handModels = []Model{
 			{"kokoro-82m-q8_0.gguf", hf + "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
 				"9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47", 189550976},
 		},
-		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by
-		// eSpeak, which the audio.cpp release does not ship: its library and data
-		// come from the espeakng-loader 0.2.4 Windows wheel on PyPI (the same files the
-		// Gradio Kokoro engine uses). Chinese needs none of it.
+		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG,
+		// which the audio.cpp release does not ship: its library and data come from the
+		// espeakng-loader 0.2.4 Windows wheel on PyPI. Chinese needs none of it. eSpeak NG is
+		// GPL-3.0-or-later: the DLL is a separate file the server loads, not linked into anything
+		// here, but whoever redistributes that folder has the GPL's source obligations.
 		Bundles: []Bundle{{
 			Name:   "eSpeak NG (espeakng-loader 0.2.4, win_amd64)",
 			URL:    "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
@@ -157,14 +174,17 @@ var handModels = []Model{
 
 // Models is the hand-written models, then the ones models.generated.json offers
 // (generated.go). A hand-written model overrides the generated package it names in
-// Source: it carries what somebody found by running it (voices, load options, rates,
-// eSpeak).
+// Source. A model is known by its Package: an entry pasted by hand for a package that is
+// not in this list cannot be installed.
 var Models = append(append([]Model(nil), handModels...), generatedModels(handModels)...)
 
 // kokoroVoices are the voices of the small Kokoro GGUF that this platform offers.
 // The audio.cpp guide lists 54; the five Japanese ones (jf_*, jm_*) are left out
 // because Japanese also needs MeCab and UniDic, which only the 889 MiB
-// multilingual GGUF carries. The voice prefix picks the language.
+// multilingual GGUF carries. The prefix picks the language: af/am American English,
+// bf/bm British, ef/em Spanish, ff French, hf/hm Hindi, if/im Italian, pf/pm Brazilian
+// Portuguese, zf/zm Mandarin. Voice blends (af_heart+af_bella), which audio.cpp
+// supports, are refused: a request names one voice of this list.
 var kokoroVoices = []string{
 	"af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky",
 	"am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",

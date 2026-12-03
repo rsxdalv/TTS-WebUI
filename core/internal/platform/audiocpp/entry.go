@@ -178,7 +178,7 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 	return true
 }
 
-// EntryStatus is installed when model.json is there and the GGUF is too; a
+// EntryStatus is installed when model.json is there and every GGUF of the model is too; a
 // folder without them is partial.
 func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.EntryStatus {
 	m, ok := p.modelFor(e.Package)
@@ -203,8 +203,8 @@ func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.Ent
 	return platform.EntryStatus{Partial: true}
 }
 
-// Remove deletes the model's folder. The server is stopped first by the caller
-// (a running server holds the files open).
+// Remove deletes the model's folder, after stopping the server (a running server holds the
+// files open).
 func (p *Platform) Remove(_ context.Context, e platform.Entry, emit platform.Emit) bool {
 	m, ok := p.modelFor(e.Package)
 	if !ok {

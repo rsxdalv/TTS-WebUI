@@ -31,16 +31,20 @@ const (
 	maxText = 20000
 )
 
-// Handler is the control API of the platform (loopback, token). The browser
-// reaches it only through port 3000's routes.
+// Handler is the control API of the platform: loopback and the X-TTS-Core-Token header,
+// otherwise 403. A POST body that is read must be application/json without unknown fields.
 //
-//	GET  /api/audiocpp/status   the platform, its models (installed or not) and the server
-//	POST /api/audiocpp/speech   {model, input, voice?}: generate and save to outputs/
-//	POST /api/audiocpp/cancel   stop the running generation
-//	POST /api/audiocpp/stop     stop the server (it starts again with the next generation)
-//	POST /api/audiocpp/uninstall {id}: delete an installed model's files (the server is stopped first)
+//	GET  /api/audiocpp/status    the platform, its models (installed or not) and the server
+//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?}: generate and
+//	                             save to outputs/; 409 when busy or cancelled ("cancelled": true),
+//	                             502 when generation fails
+//	POST /api/audiocpp/cancel    stop the running generation; says whether the server had to be stopped
+//	POST /api/audiocpp/stop      stop the server (it starts again with the next generation)
+//	POST /api/audiocpp/uninstall {id}: delete a model's files (the server is stopped first); 404 for
+//	                             an unknown or not installed model
 //	POST /api/audiocpp/uninstall-runtime  delete the runtime (the server and its files), keep the models
-//	POST /api/audiocpp/restore-runtime    install the removed runtime again (the same build); streams progress
+//	POST /api/audiocpp/restore-runtime    install the removed runtime again (the same build);
+//	                             streams progress as NDJSON
 type Handler struct {
 	root  paths.Root
 	token string
@@ -158,8 +162,9 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 var restoring sync.Mutex
 
 // restoreRuntime streams one JSON object per line: {"line": "..."} for the progress and a last
-// {"done": true, "ok": bool}. With nothing to restore it answers 404 before anything streams; a request that is
-// cancelled (the browser went away) stops the download.
+// {"done": true, "ok": bool}. With nothing to restore it answers 404, and while another restore
+// runs 409, before anything streams; a request that is cancelled (the browser went away) stops
+// the download.
 func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
 	p := New(Options{Root: h.root})
 	if _, ok := p.RemovedRuntime(); !ok {

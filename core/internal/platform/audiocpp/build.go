@@ -12,7 +12,8 @@ import "strings"
 //   - else an entry of its own.
 //
 // familyBuilds only has what the name cannot say: the Python model, and families that are one line of models under
-// another name.
+// another name. GET status reports the result per model, so the frontend keeps no table of audio.cpp families
+// (frontend/src/functions/platformBuilds.ts joins them).
 type buildInfo struct {
 	// Of is the extension package (the catalog's Python model) the family is another build of; "" = none.
 	Of string

@@ -7,9 +7,24 @@ import (
 	"strings"
 )
 
-// models.generated.json is written by core/cmd/audiocpp-models from audio.cpp's own
-// model specs and the Hugging Face file listing at a fixed revision. Every URL, size
-// and sha256 in it is a committed, reviewed line.
+// models.generated.json is written by core/cmd/audiocpp-models from audio.cpp's own model
+// specs and the Hugging Face file listings: every TTS family of audio.cpp's model_specs,
+// from audio-cpp/audio.cpp-gguf and from other repositories (community and vendor), each
+// package with its repository and commit and its files with URL, size and sha256, plus the
+// family's voices, languages, modes, upstream status, licence and commercial use. Every URL,
+// size and sha256 is a committed, reviewed line, nothing is resolved at run time, and the
+// output has no timestamps, so a rerun with the same arguments changes nothing.
+//
+// To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
+// and nothing is written if a request still failed):
+//
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//
+// -pin-file takes the commit of every other repository from an earlier output (here the
+// searcher's catalog, so both files agree). Without it each is read at its main branch of
+// that day and the commit is written into the file (-pin repo@commit also works). The same
+// tool with -all writes modelsearch/catalog.json. A new audio.cpp release means a new tag,
+// a new commit, a new pin in pin.go and a read of the diff.
 //
 //go:embed models.generated.json
 var generatedJSON []byte
@@ -58,8 +73,13 @@ type genFile struct {
 	Size   int64  `json:"size"`
 }
 
-// generatedModels are the packages the generated list offers, except those a
-// hand-written model already stands for.
+// generatedModels are the packages the generated list offers, except those a hand-written
+// model already stands for. At most one package per family is offered (the rule is in
+// core/cmd/audiocpp-models; the others stay in the file with why_not and tags), and offered
+// does not mean usable: nobody has run most of them. Unlike a hand-written model, a
+// generated one streams only if its spec lists that mode, has no pinned sample rate (it is
+// read from the audio), takes its voices from the spec and has no load options: a family
+// that needs one fails until a hand-written entry adds it.
 func generatedModels(hand []Model) []Model {
 	out, err := modelsFromJSON(generatedJSON, hand)
 	if err != nil {

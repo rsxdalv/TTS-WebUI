@@ -1,7 +1,7 @@
-// Package piplist is the Go side of Installed Packages (the React page
-// /tools/pip_list; formerly the Gradio tab extension_pip_list). The React
-// server calls it (react_ui_backend/core_routes.go). Go runs
-// `python -m pip list --format=json` in the main env and answers the list.
+// Package piplist lists the main Python environment's packages with pip: in
+// process for extcatalog's installed state and versions ([Store.Cached]), and
+// over HTTP ([Store.Handler]). Only a launch with --system-python has a main
+// environment.
 package piplist
 
 import (
@@ -47,8 +47,9 @@ type Package struct {
 	Version string `json:"version"`
 }
 
-// cacheTTL is how long Cached keeps a pip answer. Installs through extcatalog
-// call Invalidate, so this only bounds changes made outside the app.
+// cacheTTL is how long Cached keeps a pip answer. extcatalog calls Invalidate on
+// its own Store after an install or an uninstall; this bounds how long any other
+// change goes unseen (made outside the app, or through another Store).
 const cacheTTL = 30 * time.Second
 
 // Store serves the API for one project root.
@@ -76,9 +77,14 @@ func (s *Store) command() (platform.Command, error) {
 	return s.opts.Platform.Command(nil, []string{"python", "-m", "pip", "list", "--format=json", "--disable-pip-version-check"})
 }
 
-// List runs pip and returns the packages sorted case-insensitively by name
-// (then version). A failing pip is an error carrying the first lines of its
-// stderr; nothing is cached.
+// List runs pip and returns the packages sorted by name ignoring case, then by
+// exact name, then by version; entries without a name are dropped. A failing pip
+// is an error carrying the first lines of its stderr, and a platform that is not
+// ready is [ErrNoPython]. Only one pip runs at a time. Nothing is cached.
+//
+// Go asks pip instead of reading site-packages because pip answers from the
+// interpreter's own sys.path (editable installs, .pth, egg-info, user site), so
+// Go does not guess the layout per platform.
 func (s *Store) List(ctx context.Context) ([]Package, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -109,8 +115,8 @@ func (s *Store) List(ctx context.Context) ([]Package, error) {
 }
 
 // Cached is List with a short memory, for callers that ask many times in a row
-// (the extension lists ask once per extension class at startup, and a pip list
-// takes seconds). The slice is shared: callers must not change it. Invalidate
+// (extcatalog asks on every resolve and catalog lookup, and a pip list takes
+// seconds). The slice is shared: callers must not change it. Invalidate
 // drops it, and a failed List is never remembered.
 func (s *Store) Cached(ctx context.Context) ([]Package, error) {
 	s.cacheMu.Lock()
@@ -180,7 +186,11 @@ func firstLines(s string, n int) string {
 	return out
 }
 
-// limited is a buffer that stops growing at maxOutput.
+// limited is meant to be a buffer that stops growing at maxOutput.
+//
+// Known limit: the cap does not work. The embedded bytes.Buffer promotes
+// ReadFrom, which the copy from pip's pipe uses without calling Write, so all
+// output is kept and "output too large" is never reported.
 type limited struct {
 	bytes.Buffer
 	over bool
@@ -194,7 +204,18 @@ func (l *limited) Write(p []byte) (int, error) {
 	return l.Buffer.Write(p)
 }
 
-// Handler serves GET Path.
+// Handler serves GET [Path] to loopback callers that send [Options.Token] in
+// [TokenHeader]; anyone else gets 403. Unlike [Store.Cached], every request runs
+// pip. It answers:
+//
+//   - 200: [{"name": string, "version": string}, ...]
+//   - 409: {"error": "no Python environment", "code": "no_python"}, the default
+//     install's answer. A state, not a failure, so it is not logged.
+//   - 502: {"error": string}, also logged: pip failed, timed out or printed
+//     something unreadable.
+//
+// The React front relays it as GET /api/go-data/pip-list; no page in frontend/
+// calls that.
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -236,6 +257,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "no_python"})
 			return
 		}
+		// err carries pip's stderr, not its stdout: the package list is never logged.
 		s.opts.Logf("piplist: %v", err)
 		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
 		return

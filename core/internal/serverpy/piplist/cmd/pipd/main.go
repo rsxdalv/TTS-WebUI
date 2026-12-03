@@ -1,8 +1,7 @@
-// Command pipd serves only the piplist API, for trying Installed Packages
-// without the launcher:
+// Command pipd serves only the piplist API, for trying it without the launcher:
 //
 //	pipd -root <project root> -addr 127.0.0.1:18084 -token dev -python <python.exe>
-//	TTS_CORE_URL=http://127.0.0.1:18084 TTS_CORE_TOKEN=dev python ...
+//	curl -H "X-TTS-Core-Token: dev" http://127.0.0.1:18084/api/pip/list
 package main
 
 import (

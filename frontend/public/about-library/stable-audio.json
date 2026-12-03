@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "family": "stable-audio",
+  "tagline": "Stability AI's open-weight models that make music and sound effects from a text prompt.",
+  "summary": "Stable Audio is Stability AI's family of latent diffusion models for text-to-audio. Stable Audio 3 (May 2026) makes variable-length audio and can also rework a clip, inpaint part of it or continue it: Small Music and Small SFX (433M parameters, up to 120 seconds, can run on a CPU) and Medium (1.4B, up to 380 seconds, CUDA GPU in the reference code) have open weights, while Large (2.7B) is available only through Stability AI's API or an enterprise license. The earlier Stable Audio Open 1.0 makes up to 47 seconds of 44.1 kHz stereo, and Open Small up to 11 seconds; their model cards say they cannot make realistic vocals, are better at sound effects than music and were trained on English descriptions. In this app the Python extension is built on stable-audio-tools and suggests Stable Audio Open 1.0 or community fine-tunes, and the audio.cpp build on offer is Stable Audio 3 Medium. The two code repositories are MIT-licensed, but the weights are under the Stability AI Community License.",
+  "facts": [
+    "Music and sound effects",
+    "433M to 2.7B parameters (Stable Audio 3)",
+    "Up to 380 s (3 Medium)",
+    "English prompts",
+    "Weights: Stability AI Community License",
+    "by Stability AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Stable Audio 3 demo",
+      "href": "https://huggingface.co/spaces/stabilityai/stable-audio-3",
+      "note": "Stability AI's own Hugging Face Space for Medium, Small Music and Small SFX."
+    },
+    {
+      "kind": "demo",
+      "label": "Stable Audio Open samples",
+      "href": "https://stability-ai.github.io/stable-audio-open-demo/",
+      "note": "Stability AI's page of examples made with Stable Audio Open."
+    },
+    {
+      "kind": "code",
+      "label": "stable-audio-3 on GitHub",
+      "href": "https://github.com/Stability-AI/stable-audio-3",
+      "note": "Inference, LoRA training, a Gradio interface and a prompting guide for Stable Audio 3."
+    },
+    {
+      "kind": "code",
+      "label": "stable-audio-tools on GitHub",
+      "href": "https://github.com/Stability-AI/stable-audio-tools",
+      "note": "The earlier training and inference code, used for Stable Audio Open."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Stable Audio 3 Medium",
+      "href": "https://huggingface.co/stabilityai/stable-audio-3-medium",
+      "note": "Gated: sign in to Hugging Face and accept the license and the Gemma terms."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Stable Audio 3 Small Music",
+      "href": "https://huggingface.co/stabilityai/stable-audio-3-small-music",
+      "note": "The small music model. Gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Stable Audio 3 Small SFX",
+      "href": "https://huggingface.co/stabilityai/stable-audio-3-small-sfx",
+      "note": "The small sound effects model. Gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Stable Audio Open 1.0",
+      "href": "https://huggingface.co/stabilityai/stable-audio-open-1.0",
+      "note": "Weights, training data and limitations. Gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Stable Audio Open Small",
+      "href": "https://huggingface.co/stabilityai/stable-audio-open-small",
+      "note": "The 11 second model, with notes on running it on Arm CPUs. Gated."
+    },
+    {
+      "kind": "library",
+      "label": "Stable Audio in Diffusers",
+      "href": "https://huggingface.co/docs/diffusers/api/pipelines/stable_audio",
+      "note": "The Hugging Face Diffusers pipeline, another way to run Stable Audio Open 1.0."
+    },
+    {
+      "kind": "paper",
+      "label": "Stable Audio 3",
+      "href": "https://arxiv.org/abs/2605.17991",
+      "note": "Evans et al., 2026. The technical report of the third generation."
+    },
+    {
+      "kind": "paper",
+      "label": "Stable Audio Open",
+      "href": "https://arxiv.org/abs/2407.14358",
+      "note": "Evans et al., 2024. The open model trained on Creative Commons data."
+    },
+    {
+      "kind": "paper",
+      "label": "Fast Text-to-Audio Generation with Adversarial Post-Training",
+      "href": "https://arxiv.org/abs/2505.08175",
+      "note": "Novack et al., 2025. The paper listed by the Stable Audio Open Small model card."
+    },
+    {
+      "kind": "article",
+      "label": "Meet Stable Audio 3.0",
+      "href": "https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models",
+      "note": "Stability AI's announcement of the family, May 2026."
+    },
+    {
+      "kind": "article",
+      "label": "Stability AI Community License",
+      "href": "https://stability.ai/community-license-agreement",
+      "note": "The terms the weights are under."
+    }
+  ],
+  "caution": "As of December 2026 the weights are gated and under the Stability AI Community License. Commercial use is free only below US$1,000,000 of annual revenue and requires registering with Stability AI; above that you need an Enterprise license. Distributing the models or a product that uses them requires showing \"Powered by Stability AI\", and their outputs may not be used to create or improve another foundational generative model. Stability AI's Acceptable Use Policy applies, and Stable Audio 3 also includes T5Gemma under the Gemma Terms of Use."
+}

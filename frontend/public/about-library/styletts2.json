@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "family": "styletts2",
+  "tagline": "A text-to-speech model that uses style diffusion and large speech language models.",
+  "summary": "StyleTTS 2, by Yinghao Aaron Li and colleagues, picks a speaking style for the text with a diffusion model, so it does not need a reference recording to choose one. In training, large speech models such as WavLM act as discriminators. The paper reports that native English listeners rated it above human recordings on LJSpeech and on par with them on VCTK. The authors publish English checkpoints: a single-speaker LJSpeech one, and a multi-speaker LibriTTS one that can adapt to a new speaker from a reference clip. This app's Python extension runs the LibriTTS checkpoint through a community Python package with one default voice; as of December 2026 it cannot clone a voice. The code is MIT; the pretrained models come with their own conditions.",
+  "facts": [
+    "English checkpoints",
+    "Style diffusion",
+    "24 kHz audio",
+    "NeurIPS 2023",
+    "MIT code, own model terms",
+    "by Yinghao Aaron Li et al."
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Online demo",
+      "href": "https://huggingface.co/spaces/styletts2/styletts2",
+      "note": "The Hugging Face Space the authors' README links, with thanks to fakerybakery for making it. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://styletts2.github.io/",
+      "note": "The authors' audio samples from the paper, next to other models."
+    },
+    {
+      "kind": "code",
+      "label": "StyleTTS2 on GitHub",
+      "href": "https://github.com/yl4579/StyleTTS2",
+      "note": "The authors' training, finetuning and inference code, with notebooks and the terms for the pretrained models."
+    },
+    {
+      "kind": "weights",
+      "label": "LibriTTS checkpoint",
+      "href": "https://huggingface.co/yl4579/StyleTTS2-LibriTTS",
+      "note": "The multi-speaker model, the one this app's extension downloads. Its terms are in the GitHub README, not on this page."
+    },
+    {
+      "kind": "weights",
+      "label": "LJSpeech checkpoint",
+      "href": "https://huggingface.co/yl4579/StyleTTS2-LJSpeech",
+      "note": "The single-speaker English model. Its terms are in the GitHub README."
+    },
+    {
+      "kind": "library",
+      "label": "StyleTTS 2 Python package",
+      "href": "https://github.com/sidharthrajaram/StyleTTS2",
+      "note": "Sidharth Rajaram's inference package, not by the model's authors. The extension runs a build of it, with the gruut phonemizer."
+    },
+    {
+      "kind": "paper",
+      "label": "StyleTTS 2",
+      "href": "https://arxiv.org/abs/2306.07691",
+      "note": "Li et al., 2023: Towards Human-Level Text-to-Speech through Style Diffusion and Adversarial Training."
+    }
+  ],
+  "caution": "Using the pretrained models means agreeing to the authors' condition: only use voices whose speakers permit cloning, or tell listeners that the speech is synthesized. The authors' README also says the gruut phonemizer used by the MIT-licensed Python package, and so by this app, gives lower quality than the phonemizer the models were trained with."
+}

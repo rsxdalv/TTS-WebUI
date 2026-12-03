@@ -20,7 +20,8 @@ import (
 // care: this puts them into the wheel cache at the same time, so the real
 // requirements step finds them there. It is only an optimisation. Anything that
 // goes wrong in it is a line in the log, and the requirements step downloads
-// what is missing as it always did.
+// what is missing as it always did. On the CPU row it gains nothing (the
+// downloads share the link), and a gain on a large torch row has not been shown.
 //
 // How: `uv pip compile` pins the whole requirement set, the torch family is cut
 // out of the pins (their wheels come from the torch row's index, and a

@@ -14,9 +14,11 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 )
 
-// The steps an install reports (platform.Reporter). The ids are what the page
-// keys its rows on: the platform's own steps are "uv", "python" and the tools'
-// names; an entry's venv steps are "<package>:venv", ":torch" and ":requirements".
+// The steps an install reports (the platform.Reporter in the context). uv draws
+// progress bars only on a terminal, so without them a long step (torch is
+// gigabytes) would print nothing. The ids are what the page keys its rows on:
+// the platform's own steps are "uv", "python" and the tools' names; an entry's
+// venv steps are "<package>:venv", ":torch", ":wheels" and ":requirements".
 
 // StepUV and StepPython are the ids of the platform's own steps.
 const (
@@ -36,7 +38,8 @@ func (p *Platform) InstallPlan() []platform.PlanItem {
 	return items
 }
 
-// CreatePlan is the venv of one entry: the environment, torch, the requirements.
+// CreatePlan is the venv of one entry: the environment, torch, the wheels
+// fetched alongside it, the requirements.
 func CreatePlan(pkg, label string) []platform.PlanItem {
 	return []platform.PlanItem{
 		{ID: pkg + ":venv", Label: "Create the " + label + " environment"},

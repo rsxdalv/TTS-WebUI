@@ -1,15 +1,32 @@
-// Package uv is the uv platform (P2, D23, D25, D28, D29): a pinned uv, the
-// pinned Python it downloads, one wheel cache, and one venv per own-venv entry.
+// Package uv is the uv platform: a pinned uv, the pinned Python it downloads,
+// the tools engines need (git, ffmpeg), one wheel cache, and one venv per
+// own-venv entry. Only this platform provides "uv", and it has no main Python.
 // Everything lives in the install folder and goes away by deleting it:
 //
 //	platforms/uv/bin/uv       the pinned uv (checksum checked)
 //	platforms/uv/python/      Pythons uv downloaded, one directory per version
+//	platforms/uv/tools/       git and ffmpeg, one directory per tool
 //	platforms/uv/platform.json written last: no file, not installed
 //	cache/                    the wheel cache, on the volume of .venvs
 //	.venvs/<package>/         one venv per entry (entry.json written last)
 //
-// Nothing from another Python env is involved. It runs uv directly,
-// with no shell, so there is nothing to escape.
+// Nothing from another Python env is involved. It runs uv and a venv's python
+// directly, with no shell, so there is nothing to escape.
+//
+// The torch rows, the default row per GPU choice and OS, and GPU detection are
+// in internal/torchrows. internal/serverpy/extcatalog installs platforms before
+// the entries that need them; internal/launcher removes this platform and
+// clears the wheel cache.
+//
+// # Not run
+//
+//   - macOS and arm64 (the pins were only hash-checked).
+//   - A Linux NVIDIA or ROCm torch row.
+//   - The Linux git pin on a host without libcurl or with an older glibc (fake
+//     archives only), or from the launcher page.
+//   - The free-disk refusal on a really full disk.
+//   - Windows with long paths off.
+//   - The launcher's --system-python together with this platform.
 package uv
 
 import (
@@ -35,8 +52,14 @@ const Name = "uv"
 // Options configure the platform.
 type Options struct {
 	Root paths.Root
-	// GPU is the choice made for this install (D29). Install refuses without it;
-	// once installed it is read from platform.json.
+	// GPU is the choice made for this install. Install refuses without it; once
+	// installed it is read from platform.json, so changing it means removing
+	// every venv and the platform. extcatalog asks for it before the first
+	// install that needs this platform (409, needs "gpu_choice") and the page
+	// preselects the proposed one (an earlier choice, else the detected GPU).
+	// Open (LAB-46, deferred): a detected GPU should only be a suggestion, and a
+	// changeable choice needs a second torch row per entry, with the extra
+	// download shown.
 	GPU gpu.Label
 	// Env (KEY=VALUE) is added to every command's environment, after the
 	// inherited one and the platform's own variables.
@@ -110,7 +133,9 @@ func (p *Platform) Provides() []string { return []string{"uv"} }
 func (p *Platform) Dir() string { return filepath.Join(p.root.Dir(), "platforms", "uv") }
 
 // CacheDir is the wheel cache. It is in the install folder, next to .venvs, so
-// both are on one volume (D28).
+// both are on one volume and venvs can hardlink into it. Removing an entry or
+// the platform keeps it; the launcher clears it on request, never during an
+// install.
 func (p *Platform) CacheDir() string { return filepath.Join(p.root.Dir(), "cache") }
 
 // TempDir is where the commands' scratch files go (TEMP, TMP, TMPDIR): the install's
@@ -188,9 +213,11 @@ func (p *Platform) GPU() gpu.Label {
 	return p.gpu
 }
 
-// Install makes the platform: the pinned uv, the Python, the cache folder,
-// platform.json. It can be run again after a cancel or a failure; steps that are
-// done are skipped. The GPU choice must be set first.
+// Install makes the platform: the pinned uv, the Python and the tools (fetched
+// at the same time), the cache folder, and platform.json, written last. It can
+// be run again after a cancel or a failure; steps that are done are skipped.
+// The GPU choice must be set first. A cache and .venvs that cannot share a file
+// are only a warning.
 func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	if p.gpu == "" {
 		return errors.New("the GPU choice is required to install the uv platform")
@@ -255,8 +282,9 @@ func (p *Platform) Repair(ctx context.Context, emit platform.Emit) error {
 	return p.Install(ctx, emit)
 }
 
-// Uninstall removes platforms/uv. The caller refuses while an entry's venv
-// needs it: a venv breaks when its base Python goes.
+// Uninstall removes platforms/uv and keeps the wheel cache. The caller refuses
+// while the app runs, during an install, and while any venv exists: a venv
+// breaks when its base Python goes.
 func (p *Platform) Uninstall(_ context.Context, emit platform.Emit) error {
 	if err := os.RemoveAll(p.Dir()); err != nil {
 		return err
@@ -341,7 +369,7 @@ func (p *Platform) runCapture(ctx context.Context, emit platform.Emit, args ...s
 
 // checkSameVolume says so when the cache and the venvs are not on one volume:
 // uv then copies every file instead of linking it, so each venv holds its own
-// copy of torch (port plan, P2). It tries a hardlink, which is what uv would do.
+// copy of torch. It tries a hardlink, which is what uv would do.
 func (p *Platform) checkSameVolume(emit platform.Emit) {
 	venvs := filepath.Join(p.root.Dir(), ".venvs")
 	if err := os.MkdirAll(venvs, 0o755); err != nil {
@@ -366,13 +394,21 @@ func (p *Platform) checkSameVolume(emit platform.Emit) {
 	emit("The wheel cache and the venvs are on one volume: files are shared by hardlink")
 }
 
-// environ is the environment of every uv command: the inherited one, then the
-// platform's folders (so uv never reads ./pyproject.toml or ~/.cache), then the
-// options' variables.
+// environ is EnvWith with no extra variables.
 func (p *Platform) environ() []string { return p.EnvWith(nil) }
 
-// EnvWith is environ with more variables layered on top (a caller's own environment).
-// The last value of a variable wins, and the tools' folders stay in front of the one PATH that results.
+// EnvWith is the environment of the platform's commands with extra (a caller's
+// own variables) on top: the inherited environment, then the platform's
+// variables, then Options.Env, then extra. The last value of a variable wins,
+// and the tools' folders stay in front of the one PATH that results.
+//
+//   - UV_NO_CONFIG=1 keeps uv away from pyproject.toml and user configuration.
+//   - The cache and Python folders are the platform's, and Python downloads are
+//     manual: only an explicit "uv python install" fetches one.
+//   - UV_LINK_MODE is hardlink, except on macOS, where APFS clones by default.
+//   - TEMP, TMP and TMPDIR are TempDir.
+//   - UV_PYTHON_PREFERENCE is not set: it conflicts with the --managed-python
+//     that Create passes.
 func (p *Platform) EnvWith(extra []string) []string {
 	tmp := p.TempDir()
 	// Best effort: a folder that cannot be made leaves the commands on their own temp.

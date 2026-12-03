@@ -1,364 +1,160 @@
 # extcatalog: integration
 
-> **2026-11-29: the Gradio host is gone.** `host.go` is deleted: no `gradio-host` entry in the graph, no host install or removal, no `Options.Host` or
-> `AppRunning`. On an install with no main Python env (`detect.NoMainName`) no in-process entry is installed and none
-> can be installed (they require `main-python`). The text below describes the host before this change.
-
-Package `core/internal/serverpy/extcatalog`. Go side of the extension lists and
-installs: the Custom Extensions Installer
-(`extensions/builtin/extension_custom_extensions_installer`), the Extension
-Catalog (the React page `/tools/extension-catalog`, which has Add from JSON in place of the Custom Extensions Installer; its Gradio tab,
-`extension_extension_catalog`, is removed) and the React UI's
-Installed page (`/tools/installed`).
-The Gradio Extensions List and Decorator Extensions List tabs, and the extui
-page behind them, are gone. Python calls this package through
-`bridge.extcatalog.<op>(...)` (`tts_webui/core_bridge/extcatalog.py`).
+Package `core/internal/serverpy/extcatalog`: the extension lists, the installs and uninstalls, and the answer to
+"what loads". Every install of an extension, platform or model goes through it. It is mounted twice: on the app's
+control API and, for use with the app stopped, on the launcher (see "Launcher-side use").
 
 ## API (loopback, header `X-TTS-Core-Token`, otherwise 403)
 
-Errors are `{"error": "..."}`: 400 bad input, 404 unknown package, 409 another
-install is running. POST bodies are `application/json`, unknown fields refused.
+Errors are `{"error": "..."}`: 400 bad input, 403, 404 unknown package or path, 405 wrong method, 409 busy (another
+install or catalog fetch) or a question the install needs answered, 500. POST bodies of `parse`, `add` and the
+install operations are `application/json`, at most 4 MiB, unknown fields refused.
 
 | Method and path | Body / query | Answer |
 |---|---|---|
-| `GET /api/extcatalog/list?kind=` | `interface` or `decorator` | the merged entries (external > catalog > base, de-duplicated by `package_name`, `tabs` + `tabsInGroups`) |
-| `GET /api/extcatalog/catalog` | | the native catalog: `{source, tabsInGroups, decorators, tabs_not_recomended, broken, installs_error?}`; the web catalog's data (`catalogdata/`, embedded in the binary; the files of the clone `data/extensions-catalog/lib/` win when present, per file) merged as its `extensions-data.ts` does; every entry has `installed` and `version`. `broken` is `extensions.broken.json` (kept apart, may name a package that is listed as another variant). The React UI serves it at `GET /api/go-data/extensions/catalog` |
-| `GET /api/extcatalog/resolve?kind=&extension_class=` | `interface` or `decorator`; the class (`text-to-speech`, `outer`, ...) | `{"extensions": [{package_name, name, requirements, proxy, enabled, autostart, installed, version}], "disabled_names": [...]}`: what Python loads, in order (see below) |
-| `GET /api/extcatalog/table?kind=` | | Markdown marker: the `Title / Description` table of every entry |
-| `GET /api/extcatalog/picker?kind=&label=` | | Dropdown marker (`label`, `choices` = installable package names; interface sorted by name, decorators in file order) |
-| `POST /api/extcatalog/parse` | `{"text"}` | `{"entries": [...], "preview": <Markdown marker>, "info": "Parsed entries: N \| Issues: ..."}` |
-| `POST /api/extcatalog/add` | `{"entries": [...]}` | `{"status", "json"}`; appends to `tabs` of `extensions.external.json` (existing `package_name`s skipped) |
-| `POST /api/extcatalog/install` | `{"package_name"}` | NDJSON stream; the package is looked up in the catalog files |
-| `POST /api/extcatalog/install-entry` | `{"entry": {...}}` | NDJSON stream; the entry the caller gives is installed (its own requirements and proxy) |
+| `GET /api/extcatalog/list?kind=` | `interface` or `decorator` | the merged entries |
+| `GET /api/extcatalog/catalog` | | `{source, fetched_at, tabsInGroups, decorators, tabs_not_recomended, broken, installs_error}`: the web catalog's data, every entry with `installed` and `version`; `broken` is kept apart and may name a package listed as another variant |
+| `POST /api/extcatalog/refresh` | | fetches the catalog files: `{changed, fetched_at, source}`; 502 when the fetch fails |
+| `GET /api/extcatalog/resolve?kind=&extension_class=` | | `{"extensions": [{package_name, name, requirements, proxy, enabled, autostart, installed, version, react_page}], "disabled_names": [...]}` (see "What loads") |
+| `POST /api/extcatalog/parse` | `{"text"}` | `{"entries", "preview", "info"}`: the entries of pasted JSON that pass the check |
+| `POST /api/extcatalog/add` | `{"entries": [...]}` | `{"status", "json"}`: appended to `extensions.external.json` |
+| `POST /api/extcatalog/install` | `{"package_name"}`, optional `gpu`, `model_cache`, `model_cache_path`, `audiocpp_row` | NDJSON stream |
+| `POST /api/extcatalog/install-entry` | `{"entry": {...}}`, optional `gpu`, `model_cache`, `model_cache_path` | NDJSON stream |
 | `POST /api/extcatalog/uninstall` | `{"package_name"}` | NDJSON stream |
-| `POST /api/extcatalog/check-dependencies` | `{"package_name"}` | NDJSON stream of `pip install --dry-run <requirements> gradio==5.49.1`; 400 for a native extension (it has no check) |
-| `POST /api/extcatalog/latest-version` | `{"package_name"}` | a JSON string: the last word of pip's `Would install` line for `pip install --dry-run --no-deps <package> gradio==5.49.1`, or `Already up to date (sometimes incorrect)` |
+| `POST /api/extcatalog/check-dependencies` | `{"package_name"}` | NDJSON stream of a pip dry run |
+| `POST /api/extcatalog/latest-version` | `{"package_name"}` | a JSON string |
+| `GET /api/extcatalog/uv-platform` | | state of the uv platform and the GPU choices |
+| `GET /api/extcatalog/table?kind=`, `picker?kind=&label=` | | Gradio component markers (Markdown table, Dropdown of installable packages) |
 
-The Markdown and Dropdown markers are built into components by the bridge where
-they are called, so a handler placing them inside a `with gr.Column():` renders
-them in that column.
+`install-entry`, `uv-platform`, `table` and `picker` have no caller in the repository.
+
+The React front passes on a subset under `/api/go-data/extensions/`: the lists, the state, the catalog, its refresh
+(local clients only), and `install`, `uninstall`, `parse` and `add` (privileged; see `CONTRACTS.md` section 6 and
+`react_ui_backend/core_extensions*.go`). There `add` takes the pasted text, not entries, so the browser cannot skip
+the parse.
 
 ### Streaming
 
-`install`, `install-entry` and `uninstall` answer `application/x-ndjson`:
-`{"line": "..."}` per output line (stdout and stderr merged, `\r` and `\n` both
-end a line), then `{"done": true, "ok": bool}`. The Python operation is a
-generator yielding the lines so far joined with `<br />`, which is what the
-console `gr.HTML` showed before. Failures are lines plus `ok: false`; they do
-not raise.
+`install`, `install-entry`, `uninstall` and `check-dependencies` answer `application/x-ndjson`: `{"line": "..."}` per
+output line (stdout and stderr merged, `\r` and `\n` both end a line, blank lines dropped), `{"plan": [...]}` and
+`{"step": {...}}` for a page that shows the steps, then `{"done": true, "ok": bool}`. A failure after the stream has
+started is lines plus `ok: false`.
 
-- Install looks the package up by name in the merged lists (interface first,
-  then decorators), never takes a requirements string from the caller, and
-  refuses built-ins. One install runs at a time (409 otherwise).
-- Normal entries: `<main env python> -m pip install <requirements> gradio==5.49.1`
-  (requirements split like `shlex.split`). Uninstall: `pip uninstall -y <package>`.
-- `"proxy": "native"` entries: `.venvs/<package>` with `uv venv --allow-existing`,
-  then `uv pip install --python <venv python>` for torch (from
-  `installer_scripts/.gpu`, table in `torch.go`), `torchcodec`
-  (`--index-url=https://download.pytorch.org/whl/cpu`), `xformers==0.0.35`, then the
-  requirements plus the gradio compatibility pins. The package name must match
-  `[A-Za-z0-9][A-Za-z0-9._-]*`. A failing step stops the rest.
-- Logs: `installer_scripts/logs/{pip-install,pip-uninstall,uv-venv-install}-<name>.log`.
-- The main env is the launcher's `micromamba -p <env> run` prefix (`Options.Run`),
-  the same one the extension-process manager uses; `uv` is run the same way.
+## Installs
 
-### One install implementation
+- `install` looks the package up by name in the merged lists (interface first, then decorators), never takes a
+  requirements string from the caller, and refuses built-ins.
+- One install, uninstall or dependency check runs at a time per store (409). `WhileNoInstall` lets cleanup (remove the uv platform,
+  clear the wheel cache) run only while no install does.
+- What an entry `requires` (platforms, other entries) is installed first, and an entry that installed entries need
+  cannot be removed (`platform/requires`). A requirement that cannot be installed refuses the install.
+- The package names `audiocpp` and `onnx` install and remove those platforms.
+- An install that has to install the uv platform answers 409 `needs: "gpu_choice"` (with the proposal and choices)
+  until it carries `gpu`; the GPU is never guessed. A `git+` requirement on a machine without git answers 409
+  `needs: "git"` before anything is downloaded.
+- `"proxy": "native"` entries get their own venv `.venvs/<package>` from the uv platform (`platform/uv`); uninstall
+  stops the running engine first (Windows will not delete a running `python.exe`) and removes the venv. ONNX engines
+  and audio.cpp models go to their platforms.
+- Other entries are installed in the main Python env: `python -m pip install <requirements> gradio==5.49.1`
+  (requirements split like `shlex.split`), removed with `pip uninstall -y <package>`. An install with no main env
+  (the default) installs none of these and refuses their dependency check.
+- `check-dependencies` is `pip install --dry-run` of the requirements; it is refused for entries with a venv of their
+  own, says the same words as an install and leaves the log of the real install alone. `latest-version` reads the last
+  word of the `Would install` line of `pip install --dry-run --no-deps <package> gradio==5.49.1`, or answers
+  `Already up to date (sometimes incorrect)`; the name must pass the requirement check because it becomes a pip
+  argument.
+- Logs go to `installer_scripts/logs/<operation>-<name>.log`. The name comes from the entry, so `<>:"/\|?*` are
+  replaced by `_`.
 
-Every install of the app goes through this package; Python has none left.
-`interface_extensions.py` (the `[Available]` tab, Update, Uninstall, Check for
-updates, Check Dependencies, and the venv install/update of native extensions)
-and `generic_error_tab_advanced.py` (the Install button of a tab that failed to
-load) call `bridge.extcatalog.install / uninstall / check_dependencies /
-latest_version` with the package name; Go reads the requirements and the proxy
-kind from the lists, so a button no longer carries a requirements string.
+### Requirements from pasted text are untrusted
 
-- `venv_setup_wrapper` and `get_torch_command.py` are deleted. The torch
-  decision (`torch.go`, from `installer_scripts/.gpu`) is used only here, by the
-  native install; no Python caller needs the command, so there is no op for it.
-  `get_torchcodec_command` had no caller.
-- `tts_webui/utils/pip_install.py` is deleted with `installer_scripts/tools/
-  extension_manager.py` (step 29): the launcher serves the same operations with
-  the app stopped (`core/internal/launcher/extensions.go`, the Extension Installer page
-  of the React UI, `frontend/src/pages/launcher`; see "Launcher-side use" below).
-- The dry runs (`check-dependencies`, `latest-version`) take a package name from
-  the lists like `install`; `latest-version` also checks that the name is a plain
-  package name (`checkRequirement`) because it becomes a pip argument. Nothing
-  here widens the validation of `install-entry`.
-- A dependency check says what an install says (`Successfully installed ...`,
-  `Please restart the webui ...`) because the old check did; it no longer
-  overwrites `pip-install-<name>.log` (the old one did), and the update check
-  writes no log (the old one wrote `pip-install-<package> (dry run, update check).log`).
-- The `[Available]` and error-tab Install buttons run `install`, which uses the
-  venv path for native entries. The old error tab always ran pip in the main env,
-  also for a native extension.
+`install-entry` installs the entry the caller gives (its own `requirements` and `proxy`), so it validates hard before
+the entry's own requirements run (`entry.go`):
 
-### `install-entry`: the requirements are untrusted input
+- The entry must have the 12 keys the parse step checks (400 otherwise).
+- Each requirement must be a plain package name (PEP 508: `name`, `name[extra]`, `name>=1.0`) or an `https` /
+  `git+https` URL (a host, a path without `..`, an optional `@ref`). It is a whitelist, so everything else is refused:
+  anything starting with `-` (pip takes options from the same place: `--index-url`, `-e`), the shell metacharacters
+  `` ; & | $ ` ``, control characters, local paths, `ext::` (pip runs the command), PEP 508 direct URLs
+  (`name @ url`), and every other scheme (`http`, `file`, `git+file`, `ssh`, `git+ssh`).
+- A refused requirement is a line in the stream and `ok: false`.
 
-`install` takes a package name and reads the requirements from the catalog
-files, so the caller cannot choose them. The Extension Catalog tab installs the
-entries the user pasted, which is a different thing: the entry comes from the
-browser (a pasted text, or a message from the catalog iframe), so its
-requirements are untrusted.
+Requirements are passed to `pip` / `uv pip` as arguments, never through a shell.
 
-`install-entry` therefore installs the entry it is given — its own
-`requirements` and its own `proxy` — and validates the requirements hard
-before anything runs (`entry.go`):
+**This check does not cover `add`.** `add` checks the keys and the `requires` list, not `requirements`, and a later
+`install` by name reads them from `extensions.external.json` unchecked. That is the path "Add from JSON" on the
+Extension Catalog page takes, so a pasted option or local path reaches pip.
 
-- The entry must be a complete extension entry (the same 12 keys the parse
-  step checks), or the request is refused with 400.
-- The requirements are split like `shlex.split` and each token must be a
-  plain package name (PEP 508: `name`, `name[extra]`, `name>=1.0`,
-  `name[extra]==1.0`) or an `https` / `git+https` URL (a host, a path, an
-  optional `@ref`). The rule is a whitelist, so everything else is refused:
-  anything starting with `-` (pip takes options from the same place, so
-  `--index-url`, `--extra-index-url` and `-e` are out), shell metacharacters
-  (`; & | $ \``), control characters, local paths (`./x`, `/x`, `C:\x`,
-  `..\x`), `ext::` (pip runs the command), PEP 508 direct URLs
-  (`name @ url`), and every URL scheme but `https` and `git+https` (so
-  `http://`, `file://`, `git+file://`, `ssh://` and `git+ssh://` are out).
-- A refused requirement is a line in the stream and `ok: false`; nothing runs.
+## Lists
 
-This narrows what the tab can do compared to the Python code it replaces: the
-old tab ran `pip_install_wrapper(requirements, name)` with the requirements
-straight from the pasted text (`shell=True` for the venv path, so a pasted
-`;` was a shell command). Go runs the requirements as arguments of `pip` /
-`uv pip`, never through a shell, and refuses the ones that could turn pip into
-something else. The by-name `install` endpoint is unchanged: it still only
-installs what the catalog files list, and it does not validate them (they are
-trusted data of the catalog, not input from the browser).
+- Merged list: `extensions.external.json` over the catalog layer over `extensions.json`, plus the audio.cpp models;
+  the first entry per `package_name` wins.
+- `proxy` and `ui_stage` are taken from the project's `extensions.json` whenever it says one, whichever layer the
+  entry came from: the web catalog lists what exists and does not know how this app runs it.
+- The catalog layer is, file by file, the fetched copy (`data/extensions-catalog-fetched/`), else the clone
+  (`data/extensions-catalog/lib/`), else the copy embedded in the binary (`catalogdata/`). See
+  `documentation/core-rewrite/NATIVE-CATALOG.md`.
+- A fetch writes nothing unless all three files arrive and pass the checks, and the source URL is the core's, never
+  the request's. The app also fetches at start when the copy is older than 24 h.
 
-### The Extension Catalog tab
+### Writing `extensions.external.json`
 
-The Gradio tab (`extensions/builtin/extension_extension_catalog`) is removed.
-The React page `/tools/extension-catalog` frames the online catalog and takes
-its `install-extension` message (origin and frame checked) into the same
-parse/add/install steps as the Custom Extensions Installer; they all go
-through this API.
+Go is its only writer (`add`).
 
-The parsed entries live in a `gr.State` between the parse and the add/install
-steps. The state travels through the browser, so it is client-controlled
-either way: Go does not trust it and re-validates every entry it is sent
-(the same checks as the parse step). Go takes the entries, not the text: the
-text is parsed once (in Go), and the entries are what the add and the install
-need.
+- Entries are appended to `tabs`; a `package_name` already there, or seen earlier in the same call, is skipped.
+- A file that is not a JSON object, or whose `tabs` is not a list, is refused, not replaced.
+- The write is atomic and keeps key order (`ordjson.go`, indent 4, UTF-8 as is), so a hand-edited file is not
+  reshuffled.
+- Pasted text is read by `pyjson.go`, CPython's JSON scanner, so error messages and positions are those of
+  `json.loads` (golden file in `testdata/`, written by `make_pyjson_golden.py`). `NaN` and `Infinity`, which
+  `json.loads` accepts, are refused: the file writer cannot write them back.
 
-## Which extensions load (`resolve`, `resolve.go`)
+## What loads (`resolve.go`)
 
-Python used to read `extensions.json`, the external file and the catalog clone,
-merge them, apply `config["extensions"]` and order the result. Now Go answers
-and Python imports and registers what it is told. `interface_extensions.
-handle_extension_class(cls)` calls `resolve("interface", cls)` for each of the
-ten tab classes of `all_tabs`; `decorator_extensions._load_decorators(cls)`
-calls `resolve("decorator", cls)` for `outer` and `inner`.
-
-- The list is the merged list (external > catalog > base) reduced to the
-  entries whose `extension_type` is the kind and whose `extension_class` is the
-  class, in merged order. Entries without a `package_name` cannot be imported
-  and are not listed (logged); a missing `name` falls back to the
-  `package_name`, a missing `requirements` is `""`.
-- `enabled` is "not in `extensions.disabled`" (interface) or "not in
-  `extensions.disabled_decorators`" (decorators); `autostart` is "in
-  `extensions.autostart`" (interface only). Disabled entries stay in the list:
-  the interface shows its `[Disabled] <name>` tab with the Enable button, the
-  decorator loader prints that it skips it. `proxy` is `"native"` or `""`.
-- `disabled_names` (decorators): the whole `disabled_decorators` list. It holds
-  package names (already in `enabled`) and decorator function names
-  (`decorator_save_ogg`), which only the importing side can match after the
-  import; Python applies those.
-- The lists come from `appconfig.Store.ExtensionLists` (`Options.Config`), read
-  under the config mutex on every call, so what Go answers is what is in
-  `config.json` now. A value of the wrong type is refused (500), never read as
-  "nothing disabled".
-- Python no longer holds `extension_list_json`, `disabled_extensions`,
-  `autostart_extensions` or a `config["extensions"]` default for them. Every
-  reader ran at build or import time (`_handle_package`, the `autostart` flag,
-  the decorator module); they now take the answer of the call. That answer
-  reflects `config.json` at the moment the tabs are built, so a toggle made
-  earlier in the same run is visible to a tab built later (the UI still asks
-  for a restart; tabs are built once, at startup).
-
-### Verified for real (step 27)
-
-- `TestRealPipInstallThroughBridge` (opt-in, `launcher/real_serverpy_test.go`): the Python
-  bridge (`bridge.extcatalog.install`) against the launcher's control API; Go looked up an
-  entry of `extensions.external.json` and ran `micromamba -p <venv> run python -m pip install
-  pyfiglet gradio==5.49.1` in a throwaway venv (`python -m venv --system-site-packages`
-  from the main env, so the gradio pin was already met). The console ended `Successfully
-  installed Tiny Test dependencies`; `pyfiglet` is in the venv and not in the main env.
-- The native install (`.venvs/<package>` with `uv` and torch) was not run: it downloads
-  torch. Only the fake-uv tests cover it.
-
-### Decorators in extension processes
-
-`decorator_extensions` is imported by extensions at import time
-(`from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer`),
-including those that run in their own process (native extensions). Those
-processes get no `TTS_CORE_URL`/`TTS_CORE_TOKEN` (extprocs strips them: third-party
-code must not hold the token). Go therefore puts the resolved decorators of both
-classes into `TTS_WEBUI_DECORATORS` (`{"outer": ..., "inner": ...}`, computed by
-`Store.DecoratorEnv` at each start through `extprocs.Options.ExtraEnv`, which wins
-over the request's `env`). `_resolve` in `decorator_extensions.py` reads that
-variable when it is set and asks Go otherwise. This keeps what those processes
-load as it was; whether they should apply decorators at all is Rob's call.
-
-### Checked against the old Python (completion pass)
-
-Real handlers over HTTP, the real bridge, a temp root with the repo's
-`extensions.json` (72 interface entries in 11 classes) plus an external file, a
-catalog clone and a `config.json` with disabled, autostart and
-`disabled_decorators`:
-
-- `resolve` equals the old selection (`get_interface_extensions`, the class
-  filter and the config lists) for every class, and for both decorator classes.
-- The old and the new `decorator_extensions` (same fake packages) produce the
-  same four wrapper lists; the console output differs only in the line for a
-  disabled package (see the differences above).
-- The old and the new `handle_extension_class` build the same tab labels
-  (`[Disabled]`, `[Available]`, `(!)` error tabs), import the same modules and
-  call `setup_proxy_extension` with the same arguments for all 11 classes.
-- With a fake python/uv: the torch arguments for each of the six GPU choices
-  equal the old `get_torch_command()`, and the five commands of a native
-  install equal the old `venv_setup_wrapper` (as argument lists; the old ones
-  were shell strings). pip install, uninstall and the dependency check are the
-  old commands run as `python -m pip` instead of `pip`.
+- The merged list reduced to the entries whose `extension_type` is the kind and `extension_class` the class, in
+  merged order. An entry without `package_name` is skipped with a log line; a missing `name` is the `package_name`.
+- `enabled` is "not in `extensions.disabled`" (interface) or "not in `extensions.disabled_decorators`" (decorators);
+  `autostart` is "in `extensions.autostart`" (interface only). Disabled entries stay in the list.
+- `disabled_names` (decorators) is the whole `disabled_decorators` list. It also holds decorator function names
+  (`decorator_save_ogg`), which only the importing side can match.
+- The lists are read from `config.json` on every call, under the config mutex. A value of the wrong type is an error,
+  never read as "nothing disabled".
+- Users: the launcher's autostart, the React state endpoint, and
+  `tts_webui/extensions_loader/decorator_extensions.py`, the only Python that imports what is listed.
+- Extension processes get no control token (third-party code must not hold it), so Go hands them the resolved
+  decorators of both classes in `TTS_WEBUI_DECORATORS` (`{"outer": ..., "inner": ...}`), computed at each start.
 
 ### `installed` and `version`
 
-Go answers what `check_if_package_installed` and `_get_version` answered in
-Python (both are deleted; the loader reads `ext["installed"]` and
-`ext["version"]`). A native extension is installed when `.venvs/<package>`
-exists, a built-in one (`builtin` in the name) always, any other when `pip list`
-in the main env shows the distribution; names are compared after pip's
-normalisation (case, runs of `-_.`), not with `find_spec`, so a module whose
-distribution has another name counts as not installed (`_get_version` already
-had that limit). `version` is that distribution's version, `""` for native and
-built-in ones. The pip list comes from `piplist.Store.Cached` (30 s, dropped
-after `install` and `uninstall`; a dry run keeps it), so the per-class
-`resolve` calls at startup run pip once. When pip cannot be read, a pip-based
-extension is reported installed: Python's import of the module is the real
-test and ends in the error tab if it fails. The launcher's Extensions page uses
-the same lookup (`Store.Installs`) and shows those as not installed with a
-warning instead.
+- A venv entry is installed when `.venvs/<package>` is there and not half made; a built-in always is; anything else
+  when `pip list` of the main env has the distribution (names compared after normalisation, not by `find_spec`, so a
+  module whose distribution has another name counts as not installed). ONNX entries are answered by their platform.
+  audio.cpp models are asked of their platform only for `requires` and the launcher's list, so `resolve` and the
+  catalog do not report them as installed.
+- `version` is the distribution's version, `""` for venv and built-in entries.
+- The pip list is cached for 30 s and dropped after an install or uninstall.
+- When pip cannot be read, `resolve` reports a pip-based extension as installed (the Python import is the real test),
+  while the catalog and the launcher's page report it as not installed and say why.
 
-## Frozen copies (change both or neither)
+## Launcher-side use
 
-- `torch.go` is `tts_webui/utils/get_torch_command.py` (torch 2.11.0, cu128).
-- The merge and the Markdown table followed `extensions_data_loader.py` (deleted
-  in step 29, with its last user, `extension_manager.py`) and the old tab code.
-  Checked on this repo: Go's `list` for both kinds equals Python's, key order
-  included (66 interface entries, 1 decorator), and the table and picker choices
-  are identical.
-- `ordjson.go` keeps object key order so `extensions.external.json` can be
-  rewritten without reshuffling a hand-edited file (indent 4, UTF-8 as is).
-- `pyjson.go` is CPython's JSON scanner for the pasted text of the Extension
-  Catalog tab: same error messages, same positions ("Expecting value: line 1
-  column 1 (char 0)"), so the parse answer of the tab is the one it always
-  showed. Checked against CPython 3.10 for 100 inputs
-  (`testdata/pyjson_golden.jsonl`, written by
-  `testdata/make_pyjson_golden.py`; `TestPyParseMatchesTheCPythonGolden`).
-  The golden file covers the error messages, the floats (Python writes them
-  with `repr()`: `1000.0`), the big integers (they keep their text) and the
-  surrogate pairs (one character, like CPython's).
-
-## Differences from the Python code
-
-- `add` refuses to overwrite an `extensions.external.json` that is not a JSON
-  object (Python warned and replaced it with an empty list).
-- Go re-validates the entries it is sent; Python trusted its state.
-- `install` takes a package name, so a pasted entry is added to the external
-  list first and installed by name afterwards (the tab already did them in that
-  order). The Extension Catalog tab uses `install-entry` instead, so a pasted
-  entry can be installed without being in a catalog; its requirements are
-  validated (see above).
-- An entry whose `package_name` is already in the file is skipped, and a
-  second entry with the same `package_name` in the *same* call is skipped too.
-  The old Python tab added it twice (it did not update the set of known
-  package names while it looped).
-- The JSON parse error text is CPython's, not Go's (see the frozen copies).
-  `NaN` and `Infinity`, which `json.loads` accepts, are refused: the file
-  writer cannot write them back.- No `True`/`False` line at the end of a pip stream (Python yielded the result
-  flag into the console).
-- pip runs as `python -m pip` in the main env instead of `pip` from `PATH`.
-- The install of a native entry writes its log under the entry's `name`; the
-  old Python tab wrote it under the same name.
-- Loading (`resolve`): an interface or decorator entry without `package_name` is
-  skipped with a log line (the old loader raised `KeyError` while building the
-  UI); a missing `name`/`requirements` no longer raises either.
-- A disabled decorator package used to print `Loading decorator X....Skipping
-  disabled decorator extension X` followed by `Failed to load: cannot unpack
-  non-iterable NoneType object` (the skip returned `None`). It now prints only
-  the skip line.
-- The legacy `server.py` path without the core can no longer build the extension
-  tabs or load decorators (every call raises `CoreBridgeError`), as for every
-  other ported tab.
-
-### `setup_proxy_extension.py` (step 27)
-
-What is left there is the Gradio side of a native extension (buttons, iframe,
-state). The process code (the venv python lookup, the environment, the port
-counter, `wait_for_server`, the `subprocess` call and the route add) is gone: the
-tab calls `bridge.extensions.start / wait_ready / stop`, and Go runs the process
-and registers the route (see extprocs). `tts_webui/core_ext_bridge`, which swapped
-`subprocess` for a shim at import, is deleted with its tests (they moved to
-`test_core_bridge`). It still imports `GRADIO_TREE_URL` from `gradio_proxy_tree`
-for the iframe address.
-
-## Stays in Python
-
-**Update 2026-11-29:** the tab building described below is gone. `interface_extensions.py`, `setup_proxy_extension.py`, `LoadingIndicator.py`,
-`generic_error_tab_advanced.py`, `all_tabs.py` and `fix_gradio_tabs.py` are deleted; the autostart of own-venv engines
-is the Go core's (`core/internal/launcher/autostart.go`), the OpenAI TTS API is the Go listener's, and
-`tts_webui/gradio/blocks.py` is one header page (`startup.py` and `openai_api_endpoints.py` are deleted too). The text
-below is the history of the port.
-
-The extension loader's interpreter work (`interface_extensions.py`,
-`decorator_extensions.py`: building the tabs, importing extension modules,
-matching decorator function names, the per-extension management accordion,
-`setup_proxy_extension`), the JS "receive extension"
-button of the installer, and in the Extension Catalog tab the iframe, the
-`gr.Timer` with `messaging_js`, the hidden `receive_extension_button` and the
-Gradio wiring.
-
-`extensions.external.json` is written by Go only (`extcatalog.Add`): the tab
-no longer reads or writes it.
-
-## Switch off
-
-No fallback: without `TTS_CORE_URL` these tabs raise `CoreBridgeError` when they
-are built.
-
-## Try it without the launcher
-
-```
-go build -o extcatalogd.exe ./internal/serverpy/extcatalog/cmd/extcatalogd
-extcatalogd.exe -root <project root> -addr 127.0.0.1:18082 -token dev -python <python.exe>
-TTS_CORE_URL=http://127.0.0.1:18082 TTS_CORE_TOKEN=dev python <script that builds the tab>
-```
-
-`-python` is the interpreter pip installs into. Tests: `go test
-./internal/serverpy/extcatalog/` (a fake python/uv stands in for the env) and
-`python -m unittest tts_webui.core_bridge.test_core_bridge`.
-
-## Launcher-side use (step 29)
-
-`installer_scripts/tools/extension_manager.py` (a third process, with its own
-Gradio UI on its own port) is deleted. `core/internal/launcher/extensions.go`
-mounts this package and `appconfig` on the launcher server at `/api/ext/*`
-behind the launcher's token guard (`X-TTS-Token`), so extensions can be
-installed, updated, uninstalled and enabled or disabled with the app stopped;
-the React UI's Installed page (`frontend/src/pages/tools/installed.tsx`) is the page for it.
+`core/internal/launcher/extensions.go` builds its own `extcatalog`, `appconfig` and `piplist` stores and serves, on
+the launcher server behind its token (`X-TTS-Token`):
 
 | Path | What |
 |---|---|
-| `GET /api/ext/list` | interface and decorator entries with `installed`, `disabled`, `builtin`; `warning` when pip could not be read; `app_running` |
+| `GET /api/ext/list` | platform, interface and decorator rows with `installed`, `disabled`, `builtin`, `requires`; `warning` when pip could not be read; `app_running` |
 | `POST /api/ext/enabled` | `{package_name, enabled}` writes `extensions.disabled` in `config.json` |
-| `POST /api/ext/op/{install,uninstall,check-dependencies,latest-version}` | passed to the handler above (NDJSON stream, or a JSON string for `latest-version`) |
+| `POST /api/ext/op/{install,uninstall,check-dependencies,latest-version}` | passed to the handler above |
 
-The adapter runs after the launcher's guard, adds the stores' own internal token
-and marks the request loopback; `parse`, `add` and `install-entry` (pasted text)
-are not mounted. Installed means what `check_if_package_installed` meant: a
-native entry has a `.venvs/<package>`, a built-in is always installed, anything
-else is a distribution `pip list` shows in the main env (names compared after
-pip's `-`/`.` → `_` normalisation, not by `find_spec`). The launcher's stores
-are separate from the app's (own install lock, own config mutex); an install
-while the app runs takes effect at the next start.
+The adapter runs after the launcher's guard, adds the store's internal token and marks the request loopback.
+`parse`, `add` and `install-entry` (pasted text) are not mounted. The React pages `/tools/installed` and
+`/tools/platforms` use these.
+
+## Known limits and open questions
+
+- The launcher and the app have separate stores, so separate install locks and config mutexes: both can install at
+  the same time into the same files. An install made while the app runs takes effect at its next start.
+- Whether extension processes should apply decorators at all is undecided (Rob).
+
+`cmd/extcatalogd` serves the package alone on loopback (`-root`, `-addr`, `-token`, `-python`).

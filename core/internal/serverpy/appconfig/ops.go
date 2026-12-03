@@ -10,23 +10,6 @@ import (
 	"strings"
 )
 
-// Operations on single settings. Python used to change a shared in-memory dict
-// and save the whole document; each operation here changes one thing in
-// config.json through Store.update, so concurrent changes do not lose each
-// other and the bytes stay what json.dump(indent=2) writes.
-//
-// API (POST, JSON object body, same token as /api/config), under OpsPrefix:
-//
-//	extension-enable   {package_name}            -> {changed, disabled:false, info}
-//	extension-disable  {package_name}            -> {changed, disabled:true,  info}
-//	extension-toggle   {package_name}            -> {changed:true, disabled, info}
-//	extension-autostart {package_name, enabled}  -> {changed, enabled}
-//	extension-ui-stage {package_name, ui_stage}  -> {changed, ui_stage}   ("" removes the override)
-//	set-value          {namespace, key, value}   -> {changed}
-//	replace-section    {namespace, values}       -> {changed}
-//
-// info is the toast text the Python handler passes to gr.Info.
-
 // OpsPrefix is the path prefix of the operations.
 const OpsPrefix = Path + "/"
 
@@ -68,7 +51,8 @@ func section(doc *object, name string) (*object, error) {
 	return o, nil
 }
 
-// stringList returns the array at section[key] (creating it) and its setter.
+// stringList returns the array at sec[key], empty when absent; it does not
+// create it. A value of another type is refused.
 func stringList(sec *object, key string) ([]any, error) {
 	v, ok := sec.get(key)
 	if !ok {
@@ -91,7 +75,8 @@ func contains(l []any, name string) bool {
 }
 
 // listAdd appends name unless present; listRemove drops every occurrence.
-// Both report whether the list changed.
+// Both create a missing list and report whether sec changed, so removing from a
+// missing list writes it, empty.
 func listAdd(sec *object, key, name string) (bool, error) {
 	l, err := stringList(sec, key)
 	if err != nil {
@@ -279,7 +264,10 @@ func (s *Store) SetValue(namespace, key string, value any) error {
 	})
 }
 
-// ReplaceSection sets doc[namespace] to the object values.
+// ReplaceSection sets doc[namespace] to the object values. Unlike the other
+// operations it overwrites whatever was there, of any type. A caller that read
+// the section first (react_ui_backend reads with GET) loses any change made to
+// it in between.
 func (s *Store) ReplaceSection(namespace string, values *object) error {
 	if err := checkName("namespace", namespace); err != nil {
 		return err
@@ -295,7 +283,23 @@ func (s *Store) ReplaceSection(namespace string, values *object) error {
 	})
 }
 
-// OpsHandler serves the operations under OpsPrefix.
+// OpsHandler serves the operations under [OpsPrefix], with the same access rule
+// as [Store.Handler]. Each changes one thing in the file under the Store's
+// mutex, so concurrent operations on one Store cannot lose each other.
+//
+// Each is a POST with a JSON object body of exactly the fields shown (400
+// otherwise):
+//
+//	extension-enable    {package_name}            -> {changed, disabled: false, info}
+//	extension-disable   {package_name}            -> {changed, disabled: true, info}
+//	extension-toggle    {package_name}            -> {changed: true, disabled, info}
+//	extension-autostart {package_name, enabled}   -> {changed, enabled}
+//	extension-ui-stage  {package_name, ui_stage}  -> {changed, ui_stage}
+//	set-value           {namespace, key, value}   -> {changed: true}
+//	replace-section     {namespace, values}       -> {changed: true}
+//
+// info is a ready-made toast text that asks for a restart. An empty ui_stage
+// removes the override.
 func (s *Store) OpsHandler() http.Handler { return http.HandlerFunc(s.serveOps) }
 
 const (

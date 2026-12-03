@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "family": "megatts3",
+  "tagline": "A zero-shot text-to-speech model for Chinese and English from ByteDance.",
+  "summary": "MegaTTS 3 is a text-to-speech model from ByteDance, built on a latent diffusion transformer with 0.45 billion parameters that is guided by an alignment between text and speech. It speaks Chinese and English, including both mixed in one text, and copies the voice of a reference clip. You can adjust how strong the speaker's accent is by weighting intelligibility against similarity. The released checkpoints also include a speech-text aligner, a grapheme-to-phoneme model based on Qwen2.5-0.5B and the decoder of a WaveVAE for 24 kHz audio. The code and the weights are under the Apache 2.0 license.",
+  "facts": [
+    "0.45B-parameter diffusion transformer",
+    "Chinese and English",
+    "Accent intensity control",
+    "Voices from pre-made latents",
+    "Apache 2.0 license",
+    "by ByteDance"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://sditdemo.github.io/sditdemo/",
+      "note": "The authors' page of audio samples for the paper. You can listen there, not generate."
+    },
+    {
+      "kind": "code",
+      "label": "MegaTTS3 on GitHub",
+      "href": "https://github.com/bytedance/MegaTTS3",
+      "note": "ByteDance's PyTorch implementation, with a command line, a web UI and notes on the submodules."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card",
+      "href": "https://huggingface.co/ByteDance/MegaTTS3",
+      "note": "The released checkpoints on Hugging Face. Apache 2.0, not gated."
+    },
+    {
+      "kind": "paper",
+      "label": "MegaTTS 3: Sparse Alignment Enhanced Latent Diffusion Transformer",
+      "href": "https://arxiv.org/abs/2502.18924",
+      "note": "Jiang et al., 2025. The method; the repository holds a forced-alignment version of it, with extra models."
+    },
+    {
+      "kind": "paper",
+      "label": "WavTokenizer",
+      "href": "https://arxiv.org/abs/2408.16532",
+      "note": "Ji et al., 2024. The audio codec work that the README says the WaveVAE is mainly based on."
+    },
+    {
+      "kind": "voices",
+      "label": "Pre-extracted voice latents",
+      "href": "https://drive.google.com/drive/folders/1QhcHWcy20JfqWjgqZX1YM3I6i9u4oNlr?usp=sharing",
+      "note": "The authors' Google Drive folder of reference clips (.wav) and their latents (.npy), linked from the README."
+    }
+  ],
+  "caution": "You cannot make a new voice from your own recording with what is released. For security reasons the WaveVAE encoder was not published, so each reference clip (.wav) needs a matching latent file (.npy) made by the authors. The README links their ready-made files and a folder for submitting clips under 24 seconds, which they check for safety, and says the project is primarily intended for academic purposes."
+}

@@ -6,9 +6,13 @@ import (
 	"path/filepath"
 )
 
-// LoadModelLocations is what .env (and .env.user on top of it) says about the four
-// cache variables, like GET /api/env/model-locations. The process environment is
-// not read.
+// LoadModelLocations is what .env, with .env.user on top of it, says about the
+// four cache variables (empty when no line sets one). The process environment is
+// not read: this is what the files say.
+//
+// Known limit: a save writes .env only. So the Model Location page shows a
+// .env.user value, a save copies it into .env, and editing it on the page has no
+// effect while .env.user sets it.
 func LoadModelLocations(root string) (ModelLocations, error) {
 	env, err := LoadEnv(root, []string{})
 	if err != nil {

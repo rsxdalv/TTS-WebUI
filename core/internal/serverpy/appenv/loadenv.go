@@ -41,11 +41,12 @@ func lookupEnv(env []string, name string, fold bool) (string, bool) {
 	return val, found
 }
 
-// FindDotenv mirrors python-dotenv find_dotenv() as called by
-// dotenv_manager/init.py: the search starts at the directory of init.py
-// (root/tts_webui/dotenv_manager) and walks up to the filesystem root. In
-// practice that is root/.env, unless a .env exists in tts_webui/dotenv_manager
-// or tts_webui, which then shadows it. Returns "" if none is found.
+// FindDotenv returns the .env that is loaded, or "" if none is found. It
+// searches as python-dotenv did when called from the removed
+// tts_webui/dotenv_manager: root/tts_webui/dotenv_manager, then its parents up
+// to the filesystem root. Normally that finds root/.env. A stray .env in
+// tts_webui/dotenv_manager or tts_webui shadows it, although writes still go to
+// root/.env. .env.user is not searched for: it is always root/.env.user.
 func FindDotenv(root string) string {
 	abs, err := filepath.Abs(root)
 	if err != nil {
@@ -74,9 +75,21 @@ type EnvReport struct {
 	WarnLines []int
 }
 
-// LoadEnv gives the environment server.py has after init():
-// load_dotenv() (the .env FindDotenv resolves, never overriding base) then
-// load_dotenv(".env.user", override=True). base is not modified.
+// LoadEnv returns base (name=value) with the .env [FindDotenv] resolves and
+// then root/.env.user applied, as python-dotenv did for the removed server.py.
+// base is not modified.
+//
+//   - .env never overrides a variable already in base; .env.user does.
+//   - ${VAR} and ${VAR:-default} are expanded. In .env base wins over earlier
+//     keys of the file; in .env.user the file's keys win.
+//   - On Windows names are folded to upper case, as Python's os.environ did: a
+//     hf_home line in .env is skipped when HF_HOME is in base, and ${Path} does
+//     not find an inherited PATH (${PATH} does).
+//   - CRLF and lone CR are read as LF. A file that is not valid UTF-8 is an
+//     error.
+//   - A BOM is not stripped, so it ends up in the first key.
+//   - A name containing "=" or NUL, or a value containing NUL, is an error.
+//   - Unparsable statements are skipped ([LoadEnvReport] lists them).
 func LoadEnv(root string, base []string) ([]string, error) {
 	r, err := LoadEnvReport(root, base)
 	return r.Env, err

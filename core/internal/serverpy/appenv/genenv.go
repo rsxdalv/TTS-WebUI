@@ -31,9 +31,10 @@ func envLine(name, value, comment string) string {
 	return "# " + comment + "\n" + prefix + name + "=" + value + "\n"
 }
 
-// GenerateEnv returns the text writer.py generate_env() produces, with "\n"
-// newlines. env is the process environment (name=value) it reads the model
-// location variables from.
+// GenerateEnv returns the default text of .env, with "\n" newlines: the header
+// plus HUGGINGFACE_HUB_CACHE, HF_HOME, TORCH_HOME and XDG_CACHE_HOME, whose
+// values are read from env (name=value). A variable with no value is written
+// commented out. The text is what the removed writer.py produced.
 func GenerateEnv(env []string) string {
 	fold := runtime.GOOS == "windows"
 	return generateEnv(env, fold)
@@ -49,10 +50,10 @@ func generateEnv(env []string, fold bool) string {
 	return s + "\n"
 }
 
-// EnsureEnv writes root/.env if it does not exist (init.py writes only when
-// os.path.exists(".env") is false). Python writes in text mode, so on Windows
-// the file gets CRLF line endings; this does the same. It reports whether the
-// file was created. The content is always UTF-8.
+// EnsureEnv writes root/.env, with the model location values of env, if it does
+// not exist. It uses an exclusive create, so it never overwrites. The file gets
+// CRLF line endings on Windows (what Python's text mode wrote), LF elsewhere,
+// and is always UTF-8. It reports whether the file was created.
 func EnsureEnv(root string, env []string) (bool, error) {
 	return ensureEnv(root, env, runtime.GOOS == "windows")
 }

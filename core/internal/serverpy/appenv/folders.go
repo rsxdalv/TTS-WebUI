@@ -1,6 +1,3 @@
-// Package appenv does the process-level startup preparation that server.py
-// does today (output folders, .env creation and loading, flag parsing, port
-// planning), so the Go launcher can do it before any child starts.
 package appenv
 
 import (
@@ -8,9 +5,9 @@ import (
 	"path/filepath"
 )
 
-// EnsureFolders creates outputs and favorites under root if missing
-// (server.py create_output_folders). Anything that already exists, even a
-// file, is left alone, like os.path.exists.
+// EnsureFolders creates outputs and favorites under root if missing. Anything
+// that already exists at either path, even a file, is left alone, as the
+// removed server.py did.
 func EnsureFolders(root string) error {
 	for _, d := range []string{"outputs", "favorites"} {
 		p := filepath.Join(root, d)

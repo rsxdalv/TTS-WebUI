@@ -17,6 +17,12 @@ const DefaultHost = "127.0.0.1"
 // server_name (config.json). The router is the front door, so it must never be
 // more exposed than the user configured: an empty server_name falls back to
 // loopback, never to all interfaces.
+//
+// The launcher takes the host and port from server_name and server_port, and
+// --docker makes them 0.0.0.0 and 7770. When the UI is mounted on the router,
+// LAN mode set by TTS_GO_PROXY_LISTEN=lan widens a loopback name to 0.0.0.0.
+// Not verified: --docker on Windows, the Windows firewall prompt for a
+// non-loopback bind, and Docker since Gradio was removed.
 func BindHost(serverName string) string {
 	if serverName == "" {
 		return DefaultHost
@@ -43,6 +49,11 @@ func (rt *Router) Serve(ctx context.Context, host string, port int) error {
 // ServeListener runs the proxy on ln until ctx is cancelled, then shuts down:
 // new connections stop, in-flight requests get a short grace period, and
 // whatever is still open (SSE streams, WebSockets) is cut. It owns ln.
+//
+// ln may be a TLS listener: the launcher wraps it when config.json has
+// ssl_certfile and ssl_keyfile (certificate and key handling is in
+// launcher/tlslisten.go). Upstreams stay plain HTTP. Not verified: HTTPS in a
+// browser with a trusted certificate.
 func (rt *Router) ServeListener(ctx context.Context, ln net.Listener) error {
 	// Every request context derives from connCtx so that cancelling it also
 	// ends upgraded (WebSocket) tunnels, which http.Server.Shutdown ignores.

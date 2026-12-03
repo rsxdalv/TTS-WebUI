@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "family": "mars5",
+  "tagline": "An English text-to-speech model that copies a voice and its delivery from a short reference clip.",
+  "summary": "MARS5 is CAMB.AI's open English TTS model, released in 2024. It needs a reference recording of the voice, 2 to 12 seconds long with about 6 seconds working best. An autoregressive transformer of about 750 million parameters drafts the speech and a diffusion model of about 450 million fills in the detail. Punctuation and capital letters in the text steer pauses and emphasis. If you also give the transcript of the reference clip, a \"deep clone\" is usually better but slower. As of December 2026, the last commit to the repository was in August 2024.",
+  "facts": ["English", "Voice cloning from a few seconds", "750M + 450M parameters", "24 kHz audio", "AGPL-3.0", "by CAMB.AI"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://camb-ai.github.io/MARS5-TTS/",
+      "note": "CAMB.AI's sample page, comparing MARS5 with ElevenLabs and MetaVoice."
+    },
+    {
+      "kind": "demo",
+      "label": "Colab notebook",
+      "href": "https://colab.research.google.com/github/Camb-ai/mars5-tts/blob/master/mars5_demo.ipynb",
+      "note": "CAMB.AI's quickstart notebook. It runs on Google Colab, not on your computer."
+    },
+    {
+      "kind": "code",
+      "label": "MARS5-TTS on GitHub",
+      "href": "https://github.com/Camb-ai/MARS5-TTS",
+      "note": "The inference code, usage tips and the checkpoint releases."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card",
+      "href": "https://huggingface.co/CAMB-AI/MARS5-TTS",
+      "note": "The weights this app's extension downloads. AGPL-3.0, not gated."
+    },
+    {
+      "kind": "library",
+      "label": "Vocos on GitHub",
+      "href": "https://github.com/gemelo-ai/vocos",
+      "note": "The vocoder MARS5 uses to turn its audio codes into sound."
+    },
+    {
+      "kind": "article",
+      "label": "Technical details",
+      "href": "https://github.com/Camb-ai/MARS5-TTS/blob/master/docs/architecture.md",
+      "note": "CAMB.AI's description of the two stages and of shallow and deep cloning."
+    }
+  ],
+  "caution": "The code and the weights are under the GNU AGPL 3.0, a copyleft license whose duties also reach software offered over a network. CAMB.AI offers a separate commercial license. Its README also says output is not yet consistently good."
+}

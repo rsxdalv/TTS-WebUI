@@ -1,8 +1,8 @@
-// Command historyd serves only the history API, for trying the Gallery History
-// tab without the whole launcher:
+// Command historyd serves only the history API, without the whole launcher:
 //
 //	historyd -root <project root> -addr 127.0.0.1:18081 -token dev
-//	TTS_CORE_URL=http://127.0.0.1:18081 TTS_CORE_TOKEN=dev python ...
+//
+// See history.Store.Handler for the API and who it answers.
 package main
 
 import (

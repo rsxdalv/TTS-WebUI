@@ -48,9 +48,9 @@ func validSegment(s string) bool {
 	return !reservedNames[strings.ToLower(strings.TrimRight(stem, " "))]
 }
 
-// splitRel turns a client path into segments. Both separators are accepted
-// (Gradio on Windows sends backslashes); absolute paths, drive letters, "..",
-// empty segments and anything validSegment rejects are refused.
+// splitRel turns a client path into segments. Both separators are accepted;
+// absolute paths, drive letters, "..", empty segments and anything validSegment
+// rejects are refused.
 func splitRel(p string) ([]string, error) {
 	if p == "" {
 		return nil, invalidf("empty path")
@@ -79,10 +79,27 @@ func collectionTop(segs []string) (int, error) {
 	return 0, invalidf("path must start with outputs, favorites or collections/<name>")
 }
 
-// resolve checks that rel names an existing path inside a collection and that
-// no symlink changes it: the fully resolved path must equal the resolved
-// collection root plus the remaining segments. It returns the absolute path,
-// the segments and the number of segments that make up the collection root.
+// resolve is the check for every path a client sends to be read, deleted,
+// copied or opened. rel must name an existing path inside a collection, and no
+// symlink may change it: the fully resolved path must equal the resolved
+// collection root plus the remaining segments. outputs/, favorites/ and
+// collections/ may themselves be links the user made (another disk);
+// collections/<name> and everything below a root may not. It returns the
+// absolute path, the segments and the number of segments that make up the
+// collection root.
+//
+// Known limits:
+//
+//   - A Windows junction (mklink /J) as outputs/, favorites/ or collections/
+//     mostly does not work. Folders under it are "not found" to select, delete
+//     and copying from them, items of it is empty, and under a junctioned
+//     collections/ the collections themselves are not found. rows of outputs/
+//     and copying into a junctioned favorites/ still work (tried with Go
+//     1.27.4). A directory symlink in the same place has not been tried on
+//     Windows.
+//   - The comparison ignores letter case on every system, so on a case-sensitive
+//     filesystem a link whose target differs from its own path only in case
+//     would pass (from reading the code, not tried).
 func (s *Store) resolve(rel string) (string, []string, int, error) {
 	segs, err := splitRel(rel)
 	if err != nil {
@@ -104,8 +121,9 @@ func (s *Store) resolve(rel string) (string, []string, int, error) {
 		}
 		return "", nil, 0, err
 	}
-	// outputs/ or favorites/ may itself be a link the user made (another
-	// disk); collections/<name> and everything below a root may not.
+	// The expected path starts at the real target of outputs/, favorites/ or
+	// collections/, so that a link there is followed and one further down is
+	// not.
 	var topReal string
 	if segs[0] == "collections" {
 		cr, err := filepath.EvalSymlinks(filepath.Join(rootReal, "collections"))
@@ -127,7 +145,8 @@ func (s *Store) resolve(rel string) (string, []string, int, error) {
 }
 
 // resolveGeneration is resolve for a generation directory: a real directory
-// strictly below a collection root.
+// strictly below a collection root. Delete and Copy take their source through
+// it, so a collection itself can be neither deleted nor copied.
 func (s *Store) resolveGeneration(rel string) (string, []string, error) {
 	abs, segs, top, err := s.resolve(rel)
 	if err != nil {

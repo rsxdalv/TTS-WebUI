@@ -1,9 +1,23 @@
-// Package history is the Go side of the History pages: the React UI's History
-// list and its actions (core/react_ui_backend, data_outputs_*.go) call it through
-// the control API; Go does all the filesystem work so the path checks live in
-// one place. The Gradio History and Gallery History tabs that used to call it
-// through tts_webui/core_bridge (bridge.history) are gone; the operations they
-// used (rows, items, select) and the Python bridge stay until nothing needs them.
+// Package history is the filesystem side of the generation history: the folders
+// under outputs/, favorites/ and collections/<name>/ of a project root. A
+// generation is one folder, such as outputs/<date>__<model>__<title>/, holding
+// files of the same name: .wav and/or .ogg, .json and .png.
+//
+// The paths it is given come from a client and end in recursive deletes and
+// copies, so the path checks live here, in one place (see Store.resolve).
+//
+// The launcher always mounts [Store.Handler] on its loopback control API
+// (launcher/serverpy.go); there is no switch and no Python fallback. The React
+// History pages call it for their actions only, through
+// core/react_ui_backend/data_outputs_write.go: create-collection, copy, delete,
+// open-folder and save-to-voices. Their lists do not come from here:
+// react_ui_backend reads those folders itself.
+//
+// The collections, items, rows and select operations are left from the Gradio
+// History tabs, which are gone. Only the Python bridge
+// (tts_webui/core_bridge/history.py, bridge.history) wraps them, and in this
+// repository only the bridge's own tests call them. They stay until nothing
+// needs them.
 package history
 
 import (
@@ -53,8 +67,9 @@ func New(o Options) *Store {
 	return &Store{opts: o}
 }
 
-// Collections lists "outputs", "favorites", then collections/<name> sorted,
-// like the get_collections() of the old Gradio History tab.
+// Collections lists "outputs", "favorites", then the folders
+// collections/<name>, sorted. Links, and names the path rules refuse, are left
+// out.
 func (s *Store) Collections() ([]string, error) {
 	out := []string{"outputs", "favorites"}
 	ents, err := os.ReadDir(filepath.Join(s.opts.Root, "collections"))
@@ -77,9 +92,9 @@ func (s *Store) Collections() ([]string, error) {
 	return out, nil
 }
 
-// Items lists the .png files under a collection that have a sibling .wav, as
-// slash-separated paths relative to the project root, sorted. Hidden entries
-// and symlinks are skipped.
+// Items lists the .png files at any depth under a collection that have a sibling
+// .wav, as slash-separated paths relative to the project root, sorted. Hidden
+// entries and symlinks are skipped.
 func (s *Store) Items(collection string) ([]string, error) {
 	abs, canon, err := s.resolveCollection(collection)
 	if err != nil {
@@ -120,10 +135,9 @@ func (s *Store) Items(collection string) ([]string, error) {
 // ItemJSON returns the metadata file next to an item, given its .wav (or .png)
 // path: the same stem with .json.
 //
-// A generation without metadata (no file, a file that is not JSON, a file that
-// is too big) has no metadata: the answer is nil and the tab shows an empty
-// component. The old Python tab did the same. A path that leaves the
-// collection is still an error.
+// A generation without metadata (no file, a file that is not JSON, a file over
+// 32 MiB) is not an error: the answer is nil, and Select sends a JSON component
+// with no value. A path that leaves the collection is still an error.
 func (s *Store) ItemJSON(path string) ([]byte, error) {
 	p := strings.ReplaceAll(path, "\\", "/")
 	i := strings.LastIndexByte(p, '.')
@@ -156,7 +170,8 @@ func (s *Store) ItemJSON(path string) ([]byte, error) {
 	return b, nil
 }
 
-// CreateCollection makes collections/<name>. It fails if it exists.
+// CreateCollection makes collections/<name>. It fails if it exists. The name
+// follows the same rules as any element of a client path (see validSegment).
 func (s *Store) CreateCollection(name string) error {
 	if !validSegment(name) {
 		return invalidf("bad collection name %q", name)
@@ -180,7 +195,7 @@ func (s *Store) CreateCollection(name string) error {
 	return nil
 }
 
-// Delete removes one generation directory.
+// Delete removes one generation directory and everything in it.
 func (s *Store) Delete(dir string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -193,8 +208,11 @@ func (s *Store) Delete(dir string) error {
 }
 
 // Copy copies a generation directory into a collection root ("favorites",
-// "outputs" or "collections/<name>"). It never overwrites and refuses
-// symlinks. It returns the new path.
+// "outputs" or "collections/<name>") and returns the new path. It never
+// overwrites, and it refuses a tree that holds a symlink or any other
+// non-regular file. The copy is made in a hidden temporary folder and renamed
+// into place, so a half-made one is never listed. outputs/ and favorites/ are
+// created when missing.
 func (s *Store) Copy(dir, to string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -202,8 +220,8 @@ func (s *Store) Copy(dir, to string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// server.py creates outputs/ and favorites/ at startup; do the same here
-	// so a fresh checkout can still save its first favorite.
+	// A fresh checkout may have no favorites/ yet and must still be able to
+	// save its first favorite.
 	if t := strings.Trim(strings.ReplaceAll(to, "\\", "/"), "/"); t == "outputs" || t == "favorites" {
 		if err := os.MkdirAll(filepath.Join(s.opts.Root, t), 0o755); err != nil {
 			return "", err
@@ -272,6 +290,31 @@ func copyFile(src, dst string) error {
 }
 
 // Handler serves the API under Prefix.
+//
+// A request must come from a loopback address and carry Options.Token in
+// TokenHeader; otherwise the answer is 403, as it is for every request when no
+// token is configured. Paths in requests are relative to the project root; both
+// / and \ are accepted, and answers use /. POST bodies must be
+// application/json, at most 1 MiB, with no unknown fields. The field names are
+// the parameter names of the Python bridge. Errors are {"error": "..."}: 400 for
+// a bad path or body, 404 for an unknown operation or a missing path, 405 for
+// the wrong method, 409 when the target exists, 500 for anything else.
+//
+// A collection is "outputs", "favorites" or "collections/<name>". The
+// operations and their answers:
+//
+//	GET  collections                      ["outputs","favorites","collections/<name>",...]
+//	GET  items?collection=<collection>    see Store.Items
+//	GET  rows?directory=<collection>      see Store.Rows
+//	GET  select?path=<.png or .wav>       see Store.Select
+//	POST create-collection {"name"}       {"collections": [...], "ui": Button "Created"}
+//	POST delete {"directory"}             {"ok": true}; a generation folder only
+//	POST copy {"directory", "to"}         see savedUI; "to" is a collection
+//	POST open-folder {"directory"}        {"ok": true}; a collection or a folder in one
+//	POST save-to-voices {"npz"}           Button "Saved"; an item's .npz
+//
+// "Save to favorites" is copy with "to": "favorites". A Button or Dropdown in an
+// answer is a Gradio marker (see mk).
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -445,10 +488,8 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// savedUI is the Gradio update the tab shows after a copy: the "Saved" Button
-// for favorites, the "Saved" Dropdown for any other collection. It is a
-// marker the Python bridge turns into the component (see
-// tts_webui/core_bridge/gradio_resolve.py).
+// savedUI is the answer to copy: a "Saved" marker (see mk), a Button when the
+// new path is in favorites and a Dropdown for any other collection.
 func savedUI(newPath string) map[string]any {
 	kind := "Dropdown"
 	if strings.HasPrefix(newPath, "favorites/") {

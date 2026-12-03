@@ -82,14 +82,14 @@ export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAb
     spaces: family.variants
       .filter((v) => v.id.startsWith("space-"))
       .map((v) => ({ id: v.id, label: v.label, href: v.href })),
-    ...(family.about ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
+    ...(family.about || family.library ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
   };
 };
 
 /** The About page of a group of native models that fold into one entry (Pocket TTS): the family with the group's id. */
 const aboutOfGroup = (group: string): MergedAbout | undefined => {
   const family = FAMILIES.find((f) => f.id === group);
-  return family?.about ? { label: `About ${family.title}`, href: familyAboutHref(family.id) } : undefined;
+  return family?.about || family?.library ? { label: `About ${family.title}`, href: familyAboutHref(family.id) } : undefined;
 };
 
 /**

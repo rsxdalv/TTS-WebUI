@@ -10,6 +10,7 @@ import { parseSpaceId, spaceHref } from "../functions/hfSpace";
 import hfSpaces from "./hf-spaces.json";
 import type { ModelGroupId } from "./models";
 import { enginePageHref } from "../functions/enginePath";
+import type { AboutBody } from "../about/schema";
 
 export type Variant = {
   id: string;
@@ -21,33 +22,21 @@ export type Variant = {
   pkg?: string;
 };
 
-/** What a link on the About page is: it decides the section, the icon and the colour. */
-export type AboutKind = "demo" | "code" | "weights" | "library" | "paper" | "article";
-
-/** A link on a family's About page: where to read more about the model. */
-export type AboutLink = {
-  kind: AboutKind;
-  label: string;
-  /** https only (the page opens it in a new tab, no referrer). */
-  href: string;
-  note: string;
-};
+export type { AboutKind, AboutLink } from "../about/schema";
 
 export type Family = {
   id: string;
   title: string;
   group: ModelGroupId;
   variants: Variant[];
-  /** The About page: what the model is, where it comes from, and a warning when one is due. */
-  about?: {
-    /** One line under the title. */
-    tagline: string;
-    summary: string;
-    /** Short facts shown as chips under the title. */
-    facts: string[];
-    links: AboutLink[];
-    caution?: string;
-  };
+  /** The About page written here, in the app: what the model is, where it comes from, and a warning when one is due. */
+  about?: AboutBody;
+  /**
+   * The family has a page in the About library (`<id>.json`, see about/library.ts): every build of the model, the
+   * Python extension or a native one, links to it. When `about` is also set it is what shows while the library
+   * answers, and when it does not.
+   */
+  library?: boolean;
 };
 
 const ext = (name: string) => `tts_webui_extension.${name}`;
@@ -67,6 +56,14 @@ const spaceVariants = (family: string): Variant[] =>
     }));
 
 export const FAMILIES: Family[] = [
+  {
+    // Its About page is in the library (public/about-library/bark.json): the Python extension and any native Bark build show the same one.
+    id: "bark",
+    title: "Bark",
+    group: "text-to-speech",
+    variants: [{ id: "python-engine", label: "Python · Engine", href: enginePageHref(ext("bark")), pkg: ext("bark") }],
+    library: true,
+  },
   {
     id: "kokoro",
     title: "Kokoro",

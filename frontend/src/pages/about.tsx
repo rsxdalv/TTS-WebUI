@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import {
   BoxIcon,
   FileTextIcon,
   GithubIcon,
   LanguagesIcon,
+  MicVocalIcon,
   NewspaperIcon,
   PlayCircleIcon,
   TriangleAlertIcon,
@@ -12,6 +13,8 @@ import {
 } from "lucide-react";
 import { Template } from "../components/Template";
 import { type AboutKind, type AboutLink, FAMILIES } from "../data/families";
+import { fetchAbout } from "../about/library";
+import type { AboutBody } from "../about/schema";
 import { cn } from "../lib/utils";
 
 /** Icon and colour of each kind of link; the section it belongs to follows from the kind. */
@@ -22,6 +25,7 @@ const KINDS: Record<AboutKind, { icon: LucideIcon; label: string; tile: string }
   library: { icon: LanguagesIcon, label: "Library", tile: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
   paper: { icon: FileTextIcon, label: "Paper", tile: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" },
   article: { icon: NewspaperIcon, label: "Write-up", tile: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" },
+  voices: { icon: MicVocalIcon, label: "Voices", tile: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300" },
 };
 
 const SECTIONS: { title: (links: AboutLink[]) => string; kinds: AboutKind[] }[] = [
@@ -35,6 +39,7 @@ const SECTIONS: { title: (links: AboutLink[]) => string; kinds: AboutKind[] }[] 
     },
     kinds: ["paper", "article"],
   },
+  { title: () => "More voices", kinds: ["voices"] },
 ];
 
 const LinkCard = ({ link }: { link: AboutLink }) => {
@@ -63,18 +68,50 @@ const LinkCard = ({ link }: { link: AboutLink }) => {
   );
 };
 
+type Shown = { about: AboutBody | null; error: string | null; loading: boolean };
+
+/**
+ * The page of a family: the one written in the app (`family.about`) shows at once; a family with a page in the About
+ * library asks for it and shows that one when it arrives (a failed ask keeps the bundled page, or says why there is none).
+ */
+const useAbout = (id: string): Shown => {
+  const family = FAMILIES.find((f) => f.id === id);
+  const bundled = family?.about ?? null;
+  const [fetched, setFetched] = useState<{ id: string; about: AboutBody | null; error: string | null } | null>(null);
+  useEffect(() => {
+    if (!family?.library) return;
+    let alive = true;
+    void fetchAbout(id).then((r) => alive && setFetched({ id, about: r.ok ? r.about : null, error: r.ok ? null : r.error }));
+    return () => {
+      alive = false;
+    };
+  }, [id, family?.library]);
+  const mine = fetched?.id === id ? fetched : null;
+  return { about: mine?.about ?? bundled, error: mine?.error ?? null, loading: !!family?.library && !mine };
+};
+
 /** /about/<family>: what the model is and where to read more (links open on other sites). */
 const ModelAbout = () => {
   const id = useParams().family ?? "";
   const family = FAMILIES.find((f) => f.id === id);
-  if (!family?.about) {
+  const { about, error, loading } = useAbout(id);
+  if (!family || (!about && !loading && !error)) {
     return (
       <Template title="About">
         <div className="p-4">Nothing about this model yet.</div>
       </Template>
     );
   }
-  const { tagline, summary, facts, links, caution } = family.about;
+  if (!about) {
+    return (
+      <Template title={`About ${family.title}`}>
+        <div className="p-4" role={error ? "alert" : "status"} data-testid="about-state">
+          {error ? `The About page of ${family.title} could not be loaded: ${error}.` : "Loading…"}
+        </div>
+      </Template>
+    );
+  }
+  const { tagline, summary, facts, links, caution } = about;
   return (
     <Template title={`About ${family.title}`}>
       <div className="flex w-full max-w-4xl flex-col gap-8 p-4 pb-10">

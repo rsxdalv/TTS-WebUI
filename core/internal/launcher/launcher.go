@@ -1,9 +1,9 @@
 // Package launcher is the Go launcher behind the tts-webui command: it sets up
 // an install, updates it and runs the app, which is the Go side (router, control
-// API, engine processes) and the React UI. No micromamba is used and no Python
-// app process is started: each engine has its own environment, installed from
-// the Extensions page. Nothing reads an old installer_files/ env; an old install
-// is left as it is.
+// API, engine processes) and the React UI. No Python app process is started and
+// there is no shared Python environment: each engine has its own, installed from
+// the Extensions page. The environment of an old install is not read and is left
+// as it is.
 //
 // [Launcher] holds the state, and [Launcher.Register] adds the setup steps, the
 // app's start and stop, and the Extensions and Storage routes to the control

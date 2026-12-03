@@ -1,5 +1,3 @@
-// Package launcher implements the step-by-step installation HTTP API
-// used by the Go launcher (tts-webui launch).
 package launcher
 
 import "sync"

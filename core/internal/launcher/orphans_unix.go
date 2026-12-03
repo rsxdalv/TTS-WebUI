@@ -7,6 +7,9 @@ package launcher
 // Start records each group, and the next launcher (or the next Start) stops
 // what is left of them. A recorded group is only signalled after checking that
 // its members still belong to this install, so a reused PID is never killed.
+//
+// The supervisor records only parts that have a PID. Its one part, the React
+// front, runs inside the launcher, so the record currently lists no groups.
 
 import (
 	"encoding/json"

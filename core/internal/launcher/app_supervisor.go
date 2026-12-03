@@ -50,7 +50,8 @@ type appSupervisor interface {
 	SubscribeStatus() (<-chan string, func())
 	AppLink() string
 	Running() bool // any app process is running
-	// SubscribeLogs streams a child's live output; ok is false when it is not running.
+	// SubscribeLogs streams a part's live output; ok is false when it is not
+	// running or offers none (the React front offers none).
 	SubscribeLogs(name string) (lines <-chan string, cancel func(), ok bool)
 }
 
@@ -107,6 +108,14 @@ func WithNoBrowser() Option { return func(o *options) { o.noBrowser = true } }
 
 // WithSystemPython runs python, npm and uv from PATH (Docker, Colab, an env the
 // user manages: the system platform).
+//
+// The Dockerfile and documentation/notebooks/google_colab.ipynb install the uv
+// version the uv platform pins (platform/uv/pin.go), so change them together.
+// The image builds frontend/out in a Node stage, has no Node itself, and copies
+// the checkout being built rather than cloning main.
+//
+// Not verified: the Docker image build and start since the Gradio host was
+// removed, and the Colab notebook.
 func WithSystemPython() Option { return func(o *options) { o.systemPython = true } }
 
 // WithNoReact leaves the React UI out: no build and no front.

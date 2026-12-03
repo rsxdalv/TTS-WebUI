@@ -22,7 +22,8 @@ type launcherInfo struct {
 	LauncherPort int `json:"launcherPort,omitempty"`
 }
 
-// launcherInfoHandler answers GET launcherInfoPath.
+// launcherInfoHandler answers GET launcherInfoPath on the app's control API with
+// {launcherPort}. Without the token in X-TTS-Core-Token it is a 403.
 func launcherInfoHandler(token, root string) http.Handler {
 	want := sha256.Sum256([]byte(token))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

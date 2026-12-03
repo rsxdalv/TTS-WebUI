@@ -169,9 +169,10 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		return nil, fmt.Errorf("control API: %w", err)
 	}
 
-	// Go is the only reader and writer of config.json (see appconfig).
-	// One Store serves the document and the single-setting operations, so every
-	// change to the file goes through the same mutex.
+	// config.json (see appconfig): one Store serves the control API's document and
+	// single-setting operations, so those changes share a mutex. It is not the
+	// only user of the file: the launcher's Extensions page has its own Store, and
+	// Python reads the file itself, writing the default when it is missing.
 	cfg := appconfig.New(appconfig.Options{
 		Root: root.Dir(), Token: token,
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
@@ -232,7 +233,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	mux.Handle("/api/routes", rt.ControlHandler())
 	mux.Handle(appconfig.Path, cfg.Handler())
 	mux.Handle(appconfig.OpsPrefix, cfg.OpsHandler())
-	// Gallery History tab: Go does the filesystem work (see history).
+	// The History pages' actions on saved generations: Go does the filesystem work (see history).
 	mux.Handle(history.Prefix, history.New(history.Options{
 		Root: root.Dir(), Token: token,
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
@@ -246,12 +247,12 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	}))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
 	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) })
-	// .env is rewritten only here (the Model Location tab; see appenv).
+	// The Model Location settings rewrite .env here; extcatalog saves model locations too (see appenv).
 	mux.Handle(appenv.APIPrefix, appenv.NewAPI(appenv.APIOptions{
 		Root: root.Dir(), Token: token,
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
-	// Settings > Installed Packages: pip list in the main env (see piplist).
+	// pip list of the main env (see piplist).
 	mux.Handle(piplist.Path, pip.Handler())
 	// Log Viewer: list, read, search and delete installer_scripts/logs (see logview).
 	mux.Handle(logview.Prefix, logview.New(logview.Options{
@@ -276,10 +277,10 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Store: minimax.NewStore(root.Dir(), nil), Root: root.Dir(),
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}), token))
-	// The audiocpp platform: the audio.cpp server and its models (see platform/audiocpp).
 	// The onnx platform: a local engine run by a pinned native runtime, no Python.
 	mux.Handle(onnx.Prefix, onnx.NewHandler(onnx.New(onnx.Options{Root: root}), token,
 		func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
+	// The audiocpp platform: the audio.cpp server and its models (see platform/audiocpp).
 	mux.Handle(audiocpp.Prefix, audiocpp.NewHandler(root, token, func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) }))
 	vramsrc.Set("audiocpp", func() []vramsrc.Source {
 		in := audiocpp.ServerFor(root).Info()

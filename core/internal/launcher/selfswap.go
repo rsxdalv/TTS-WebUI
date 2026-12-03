@@ -38,7 +38,11 @@ func sameFile(a, b string) bool {
 // the running one and runs it with the same arguments. It returns handled true and
 // the new program's exit code when it did; the caller then exits with that code.
 // A swap that fails is returned as an error and nothing is replaced, so the old
-// launcher keeps running and says why.
+// launcher keeps running and says why. The command calls this when it starts and
+// on a restart from the page, and reports the error on stderr.
+//
+// Not verified: the swap under a supervisor script, and killing only the old
+// parent process after the swap on Windows.
 func SwapPendingBinary(args []string) (handled bool, code int, err error) {
 	exe := runningExe()
 	if exe == "" {

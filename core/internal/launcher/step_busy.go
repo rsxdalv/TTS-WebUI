@@ -40,8 +40,9 @@ func (l *Launcher) downloadRunning() bool {
 
 // refuseWhileBusy answers 409 and returns true when an install step is
 // running, so a second click or a click on another step after a page reload
-// cannot start anything meanwhile. Callers hold l.stepMu, so the check and the
-// start of the new step cannot interleave with another request.
+// cannot start anything meanwhile. The POSTs of download, preflight and update
+// call it. Callers hold l.stepMu, so the check and the start of the new step
+// cannot interleave with another request.
 func (l *Launcher) refuseWhileBusy(w http.ResponseWriter, step string) bool {
 	busy := l.runningStep()
 	if busy == "" {

@@ -1,12 +1,13 @@
 package launcher
 
 // Updating an install that came from the archive (D32): the installer zip CI
-// publishes holds the repo, the launchers and frontend/out, and archive.json at
-// its root says which commit it was built from. CI publishes the same file next
-// to the zip as tts-webui-installer.json, so a check is one small request and
-// needs no git. Updating downloads the zip and extracts it over the install; the
-// running launcher binary is written as <name>.new and swapped in on the next
-// start (Windows cannot overwrite a running exe).
+// publishes (.github/workflows/update-full-repo-zip.yaml) holds the repo with
+// .git, the launchers and frontend/out, and archive.json at its root says which
+// commit it was built from. CI publishes the same file next to the zip as
+// tts-webui-installer.json, so a check is one small request and needs no git.
+// Updating downloads the zip and extracts it over the install; the running
+// launcher binary is written as <name>.new and swapped in on the next start
+// (Windows cannot overwrite a running exe).
 
 import (
 	"context"
@@ -43,7 +44,7 @@ func readArchiveInfo(root paths.Root) (archiveInfo, bool) {
 }
 
 // archiveURL is where the archive comes from: TTS_ARCHIVE_URL (a mirror, a test
-// server) or the release asset.
+// server) or the release asset. The .json URL follows from it (archiveInfoURL).
 func archiveURL() string {
 	if u := os.Getenv("TTS_ARCHIVE_URL"); u != "" {
 		return u
@@ -92,8 +93,10 @@ func short(c string) string {
 }
 
 // archiveUpdateState compares the install's archive.json with the published one.
-// An install that is not from the archive (a git clone) or that cannot reach the
-// release says so; it is never reported as up to date.
+// An install that cannot be checked is never reported as up to date: a git clone
+// is told to use git pull, a folder with neither archive.json nor .git that its
+// version is unknown, and a failed request gives its error. archive.json is
+// looked for first, because an archive install has .git too.
 func archiveUpdateState(ctx context.Context, root paths.Root) updateState {
 	local, ok := readArchiveInfo(root)
 	if !ok {
@@ -162,6 +165,9 @@ func (l *Launcher) updateRunning() bool {
 }
 
 // runArchiveUpdate downloads the archive and extracts it over the install.
+//
+// Not verified on a real install: the update on Linux and macOS (unit tests
+// only), and an update with the app running.
 func (l *Launcher) runArchiveUpdate(ctx context.Context, lg *Log) error {
 	local, ok := readArchiveInfo(l.root)
 	if !ok {

@@ -15,8 +15,13 @@ import (
 // canonicalDownloadURL is the default release zip URL.
 const canonicalDownloadURL = "https://github.com/rsxdalv/TTS-WebUI/releases/download/v0.0.0/tts-webui-installer.zip"
 
-// downloadAndExtract downloads the zip at url and extracts it into destDir.
-// Progress lines are written to lg.
+// downloadAndExtract downloads the zip at url to release.zip in destDir and
+// extracts it over destDir. Progress lines are written to lg. A failed download
+// or extraction removes release.zip.
+//
+// The zip has no checksum or signature. Tracked files are overwritten, so local
+// edits to them are lost, the sample voices and a few files under data/
+// included. outputs, favorites, config.json and .env are not in the zip.
 func downloadAndExtract(ctx context.Context, url, destDir string, lg *Log) error {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return fmt.Errorf("creating dest dir: %w", err)
@@ -127,7 +132,12 @@ func commonTopDir(files []*zip.File) string {
 }
 
 // extractZip extracts a zip archive into destDir, stripping the top-level
-// directory only when all entries share one.
+// directory only when all entries share one. An entry that points outside
+// destDir is refused.
+//
+// This is not a staged swap: an interrupted extraction leaves old and new files
+// mixed until the update is run again. Interrupting a real update since
+// archive.json moved to the end is not verified (unit test only).
 func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 	r, err := zip.OpenReader(zipPath)
 	if err != nil {

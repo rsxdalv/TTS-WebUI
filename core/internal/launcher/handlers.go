@@ -104,7 +104,11 @@ func (l *Launcher) handlePreflightFixMSVC() http.Handler {
 
 // --- update ---
 
-// handleUpdate updates the install from the published archive.
+// handleUpdate serves POST /api/steps/update: it updates the install from the
+// published archive. The files the app runs from are about to change, so it
+// stops the app first, before knowing whether there is anything new, then works
+// in the background. After a change the page offers a restart
+// (POST /api/launcher/restart).
 func (l *Launcher) handleUpdate() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		l.stepMu.Lock()
@@ -112,8 +116,6 @@ func (l *Launcher) handleUpdate() http.Handler {
 		if l.refuseWhileBusy(w, "update") {
 			return
 		}
-		// The files the app runs from are about to change and a restart follows,
-		// so the update stops the app itself.
 		if l.appRunning() {
 			l.sup.Stop()
 		}

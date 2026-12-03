@@ -1,10 +1,18 @@
-// Package launcher implements the step-by-step installation HTTP API used
-// by the Go launcher (tts-webui launch).
+// Package launcher is the Go launcher behind the tts-webui command: it sets up
+// an install, updates it and runs the app, which is the Go side (router, control
+// API, engine processes) and the React UI. No micromamba is used and no Python
+// app process is started: each engine has its own environment, installed from
+// the Extensions page. Nothing reads an old installer_files/ env; an old install
+// is left as it is.
 //
-// It exposes typed step endpoints on the internal/server.Server and
-// implements each step doing what the legacy installer path does today
-// (legacy-compat mode, C3.1). The Supervisor (C3.2) manages the running
-// app processes after installation.
+// [Launcher] holds the state, and [Launcher.Register] adds the setup steps, the
+// app's start and stop, and the Extensions and Storage routes to the control
+// port. The app itself is supervised by serverpy/supervise.
+//
+// The other rules are with the code they govern: updating an archive install
+// (archive.go, download.go), replacing the running launcher
+// ([SwapPendingBinary]), the React UI's static export (react_ui_mode.go), and
+// Docker and Colab ([WithSystemPython]).
 package launcher
 
 import (
@@ -44,8 +52,8 @@ type StepStatus struct {
 type Launcher struct {
 	root   paths.Root
 	mu     sync.Mutex
-	sprocs map[string]*procs.Proc // subprocess steps: mamba, install, update, run
-	slogs  map[string]*Log        // log-only steps: download
+	sprocs map[string]*procs.Proc // subprocess steps; nothing adds one (setProc has no caller)
+	slogs  map[string]*Log        // log-only steps: download, update
 	stepMu sync.Mutex             // held while a step request checks and starts (R2-3)
 	sup    appSupervisor          // C3.2: app process supervisor
 
@@ -84,10 +92,10 @@ func New(root paths.Root, opts ...Option) *Launcher {
 	}
 }
 
-// StartApp starts the app, as the Start button does. It returns once the
-// children are started, not when they are ready. With echo set (a headless
-// start: Docker logs, a Colab cell) the output of the React front is copied to
-// it; the copy ends with the run, so a Restart is not echoed.
+// StartApp starts the app, as the Start button does. It returns once the app is
+// started, not when it is ready. echo (set for a headless start: Docker logs, a
+// Colab cell) is for the React front's output, but the front runs inside the
+// launcher and offers no log stream, so nothing is copied to it today.
 func (l *Launcher) StartApp(ctx context.Context, echo io.Writer) error {
 	if err := l.sup.Start(ctx); err != nil {
 		return err
@@ -206,7 +214,9 @@ func (l *Launcher) Register(srv *server.Server) {
 	l.registerStorage(srv)
 }
 
-// handleStatus returns [{step, done, running, detail}] for the steps: download, preflight and update.
+// handleStatus answers GET /api/steps/status with a [StepStatus] for each of the
+// steps download, preflight and update. It does not wait for the update check
+// (see updateStatus).
 func (l *Launcher) handleStatus() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The update step asks the archive's published description. The answer is
@@ -333,9 +343,11 @@ func (l *Launcher) handleProcStream(step string) http.Handler {
 
 // --- C3.2: app supervisor HTTP handlers ---
 
+// handleAppStart serves POST /api/app/start. Starting does not depend on the
+// update step. ?part=react-ui, the app's only part, is the same as no part; any
+// other value is a 400. A start while the app runs is a 409.
 func (l *Launcher) handleAppStart() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// ?part=react-ui is the same as no part: the app has the one part.
 		var err error
 		switch part := r.URL.Query().Get("part"); part {
 		case "":
@@ -359,6 +371,7 @@ func (l *Launcher) handleAppStart() http.Handler {
 	})
 }
 
+// handleAppStop serves POST /api/app/stop, with ?part as in handleAppStart.
 func (l *Launcher) handleAppStop() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch part := r.URL.Query().Get("part"); part {
@@ -414,6 +427,9 @@ func (l *Launcher) handleAppLink() http.Handler {
 	})
 }
 
+// handleLogStream follows the log of a step (download, update) as SSE: the
+// buffered lines, the new ones, then "event: done" with the exit code, which is
+// 1 when the step failed. It is a 404 until the step has been started.
 func (l *Launcher) handleLogStream(step string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		lg := l.getLog(step)
@@ -473,8 +489,9 @@ func (l *Launcher) handleLogStream(step string) http.Handler {
 	})
 }
 
-// handleUpdateStream follows the archive update (a log) when there is one, the
-// old env install's update process otherwise.
+// handleUpdateStream follows the archive update's log. Before an update has been
+// started it falls to the process stream, which answers 404: nothing registers a
+// step process.
 func (l *Launcher) handleUpdateStream() http.Handler {
 	logStream, procStream := l.handleLogStream("update"), l.handleProcStream("update")
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "family": "rnnoise",
+  "tagline": "A small recurrent neural network that removes background noise from speech in real time.",
+  "summary": "RNNoise is a noise suppression library by Jean-Marc Valin, published by Xiph.Org. It combines classic signal processing with a small recurrent neural network and is light enough to run in real time on a CPU. It works on 48 kHz audio in 10 ms frames and also estimates how likely each frame is to be speech. It is made for speech in calls: its author says to expect less annoying audio, not speech that is easier to understand. This app runs it through pyrnnoise, a Python wrapper by Zhendong Peng. The RNNoise code is under the BSD 3-Clause license and pyrnnoise is under Apache-2.0.",
+  "facts": ["Noise suppression for speech", "48 kHz audio", "Runs on CPU", "Real time", "BSD 3-Clause (RNNoise)", "by Jean-Marc Valin"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "The author's RNNoise demo",
+      "href": "https://jmvalin.ca/demo/rnnoise/",
+      "note": "Jean-Marc Valin's 2017 page on the first version: how it works, and noisy samples to compare with and without it."
+    },
+    {
+      "kind": "code",
+      "label": "RNNoise at Xiph.Org",
+      "href": "https://gitlab.xiph.org/xiph/rnnoise",
+      "note": "The C library, with a command-line example and the training steps. The latest source is here."
+    },
+    {
+      "kind": "code",
+      "label": "RNNoise on GitHub",
+      "href": "https://github.com/xiph/rnnoise",
+      "note": "Xiph.Org's convenience copy of the repository."
+    },
+    {
+      "kind": "weights",
+      "label": "Model files",
+      "href": "https://media.xiph.org/rnnoise/models/",
+      "note": "The trained model archives on Xiph.Org's server, which the library's build downloads."
+    },
+    {
+      "kind": "library",
+      "label": "pyrnnoise on GitHub",
+      "href": "https://github.com/pengzhendong/pyrnnoise",
+      "note": "The Python wrapper this app uses, with a command line and a Python API. Not made by Xiph.Org."
+    },
+    {
+      "kind": "paper",
+      "label": "A Hybrid DSP/Deep Learning Approach to Real-Time Full-Band Speech Enhancement",
+      "href": "https://arxiv.org/abs/1709.08243",
+      "note": "Valin, 2017. The paper that describes the algorithm."
+    }
+  ]
+}

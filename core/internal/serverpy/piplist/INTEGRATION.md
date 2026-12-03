@@ -1,55 +1,33 @@
-# piplist: integration
+# piplist
 
-Package `core/internal/serverpy/piplist`. Installed Packages (the React page
-`/tools/pip_list`) lists the main env's packages through
-`core/react_ui_backend` (`core_routes.go`). The Gradio tab `extension_pip_list`
-and the Python `bridge.pip` are removed.
+Lists the main Python environment's packages with `pip`: in-process for `extcatalog`'s installed state and
+versions (`Store.Cached`, 30 s, dropped after installs and uninstalls), and over HTTP. Only a launch with
+`--system-python` has a main environment.
 
 ## API (loopback, header `X-TTS-Core-Token`, otherwise 403)
 
-`GET /api/pip/list` -> `[{"name": str, "version": str}, ...]` (the shape of the
-hidden `get_pip_list` API button, unchanged).
+`GET /api/pip/list` runs pip each time:
+
+- 200: `[{"name": str, "version": str}, ...]`.
+- 409: `{"error": "no Python environment", "code": "no_python"}`, the default install's answer. A state, not a
+  failure (the core runs without Python), so not logged.
+- 502: `{"error": str}`, also logged: pip failed (exit error and the first 3 stderr lines, cut at 300 bytes), timed
+  out, or printed something unreadable.
+
+The React front relays it as `GET /api/go-data/pip-list`; no page in `frontend/` calls that.
 
 ## How the list is made
 
-Go runs `<Run prefix> python -m pip list --format=json --disable-pip-version-check`
-in the project root, with the launcher's environment (`Run` is the same
-`micromamba -p <env> run` prefix `extcatalog` uses; `Options.Python` replaces it
-for the `pipd` dev server). Why pip and not reading `site-packages` from Go:
-pip answers from the interpreter's own `sys.path` (editable installs, `.pth`,
-egg-info, user site), so Go does not have to guess the layout per platform; it
-is the same `importlib.metadata` data Python listed before. Cost: starting
-Python (about a second); nothing is cached, "Refresh" runs it again. One pip at
-a time (mutex), 2 minute timeout, 16 MiB output cap.
+`python -m pip list --format=json --disable-pip-version-check`, resolved by the platform, run in the project root.
+Go asks pip instead of reading `site-packages` because pip answers from the interpreter's own `sys.path` (editable
+installs, `.pth`, egg-info, user site), so Go does not guess the layout per platform.
 
-## Decisions
+- One pip at a time, 2 minute timeout.
+- Output before the first `[` is skipped: some setups print a warning there.
+- Empty names are dropped; order is name ignoring case, then exact name, then version.
+- Only pip's stderr is logged, never the package list.
 
-- **Order:** case-insensitive by name, then exact name, then version. Python's
-  `importlib.metadata.distributions()` order was arbitrary; the Markdown lines
-  (`name==version`, blank line between) are rendered by the unchanged
-  `render_pip_list`.
-- **Failing pip:** HTTP 502 with `{"error": "pip list failed: <exit error>: <first 3
-  stderr lines, 300 chars>"}` (also INFO-logged as `piplist: ...`), unreadable
-  output and timeouts likewise. Python raises `CoreBridgeError`, which Gradio shows
-  as an error toast; the Markdown keeps its previous text. Stderr text is the only
-  thing from pip that is logged; the package list is not.
-- Differences from the old output: pip omits nothing but may list `pip`,
-  `setuptools` etc. like the old code did; distributions with an empty name are
-  dropped.
+## Known limit
 
-## Wiring
-
-`launcher/serverpy.go`: `mux.Handle(piplist.Path, piplist.New(...).Handler())`
-with `Run: prefix`, `Env: baseEnv`.
-
-## Dev server
-
-`go run ./internal/serverpy/piplist/cmd/pipd -root <root> -token dev -python <python.exe>`,
-then `TTS_CORE_URL=http://127.0.0.1:18084 TTS_CORE_TOKEN=dev`.
-
-## Tests
-
-Go: `go test ./internal/serverpy/piplist/` (fake pip via the test binary: ordering,
-failing pip, garbage output, timeout, missing program, HTTP auth/method/path).
-Python: `python -m unittest tts_webui.core_bridge.test_core_bridge` (`PipTest`:
-the tab's `get_pip_list`/`refresh_pip_list`, wrong token, core off).
+The 16 MiB output cap does not work: `limited` embeds `bytes.Buffer`, whose `ReadFrom` takes the output without
+calling `Write`, so everything is kept and "output too large" is never reported.

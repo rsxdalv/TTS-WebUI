@@ -9,18 +9,14 @@ import (
 	"testing"
 )
 
-// The old micromamba env is named only by the installer step and the migration:
-// no other shipped Go code may name micromamba, the installer_files folder or
-// MAMBA_ROOT_PREFIX. The allow-list is the installer step (installer_scripts and
-// the launcher's step files, which P4 removes), the paths package that names the
-// folder, and the files that keep a direct reference until what they serve is
-// deleted. Adding a file here is a reviewed
-// change.
+// The old micromamba env is gone: no shipped Go code (test files are not
+// checked) outside this allow-list may name micromamba, the installer_files
+// folder or MAMBA_ROOT_PREFIX. Adding a file here is a reviewed change.
 var allowed = []string{
 	"installer_scripts/",
 	"internal/launcher/steps.go",
 	"internal/launcher/handlers.go",
-	"internal/launcher/migrate.go", // moves the old env aside and back; goes with the legacy steps
+	"internal/launcher/migrate.go", // no such file today
 	"internal/paths/paths.go",
 	"cmd/tts-webui/cmd_launch.go",
 	"react_ui_backend/go_ffmpeg_metadata.go",

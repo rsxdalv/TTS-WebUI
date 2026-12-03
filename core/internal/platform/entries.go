@@ -20,10 +20,10 @@ func NormalizeDist(s string) string {
 	return nonAlnum.ReplaceAllString(strings.ToLower(s), "_")
 }
 
-// InstalledIn answers for one entry: an own-venv entry is installed when its
-// venv directory exists (it has no version here), a built-in one always is,
-// any other when the main env has the distribution. dists maps normalised
-// distribution names to versions.
+// InstalledIn answers for one entry: an own-venv entry is what OwnVenvStatus
+// says (it has no version), a built-in one is always installed, any other is
+// when the main env has the distribution. dists maps normalised distribution
+// names to versions.
 func InstalledIn(root string, e Entry, dists map[string]string) EntryStatus {
 	switch {
 	case e.Own:
@@ -95,8 +95,12 @@ func (x Entries) Remove(ctx context.Context, e Entry, emit Emit) bool {
 	return ok
 }
 
-// PipInstall is pip_install_wrapper: pip install <requirements> gradio==5.49.1
-// in the main env. With dryRun it is the dependency check (--dry-run).
+// PipInstall runs pip install <requirements> GradioPin in the main env, with the
+// Constraints file when it exists. With dryRun it is the dependency check
+// (--dry-run).
+//
+// Not verified: no real pip install of an in-process entry; the tests read the
+// command that would run.
 func (x Entries) PipInstall(ctx context.Context, e Entry, dryRun bool, emit Emit) bool {
 	args := []string{"python", "-m", "pip", "install"}
 	if dryRun {

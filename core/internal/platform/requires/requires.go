@@ -1,7 +1,23 @@
 // Package requires is the `requires` of a catalog entry: the platforms and
-// entries that must be present before it installs (see "requires" in
-// ../INTEGRATION.md). It knows names, not catalogs: the caller hands it the
-// entries and what the active platform provides.
+// entries that must be present before it installs. A requirement is a platform
+// name or another entry's package_name, with no version range. The package
+// knows names, not catalogs, and does no I/O: the caller hands it the entries
+// and what the active platform provides.
+//
+// The caller (serverpy/extcatalog) holds up the rest:
+//
+//   - the whole install is planned before anything runs: missing platforms
+//     first, then entries, dependencies first. A failed step stops the plan;
+//   - an unknown name, a cycle, or a missing requirement that cannot be
+//     installed refuses the install (HTTP 400,
+//     "<entry> requires <name> (<why>)" for the last), pasted entries included;
+//   - removing what an installed entry requires is refused.
+//
+// # Not verified
+//
+// One entry requiring another (install order, refused removal) has only run
+// against a fake catalog: in extensions.json, explicit requires name platforms
+// only.
 package requires
 
 import (
@@ -32,7 +48,9 @@ func Reserved(name string) bool { _, ok := reserved[name]; return ok }
 
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
-// Validate checks the syntax of a requires list: plain names, no repeats.
+// Validate checks the syntax of a requires list: plain names, no repeats. A name
+// is only ever looked up, never executed: the online catalog and pasted entries
+// are untrusted.
 func Validate(names []string) error {
 	seen := map[string]bool{}
 	for _, n := range names {
@@ -47,9 +65,10 @@ func Validate(names []string) error {
 	return nil
 }
 
-// Derive is the requires of an entry that has none of its own: an own-venv
-// engine runs on uv; everything else (an in-process tab, a built-in tab, a
-// decorator) needs the main Python env.
+// Derive is the requires of an entry that has none of its own (an explicit list
+// replaces it): an own-venv engine ("proxy": "native") runs on uv; everything
+// else (an in-process tab, a built-in tab, a decorator) needs the main Python
+// env, which only the system platform provides.
 func Derive(ownVenv bool) []string {
 	if ownVenv {
 		return []string{"uv"}

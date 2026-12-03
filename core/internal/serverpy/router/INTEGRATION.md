@@ -1,90 +1,60 @@
-# router: wiring notes (stage 3)
+# router: the public port
 
-> **2026-11-29: the Gradio host is gone.** The launcher no longer routes `/` or `/gradio-legacy` to a Gradio port; `/` is the React UI (a handler mounted by
-> the supervisor) or `Options.Home` while it is not running.
+Package `core/internal/serverpy/router` is the reverse proxy on the port users open. Each proxied engine or extension is
+reached at `/<pkg>` and forwarded to a local upstream. `/` is the React UI, an in-process handler (`AddHandler`, path not
+stripped) that the supervisor mounts while the UI runs. The launcher builds the router (`launcher/serverpy.go`), and
+`extprocs` adds and removes engine routes on it directly. `SetActivity` tells `extprocs` which engines are in use, for
+idle stop.
 
-Package `core/internal/serverpy/router` replaces the Python proxy tree
-(`tts_webui/gradio_proxy_tree`). Python side: `tts_webui/core_router_bridge/`
-and `server_core.py` (repo root). Nothing existing was modified.
+## Where it listens
 
-## What Rob must change in existing files
+- Host and port are `server_name` and `server_port` of `config.json`; `--docker` makes them `0.0.0.0` and 7770.
+  `BindHost` maps "" to `127.0.0.1`, so an unset name never exposes the router to the network.
+- With the UI in the router, `TTS_GO_PROXY_LISTEN=lan` widens a loopback `server_name` to `0.0.0.0`.
+- With `ssl_certfile` and `ssl_keyfile` in `config.json` the router serves HTTPS and upstreams stay plain HTTP
+  (certificate and key handling: `launcher/tlslisten.go`).
+- While the UI is stopped, `GET /` answers 503. With `--no-react` or `TTS_FRONT_IN_ROUTER=0` the UI is not mounted here
+  and `/` is a page linking to the React port.
 
-1. **Launcher, where the Python app is started** (`core/internal/launcher/supervisor.go`,
-   the function that builds the `python server.py --no-react` command):
-   - entry script `server.py` -> `server_core.py` (stage 1's supervisor takes it as config);
-   - add these env vars to the child:
-     `TTS_CORE_URL=http://127.0.0.1:<control port>`, `TTS_CORE_TOKEN=<token>`.
-     (Gradio's private host and port used to be `TTS_GRADIO_PORT` and
-     `TTS_GRADIO_HOST`; they now reach Python in the launch options, see
-     `launchopts`.)
-   - keep `--no-react` (Go runs the React UI itself).
-2. **Launcher startup** (new code in the launcher, or wherever stage 1 starts things):
+## Routing
 
-   ```go
-   token := hex(32 random bytes from crypto/rand)          // new per launch
-   rt := router.New(router.Options{Token: token, Logger: slog.Default()})
-   rt.AddRoute("/", fmt.Sprintf("http://127.0.0.1:%d", gradioPort))
-   mux.Handle("/api/routes", rt.ControlHandler())          // launcher's control mux
-   go rt.Serve(ctx, router.BindHost(serverName), publicPort)
-   ```
-   - `publicPort` is the port users open (formerly 7770, the proxy tree's public port);
-     `gradioPort` is a private free port (formerly 7767).
-   - `serverName` is `gradio_interface_options.server_name` from `config.json`
-     (`0.0.0.0` for `--docker`). `BindHost` maps "" to `127.0.0.1`, so the
-     router is never more exposed than Gradio's configured server_name.
-     Give Gradio itself `TTS_GRADIO_HOST=127.0.0.1` so only the router is public
-     (the old design left Gradio on 0.0.0.0 in docker mode).
-   - `--docker` handling moves to Go: the bridge removes `--docker` from argv, so
-     Go must pass `serverName=0.0.0.0` and the ports itself.
-   - Mount `ControlHandler` on a listener that is **loopback only**; it also
-     refuses non-loopback peers and wrong tokens (403) and non-JSON POSTs (415).
-     Do not mount it on the public router port (the router would send
-     `/api/routes` to Gradio anyway).
-3. **Stage 4 (extprocs)**: pass the same `*router.Router` as its `RouteRegistrar`.
+- The longest prefix wins: a path matches when it equals the prefix or starts with the prefix plus `/`. The `/` route is
+  the catch-all.
+- A proxied prefix is stripped before forwarding. The rest of the escaped path and the query string are kept byte for
+  byte.
+- `Host` is passed through; `X-Forwarded-Host` and `X-Forwarded-Proto` (`http`/`https`, WebSockets too) are set. A
+  client's `Forwarded` and `X-Forwarded-For` pass through unchanged and nothing is added to them. Hop-by-hop headers are
+  dropped.
+- Bodies, `Content-Encoding` and `Content-Length` pass unchanged. Responses are flushed as written (SSE). WebSocket
+  upgrades are tunnelled with the client's headers (cookies, `Origin`, subprotocols).
+- No route: 404 `{"detail":"Not Found (proxy server - no route matches /x)","proxy":true}`. Upstream cannot be dialled:
+  502 `Proxy error: upstream unavailable`. Other upstream failures, including no response headers within 300 s: 500
+  `Proxy error: internal error`.
+- While nothing owns `/`, `GET /healthz` and `GET /routes` answer on the public port without a token and list the route
+  targets.
 
-Opening the browser (`inbrowser=False` is forced in Python) is Go's job.
+## Control API
 
-## Behaviour notes / deliberate differences from the Python proxy
+Mounted only on the launcher's loopback control listener, not on the public port. Nothing in the app calls it today.
 
-- Matching, prefix stripping, Host / X-Forwarded-Host / X-Forwarded-Proto, hop-by-hop
-  removal, JSON 404 (`{"detail":"Not Found (proxy server - no route matches /x)","proxy":true}`),
-  502 `Proxy error: upstream unavailable`, 500 `Proxy error: internal error`,
-  `GET /healthz` and `GET /routes` while nothing routes "/", all as in Python.
-- No X-Forwarded-For is added (Python did not); a client-supplied one passes through.
-- Go passes request `Content-Encoding`/`Content-Length` and response bodies byte
-  for byte (Python dropped them because httpx decoded). WebSocket handshakes keep
-  all client headers (cookies, Origin, subprotocols); Python only forwarded Host.
-- `X-Forwarded-Proto` is `http`/`https` for WebSockets too (Python sent `ws`).
-- The control API refuses the `/` route: Go owns the catch-all via `AddRoute("/", ...)`.
-  Targets from the control API are always `http://127.0.0.1:<port>`.
-- `setup_proxy_extension.add_route_once` is `lru_cache`d, so if the bridge's POST
-  fails (after 3 attempts) it is not retried until restart; stage 4 registering
-  the route from Go when it starts the extension avoids that.
-- Control API: POST/DELETE return 200 with a small JSON body; unknown path 404;
-  other methods 405; body > 16 KiB 413; an empty configured token refuses everything.
+    POST   /api/routes {"prefix":"/pkg","port":N}  -> {"prefix":"/pkg","target":"http://127.0.0.1:N"}
+    DELETE /api/routes?prefix=/pkg                 -> {"prefix":"/pkg","removed":true}
+    GET    /api/routes                             -> {"/pkg":"http://127.0.0.1:N"}
 
-## Verified
+- Every request needs a loopback peer and the `X-TTS-Core-Token` header, else 403. The token is new on each launch; an
+  empty configured token refuses everything.
+- A POST needs `Content-Type: application/json` (415). Bad JSON, a bad prefix or a port outside 1-65535 is 400, a body
+  over 16 KiB 413, an unknown path 404, another method 405. Errors are `{"error":"..."}`.
+- Targets are always on `127.0.0.1`, so a caller cannot point a route at another host. The `/` route cannot be changed
+  here: Go owns it.
+- `GET` lists every route, the mounted `/` as `(in process)`. A POST for an existing prefix replaces its target.
+  Removing an unknown prefix returns `"removed":false`.
+- A prefix gets a leading `/` and loses trailing ones; spaces, control characters, `? # % \` and empty, `.` or `..`
+  segments are refused.
 
-Really (Go 1.27.4, Python from `installer_files/env`, ports 55055-55057):
-- a throwaway main ran the router on a free port with `/` -> Gradio and the control API
-  on another; `server_core.py --no-react` with `TTS_CORE_*` started Gradio 5.49.1 on the
-  private port (Python proxy tree not started, no browser);
-- `GET /` (1.69 MB HTML), `/config`, `/gradio_api/info` through the router: 200;
-- a Gradio queue run (`POST /gradio_api/queue/join`, then the SSE stream
-  `/gradio_api/queue/data`, chunked `text/event-stream`) delivered estimation,
-  process_starts, process_completed through the router;
-- the bridge's `register_route` against the real control API added `/demoext`
-  (a request to it gave 502 as nothing listened); `DELETE` removed it; no token gave 403.
-Only in tests (httptest/fakes): WebSocket echo (hand-written handshake and frames),
-incremental SSE, header handling, longest prefix, escaped paths, control auth,
-graceful shutdown; Python bridge against a stub server with fake `main`/`config` modules.
-Checked in P0: a real own-venv extension (Piper)
-behind the router on Windows and Linux, `--docker` on Linux, and TLS. TLS was not wired before P0: the router
-now serves `ssl_certfile`/`ssl_keyfile` (launcher.tlsListener) and Gradio stays plain behind it.
-Not verified: `--docker` on Windows, Windows firewall prompts on non-loopback binds, TLS with a trusted
-certificate in a browser, Docker with TLS.
+## Not verified
 
-Run tests:
-
-    cd core && go test ./internal/serverpy/router/...
-    PYTHONPATH=. python -m unittest tts_webui.core_router_bridge.test_core_router_bridge
+- `--docker` on Windows, and the Windows firewall prompt for a non-loopback bind.
+- Docker since Gradio was removed.
+- HTTPS in a browser with a trusted certificate.
+- WebSocket tunnelling has only been tested with a hand-written handshake and frames.

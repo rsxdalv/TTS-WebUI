@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "family": "audio-separator",
+  "tagline": "A Python package that splits audio into stems, such as vocals and instrumental.",
+  "summary": "Audio Separator is Andrew Beveridge's command line tool and Python package for separating audio into stems. It is not one model: it runs MDX-Net, VR Arch, Demucs and MDXC (including RoFormer) models, mostly those made for Ultimate Vocal Remover (UVR). Depending on the model it splits off vocals, instrumental, drums, bass and other parts, or removes noise and echo. A model is downloaded the first time you use it. In this app the extension installs the package for use from the command line and has no controls of its own yet. The code is under the MIT license.",
+  "facts": [
+    "Many models, one tool",
+    "Vocals, instrumental and more",
+    "Command line and Python",
+    "CPU or GPU",
+    "MIT license (code)",
+    "by Andrew Beveridge"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/nomadkaraoke/audio-separator",
+      "note": "The Hugging Face Space of Nomad Karaoke, linked from the project's README. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "python-audio-separator on GitHub",
+      "href": "https://github.com/nomadkaraoke/python-audio-separator",
+      "note": "The package, with installation, the command line options, the model list command and the Python API."
+    },
+    {
+      "kind": "library",
+      "label": "audio-separator on PyPI",
+      "href": "https://pypi.org/project/audio-separator/",
+      "note": "The released versions of the package."
+    },
+    {
+      "kind": "library",
+      "label": "Ultimate Vocal Remover on GitHub",
+      "href": "https://github.com/Anjok07/ultimatevocalremovergui",
+      "note": "The desktop app by Anjok07 that most of the models were made for, and much of the code comes from."
+    },
+    {
+      "kind": "paper",
+      "label": "KUIELab-MDX-Net",
+      "href": "https://arxiv.org/abs/2111.12203",
+      "note": "Kim et al., 2021. The two-stream network behind the MDX-Net line."
+    },
+    {
+      "kind": "paper",
+      "label": "Hybrid Transformer Demucs",
+      "href": "https://arxiv.org/abs/2211.08553",
+      "note": "Rouard et al., 2022. A later version of the Demucs architecture."
+    },
+    {
+      "kind": "paper",
+      "label": "BS-RoFormer",
+      "href": "https://arxiv.org/abs/2309.02612",
+      "note": "Lu et al., 2023. The architecture of the package's default model."
+    }
+  ],
+  "caution": "The MIT license of the package does not settle the terms of every model: they come from different authors. UVR asks anyone who uses its models in another project to give credit to UVR and its developers."
+}

@@ -35,7 +35,7 @@ page (it sends the family name and the computer's address, nothing else).
 - **A third party's own About** (an extension that carries its `about.json` for a model the library does not know): the same file and the same checks
   would do; what is missing is where the extension keeps it and how the host serves it (an extension has no static files route today).
 - **Samples** (audio on the page): a new `samples` list in the file, with files next to it. Version 1 has none.
-- **Pocket TTS** is still written in `families.ts`; moving it is a copy of its `about` into `pocket-tts.json` and `library: true`. Kokoro and Chatterbox are
-  moved (2026-12-03): their pages are `kokoro.json` and `chatterbox.json`, no longer in `families.ts`, so they have no offline fallback beyond the library
-  itself. Their links were read from the model cards and READMEs on 2026-11-29 (the date the comments in `families.ts` used to carry).
+- **Every family's page is in the library now.** Kokoro, Chatterbox and Pocket TTS were moved out of `families.ts` (2026-12-03): their pages are
+  `kokoro.json`, `chatterbox.json` and `pocket-tts.json`, so they have no offline fallback beyond the library itself. Their links were read from the model
+  cards, READMEs and Kyutai's pages on 2026-11-29 (the date the comments in `families.ts` used to carry). `Family.about` stays for a page written in the app.
 - Bark's file does not list PromptEcho (the old "More Voices" link): `ttswebui.com/promptecho/` answers 404 today.

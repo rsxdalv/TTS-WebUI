@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "family": "gpt-sovits",
+  "tagline": "Voice cloning text-to-speech that can be fine-tuned on one minute of recordings.",
+  "summary": "GPT-SoVITS is an open-source project by RVC-Boss. A GPT model turns text into speech tokens and a SoVITS model turns them into audio in the voice of a reference clip. It can clone a voice from a 5-second sample with no training, or be fine-tuned on about 1 minute of audio for a closer likeness. The current project speaks English, Japanese, Korean, Cantonese and Chinese, and its versions are V1, V2, V3, V4, V2Pro and V5. The engine in this app is an older build: it loads the first-generation base models by default, takes Chinese, English and Japanese, and wants a reference clip of 3 to 10 seconds. The code is under the MIT license, and the pretrained model repository is marked MIT too.",
+  "facts": [
+    "Zero-shot voice cloning",
+    "Fine-tunes on 1 minute of audio",
+    "5 languages upstream",
+    "Versions V1 to V5",
+    "MIT license",
+    "by RVC-Boss"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "V2 ProPlus demo",
+      "href": "https://huggingface.co/spaces/lj1995/GPT-SoVITS-ProPlus",
+      "note": "The demo the project's README points to, running V2 ProPlus, a newer version than this app's. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "GPT-SoVITS on GitHub",
+      "href": "https://github.com/RVC-Boss/GPT-SoVITS",
+      "note": "The project itself: its web interface, training tools, installation and release notes for each version."
+    },
+    {
+      "kind": "code",
+      "label": "GPT-SoVITS-Inference (GSVI)",
+      "href": "https://github.com/X-T-E-R/GPT-SoVITS-Inference",
+      "note": "X-T-E-R's inference-only fork, which the engine in this app derives from. Last updated in June 2024."
+    },
+    {
+      "kind": "weights",
+      "label": "Pretrained models",
+      "href": "https://huggingface.co/lj1995/GPT-SoVITS",
+      "note": "The base models of the versions, on Hugging Face. Marked MIT, not gated."
+    },
+    {
+      "kind": "article",
+      "label": "Changelog",
+      "href": "https://github.com/RVC-Boss/GPT-SoVITS/blob/main/docs/en/Changelog_EN.md",
+      "note": "What changed and when, including the V5 release in October 2026."
+    }
+  ],
+  "caution": "As of December 2026 this app's engine is well behind the project: its newer versions and models do not run in it. The engine's \"trained models\" download fetches game-character voices published by a third party. Clone or imitate a voice only with the right to do so."
+}

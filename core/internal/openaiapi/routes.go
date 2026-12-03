@@ -147,6 +147,11 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 		},
 		FlushInterval: -1,
 		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			// The client left (r is the client's request): that says nothing about
+			// the engine, and nobody is there to answer.
+			if r.Context().Err() != nil {
+				return
+			}
 			var failed *streamFailure
 			if errors.As(err, &failed) {
 				apiError(w, http.StatusBadGateway, "server_error", fmt.Sprintf("the engine of the model %q failed: %s", reg.Model, failed.reason))

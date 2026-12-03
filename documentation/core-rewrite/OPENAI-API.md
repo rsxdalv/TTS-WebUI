@@ -49,7 +49,7 @@ Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 |---|---|
 | 401 | no or wrong key |
 | 503 | the engine is not installed, did not start, or did not register in time (the message says which) |
-| 502 | the engine did not answer (its registration is dropped, the next request starts it again), or a stream failed before any audio (the registration stays) |
+| 502 | the engine did not answer (its registration is dropped, the next request starts it again; a client that gives up first drops nothing), or a stream failed before any audio (the registration stays) |
 | 404 / 400 | no engine serves the model / the request names no model |
 
 ## When a stream fails

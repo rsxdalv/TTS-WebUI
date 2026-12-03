@@ -1,6 +1,7 @@
 package openaiapi
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -154,5 +155,42 @@ func TestAStreamCutOffMidwayIsCutOffForTheClient(t *testing.T) {
 	rest, err := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 || err == nil {
 		t.Errorf("a cut stream must not look complete: %d %q %v", resp.StatusCode, rest, err)
+	}
+}
+
+func TestAClientThatGivesUpDoesNotDropTheEnginesRegistration(t *testing.T) {
+	for name, body := range map[string]string{"whole answer": `{"model":"mms","input":"hi"}`, "stream": streamRequest} {
+		t.Run(name, func(t *testing.T) {
+			asked, gone := make(chan struct{}), make(chan struct{})
+			eng := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				_, _ = io.Copy(io.Discard, r.Body) // only then does the server notice a hang-up
+				close(asked)
+				<-r.Context().Done() // still generating when the client leaves
+				close(gone)
+			}))
+			t.Cleanup(eng.Close)
+			s, base := startWith(t, &cfg{doc: section("127.0.0.1", freePort(t), "")}, nil, 0)
+			register(t, base, "mms", eng.URL, "")
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			req, _ := http.NewRequestWithContext(ctx, "POST", base+"/v1/audio/speech", strings.NewReader(body))
+			done := make(chan struct{})
+			go func() {
+				defer close(done)
+				if resp, err := http.DefaultClient.Do(req); err == nil {
+					resp.Body.Close()
+				}
+			}()
+			<-asked
+			cancel()
+			<-done
+			<-gone
+			// The listener's error handling runs just after the engine sees the hang-up.
+			time.Sleep(200 * time.Millisecond)
+			if _, ok := s.Registry().Get("mms"); !ok {
+				t.Error("the engine was forgotten although only the client left")
+			}
+		})
 	}
 }

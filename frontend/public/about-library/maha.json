@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "family": "maha",
+  "tagline": "An open text-to-speech model from Dubverse with a focus on Indian languages.",
+  "summary": "MahaTTS is Dubverse's text-to-speech model, inspired by Tortoise TTS, and it copies a voice from reference WAV clips. It turns text into semantic tokens, turns those into a spectrogram with a diffusion model, and makes audio with a HiFi-GAN vocoder. This app runs the first version's two checkpoints: Smolie-en, trained on 9,000 hours of English podcasts, and Smolie-in, trained on 400 hours of IIT Madras speech. The languages to choose from are English, Hindi, Bengali, Tamil, Telugu, Punjabi, Marathi, Gujarati and Assamese. The code and the weights are under the Apache 2.0 license, and Dubverse says the checkpoints are available for commercial use. Dubverse has since released MahaTTS v2, a separate multilingual model that this app does not run.",
+  "facts": [
+    "English and 8 Indian languages",
+    "Voice cloning from clips",
+    "Smolie-en and Smolie-in",
+    "Apache 2.0 license",
+    "by Dubverse"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Dubverse's Colab notebook",
+      "href": "https://colab.research.google.com/drive/1qkZz2km-PX75P0f6mUb2y5e-uzub27NW",
+      "note": "The maker's notebook for the first version. It runs on Google Colab with a GPU."
+    },
+    {
+      "kind": "code",
+      "label": "MahaTTS on GitHub",
+      "href": "https://github.com/dubverse-ai/MahaTTS",
+      "note": "The first version: installation, usage, model sizes, languages and sample output."
+    },
+    {
+      "kind": "code",
+      "label": "MahaTTS v2 on GitHub",
+      "href": "https://github.com/dubverse-ai/MahaTTSv2",
+      "note": "The successor, with more languages. Not what this app runs."
+    },
+    {
+      "kind": "weights",
+      "label": "Model files: MahaTTS",
+      "href": "https://huggingface.co/Dubverse/MahaTTS",
+      "note": "The Smolie checkpoints and the vocoder. Not gated. The card is older than the GitHub README."
+    },
+    {
+      "kind": "weights",
+      "label": "Model files: MahaTTS v2",
+      "href": "https://huggingface.co/Dubverse/MahaTTSv2",
+      "note": "The successor's checkpoints and inference code."
+    },
+    {
+      "kind": "paper",
+      "label": "MahaTTS: Multilingual Text-to-Speech Synthesis",
+      "href": "https://arxiv.org/abs/2508.14049",
+      "note": "Singh et al., 2025. It describes MahaTTS v2, not the version this app runs."
+    },
+    {
+      "kind": "voices",
+      "label": "Reference voice clips (zip)",
+      "href": "https://huggingface.co/Dubverse/MahaTTS/resolve/main/maha_tts/pretrained_models/infer_ref_wavs.zip",
+      "note": "A download of sample speakers. In this app each voice is a folder of mono WAV files in voices/maha-tts."
+    }
+  ]
+}

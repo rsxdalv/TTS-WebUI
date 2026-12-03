@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "family": "resemble-enhance",
+  "tagline": "A tool that cleans up and restores recorded speech.",
+  "summary": "Resemble Enhance is Resemble AI's speech denoising and enhancement tool. It has two modules: a denoiser that separates speech from noisy audio, and an enhancer, built on latent conditional flow matching, that repairs distortions and extends the audio bandwidth. Both were trained on 44.1 kHz speech, so it is meant for recordings of speech, and it does not turn text into speech. The extension in this app returns a denoised and an enhanced version of your file, runs on an NVIDIA GPU or the CPU, and lets you set the solver, the number of steps and the temperature. The code and the weights are under the MIT license.",
+  "facts": ["Speech denoising and enhancement", "44.1 kHz training data", "Denoiser and enhancer", "MIT license", "by Resemble AI"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/ResembleAI/resemble-enhance",
+      "note": "Resemble AI's own Hugging Face Space. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "resemble-enhance on GitHub",
+      "href": "https://github.com/resemble-ai/resemble-enhance",
+      "note": "The Python package, installed with pip install resemble-enhance, with command line usage and training steps."
+    },
+    {
+      "kind": "code",
+      "label": "The fork this app installs",
+      "href": "https://github.com/rsxdalv/resemble-enhance",
+      "note": "rsxdalv's fork of the package, used by the extension. It can load safetensors weights."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card",
+      "href": "https://huggingface.co/ResembleAI/resemble-enhance",
+      "note": "Resemble AI's weights, with links to videos of the denoiser and enhancer at work. MIT license, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Safetensors weights",
+      "href": "https://huggingface.co/rsxdalv/resemble-enhance",
+      "note": "rsxdalv's safetensors copy of the weights, the one the extension downloads. MIT license."
+    },
+    {
+      "kind": "article",
+      "label": "Resemble AI's product notice",
+      "href": "https://www.resemble.ai/product-notice",
+      "note": "Where the old Enhance web page now leads: why Resemble AI moved from voice generation to AI detection."
+    }
+  ],
+  "caution": "Do not expect updates. As of December 2026 the repository is public and not archived, but its last commit is from December 2024. Resemble AI's old web page for Enhance now leads to a notice that the product is no longer available and that the company has stopped selling voice generation."
+}

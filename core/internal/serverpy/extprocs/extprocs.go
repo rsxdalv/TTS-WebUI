@@ -1,7 +1,15 @@
-// Package extprocs runs TTS-WebUI proxy-extension processes on behalf of
-// server.py. Python asks Go (through the control API in api.go) to start and
-// stop an extension; Go spawns it through procs (kill tree, ring-buffer logs),
-// probes readiness and registers the /<pkg> route with the router.
+// Package extprocs runs the proxy extensions of TTS WebUI, each as its own
+// Python process: it spawns the process through procs (kill tree, ring-buffer
+// logs), waits for its port, registers its route on the router and stops it.
+//
+// The launcher builds one [Manager] per run. The engine page (serverpy/engines),
+// autostart, the OpenAI API and uninstall use it from Go; [Manager.Handler]
+// serves the same operations as the control API.
+//
+// A package can run as two processes at once, one per variant (see
+// [VariantShim]). [Options] has the limits on how many run and for how long.
+//
+// Not verified: engine processes have not been run on macOS.
 package extprocs
 
 import (
@@ -23,7 +31,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
 
-// RouteRegistrar is implemented by the router (stage 3's *router.Router).
+// RouteRegistrar is implemented by the router (*router.Router).
 // AddRoute is idempotent: re-adding a prefix replaces its target.
 type RouteRegistrar interface {
 	AddRoute(prefix, target string) error
@@ -49,7 +57,9 @@ var (
 
 var pkgRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_.-]*$`)
 
-// ValidatePackage checks a package name (no separators, no "..").
+// ValidatePackage checks a package name: [A-Za-z0-9_][A-Za-z0-9_.-]* without
+// "..". The name becomes the venv folder and the route, so it must stay one safe
+// path element.
 func ValidatePackage(pkg string) error {
 	if !pkgRe.MatchString(pkg) || strings.Contains(pkg, "..") {
 		return fmt.Errorf("%w: %q", ErrInvalidPackage, pkg)
@@ -62,7 +72,7 @@ var harnessArgs = []string{"-m", "tts_webui.extensions_loader.proxy_harness"}
 // An engine has variants. The default ("") is the Gradio engine: the package's own page, served by Gradio at
 // /<pkg>. VariantShim is the same package run without Gradio (tts_webui/zero_gradio): a second process of it,
 // at /zero-gradio/shim/<pkg>, that serves the tab's description and its call API for the frontend to draw.
-// Both can run at once.
+// Both can run at once. See documentation/core-rewrite/ZERO-GRADIO.md.
 const VariantShim = "shim"
 
 // ErrInvalidVariant means the variant is not one of the above.
@@ -127,34 +137,39 @@ type Options struct {
 	// the base environment of the children.
 	Platform platform.Platform
 	// ExtraEnv, when set, is asked at each start for KEY=VALUE variables that
-	// Go computes for the extension (the resolved decorators). They win over
-	// BaseEnv, so Python cannot override them.
+	// Go computes for the extension. They win over the base environment. The
+	// launcher passes the resolved decorators (TTS_WEBUI_DECORATORS) this way:
+	// extension processes get no control token to ask for them.
 	ExtraEnv func() ([]string, error)
 	// PackageEnv, when set, is asked at each start for the KEY=VALUE variables
 	// the package's own catalog entry wants (its "env" object). They win over
-	// ExtraEnv and BaseEnv.
+	// ExtraEnv and the base environment.
 	PackageEnv func(pkg string) ([]string, error)
 	// Routes receives AddRoute/RemoveRoute calls. May be nil.
 	Routes RouteRegistrar
 	// Token is the shared secret for the control API. Empty rejects all calls.
 	Token string
 	// ReadyTimeout is how long to probe before marking an extension failed
-	// (default 120s). The process is left running and probing continues.
+	// (default 120s). The process is left running and probing continues; if it
+	// comes up later it turns ready and is routed.
 	ReadyTimeout time.Duration
 	// Logf receives diagnostic lines. May be nil.
 	Logf func(format string, args ...any)
 	// IdleTimeout stops a ready engine that has had no request for this long
-	// and has none in flight (D31). Zero turns idle stop off, which is the
-	// default: most people do not want it.
+	// and has none in flight. Zero turns idle stop off, which is the default:
+	// most people do not want it. The launcher sets it from
+	// TTS_ENGINE_IDLE_MINUTES.
 	IdleTimeout time.Duration
-	// MaxRunning caps the engines that run at once (D31). When it is reached a
-	// start stops the engine that was used longest ago and is not busy; if all
-	// are busy the start fails with ErrCapReached. Zero means no cap.
+	// MaxRunning caps the engines that run at once. When it is reached a start
+	// stops the engine that was used longest ago and is not busy; if all are
+	// busy the start fails with ErrCapReached. Zero means no cap. The launcher
+	// sets it from TTS_ENGINE_MAX_RUNNING, 4 when unset.
 	MaxRunning int
 }
 
 // StartRequest is the body of POST /api/extensions/{pkg}/start.
 type StartRequest struct {
+	// Port is used only if it is 1024-65535 and free; otherwise Go picks one.
 	Port            int    `json:"port,omitempty"`
 	OpenAIProxyHost string `json:"openai_proxy_host,omitempty"`
 	// Variant is "" or "gradio" (the Gradio engine) or VariantShim.
@@ -254,9 +269,12 @@ func freePort() (int, error) {
 	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
-// Start spawns the extension and returns right after the spawn. If the
-// package is already running it returns the current port and pid.
-// ctx is only checked before spawning: the process outlives it.
+// Start spawns the extension and returns right after the spawn, not when it
+// listens. The process is the python of .venvs/<pkg>, or of the main env, running
+// the module tts_webui.extensions_loader.proxy_harness (the shim:
+// tts_webui.zero_gradio.shim_harness) in the install root. If the variant is
+// already running it returns the current port and pid. ctx is only checked before
+// spawning: the process outlives it.
 func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (StartResult, error) {
 	if err := ValidatePackage(pkg); err != nil {
 		return StartResult{}, err
@@ -326,8 +344,8 @@ func (m *Manager) Start(ctx context.Context, pkg string, req StartRequest) (Star
 
 // StartDefault starts the engine's default process for its ui_stage: the shim for lite, the Gradio
 // engine otherwise. A shim started this way falls back to the Gradio engine if it fails before it is ready; once it
-// has, the default is the Gradio engine until the package is stopped (so a broken shim is not tried again and
-// again). The result says which process it is.
+// has, the default is the Gradio engine until the package is stopped or the app restarts (so a broken shim is not
+// tried again and again). The result says which process it is; Status.Fallback says why it fell back.
 func (m *Manager) StartDefault(ctx context.Context, pkg, stage string, req StartRequest) (StartResult, error) {
 	req.Variant = DefaultVariant(stage)
 	if req.Variant == VariantShim {
@@ -400,6 +418,17 @@ func (m *Manager) shimPath(old string) string {
 	return dir + string(os.PathListSeparator) + old
 }
 
+// buildEnv is the environment of one extension process. Later entries win:
+//
+//  1. base, the platform's command environment (the launcher's plus .env and
+//     .env.user);
+//  2. Options.ExtraEnv;
+//  3. Options.PackageEnv.
+//
+// If 2 or 3 fails, the extension is not started. What Go removes and sets after
+// them cannot be overridden by any of the three: the control token and URL,
+// GRADIO_SERVER_PORT, TTS_WEBUI_EXTENSION_PACKAGE, OPENAI_PROXY_HOST when the
+// start names one, and the variant's own variables.
 func (m *Manager) buildEnv(pkg string, port int, req StartRequest, base []string) ([]string, error) {
 	env := append([]string{}, base...)
 	if m.opts.ExtraEnv != nil {
@@ -505,6 +534,8 @@ func shimFailure(e *entry) string {
 	return e.errMsg
 }
 
+// probe waits until the extension's port accepts TCP, which is what ready means,
+// or until the process exits.
 func (m *Manager) probe(e *entry) {
 	done := e.proc.Done()
 	deadline := time.Now().Add(m.opts.ReadyTimeout)
@@ -535,6 +566,9 @@ func (m *Manager) probe(e *entry) {
 	}
 }
 
+// markReady adds the route and reports ready under one lock, so an extension is
+// never seen ready without its route. The route goes when the process is stopped
+// or exits, and comes back on the next start.
 func (m *Manager) markReady(e *entry) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -571,6 +605,8 @@ func (m *Manager) StopVariant(pkg, variant string) error {
 	return m.stopKey(entryKey(pkg, variant))
 }
 
+// stopKey removes the route, then stops the process through procs: a graceful
+// signal (CTRL_BREAK on Windows), and a kill of the process tree after 5 s.
 func (m *Manager) stopKey(key string) error {
 	m.mu.Lock()
 	e := m.ents[key]
@@ -666,8 +702,9 @@ func (m *Manager) Subscribe(pkg string) (<-chan string, func(), error) {
 }
 
 // StopIfRunning stops the processes of pkg (the Gradio engine and its variants)
-// that are starting or ready, and reports whether it stopped one. An engine
-// that never started or already exited is left alone.
+// that are starting or ready, and reports whether it stopped one: an uninstall
+// needs them gone. An engine that never started or already exited is left alone.
+// So is one marked failed, even if its process still runs after ReadyTimeout.
 func (m *Manager) StopIfRunning(pkg string) bool {
 	m.mu.Lock()
 	delete(m.fallback, pkg)

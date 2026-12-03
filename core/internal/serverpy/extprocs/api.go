@@ -20,7 +20,22 @@ const (
 )
 
 // Handler returns the control API. Mount it at both "/api/extensions" and
-// "/api/extensions/" on the launcher's mux.
+// "/api/extensions/" on the launcher's mux. The calls, with a [StartRequest], a
+// [StartResult] or a list of [Status] as JSON:
+//
+//	GET  /api/extensions                                     -> [Status, ...]
+//	POST /api/extensions/{pkg}/start  StartRequest or empty  -> StartResult
+//	POST /api/extensions/{pkg}/stop   ?variant=              -> {"stopped": true}
+//	GET  /api/extensions/{pkg}/logs   ?tail=N&variant=       -> {"lines": [...]}
+//
+// Only loopback callers that send Options.Token in X-TTS-Core-Token are served;
+// anyone else, and every caller when no token is configured, gets 403. A POST
+// must be application/json (415) and a start body is limited to 1 MiB. A bad
+// package name, variant or body is 400; stop and logs of a process that was never
+// started are 404; other start failures, the cap included, are 500.
+//
+// react_ui_backend calls this API. The Python client in
+// tts_webui/core_bridge/extensions.py is used only by its tests.
 func (m *Manager) Handler() http.Handler { return http.HandlerFunc(m.serve) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

@@ -1,98 +1,66 @@
-# extprocs: wiring (stage 4)
+# extprocs: the extension processes
 
-> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](../../../../documentation/core-rewrite/DECISIONS.md)). It stays as
-> what was run and seen then.
+Go runs each proxy extension as its own Python process: it spawns it, waits for its port, registers its route on
+the router and stops it. The launcher builds one `Manager` per run (`launcher/serverpy.go`). The engine page
+(`serverpy/engines`), autostart, the OpenAI API and uninstall call it from Go.
 
-Go runs the proxy-extension processes; `setup_proxy_extension.py` asks Go
-through `bridge.extensions` (`tts_webui/core_bridge/extensions.py`) and no
-longer spawns anything (step 27; before, `tts_webui/core_ext_bridge` patched
-`subprocess` in that module at import, and the file kept the dead spawn code).
+## API (control API: loopback, header `X-TTS-Core-Token`)
 
-## Changes Rob must make in existing files
+| Call | Body or query | Answer |
+|---|---|---|
+| `GET /api/extensions` | | `[{package, variant?, port, pid, state, error?, exit_code?, fallback?}]` |
+| `POST /api/extensions/{pkg}/start` | `{port?, openai_proxy_host?, variant?}` | `{port, pid, already_running?, variant?}` |
+| `POST /api/extensions/{pkg}/stop` | `?variant=` | `{stopped: true}` |
+| `GET /api/extensions/{pkg}/logs` | `?tail=N`, `?variant=` | `{lines: [...]}` |
 
-1. **`core/internal/launcher/supervisor.go`, `Supervisor.Start`**
-   - Pick a control address (the launcher's own HTTP server) and a random token.
-     Pass to the gradio child env: `TTS_CORE_URL=http://127.0.0.1:<port>`,
-     `TTS_CORE_TOKEN=<token>` (plus stage 1/2/3 vars).
-   - Build the manager once per app run:
-     ```go
-     mgr := extprocs.New(extprocs.Options{
-         Root:       s.root,
-         MainPython: []string{mamba, "-p", envPath, "run", "python"}, // same activation as server.py
-         BaseEnv:    baseEnv,   // may contain TTS_CORE_*; they are stripped for extensions
-         Routes:     rtr,       // stage 3's *router.Router (satisfies extprocs.RouteRegistrar)
-         Token:      token,
-     })
-     ```
-   - `Supervisor.Stop`: call `mgr.StopAll()` (blocks until trees are killed).
-2. **Launcher HTTP mux** (same listener `TTS_CORE_URL` points at; must be loopback):
-   ```go
-   mux.Handle("/api/extensions", mgr.Handler())
-   mux.Handle("/api/extensions/", mgr.Handler())
-   ```
-3. **Entry script**: run `server_core.py` (stage 3) instead of `server.py`.
+- `state` is `starting`, `ready`, `exited` or `failed`.
+- 403: not loopback, wrong token, or no token configured. 415: a POST that is not `application/json`. 400: bad
+  package or variant. 404 from `stop` and `logs`: never started. Other start failures, the cap included, are 500.
+  A start body is limited to 1 MiB.
+- A package name is `[A-Za-z0-9_][A-Za-z0-9_.-]*` without `..`, because it names the venv folder and the route.
+- `start` returns when the process is spawned, not when it listens.
+- A requested port is used only if it is 1024-65535 and free; otherwise Go picks one.
+- `bridge.extensions` (`tts_webui/core_bridge/extensions.py`) is a Python client for this API; only its tests
+  call it.
 
-## Behaviour notes
+## Process and environment
 
-- API (loopback + `X-TTS-Core-Token`, POST needs `application/json`; else 403/415):
-  `POST /api/extensions/{pkg}/start` `{"port","openai_proxy_host"}` -> `{"port","pid"[,"already_running"]}`
-  (Python sends only `openai_proxy_host`; Go picks the port when none is asked for);
-  `POST .../stop` (404 if never started); `GET /api/extensions`;
-  extra: `GET /api/extensions/{pkg}/logs?tail=N` -> `{"lines":[...]}`.
-- No `env` in the start body (step 27): extension processes get `BaseEnv`
-  (the launcher's merged environment: launcher env, `.env`, `.env.user`) plus
-  `ExtraEnv`, so Python has no variables to hand over. `TTS_CORE_TOKEN` and
-  `TTS_CORE_URL` are never passed to extension processes.
-- `Options.ExtraEnv` (optional) returns `KEY=VALUE` variables Go computes for
-  each extension at start; they win over `BaseEnv`. The
-  launcher uses it for `TTS_WEBUI_DECORATORS` (the resolved decorators; see
-  extcatalog), because extension processes have no control token. If it fails,
-  the extension is not started.
-- Go registers `/<pkg>` itself once the port accepts TCP and only then reports
-  `ready` (a restart after Stop gets its route back). Python does not add the
-  route.
-- Python side (`bridge.extensions`): `start(package, openai_proxy_host)` returns
-  when the process is spawned; `wait_ready(package)` polls `GET /api/extensions`
-  until `ready` and raises `CoreBridgeError` with Go's reason on `failed` or
-  `exited` (or after 130 s); `stop(package)` treats 404 as already stopped. The
-  tab stops the process, shows the reason and re-enables Start when the start fails (the old code
-  built a `gr.Error` without raising it and showed the iframe anyway).
-- ReadyTimeout (default 120s): state becomes `failed` but the process keeps
-  running and probing; if it comes up later it turns `ready` and is routed.
-- Variants: a package can also run as `"variant": "shim"` (start body) or
-  `?variant=shim` (stop, logs): a second process, without Gradio, at
-  `/zero-gradio/shim/<pkg>`, beside the Gradio engine. `Stop(pkg)` means the Gradio
-  engine, `StopVariant` the other, `StopIfRunning(pkg)` every variant (an uninstall
-  needs them all gone). `Status.Variant` tells them apart in `List`. See
-  documentation/core-rewrite/ZERO-GRADIO.md.
+- Python from `.venvs/<pkg>` if there is one, else the main env's. The working directory is the install root; the
+  module is `tts_webui.extensions_loader.proxy_harness`.
+- The environment, later entries winning:
+  1. the platform's command environment (launcher environment, `.env`, `.env.user`);
+  2. `Options.ExtraEnv`: values Go computes. The launcher passes the resolved decorators
+     (`TTS_WEBUI_DECORATORS`) this way, because extension processes have no control token to ask with;
+  3. `Options.PackageEnv`: the `env` of the package's catalog entry.
+  If 2 or 3 fails, the extension is not started.
+- `TTS_CORE_TOKEN` and `TTS_CORE_URL` are then removed: the control token must never reach third-party code.
+- Last, Go sets `GRADIO_SERVER_PORT`, `GRADIO_ROOT_PATH=/<pkg>`, `TTS_WEBUI_EXTENSION_PACKAGE` and, if the start
+  names one, `OPENAI_PROXY_HOST`.
 
-## Verified for real vs only in tests
+## Ready, stop and limits
 
-Real:
-- `go test ./internal/serverpy/extprocs/...` and `go vet` pass on Windows
-  (go1.27.4): fake python built from `testdata/fakepy` with real processes, ports, job-object kill.
-- `TestRealExtension` (opt-in: `EXTPROCS_REAL_PYTHON`, `EXTPROCS_REAL_ROOT`) started the
-  installed `tts_webui_extension.log_viewer` through the Manager using the main env's
-  `python.exe`: reached `ready`, route registered, `GET /<pkg>/` returned 200, `Stop`
-  removed the route. No `.venvs/<pkg>` extension is installed, so the venv-python path was
-  only tested with the fake.
-- Python: `python -m unittest tts_webui.core_bridge.test_core_bridge`
-  (`ExtensionsBridgeTest`, `SetupProxyExtensionTest`: start, wait, stop, failure,
-  and that `setup_proxy_extension.py` holds no process code).
+- Ready means the port accepts TCP. Go then adds the route `/<pkg>` and only then reports `ready`. The route goes
+  when the process is stopped or exits, and comes back on the next start.
+- After `ReadyTimeout` (120 s) the state is `failed`, but the process keeps running and being probed; if it comes
+  up later it turns `ready` and is routed.
+- Stop is a graceful signal (CTRL_BREAK on Windows), then a kill of the process tree after 5 s (`procs`).
+- `TTS_ENGINE_MAX_RUNNING` (default 4, `0` is no cap): a start at the cap stops the least recently used idle
+  engine, and fails if all are busy. `TTS_ENGINE_IDLE_MINUTES` (default off) stops a ready engine that has had no
+  request for that long.
 
-Real, through the launcher (step 27, `launcher/real_serverpy_test.go`):
-- `TestRealExtensionProcessAppliesDecorators`: `startServerPy` with the real
-  `micromamba -p <env> run` prefix as `MainPython`, the real control API, and
-  `tts_webui_extension.mms` (it imports `decorator_extensions`) started with
-  `POST /api/extensions/<pkg>/start`. The process has no `TTS_CORE_URL`, and its
-  log shows `Loading decorator Save Ogg` / `Loaded: decorator_save_flac, ...
-  decorator_save_ogg_generator`, so `TTS_WEBUI_DECORATORS` (set by
-  `extcatalog.DecoratorEnv` through `ExtraEnv`) is what `decorator_extensions`
-  read; the route came up through the router (`GET /<pkg>/` 200) and went away
-  on stop. mms runs in the main env here: no `.venvs/<pkg>` exists, so the
-  venv-python path (a real native install) was not run.
+## Variants
 
-Only in tests / not verified:
-- Linux/macOS builds are not exercised here (venv path `bin/python`, process groups).
-- `-race` not run (cgo unavailable).
-- Graceful stop on Windows relies on `procs` (CTRL_BREAK, then job kill after 5s).
+- `""` or `gradio` is the Gradio engine at `/<pkg>`. `shim` is a second process of the same package without
+  Gradio (`tts_webui.zero_gradio.shim_harness`) at `/zero-gradio/shim/<pkg>`; both can run at once.
+- The shim gets no `GRADIO_ROOT_PATH`, gets `TTS_WEBUI_UI_VARIANT=shim`, and has `tts_webui/zero_gradio/shim`
+  first on `PYTHONPATH`, so that `import gradio` finds the stand-in.
+- For a `lite` package the default start is the shim. If it exits before it is ready, the Gradio engine starts
+  instead (`fallback` says why) and stays the default until the package is stopped or the app restarts.
+- `Stop` stops the Gradio engine, `StopVariant` the one named, `StopIfRunning` all of them (an uninstall needs
+  every one gone).
+
+See [ZERO-GRADIO.md](../../../../documentation/core-rewrite/ZERO-GRADIO.md).
+
+## Not verified
+
+- Engine processes have not been run on macOS.

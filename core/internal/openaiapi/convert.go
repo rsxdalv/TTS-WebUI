@@ -83,7 +83,7 @@ func (c *capture) Flush() {}
 // answered as WAV and its Content-Type says so.
 func (s *Server) speechConverted(w http.ResponseWriter, r *http.Request, model string, f audioenc.Format, wavBody []byte) {
 	c := &capture{}
-	s.dispatchSpeech(c, r, model, wavBody)
+	s.dispatchSpeech(c, r, model, wavBody, false)
 	if c.code == 0 {
 		c.code = http.StatusOK
 	}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -122,8 +123,10 @@ func (s *Server) registered(w http.ResponseWriter, r *http.Request, model string
 }
 
 // forwardTo sends the request to the engine that registered, streamed. The
-// client's key stays here: the engine gets its own key, or none.
-func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registration, body []byte) {
+// client's key stays here: the engine gets its own key, or none. A stream that
+// fails before any audio is answered 502 with the engine's error (stream.go); one
+// that the engine cuts off later has the client's connection cut off too.
+func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registration, body []byte, stream bool) {
 	target, err := url.Parse(reg.URL)
 	if err != nil {
 		apiError(w, http.StatusBadGateway, "server_error", "bad engine address")
@@ -133,7 +136,7 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 		r.Body = io.NopCloser(bytes.NewReader(body))
 		r.ContentLength = int64(len(body))
 	}
-	(&httputil.ReverseProxy{
+	proxy := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
 			pr.Out.Host = target.Host
@@ -143,13 +146,22 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 			}
 		},
 		FlushInterval: -1,
-		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			var failed *streamFailure
+			if errors.As(err, &failed) {
+				apiError(w, http.StatusBadGateway, "server_error", fmt.Sprintf("the engine of the model %q failed: %s", reg.Model, failed.reason))
+				return
+			}
 			// A stopped engine that could not unregister: forget it, the next
 			// request starts it again.
 			s.reg.removeIfURL(reg.Model, reg.URL)
 			apiError(w, http.StatusBadGateway, "server_error", fmt.Sprintf("the engine of the model %q did not answer; it may have stopped, try again", reg.Model))
 		},
-	}).ServeHTTP(w, r)
+	}
+	if stream {
+		proxy.ModifyResponse = awaitAudio
+	}
+	proxy.ServeHTTP(w, r)
 }
 
 // speech serves POST /v1/audio/speech: to the engine that registered the model,
@@ -176,18 +188,18 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.dispatchSpeech(w, r, req.Model, body)
+	s.dispatchSpeech(w, r, req.Model, body, req.Stream)
 }
 
 // dispatchSpeech sends a speech request to the engine of the model.
-func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model string, body []byte) {
+func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model string, body []byte, stream bool) {
 	if model != "" {
 		reg, ok, handled := s.registered(w, r, model)
 		if handled {
 			return
 		}
 		if ok {
-			s.forwardTo(w, r, reg, body)
+			s.forwardTo(w, r, reg, body, stream)
 			return
 		}
 	}
@@ -214,7 +226,7 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if ok {
-			s.forwardTo(w, r, reg, nil)
+			s.forwardTo(w, r, reg, nil, false)
 			return
 		}
 	}

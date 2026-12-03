@@ -49,8 +49,29 @@ Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 |---|---|
 | 401 | no or wrong key |
 | 503 | the engine is not installed, did not start, or did not register in time (the message says which) |
-| 502 | the engine did not answer (its registration is dropped, the next request starts it again) |
+| 502 | the engine did not answer (its registration is dropped, the next request starts it again), or a stream failed before any audio (the registration stays) |
 | 404 / 400 | no engine serves the model / the request names no model |
+
+## When a stream fails
+
+For `"stream": true` (`openaiapi/stream.go`) the listener sends no status until the engine's first audio, and holds
+nothing back after it. A bare 44-byte WAV header does not count as audio. Requests without `stream` pass the
+engine's answer on as before.
+
+- **Before any audio:** an engine's 5xx, or a 200 that ends or breaks with no audio, is a 502 in the usual shape,
+  `{"error": {"message": "the engine of the model \"x\" failed: ...", "type": "server_error"}}`. The message holds the
+  engine's own error when it sent one (the harness's `{"detail": ...}`). A 200 with no audio carries no error text, so
+  the message points to the engine's log. A 4xx is passed on as it came.
+- **Midway:** the status is already 200. When the engine's connection breaks, the listener breaks the client's too:
+  the chunked body has no last chunk, so the client gets a read error (an HTTP/1.0 client cannot tell). The WAV header
+  of a stream has open sizes, so the audio itself never shows that it is short.
+- **The harness hides a midway failure** (`openai_tts_api` 1.5.2, run with a faked `stream_fn`, not a real engine): an
+  exception after the first chunk ends the response normally, so neither the listener nor the client can tell. The
+  traceback is only in the engine's log. The cause is the auth middleware, `@app.middleware("http")` in
+  `harness/app.py`: Starlette's `BaseHTTPMiddleware` sends the last chunk before it re-raises. The fix belongs in the
+  `openai_tts_api` repository: write the auth as a plain ASGI middleware (or a route dependency), then release it.
+  With the middleware removed from a scratch copy, the cut reached the client through the listener. Engine venvs get
+  the fix only by a new install or an update.
 
 ## Three things that decide which engine serves a model
 

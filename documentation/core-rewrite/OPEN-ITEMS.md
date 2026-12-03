@@ -13,9 +13,12 @@ Removed: `PLAN`, `ORCHESTRATOR`, `P0-BASELINE`, `WINDOWS-CHECKS`, `LINUX-RUNS`, 
 
 ## Defects
 
-- A streaming speech request whose engine fails answers 200 with an empty body; it should answer 502 with the engine's
-  error. `openaiapi/routes.go` `forwardTo` has no empty-body handling; the harness side was not checked.
-  (OPENAI-API-OUT-OF-GRADIO)
+- A speech stream that fails midway looks complete to the client: the engine harness ends the response normally. Fix
+  in the `openai_tts_api` repository ([OPENAI-API.md](OPENAI-API.md), "When a stream fails"). A failure before any
+  audio is a 502 since 2026-12-03.
+- A client that gives up while the engine has not answered yet makes the listener drop the engine's registration
+  (`openaiapi/routes.go`, the proxy's `ErrorHandler`; reproduced with a fake engine). From the code, not run: the
+  next request then waits 90 s and answers 503, because the running engine does not register again.
 - OpenAI API presets are saved to `data/api/presets/global.json` by the settings page, but nothing in Go reads them and
   `global_preset` is a 404. (OPENAI-API-OUT-OF-GRADIO, phase 4)
 - Server settings are saved as a read, then a whole-section write: a change by another writer in between is lost

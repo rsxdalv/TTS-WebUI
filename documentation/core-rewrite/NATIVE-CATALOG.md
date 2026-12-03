@@ -36,7 +36,7 @@ launcher made; gitignored as `/data/extensions-catalog/`; missing on a fresh ins
 `Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** `proxy` and `ui_stage` come from the base `extensions.json` whenever it says one, whichever layer the entry came
 from (`appfields.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
 embedded and fetched, Kokoro, MMS and about forty other engines lost `"proxy": "native"`: not installed, no engine page. That is what
-Installed, install-by-name and `Resolve` use. See `core/internal/serverpy/extcatalog/INTEGRATION.md`.
+Installed, install-by-name and `Resolve` use. See the package documentation of `core/internal/serverpy/extcatalog` (`Store.Resolve`, `Installs.Of`).
 
 Frontend: `frontend/src/pages/tools/extension_catalog.tsx` (the iframe plus Add from JSON via
 `components/ExtensionJsonPanel`), `pages/tools/installed.tsx`, the menu in `components/Header.tsx`, routes in

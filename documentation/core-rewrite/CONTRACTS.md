@@ -46,7 +46,7 @@ launcher decides the install finished.
 | `REACT_UI_PORT` | Port for the legacy `npm start` path and the browser link (`server.py:31`). Default 3000 |
 | `GRADIO_TREE_PORT`, `GRADIO_TREE_URL`, `GRADIO_TREE_HOSTNAME` | Set by `server.py:43-53` itself for the proxy tree. Do not set them from Go |
 | `TTS_WEBUI_API_HOST`, `TTS_WEBUI_API_PORT`, `TTS_WEBUI_DB_PATH` | Database API settings (`tts_webui/database/`) |
-| `.env`, `.env.user` | Loaded by Python from the install root. `.env` is created by Python when missing. Go never writes either |
+| `.env`, `.env.user` | Loaded by Go (`serverpy/appenv`) from the install root. Go creates `.env` when missing and rewrites it for the model locations; nothing writes `.env.user` |
 
 **`init_app.js`** reads no environment variable itself. It needs:
 

@@ -1,4 +1,4 @@
-# The Go launcher: it runs the app (router, Gradio, React) and replaces `python server.py`.
+# The Go launcher: it runs the app (router, React UI) and replaces `python server.py`.
 FROM golang:1.27 AS launcher
 WORKDIR /src
 COPY core/ ./core/

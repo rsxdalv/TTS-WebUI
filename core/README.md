@@ -88,11 +88,11 @@ an engine's venv, which the uv platform makes when the engine is installed.
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
 - `internal/mcp/` - the MCP server: two tools over the OpenAI-compatible API ([spec](../documentation/core-rewrite/MCP.md))
 - `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
-- `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/INTEGRATION.md)); `modelcatalog/` is the live catalog it uses
+- `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/doc.go)); `modelcatalog/` is the live catalog it uses
 - `cmd/onnx-models/` - the live model catalog of the Onnx searcher page as a standalone server ([README](cmd/onnx-models/README.md)); the app mounts the same catalog itself
 - `internal/launcher/` - the setup steps and the app supervisor
 - `internal/serverpy/` - `supervise/` (starts and stops the Go side and the React front), `router/` (path-prefix routing of the public port), `extprocs/` (engine processes: start, stop, variants, logs), `extcatalog/` (the catalog from `extensions.json`, installs)
-- `internal/platform/` - the seam to the runtime an entry runs on: `uv/`, `audiocpp/`, `openai/`, `system/`, `onnx/` ([notes](internal/platform/INTEGRATION.md))
+- `internal/platform/` - the seam to the runtime an entry runs on: `uv/`, `audiocpp/`, `openai/`, `system/`, `onnx/` ([notes](internal/platform/platform.go))
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
 - `internal/switches/` - the switches that turn the Go ports on
 - `internal/server/` - local HTTP server (token, host/origin checks, SSE)

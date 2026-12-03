@@ -7,7 +7,7 @@ it is mounted by the onnx platform (`Platform.CatalogServer`, `onnx.CatalogPrefi
 `platforms/onnx/catalog/`. This command runs the **same catalog standalone** (`go run ./cmd/onnx-models`, in `core/`;
 `127.0.0.1:8099`, CORS open to GET) for trying it without the app: type its address into the page's catalog field.
 Installing a model is not done by the catalog: the app does it (`POST /api/go-data/onnx/install`, see
-`core/internal/platform/onnx/INTEGRATION.md`); the catalog only lists.
+the comments in `core/internal/platform/onnx/install.go`); the catalog only lists.
 
 Code: `core/internal/platform/onnx/modelcatalog/` (the listing, parsing, search and HTTP handler, no dependency on the
 app) and `core/cmd/onnx-models/main.go` (flags and wiring, plus `onnx.Annotate`, the one place it knows the app).

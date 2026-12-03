@@ -85,9 +85,9 @@ jobs:
       - name: Refuse to publish credentials in .git
         run: |
           set -eu
-          # The archive carries .git (the launcher updates with `git pull`, which needs
-          # the origin remote in .git/config), and it is published. Fail the job, rather
-          # than publish, if anything the job authenticated with is in there.
+          # The archive carries .git, with the origin remote in .git/config, and it is
+          # published. Fail the job, rather than publish, if anything the job
+          # authenticated with is in there.
           bad=0
           if git config --local --list | grep -qiE 'extraheader|authorization|x-access-token|ghs_|ghp_|github_pat_|includeif'; then
             echo "::error::.git/config carries credentials or a credential include"
@@ -103,9 +103,8 @@ jobs:
 
       - name: Create zip file with full git history
         run: |
-          # The repository including .git (with .git/config: the launcher updates with
-          # git pull, which needs the origin remote), the launchers, frontend/out and
-          # archive.json.
+          # The repository including .git (with .git/config, which holds the origin
+          # remote), the launchers, frontend/out and archive.json.
           # Not the Node dependencies of the build, nor the published copy of archive.json.
           zip -r tts-webui-installer.zip . -x "frontend/node_modules/*" "tts-webui-installer.json"
 

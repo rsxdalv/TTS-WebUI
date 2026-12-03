@@ -7,9 +7,11 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 )
 
-// Platform is the openai platform behind the platform seam (D23). It is built
-// in: always ready, nothing to install, and an entry on it has no process, so
+// Platform is the openai platform behind the platform seam. It is built in:
+// always ready, nothing to install, and an entry on it has no process, so
 // Command has nothing to resolve. The endpoints are the user's, in the Store.
+// Nothing registers it today: a catalog entry that requires "openai" is refused
+// as not available.
 type Platform struct{}
 
 var _ platform.Platform = Platform{}

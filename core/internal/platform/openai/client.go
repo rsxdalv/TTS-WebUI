@@ -18,7 +18,7 @@ import (
 const maxClip = 256 << 20
 
 // UpstreamError is a failure on the endpoint's side or on the way to it. Its
-// text is what the user is shown: the key has been removed from it.
+// text is what the user is shown, with the key removed (see scrub).
 type UpstreamError struct{ Msg string }
 
 func (e *UpstreamError) Error() string { return e.Msg }
@@ -32,7 +32,8 @@ type Options struct {
 	HTTP *http.Client
 	// Now overrides the clock (tests).
 	Now func() time.Time
-	// Logf receives one line per call (endpoint name and outcome, never the key).
+	// Logf receives one line per call: the endpoint name and the outcome, for a
+	// failed generation also the scrubbed error text. Never log the key.
 	Logf func(format string, args ...any)
 }
 
@@ -93,7 +94,9 @@ type Result struct {
 }
 
 // Speak sends the text to the endpoint, checks that a WAV came back and saves
-// it in outputs/.
+// it in outputs/. The text limit counts bytes, although the message says
+// characters, and any speed from 0 to 4 passes, although the message says 0.25
+// to 4.
 func (c *Client) Speak(ctx context.Context, req SpeechRequest) (Result, error) {
 	ep, key, err := c.o.Store.get(req.Endpoint)
 	if err != nil {
@@ -135,7 +138,9 @@ func firstNonEmpty(a, b string) string {
 	return b
 }
 
-// fetchWav makes the call and validates the answer.
+// fetchWav makes the call and validates the answer: a 200 with a WAV that has
+// audio. A server that ignores response_format and sends something else (MP3,
+// say) is refused as not a WAV file.
 func (c *Client) fetchWav(ctx context.Context, ep Endpoint, key, model, voice, input string, speed float64) ([]byte, wavInfo, error) {
 	body := map[string]any{"model": model, "voice": voice, "input": input, "response_format": "wav"}
 	if speed > 0 && speed != 1 {
@@ -165,7 +170,33 @@ func (c *Client) fetchWav(ctx context.Context, ep Endpoint, key, model, voice, i
 }
 
 // do sends one request and reads the whole answer (capped).
-// Never run against a real third-party server: see "Not verified: real remote endpoint" in INTEGRATION.md.
+//
+// Not verified against a real remote endpoint: no call to a real third-party
+// OpenAI-style server has been made, and that was accepted as not run
+// (2026-11-25, card LAB-43.6). Only a stand-in server and the local
+// openai_tts_api extension (Kokoro, Windows) have answered. Unverified:
+//
+//   - "Authorization: Bearer <key>" accepted by a real provider;
+//   - a WAV really sent chunked or streamed (only the header parsing is
+//     unit-tested);
+//   - a real server that ignores response_format wav;
+//   - GET /models against a real provider;
+//   - TLS to a real host with a real certificate;
+//   - the this-machine-only rule for changes, tried from a second device;
+//   - macOS, and a clip over 256 MB.
+//
+// To check it (the owner of the key types it; nobody else stores one):
+//
+//  1. In a scratch folder or an install, run tts-webui.exe --no-browser --start
+//     and open http://127.0.0.1:3000/openai.
+//  2. Add an endpoint: the provider's base URL (for OpenAI
+//     https://api.openai.com/v1), a model and a voice (tts-1, alloy) and the key.
+//     Click Test, then Generate with some text.
+//  3. Check that the clip plays, that History (/outputs/outputs) lists it, and
+//     that a wrong key shows "the endpoint refused the key (HTTP 401)".
+//  4. Run core/scripts/smoke/p5-no-key-leak.sh http://127.0.0.1:3000 <install root>.
+//     It searches the answers and the install folder for a sentinel key and must
+//     print PASS.
 func (c *Client) do(ctx context.Context, ep Endpoint, key, method, path string, payload []byte) (int, string, []byte, error) {
 	var body io.Reader
 	if payload != nil {
@@ -316,7 +347,9 @@ func describeType(ct string) string {
 	return ct
 }
 
-// scrub removes the key from a message that is going to be shown or logged.
+// scrub removes the key from a message that is going to be shown or logged. A
+// key shorter than 4 characters is left in. Known gap: a remote text is cut to
+// length before it is scrubbed, so a key it echoes across the cut shows in part.
 func scrub(key, s string) string {
 	if len(key) >= 4 {
 		s = strings.ReplaceAll(s, key, "[key]")
@@ -332,8 +365,9 @@ type TestResult struct {
 
 // Test calls the endpoint once. With a model and a voice stored it makes a
 // real speech request for one word, the same call a generation makes, so the
-// URL, the key, the model and the voice are all checked; without them it asks
-// for the model list, which checks the URL and the key.
+// URL, the key, the model and the voice are all checked (a paid provider bills
+// it); without them it asks for the model list, which checks the URL and the
+// key.
 func (c *Client) Test(ctx context.Context, name string) (TestResult, error) {
 	ep, key, err := c.o.Store.get(name)
 	if err != nil {

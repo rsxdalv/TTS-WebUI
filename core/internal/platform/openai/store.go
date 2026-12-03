@@ -1,12 +1,27 @@
-// Package openai is the openai platform (P5, D27): named remote endpoints that
-// speak the OpenAI audio API (POST <base>/audio/speech). Nothing is installed
-// and no process runs; Go calls the endpoint and saves the clip in outputs/ in
-// the layout the History page reads.
+// Package openai is the openai platform: named remote endpoints, each the base
+// URL (usually with a key) of a server that answers the OpenAI audio API
+// (POST <base>/audio/speech). Nothing is installed and no process runs; Go calls
+// the endpoint and saves the clip in outputs/ in the layout the History page
+// reads.
+//
+// The parts:
+//
+//   - Store keeps the endpoints and their keys.
+//   - Client calls an endpoint (Speak, Test).
+//   - Handler is the control API. The /openai page reaches it through the routes
+//     in react_ui_backend/core_openai.go.
+//   - SaveClip and SaveClipFields save the clips of other generators in the same
+//     layout.
+//   - Platform is its form behind the platform seam, which nothing registers.
 //
 // Endpoints live in platforms/openai/endpoints.json. The keys are in a second
-// file, platforms/openai/keys.json, which only this package reads and writes:
-// no answer of this package carries a key, an error text has it removed, and
-// nothing logs it.
+// file, platforms/openai/keys.json, which only this package reads and writes. A
+// key is never returned: it enters only by PUT, no answer carries it (only
+// has_key), and it is removed from error texts before they are shown or logged
+// (see scrub for the known gap).
+//
+// No call to a real third-party server has been made: what is unverified, and
+// how to check it, is on Client.do.
 package openai
 
 import (
@@ -50,7 +65,9 @@ func invalidf(format string, a ...any) error {
 
 var nameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$`)
 
-// Store keeps the endpoints and their keys for one install folder.
+// Store keeps the endpoints and their keys for one install folder, in
+// platforms/openai/ (/platforms/ is in .gitignore). keys.json is plain text, and
+// its mode 0600 does not restrict other users on Windows.
 type Store struct {
 	mu  sync.Mutex
 	dir string
@@ -126,8 +143,9 @@ func writeFile(path string, v any) error {
 
 func (s *Store) save(eps []stored, keys map[string]string) error {
 	sort.Slice(eps, func(i, j int) bool { return eps[i].Name < eps[j].Name })
-	// Keys first: a crash between the two files leaves a key without an
-	// endpoint (unused), never an endpoint that is missing its key.
+	// Keys first: when a key is being added, a crash between the two writes
+	// leaves an unused key, not an endpoint missing its key. When a key or an
+	// endpoint is being removed, the same crash leaves the endpoint without one.
 	if err := writeFile(s.keysPath(), keys); err != nil {
 		return err
 	}
@@ -168,7 +186,8 @@ func (s *Store) get(name string) (Endpoint, string, error) {
 }
 
 // Put creates or replaces an endpoint. key nil keeps the stored key, an empty
-// key removes it. The returned Endpoint is what List shows.
+// key removes it. The returned Endpoint is what List shows. The length limits
+// count bytes, although the messages say characters.
 func (s *Store) Put(e Endpoint, key *string) (Endpoint, error) {
 	if !nameRe.MatchString(e.Name) {
 		return Endpoint{}, invalidf("the name must be 1 to 40 letters, digits, - or _")
@@ -256,8 +275,12 @@ func CleanURL(raw string) (string, error) {
 	return u.String(), nil
 }
 
-// checkTransport refuses to send a key in clear text over the internet: plain
-// http is accepted for this machine and for private addresses, https always.
+// checkTransport refuses to send a key in clear text over the internet. With a
+// key, plain http is accepted for localhost, *.localhost and loopback, private
+// or link-local IP addresses; anything else, a LAN host name included, needs
+// https. An endpoint is checked when it is stored, not on each call. Calls
+// follow the environment's proxy settings, so a plain-http request to a private
+// address goes through such a proxy unless NO_PROXY covers it.
 func checkTransport(rawURL string, hasKey bool) error {
 	if !hasKey {
 		return nil

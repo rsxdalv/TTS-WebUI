@@ -14,10 +14,17 @@ import (
 // The layout is the one the Python generators write (decorator_add_base_filename,
 // decorator_save_wav, decorator_save_metadata): outputs/<name>/<name>.wav, .json
 // and .png, with <name> = <date>__<model>__<title>. History lists a folder for
-// its .wav and the PNG, and the Outputs page reads the .json for its "date".
+// its .wav and the PNG, and the Outputs page reads the .json for its "date", so
+// old and new clips are listed alike. testdata/legacy holds a folder a real
+// legacy generation wrote.
 
 // promptToTitle is tts_webui/utils/prompt_to_title.py, character for character:
-// the replacements in that order, then the first 15 characters.
+// the replacements in that order, then the first 15 characters. The folder's
+// label goes through it too, so a long endpoint name is cut.
+//
+// Known gap, from that list: *, <, >, |, tabs and carriage returns are not
+// replaced. On Windows a title keeping one cannot be saved: the request fails
+// after the endpoint has already generated the audio.
 func promptToTitle(s string) string {
 	for _, c := range []string{" ", ":", "'", "\"", "\\", ".", ",", "(", ")", "?", "!", "/", "\n"} {
 		s = strings.ReplaceAll(s, c, "_")
@@ -74,9 +81,10 @@ type meta struct {
 	Fields orderedJSON
 }
 
-// saveGeneration writes the clip, its metadata and its waveform into
-// <root>/outputs. The folder is built under a hidden name and renamed when it
-// is complete, so History never lists half a generation.
+// saveGeneration writes the clip (the WAV as received), its metadata and its
+// waveform into <root>/outputs. The folder is built under a hidden name,
+// outputs/.incoming-* (History skips names starting with a dot), and renamed
+// when it is complete, so History never lists half a generation.
 func saveGeneration(root string, now time.Time, m meta, wavBytes []byte, w wavInfo) (saved, error) {
 	png, err := w.waveformPNG()
 	if err != nil {

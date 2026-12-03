@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "vall-e-x",
+  "tagline": "An open reproduction of Microsoft's VALL-E X: speech and voice cloning in English, Chinese and Japanese.",
+  "summary": "VALL-E X is a method Microsoft described in a 2023 paper without releasing code or weights. The model here is an open reproduction of it, trained and published by Songting (Plachtaa), not Microsoft's own. It turns text into phonemes, and two transformers of about 150 million parameters each predict EnCodec audio tokens from them. A recording of 3 to 10 seconds is enough as a voice prompt, and a prompt in one language can speak another. Unlike Microsoft's version, it has no speech-to-speech translation. The code and the released checkpoint are under the MIT license.",
+  "facts": [
+    "English, Chinese, Japanese",
+    "Two 150M transformers",
+    "Zero-shot voice cloning",
+    "MIT license",
+    "Released August 2023",
+    "by Songting (Plachtaa)"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://plachtaa.github.io/vallex/",
+      "note": "Audio samples from the reproduced model, set beside samples of Microsoft's, on the author's page."
+    },
+    {
+      "kind": "code",
+      "label": "VALL-E-X on GitHub",
+      "href": "https://github.com/Plachtaa/VALL-E-X",
+      "note": "The author's implementation, with usage, examples and the FAQ. Archived."
+    },
+    {
+      "kind": "code",
+      "label": "The packaged copy this app installs",
+      "href": "https://github.com/rsxdalv/VALL-E-X",
+      "note": "rsxdalv's fork of the author's code, the source of the package behind the Python extension."
+    },
+    {
+      "kind": "weights",
+      "label": "Checkpoint on Hugging Face",
+      "href": "https://huggingface.co/Plachta/VALL-E-X",
+      "note": "The released checkpoint, vallex-checkpoint.pt. MIT license, not gated."
+    },
+    {
+      "kind": "library",
+      "label": "Vocos on GitHub",
+      "href": "https://github.com/gemelo-ai/vocos",
+      "note": "The decoder that turns the predicted audio tokens into sound, in place of EnCodec's own."
+    },
+    {
+      "kind": "paper",
+      "label": "VALL-E X",
+      "href": "https://arxiv.org/abs/2303.03926",
+      "note": "Zhang et al. (Microsoft), 2023. Cross-lingual speech synthesis, the method reproduced here."
+    },
+    {
+      "kind": "paper",
+      "label": "VALL-E",
+      "href": "https://arxiv.org/abs/2301.02111",
+      "note": "Wang et al. (Microsoft), 2023. The earlier neural codec language model that VALL-E X extends."
+    },
+    {
+      "kind": "article",
+      "label": "Model card",
+      "href": "https://github.com/Plachtaa/VALL-E-X/blob/master/model-card.md",
+      "note": "The author's description of the two transformers and their sizes."
+    },
+    {
+      "kind": "voices",
+      "label": "Preset voices",
+      "href": "https://github.com/Plachtaa/VALL-E-X/tree/master/presets",
+      "note": "The speaker presets that come with the author's code."
+    }
+  ],
+  "caution": "This is not Microsoft's model, and as of December 2026 the author's repository is archived, with no support or updates. A voice prompt and the speech made from it should together stay under about 22 seconds in one pass; longer text is generated in parts."
+}

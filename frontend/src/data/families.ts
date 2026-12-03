@@ -83,51 +83,7 @@ export const FAMILIES: Family[] = [
       },
       ...spaceVariants("kokoro"),
     ],
-    // Links taken from the model card at huggingface.co/hexgrad/Kokoro-82M (read 2026-11-29).
-    about: {
-      tagline: "A small, fast, open-weight text-to-speech model.",
-      summary:
-        "Kokoro has 82 million parameters and is made by hexgrad. It is built on the StyleTTS 2 architecture with an ISTFTNet decoder. The model card is its home page: there is no separate website, and no paper of Kokoro's own.",
-      facts: ["82M parameters", "StyleTTS 2", "ISTFTNet decoder", "by hexgrad"],
-      links: [
-        {
-          kind: "demo",
-          label: "Official demo",
-          href: "https://huggingface.co/spaces/hexgrad/Kokoro-TTS",
-          note: "The author's own Hugging Face Space. It refuses to be shown inside other sites, so it opens on huggingface.co.",
-        },
-        {
-          kind: "code",
-          label: "kokoro on GitHub",
-          href: "https://github.com/hexgrad/kokoro",
-          note: "The Python package, with usage and advanced options.",
-        },
-        {
-          kind: "weights",
-          label: "Model card",
-          href: "https://huggingface.co/hexgrad/Kokoro-82M",
-          note: "The weights, voices, samples, evaluation and license.",
-        },
-        {
-          kind: "library",
-          label: "Misaki on GitHub",
-          href: "https://github.com/hexgrad/misaki",
-          note: "The grapheme-to-phoneme library that turns text into phonemes for Kokoro.",
-        },
-        {
-          kind: "paper",
-          label: "StyleTTS 2",
-          href: "https://arxiv.org/abs/2306.07691",
-          note: "Li et al., 2023. The architecture Kokoro is built on.",
-        },
-        {
-          kind: "paper",
-          label: "ISTFTNet",
-          href: "https://arxiv.org/abs/2203.02395",
-          note: "The decoder design the model card cites.",
-        },
-      ],
-    },
+    library: true,
   },
   {
     id: "pocket-tts",
@@ -201,71 +157,7 @@ export const FAMILIES: Family[] = [
       },
       ...spaceVariants("chatterbox"),
     ],
-    // From the official README (github.com/resemble-ai/chatterbox) and the models' Hugging Face metadata, read 2026-11-29.
-    about: {
-      tagline: "A family of open-source text-to-speech models with zero-shot voice cloning.",
-      summary:
-        "Chatterbox is a family of open-source TTS models from Resemble AI. The original has 500 million parameters and lets you tune exaggeration and guidance. Chatterbox-Turbo (350M, English) is built for low-latency voice agents and understands tags such as [laugh] and [cough]. Chatterbox-Nano (110M, English) targets CPUs. Multilingual V3 (500M) covers 23 or more languages, and six single-language finetunes exist for Chinese, Spanish (Latin America and Spain), Portuguese (Brazil and Portugal) and Hindi. The reference code puts Resemble AI's Perth watermark in everything it generates.",
-      facts: ["500M / 350M / 110M models", "23+ languages", "Zero-shot voice cloning", "Perth watermark", "MIT license", "by Resemble AI"],
-      links: [
-        {
-          kind: "demo",
-          label: "Original Chatterbox demo",
-          href: "https://huggingface.co/spaces/ResembleAI/Chatterbox",
-          note: "Resemble AI's own Hugging Face Space for the original model. It opens on huggingface.co.",
-        },
-        {
-          kind: "demo",
-          label: "Chatterbox-Turbo demo",
-          href: "https://huggingface.co/spaces/ResembleAI/chatterbox-turbo-demo",
-          note: "The English Turbo model, with paralinguistic tags such as [laugh]. It also opens inside this app.",
-        },
-        {
-          kind: "demo",
-          label: "Listen to samples",
-          href: "https://resemble-ai.github.io/chatterbox_demopage/",
-          note: "Audio samples from the original model, on Resemble AI's demo page.",
-        },
-        {
-          kind: "code",
-          label: "chatterbox on GitHub",
-          href: "https://github.com/resemble-ai/chatterbox",
-          note: "The Python package, installed with pip install chatterbox-tts. Kept as a public archive: no support or updates.",
-        },
-        {
-          kind: "weights",
-          label: "Model card: Chatterbox",
-          href: "https://huggingface.co/ResembleAI/chatterbox",
-          note: "The original and multilingual weights. MIT license, not gated.",
-        },
-        {
-          kind: "weights",
-          label: "Model card: Chatterbox-Turbo",
-          href: "https://huggingface.co/ResembleAI/chatterbox-turbo",
-          note: "The 350M English model, distilled for speed.",
-        },
-        {
-          kind: "weights",
-          label: "Model card: Chatterbox-Nano",
-          href: "https://huggingface.co/ResembleAI/chatterbox-nano",
-          note: "The 110M model for on-device and CPU use.",
-        },
-        {
-          kind: "library",
-          label: "Perth on GitHub",
-          href: "https://github.com/resemble-ai/perth",
-          note: "Resemble AI's watermarker, used to mark generated audio and to detect the mark.",
-        },
-        {
-          kind: "article",
-          label: "Why Resemble AI went all in on deepfake detection",
-          href: "https://www.resemble.ai/resources/why-a-former-voice-ai-company-went-all-in-on-deepfake-detection",
-          note: "Resemble AI's account of why it moved away from voice AI, the reason Chatterbox is retired.",
-        },
-      ],
-      caution:
-        "Chatterbox is retired. As of August 2026 its README calls it retired research that is no longer maintained, and says Resemble AI no longer sells text-to-speech or voice cloning. The code and weights stay public under the MIT license, with no support or updates.",
-    },
+    library: true,
   },
 ];
 

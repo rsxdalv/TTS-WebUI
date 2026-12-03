@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "family": "seamless-m4t",
+  "tagline": "Meta's model for translating speech and text across languages, with spoken or written output.",
+  "summary": "SeamlessM4T is Meta's multilingual, multimodal translation model: one model for speech-to-speech, speech-to-text, text-to-speech and text-to-text translation, and for speech recognition. The v2 model cards list 101 languages for speech input, 96 for text and 35 for speech output. There are three checkpoints: v2 Large and the first Large (2.3 billion parameters each) and the first Medium (1.2 billion). This app runs v2 Large through Hugging Face Transformers, to speak a translation of typed text or of an audio file. Meta's code is MIT licensed, while the SeamlessM4T weights are CC BY-NC 4.0.",
+  "facts": ["Speech and text translation", "35 spoken output languages", "2.3B parameters (v2 Large)", "Weights: CC BY-NC 4.0", "by Meta"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Meta's translation demo",
+      "href": "https://seamless.metademolab.com/m4t",
+      "note": "Meta's research demo for translating speech, linked from the project's README. It opens on Meta's own site."
+    },
+    {
+      "kind": "code",
+      "label": "seamless_communication on GitHub",
+      "href": "https://github.com/facebookresearch/seamless_communication",
+      "note": "Meta's code for the Seamless models, with the list of checkpoints, inference tools and licenses."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: v2 Large",
+      "href": "https://huggingface.co/facebook/seamless-m4t-v2-large",
+      "note": "The checkpoint this app runs, with the table of supported languages."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Large (v1)",
+      "href": "https://huggingface.co/facebook/seamless-m4t-large",
+      "note": "The first 2.3B model."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Medium (v1)",
+      "href": "https://huggingface.co/facebook/seamless-m4t-medium",
+      "note": "The smaller 1.2B model from the first release."
+    },
+    {
+      "kind": "library",
+      "label": "SeamlessM4T v2 in Transformers",
+      "href": "https://huggingface.co/docs/transformers/model_doc/seamless_m4t_v2",
+      "note": "The Hugging Face Transformers documentation for the v2 model."
+    },
+    {
+      "kind": "paper",
+      "label": "SeamlessM4T",
+      "href": "https://arxiv.org/abs/2308.11596",
+      "note": "Massively Multilingual & Multimodal Machine Translation, 2023. The paper on the first release."
+    },
+    {
+      "kind": "paper",
+      "label": "Seamless",
+      "href": "https://arxiv.org/abs/2312.05187",
+      "note": "Multilingual Expressive and Streaming Speech Translation, 2023. The paper to cite for SeamlessM4T v2."
+    },
+    {
+      "kind": "article",
+      "label": "Meta's announcement",
+      "href": "https://ai.meta.com/blog/seamless-m4t/",
+      "note": "Meta's introduction of SeamlessM4T, August 2023."
+    }
+  ],
+  "caution": "The model weights are licensed CC BY-NC 4.0: non-commercial use only. Meta warns that the model can mishear what is said and can produce inaccurate or toxic output, so check a translation before you rely on it."
+}

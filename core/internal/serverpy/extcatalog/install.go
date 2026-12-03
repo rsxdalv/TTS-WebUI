@@ -18,10 +18,15 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
 )
 
-// serveInstall streams an install, an uninstall or a dependency check as
-// NDJSON: {"line": "..."} per output line, then {"done": true, "ok": bool}.
-// Problems found before anything runs (unknown package, a check of a native
-// extension, another install running) are ordinary JSON errors.
+// serveInstall streams an install, an uninstall or a dependency check (see stream). The package is looked up by name
+// in the merged lists, interface first: no requirements string is taken from the caller, and built-ins are refused.
+// The names "audiocpp" and "onnx" install and remove those platforms.
+//
+// A dependency check is a pip dry run of the requirements in the main env, so it is refused for an entry with a venv
+// of its own and on an install that has no main env.
+//
+// Problems found before anything runs (unknown package, a refused check, another install running) are ordinary JSON
+// errors.
 func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) {
 	o, err := body(w, r)
 	if err == nil {
@@ -230,9 +235,9 @@ func (s *Store) latestVersion(ctx context.Context, pkg string) string {
 	return version
 }
 
-// stream writes the NDJSON answer of an install: one {"line": "..."} per
-// output line, {"plan": [...]} and {"step": {...}} for a page that shows the
-// steps (see platform.Reporter), then {"done": true, "ok": bool}.
+// stream writes the application/x-ndjson answer of an install: one {"line": "..."} per output line,
+// {"plan": [...]} and {"step": {...}} for a page that shows the steps (see platform.Reporter), then
+// {"done": true, "ok": bool}. A failure after the stream has started is lines plus "ok": false.
 func (s *Store) stream(w http.ResponseWriter, r *http.Request, run func(context.Context, func(string)) bool) {
 	w.Header().Set("Content-Type", "application/x-ndjson")
 	w.Header().Set("Cache-Control", "no-store")
@@ -287,8 +292,9 @@ func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	}
 }
 
-// pipInstall is pip_install_wrapper: pip install <requirements> gradio==5.49.1
-// in the main env. With dryRun it is the dependency check (--dry-run).
+// pipInstall is pip_install_wrapper: pip install <requirements> gradio==5.49.1 in the main env, the requirements
+// split like shlex.split and passed as arguments, never through a shell. With dryRun it is the dependency check
+// (--dry-run).
 func (s *Store) pipInstall(ctx context.Context, entry *Obj, dryRun bool, emit func(string)) bool {
 	name := entry.Str("name")
 	if name == "" {
@@ -325,8 +331,9 @@ func (s *Store) pipInstallTokens(ctx context.Context, entry *Obj, toks []string,
 	return ok
 }
 
-// uninstall removes an entry: its venv when it runs in one, otherwise pip
-// uninstall in the main env.
+// uninstall removes an entry by what it runs on: its platform for an ONNX engine or an audio.cpp model, its venv for
+// an own-venv entry (the running engine is stopped first, see Options.StopEngine), otherwise pip uninstall in the
+// main env.
 func (s *Store) uninstall(ctx context.Context, entry *Obj, emit func(string)) bool {
 	if s.isONNX(entry.Str("package_name")) {
 		return s.onnxRemove(ctx, entry, emit)
@@ -386,6 +393,7 @@ func (s *Store) venvSetupTokens(ctx context.Context, entry *Obj, reqToks []strin
 	return ok
 }
 
+// unsafeName is replaced by "_" in a log file name: the name comes from the entry.
 var unsafeName = regexp.MustCompile(`[<>:"/\\|?*]`)
 
 // writeLog writes installer_scripts/logs/<type>-<name>.log like write_log.

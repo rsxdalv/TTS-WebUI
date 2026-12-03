@@ -7,17 +7,11 @@ import (
 	"strings"
 )
 
-// The Extension Catalog tab installs the entries it parsed. They come from a
-// pasted text or from the catalog iframe's messages, so the requirements in
-// them are untrusted input: they are validated hard before anything runs.
-//
-// The by-name install (POST /api/extcatalog/install) is unchanged: it takes
-// the requirements from the catalog files, not from the caller. This file adds
-// the entry-based install (POST /api/extcatalog/install-entry), where the
-// caller hands over the entry and Go uses its own requirements and proxy.
-
-// serveInstallEntry streams the install of one entry, like serveInstall does
-// for a package name.
+// serveInstallEntry streams the install of one entry, like serveInstall does for a package name, but the caller hands
+// over the entry and Go uses its own requirements and proxy (the by-name install takes them from the lists). Those
+// requirements are untrusted input: each is checked against a whitelist (checkRequirement) before the entry's own
+// install runs. The entry also needs the keys the parse step checks (validateEntry). Nothing in the repository calls
+// this route.
 func (s *Store) serveInstallEntry(w http.ResponseWriter, r *http.Request) {
 	o, err := body(w, r)
 	if err == nil {
@@ -57,8 +51,8 @@ func (s *Store) serveInstallEntry(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// installEntry installs one entry: its own requirements and its own proxy
-// ("native" means the venv path), never a package looked up by name.
+// installEntry installs one entry: its own requirements and its own proxy ("native" means the venv path), never a
+// package looked up by name. A refused requirement is a line in the stream and a failed install.
 func (s *Store) installEntry(ctx context.Context, entry *Obj, pl plan, emit func(string)) bool {
 	name := entry.Str("name")
 	if name == "" {
@@ -92,13 +86,12 @@ func (s *Store) installEntry(ctx context.Context, entry *Obj, pl plan, emit func
 // pip's ext:: runs any command.
 var reqSchemes = map[string]bool{"https": true, "git+https": true}
 
-// validateRequirements checks an untrusted requirements string and returns
-// its tokens (split like Python's shlex.split).
+// validateRequirements checks an untrusted requirements string and returns its tokens (split like Python's
+// shlex.split). The tokens reach pip / uv pip as arguments, never through a shell.
 //
-// A requirement must be a package name with optional version specifiers
-// (pkg[extra]>=1.0) or an https URL (git+https://host/repo@ref). It may not
-// be an option (pip takes options from the same place), a local path, or
-// anything with a shell metacharacter in it.
+// A requirement must be a package name with optional version specifiers (pkg[extra]>=1.0) or an https URL
+// (git+https://host/repo@ref). It may not be an option (pip takes options from the same place, for example
+// --index-url or -e), a local path, a direct URL (name @ url), or anything with a shell metacharacter in it.
 func validateRequirements(req string) ([]string, error) {
 	toks, err := shellSplit(req)
 	if err != nil {

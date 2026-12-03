@@ -20,7 +20,29 @@ const (
 	maxBody = 4 << 20
 )
 
-// Handler serves the API under Prefix.
+// Handler serves the API under Prefix, to loopback callers that send Options.Token in TokenHeader (403 otherwise).
+//
+//	GET  list?kind=interface|decorator     the merged entries
+//	GET  catalog                           CatalogDoc
+//	POST refresh                           RefreshResult; 502 when the fetch fails
+//	GET  resolve?kind=&extension_class=    Resolved
+//	POST parse {"text"}                    ParseResult
+//	POST add {"entries"}                   AddResult
+//	POST install {"package_name"}          NDJSON; also gpu, model_cache, model_cache_path, audiocpp_row
+//	POST install-entry {"entry"}           NDJSON; also gpu, model_cache, model_cache_path
+//	POST uninstall {"package_name"}        NDJSON
+//	POST check-dependencies {"package_name"}  NDJSON of a pip dry run
+//	POST latest-version {"package_name"}   a JSON string
+//	GET  uv-platform                       the uv platform and the GPU choices
+//	GET  table?kind=                       a Markdown component marker
+//	GET  picker?kind=&label=               a Dropdown marker of the installable packages
+//
+// Errors are {"error": "..."}: 400 bad input, 403, 404 unknown package or path, 405 wrong method, 409 busy (another
+// install or catalog fetch) or a question the install needs answered, 500. install-entry, uv-platform, table and
+// picker have no caller in the repository.
+//
+// The React front passes on a subset under /api/go-data/extensions/ (react_ui_backend; CONTRACTS.md section 6). Its
+// add takes the pasted text and runs parse itself, so a browser cannot skip the parse.
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -46,6 +68,7 @@ func (s *Store) fail(w http.ResponseWriter, err error) {
 	writeJSON(w, code, map[string]string{"error": err.Error()})
 }
 
+// authorized is loopback plus the token. A Store without a token refuses everyone.
 func (s *Store) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -59,7 +82,8 @@ func (s *Store) authorized(r *http.Request) bool {
 	return subtle.ConstantTimeCompare(got[:], want[:]) == 1
 }
 
-// body reads a JSON object body, keeping key order.
+// body reads a JSON object body (Content-Type application/json, at most maxBody), keeping key order. Callers refuse
+// unknown fields with only.
 func body(w http.ResponseWriter, r *http.Request) (*Obj, error) {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		return nil, invalidf("Content-Type must be application/json")

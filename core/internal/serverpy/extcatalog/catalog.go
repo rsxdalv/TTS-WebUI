@@ -1,11 +1,14 @@
-// Package extcatalog is the Go side of the extension list tabs and the Custom
-// Extensions Installer: it reads and merges the extension files, validates and
-// records new entries, and runs the pip / uv installs, streaming their output.
-// Python reaches it through tts_webui/core_bridge (bridge.extcatalog).
+// Package extcatalog holds the extension lists, the installs and uninstalls, and the answer to "what loads". Every
+// install of an extension, platform or model goes through it.
 //
-// It also decides which extensions Python loads, in which order and in which
-// state (resolve.go). The merge is the one extensions_data_loader.py did (the file is
-// gone; the launcher's Extensions page uses this package with the app stopped).
+// It reads and merges the extension files (Store.Interface, Store.Decorators), checks and records pasted entries
+// (ParseInput, Store.Add), installs through the platforms while streaming their output, and resolves which extensions
+// load, in which order and state (Store.Resolve). Store.Handler is its HTTP API.
+//
+// It is mounted twice: on the app's control API and, for use with the app stopped, on the launcher, which builds its
+// own Store behind its own token guard and does not pass on parse, add or install-entry (they take pasted text; see
+// launcher/extensions.go). Python has bridge.extcatalog (tts_webui/core_bridge); its one user is the decorator loader
+// (see DecoratorsEnv).
 package extcatalog
 
 import (
@@ -68,7 +71,11 @@ type Options struct {
 // root; a test that wants the embedded files sets Options.NoEmbeddedCatalog false after clearing it.
 var noEmbeddedByDefault bool
 
-// Store serves the extcatalog API for one project root.
+// Store serves the extcatalog API for one project root. One install, uninstall or dependency check runs at a time per
+// Store (409 otherwise).
+//
+// Known limit: the app and the launcher each have a Store, with separate install locks and config mutexes, so both can
+// install into the same files at the same time. An install made while the app runs takes effect at its next start.
 type Store struct {
 	opts    Options
 	mu      sync.Mutex // serialises writes to extensions.external.json
@@ -152,9 +159,11 @@ func flattenTabs(doc *Obj) []*Obj {
 	return dedupe(out)
 }
 
-// Interface is get_interface_extensions: external > catalog > base. What the app decides about how an entry runs ("proxy" and
-// "ui_stage", appFields) is the base file's whenever it says one, whichever layer the entry itself came from: the web
-// catalog lists what exists, and it does not know which engines this app runs in their own environment.
+// Interface is the merged interface list: extensions.external.json over the catalog layer (catalogLayer) over
+// extensions.json, then the audio.cpp models; the first entry per package_name wins. What the app decides about how an
+// entry runs ("proxy" and "ui_stage", appFields) is the base file's whenever it says one, whichever layer the entry
+// itself came from: the web catalog lists what exists, and it does not know which engines this app runs in their own
+// environment.
 func (s *Store) Interface() []*Obj {
 	base, cat, ext := s.load(baseFile), s.catalogLayer(), s.load(externalFile)
 	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)
@@ -166,7 +175,7 @@ func (s *Store) Interface() []*Obj {
 	return out
 }
 
-// Decorators is get_decorator_extensions: external > catalog > base.
+// Decorators is the merged decorator list: external over catalog over base, first entry per package_name.
 func (s *Store) Decorators() []*Obj {
 	var all []*Obj
 	for _, doc := range []*Obj{s.load(externalFile), s.catalogLayer(), s.load(baseFile)} {

@@ -1,5 +1,5 @@
-// Command extcatalogd serves only the extcatalog API, for trying the extension
-// list tabs and the Custom Extensions Installer without the launcher:
+// Command extcatalogd serves only the extcatalog API, on loopback, for trying
+// it without the launcher:
 //
 //	extcatalogd -root <project root> -addr 127.0.0.1:18082 -token dev -python <python.exe>
 //	TTS_CORE_URL=http://127.0.0.1:18082 TTS_CORE_TOKEN=dev python ...

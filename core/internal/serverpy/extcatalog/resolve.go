@@ -9,18 +9,18 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/appconfig"
 )
 
-// DecoratorsEnv is the variable that carries the resolved decorators to
-// extension processes. They have no control API (no token), but their decorator
-// imports are resolved at import time like the main process's.
+// DecoratorsEnv is the variable that carries the resolved decorators to extension processes. They get no control
+// token (third-party code must not hold it), but their decorator imports are resolved at import time, so Go hands
+// them the answer (tts_webui/extensions_loader/decorator_extensions.py reads it).
 const DecoratorsEnv = "TTS_WEBUI_DECORATORS"
 
-// ConfigSource gives the disabled and autostart lists of config.json. It is
-// appconfig.Store, the only reader and writer of that file.
+// ConfigSource gives the disabled and autostart lists of config.json. It is appconfig.Store: the lists are read on
+// every call, under its mutex, and a value of the wrong type is an error, never read as "nothing disabled".
 type ConfigSource interface {
 	ExtensionLists() (appconfig.ExtensionLists, error)
 }
 
-// Loadable is one extension Python imports and registers, in load order.
+// Loadable is one extension of a Resolve answer, in load order.
 type Loadable struct {
 	PackageName  string `json:"package_name"`
 	Name         string `json:"name"`
@@ -51,12 +51,14 @@ type Resolved struct {
 	DisabledNames []string `json:"disabled_names,omitempty"`
 }
 
-// Resolve is the ordered list of extensions of one kind and class that Python
-// loads. It is the merged list (external > catalog > base) reduced to the
-// entries of that type and class, each with the state from config.json.
-// Disabled entries stay in the list: the interface shows a "[Disabled]" tab and
-// the decorator loader prints that it skips them. An entry without a
-// package_name cannot be imported and is left out.
+// Resolve is the ordered list of the extensions of one kind ("interface" or "decorator") and extension_class: the
+// merged list reduced to the entries whose extension_type and extension_class match, each with its state from
+// config.json. Enabled is "not in extensions.disabled" (for decorators, "not in extensions.disabled_decorators");
+// Autostart is "in extensions.autostart" (interface only). Disabled entries stay in the list. An entry without a
+// package_name cannot be imported and is left out with a log line; a missing name is the package_name.
+//
+// It answers the launcher's autostart, the React front's state and DecoratorEnv. The only Python that imports what is
+// listed is the decorator loader.
 func (s *Store) Resolve(kind, class string) (Resolved, error) {
 	list, err := s.List(kind)
 	if err != nil {
@@ -118,8 +120,10 @@ func (s *Store) Resolve(kind, class string) (Resolved, error) {
 	return out, nil
 }
 
-// DecoratorEnv is the environment variable that hands the resolved decorators
-// (both classes) to an extension process: {"outer": Resolved, "inner": Resolved}.
+// DecoratorEnv is the DecoratorsEnv assignment for an extension process, with both classes:
+// {"outer": Resolved, "inner": Resolved}. It is computed at each engine start.
+//
+// Open question (Rob): whether extension processes should apply decorators at all.
 func (s *Store) DecoratorEnv() ([]string, error) {
 	both := map[string]Resolved{}
 	for _, class := range []string{"outer", "inner"} {

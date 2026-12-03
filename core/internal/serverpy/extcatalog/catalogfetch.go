@@ -111,8 +111,9 @@ func (s *Store) current(name string) []byte {
 	return b
 }
 
-// Refresh fetches the catalog's files and keeps them. Nothing is written unless all three arrive and pass the
-// checks. One fetch runs at a time (errBusy otherwise).
+// Refresh fetches the catalog's files and keeps them. The source is Options.CatalogURL (else DefaultCatalogURL), never
+// something a request says. Nothing is written unless all three arrive and pass the checks. One fetch runs at a time
+// (errBusy otherwise).
 func (s *Store) Refresh(ctx context.Context) (RefreshResult, error) {
 	if !s.fetch.TryLock() {
 		return RefreshResult{}, fmt.Errorf("%w: the catalog is being fetched", errBusy)
@@ -175,8 +176,8 @@ func (s *Store) Refresh(ctx context.Context) (RefreshResult, error) {
 	return RefreshResult{Changed: changed, FetchedAt: now.Format(time.RFC3339), Source: doc.Source}, nil
 }
 
-// RefreshIfStale fetches when nothing was fetched in the last maxAge. It is what runs at start; a failure is
-// logged, not returned (the catalog in use stays).
+// RefreshIfStale fetches when nothing was fetched in the last maxAge. It is what the app runs at start (with 24 h); a
+// failure is logged, not returned (the catalog in use stays).
 func (s *Store) RefreshIfStale(ctx context.Context, maxAge time.Duration) {
 	if fi, ok := s.readFetchedInfo(); ok && time.Since(fi.At) < maxAge {
 		return

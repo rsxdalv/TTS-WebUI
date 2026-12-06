@@ -161,6 +161,11 @@ measured in the smoke run (step 5 of the next steps). Medium is a maybe via audi
 3. `core/internal/platform/audiocpp/server.go` + `handler.go`: a `Generate` method posting to `/v1/tasks/run`, returning WAV bytes; `core/react_ui_backend/core_audiocpp.go`: a `POST generate` route next to `speech` (same 8 MiB limit, same switch).
 4. `frontend/src/pages/audiocpp.tsx` (or a new `audiocppSfx.tsx`): the SFX form, only for models whose task is `sfx`/`music`; license line and "Powered by Stability AI" on the card (`core/internal/serverpy/extcatalog/audiocpp.go`, `audioDerived`).
 5. One real smoke run with the 1.6 GB `stable_audio_3_small_sfx_q8_0` ("footsteps on gravel, close perspective", 4 s): confirm the `gen` task value, the response shape, the sample rate (expected 44.1 kHz stereo) and the CPU time on this machine. Keep Rob's installed models (`AUDIOCPP_REAL_KEEP=1`), do not loop downloads.
+   **About page wiring (checked, nothing to add today):** the page `frontend/public/about-library/stable-audio.json` is already registered in `frontend/src/data/families.ts`
+   (`LIBRARY_FAMILIES` row `["stable-audio", "Stable Audio", "audio-music-generation", ["stable_audio"]]`: the Python extension joins by the package). The audio.cpp build joins by its group:
+   `core/internal/platform/audiocpp/build.go` `groupID("stable_audio")` = `stable-audio`, which equals the family id, so once Stable Audio 3 is offered its menu entry gets
+   "About Stable Audio" with no `families.ts` edit (no extra `groups` entry needed). Optional, in `build.go` `familyBuilds`: `"stable_audio": {Of: "tts_webui_extension.stable_audio"}` to list
+   the audio.cpp build under the Python entry instead of as its own entry.
 6. Later, only if wanted: Small Music + init/inpaint (raise `max_request_body_bytes`, send `audio_base64`); a Python `stable_audio_3` extension for people who prefer the reference code (needs HF token UI, work package E in `AUDIOCPP-ROOT.md`).
 
 ## 6. What was not verified

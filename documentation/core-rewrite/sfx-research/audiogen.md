@@ -62,6 +62,38 @@ machine-learning amateurs; "should not be used on downstream applications withou
 | ONNX platform (`platforms/onnx`, `core/internal/platform/onnx`) | **No** | The catalog maps HF `text-to-audio` to task `audio-gen`, but a web search found **no ONNX export** of audiogen-medium (only Stable Audio 3 Medium has one). An export is also not trivial: autoregressive 1.5B LM with a delay pattern, KV cache, CFG, EnCodec decoder. |
 | Other runtimes | A third-party **Vokra GGUF** exists (`vokra/audiogen-medium`, 3.5 GB, cc-by-nc-4.0) but needs the Vokra runtime, which this app does not have. No llama.cpp or transformers route found (Transformers supports MusicGen, not AudioGen, as far as I could see: unverified). | Not worth a new runtime for a non-commercial model. |
 
+## Footprint
+
+Rob's machine for reference: GTX 1070, 8 GB (`nvidia-smi` here). Labels: **published** = in a source below; **derived** = arithmetic from published sizes; **estimate** = mine, unmeasured; **not stated** = nobody published it.
+
+**Disk**
+
+| Part | Size | Label |
+|---|---|---|
+| `facebook/audiogen-medium` `state_dict.bin` (the LM) | 3,678,455,287 B (3.68 GB) | published (HF API) |
+| `compression_state_dict.bin` (EnCodec 16 kHz) | 235,740,815 B (0.24 GB) | published (HF API) |
+| T5 text encoder: **t5-large** (`T5Conditioner`; AudioCraft's `config/conditioner/text2sound.yaml` names `t5-large`, and the MLX port's card says "T5-large, d_model=1024, 24 layers") | `t5-large` `model.safetensors` 2,950,736,730 B (2.95 GB) | published sizes; that the *released checkpoint* uses t5-large is from the training config and the MLX card, not from the checkpoint itself (not downloaded) |
+| **Total download** | **about 6.9 GB** (3.68 + 0.24 + 2.95) | derived |
+
+`T5EncoderModel.from_pretrained("t5-large")` fetches the whole T5 file (encoder and decoder) although only the encoder (about 1.3 GB in fp32) is kept in memory. The
+extension today says nothing about the T5 download, so the first run silently pulls the extra 2.95 GB into the Hugging Face cache (MusicGen uses t5-base, 0.89 GB, so a
+user with only MusicGen has not got it). `facebook/audiogen-medium` is the **only** released AudioGen checkpoint: AudioCraft's docs say "1 pre-trained model", and the
+Hugging Face search by author `facebook` returns only that one. Other "AudioGen" repos are re-packagings (Vokra GGUF, MLX) or a different model (Dasheng-AudioGen).
+
+**Memory**
+
+- Published: AudioCraft's `docs/AUDIOGEN.md` says "a GPU with at least 16 GB of memory for running inference with the medium-sized models (~1.5B parameters)". Nothing else is stated by Meta (RAM: not stated).
+- Our loader (`audiocraft/models/loaders.py`, `builders.py`): LM `dtype` is **float16 on CUDA, float32 on CPU**. The T5 encoder stays float32 on its device and runs under autocast when the checkpoint config asks for it.
+- Derived/estimate for CUDA, fp16: the checkpoint file is 3.68 GB (the stored dtype is not known to me; 1.5B parameters in fp16 would be 3.0 GB), plus T5 encoder about 1.3 GB, plus EnCodec about 0.1 GB, so **weights about 4.5 to 5 GB**. The KV cache is small (about 0.3 GB for 10 s with the doubled classifier-free-guidance batch). With activations and the CUDA context, a **peak around 5.5 to 6.5 GB: estimate, unmeasured**. The docs' 16 GB looks like a safe upper bound, not a measured need.
+- Estimate for CPU, fp32: the LM doubles to roughly 6 to 7.5 GB, plus T5 and EnCodec, so **about 8 to 10 GB of RAM**, estimate.
+- **Fits a GTX 1070 8 GB?** On memory, plausibly yes (estimate above, about 1.5 to 2.5 GB spare), if nothing else holds the GPU (the DAW, other engines: one model loaded at a time is the app's rule). Two risks, both **unverified**: (a) Pascal cards run fp16 arithmetic at a small fraction of fp32 speed, so fp16 may be slow there; (b) the venv's torch 2.11+cu126 must still ship Pascal (sm_61) kernels. A real run on the 1070 is the only way to know, and is the same single 3.9 GB (plus 2.95 GB T5) download as in "Gaps".
+
+**Speed (real-time factor, seconds of compute per second of audio)**
+
+- Published: none. The model card only says the design has "50 auto-regressive steps per second of audio", which is why it is faster than the paper's model. No RTF, no tokens/s, no hardware table: **not stated**.
+- Derived: 10 s of audio is 500 AR steps, each a forward pass of the 1.5B LM over a batch of 2 (CFG, `cfg_coef` 3). Decoding is memory-bound, so the floor is weights read per step: about 3 GB at 256 GB/s on a 1070 is roughly 12 ms per step.
+- **Estimate, not measured:** with PyTorch overhead, about **0.5 to 1 RTF on a modern GPU** (5 to 10 s for a 10 s effect) and **about 1.5 to 4 RTF on the 1070** if fp16 behaves (15 to 40 s for 10 s); CPU much slower (more than 5 RTF). Treat these as guesses to be replaced by one timed run after the xformers fix. For sound effects of 2 to 5 s the wait is seconds to a minute, not an obstacle by itself.
+
 ## Does it run today? (what is known, what is not)
 
 - The musicgen engine starts and says "ready", but every generate returns `500` because `MusicGen.get_pretrained` fails with
@@ -83,6 +115,19 @@ machine-learning amateurs; "should not be used on downstream applications withou
 5. Output handling: check that a `tokens=None` result and mono 16 kHz audio save, play and "send to DAW" fine (see `DAW-PLAN.md` for the DAW's sample-rate handling). Unverified.
 6. Hardware: no measured VRAM or CPU speed; the doc's 16 GB figure may scare off 8 to 12 GB users who could run it in fp16.
 
+## About page
+
+AudioGen gets its **own** page, `frontend/public/about-library/audiogen.json` (checked with `npx vite-node scripts/check-about.mjs audiogen`: schema ok, all 6 links ok).
+Reason, from `ABOUT-LIBRARY.md`: a page belongs to a model family, not to the way it runs; AudioGen is a different model from MusicGen (sound effects, 16 kHz, own
+model card, own paper), like MAGNeT, which is also its own family although it ships in a separate extension. `musicgen.json` already mentions AudioGen three times
+(summary, a weights link, a note) and each is still correct, so it is left unchanged. The page carries the non-commercial wording (code MIT, weights CC-BY-NC 4.0,
+a `caution`). It does **not** say "currently failing on xformers": a library file is shipped text and would go stale the day LAB-139 lands; that state lives here.
+
+**Not wired:** `frontend/src/data/families.ts` has no `audiogen` row, so there is no "About AudioGen" menu link yet and `/about/audiogen` is reached only by its address.
+A `LIBRARY_FAMILIES` row joins by Python package, and AudioGen has none of its own (its package is `musicgen`, already taken by the `musicgen` family), so the row needs
+a small decision first: a family with the engine variant pointing at the musicgen package page but no `pkg` join, or a per-model menu entry. I did not touch
+`families.ts` (shared, and the About plan wires it once at the end).
+
 ## Next steps
 
 1. Let the LAB-139 xformers fix land first (it is the blocker for AudioGen too); then run one 3 s generation of AudioGen and record VRAM and time. Files: `tts_webui_extension/musicgen/musicgen_tab.py` in `rsxdalv/tts_webui_extension.musicgen`.
@@ -92,6 +137,9 @@ machine-learning amateurs; "should not be used on downstream applications withou
 
 ## Sources
 
+- T5 sizes: https://huggingface.co/api/models/t5-large?blobs=true , https://huggingface.co/api/models/t5-base?blobs=true
+- AudioCraft text-to-sound conditioner config (t5-large): https://github.com/facebookresearch/audiocraft/blob/main/config/conditioner/text2sound.yaml
+- MLX port card (T5-large, 10 s, 4 codebooks): https://huggingface.co/mlx-community/audiogen-medium-mlx
 - HF model card, `facebook/audiogen-medium` (license, size, usage): https://huggingface.co/facebook/audiogen-medium
 - HF API, file sizes and `gated: false`: https://huggingface.co/api/models/facebook/audiogen-medium?blobs=true
 - AudioGen model card (license sentence, training data, 10 s, intended use): https://github.com/facebookresearch/audiocraft/blob/main/model_cards/AUDIOGEN_MODEL_CARD.md

@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "family": "audiogen",
+  "tagline": "A model from Meta AI that makes sound effects and ambience from a text description.",
+  "summary": "AudioGen is Meta AI's text-to-sound model, part of the AudioCraft library. This is the second version, which follows the MusicGen design: one transformer writes the tokens of a 16 kHz EnCodec audio tokenizer, and a T5 text encoder reads the description. The released model has 1.5B parameters, was trained on 10-second clips from sound-effect collections and public audio datasets, and makes mono audio at 16 kHz. It cannot make realistic vocals and works best with English descriptions. It is not the model from the 2022 paper, and Meta publishes one checkpoint, AudioGen Medium. In this app it runs inside the MusicGen extension. The code is under the MIT license, but the weights are under CC-BY-NC 4.0, which does not allow commercial use.",
+  "facts": [
+    "1.5B parameters",
+    "Sound effects and ambience from text",
+    "Mono, 16 kHz, trained on 10 s clips",
+    "English prompts",
+    "Code MIT, weights CC-BY-NC 4.0",
+    "by Meta AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://felixkreuk.github.io/audiogen/",
+      "note": "The sample page of the original AudioGen paper. The released model is a newer version, so it sounds different."
+    },
+    {
+      "kind": "code",
+      "label": "AudioGen in AudioCraft",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/docs/AUDIOGEN.md",
+      "note": "Usage, hardware needs and training, in Meta's AudioCraft repository."
+    },
+    {
+      "kind": "code",
+      "label": "AudioGen model card",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/model_cards/AUDIOGEN_MODEL_CARD.md",
+      "note": "Meta's model card: what changed from the paper, training data, limits and the license."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: AudioGen Medium",
+      "href": "https://huggingface.co/facebook/audiogen-medium",
+      "note": "The 1.5B sound-effects model on Hugging Face. Weights under CC-BY-NC 4.0."
+    },
+    {
+      "kind": "library",
+      "label": "AudioCraft on GitHub",
+      "href": "https://github.com/facebookresearch/audiocraft",
+      "note": "The library that holds AudioGen, MusicGen and EnCodec. The code is MIT-licensed."
+    },
+    {
+      "kind": "paper",
+      "label": "AudioGen: Textually Guided Audio Generation",
+      "href": "https://arxiv.org/abs/2209.15352",
+      "note": "Kreuk et al., 2022. The AudioGen paper."
+    }
+  ],
+  "caution": "The model weights are licensed CC-BY-NC 4.0: no commercial use. Meta's model card says AudioGen is a research model that should not be used in downstream applications without further investigation and risk mitigation."
+}

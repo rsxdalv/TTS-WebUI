@@ -201,6 +201,10 @@ func (s *Store) audioDerived() []*Obj {
 				what = "music"
 			}
 			desc += " Makes " + what + " from a text prompt: no voices, a duration and a few other options."
+		case m.Task == "vc":
+			desc += " Converts the voice of an audio recording (audio in, audio out)."
+		case m.Task == "sep":
+			desc += " Splits an audio recording into stems (audio in, several audio files out)."
 		case len(m.Voices) > 0:
 			desc += fmt.Sprintf(" %d built-in voices.", len(m.Voices))
 		default:

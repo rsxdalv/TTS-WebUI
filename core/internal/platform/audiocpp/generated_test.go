@@ -63,3 +63,60 @@ func TestAHandWrittenModelReplacesItsGeneratedPackage(t *testing.T) {
 		}
 	}
 }
+
+// The generated list carries request options for text-to-speech models too (Maya1 cannot
+// speak without its `instruct`), and runs voice conversion and stem separation families as
+// their own tasks. No option names a file on the server: the page cannot fill it.
+func TestGeneratedOptionsAndAudioTasks(t *testing.T) {
+	byPkg := map[string]Model{}
+	for _, m := range Models {
+		byPkg[m.Package] = m
+	}
+	maya, ok := byPkg["audiocpp_maya1_q8_0"]
+	if !ok {
+		t.Fatal("maya1_q8_0 is not offered (the 3.8 GB Q8 package, besides the 6.4 GB default)")
+	}
+	if maya.task() != "tts" {
+		t.Errorf("maya1_q8_0 task = %q", maya.Task)
+	}
+	required := ""
+	for _, o := range maya.Options {
+		if o.Required {
+			required = o.Name
+		}
+	}
+	if required != "instruct" {
+		t.Errorf("maya1_q8_0 required option = %q, want instruct (options: %+v)", required, maya.Options)
+	}
+	for pkg, task := range map[string]string{
+		"audiocpp_seed_vc_mlx_q8_0": "vc", "audiocpp_rvc_f16": "vc", "audiocpp_meanvc2_120ms_40ms_f32": "vc",
+		"audiocpp_tone_color_vc_f32": "vc", "audiocpp_htdemucs_q8_0": "sep", "audiocpp_bs_roformer_q8_0": "sep",
+		"audiocpp_mel_band_roformer_q8_0": "sep", "audiocpp_ace_step_turbo_q8_0": "music",
+	} {
+		m, ok := byPkg[pkg]
+		if !ok {
+			t.Errorf("%s is not offered", pkg)
+			continue
+		}
+		if m.Task != task {
+			t.Errorf("%s task = %q, want %q", pkg, m.Task, task)
+		}
+	}
+	// A voice-conversion model that takes a speaker reference says so (the page asks for the file).
+	if !byPkg["audiocpp_seed_vc_mlx_q8_0"].Clone || byPkg["audiocpp_rvc_f16"].Clone {
+		t.Error("Clone: seed_vc takes a reference voice, rvc has voices of its own")
+	}
+	types := map[string]bool{"int": true, "float": true, "bool": true, "string": true, "enum": true}
+	n := 0
+	for _, m := range Models {
+		for _, o := range m.Options {
+			n++
+			if !types[o.Type] || strings.HasSuffix(o.Name, "_file") || o.Name == "reference_text" {
+				t.Errorf("%s: option %s (%s) is not for the page", m.Package, o.Name, o.Type)
+			}
+		}
+	}
+	if n < 100 {
+		t.Errorf("only %d request options in the whole list", n)
+	}
+}

@@ -138,9 +138,10 @@ type Family struct {
 	// Reference is true when the family takes a reference clip of the voice to clone (the
 	// spec's "clone" task or its "speaker_reference" capability).
 	Reference bool `json:"reference,omitempty"`
-	// Options are the spec's request options. Written only for the families named by
-	// -add-family (the platform's non-TTS tasks): the page builds its fields from them
-	// and the server refuses any other name.
+	// Options are the spec's request options (see pageOptions for which). Written for every
+	// family of the platform's list (not in -all mode, the searcher's catalog, unless the
+	// family is named by -add-family): the page builds its fields from them and the platform
+	// refuses any other name.
 	Options []Option `json:"options,omitempty"`
 	// ReferenceText says whether the family takes the transcript of the reference clip
 	// ("optional" or "required"); a model that does not list the option refuses the request.
@@ -165,7 +166,8 @@ type Package struct {
 	Format    string `json:"format,omitempty"`
 	Default   bool   `json:"default,omitempty"`
 	// Task is what the package does when that is not text to speech: "sfx" or "music" (the
-	// platform runs both through audio.cpp's gen route). Empty for a TTS package.
+	// platform runs both through audio.cpp's gen route), "vc" (voice conversion) or "sep"
+	// (stem separation). Empty for a TTS package.
 	Task   string   `json:"task,omitempty"`
 	GGUF   string   `json:"gguf,omitempty"`
 	GGUFs  []string `json:"ggufs,omitempty"`
@@ -382,7 +384,7 @@ func main() {
 	pin := flag.String("pin", "", "comma-separated repo@commit for repos other than "+hfRepo+", to reproduce an earlier run")
 	pinFile := flag.String("pin-file", "", "an earlier output whose repos and commits are pinned the same way (so two files agree on every repo)")
 	outFile := flag.String("out", "models.generated.json", "output file")
-	addFam := flag.String("add-family", "", "comma-separated families added to the -tasks selection whatever their tasks, run by the platform as sfx or music (the gen route); each gets its request options and a task per package")
+	addFam := flag.String("add-family", "", "comma-separated families added to the -tasks selection whatever their tasks, run by the platform as sfx or music (the gen route), vc or sep; each gets a task per package")
 	alsoOffer := flag.String("also-offer", "", "comma-separated package ids offered besides their family's default (one default package per family is the rule: this lists the exceptions, such as the small Stable Audio 3 models)")
 	maxMB := flag.Int("max-mb", 0, "a default package larger than this many MB is not marked offered (0: no limit; every package stays listed)")
 	flag.Parse()
@@ -456,11 +458,8 @@ func main() {
 		if o, ok := licenseOverride[sp.Family]; ok && f.License == "" {
 			f.License, f.Commercial, f.Source = o[0], o[1], o[2]
 		}
-		if added[sp.Family] {
-			for _, o := range sp.Options.Request {
-				f.Options = append(f.Options, Option{Name: o.Name, Type: o.Type, Description: o.Description, Required: o.Required,
-					Default: o.Default, Min: o.Min, Max: o.Max, Values: o.Values})
-			}
+		if added[sp.Family] || !*all {
+			f.Options = pageOptions(sp.Family, sp.Options.Request)
 		}
 		var whys []string
 		for _, p := range sp.Packages {
@@ -601,7 +600,9 @@ func setOf(csv string) map[string]bool {
 // packageTask is what a package of a -add-family family does: the one of its family's
 // non-TTS tasks that the package id names ("..._small_sfx_q8_0" is sfx, "..._small_music_..."
 // music), else the family's first sfx or music task (a lone "sfx" family such as MOSS-SoundEffect;
-// Stable Audio 3 Medium is a music model, music being listed first).
+// Stable Audio 3 Medium is a music model, music being listed first), else its first vc (voice
+// conversion: Seed-VC, MeanVC 2, RVC ...) or sep (stem separation: Demucs, the RoFormers ...)
+// task. A family's other tasks (svc, s2s, edit, midi) are not run by the platform.
 func packageTask(id string, tasks []string) string {
 	for _, t := range []string{"sfx", "music"} {
 		if strings.Contains(id, "_"+t) && hasAll(tasks, []string{t}) {
@@ -613,7 +614,48 @@ func packageTask(id string, tasks []string) string {
 			return t
 		}
 	}
+	for _, t := range tasks {
+		if t == "vc" || t == "sep" {
+			return t
+		}
+	}
 	return ""
+}
+
+// pageOptionTypes are the option types a browser can fill and the platform can check
+// (`checkOptions`): numbers, booleans, text and a choice. The others (path, audio_path,
+// path_list, string_list) name files on the machine of the audio.cpp server.
+var pageOptionTypes = map[string]bool{"int": true, "float": true, "bool": true, "string": true, "enum": true}
+
+// notForPage are options of a family that are plain "string" in the spec but hold server-side
+// file paths or JSON that points at files (a browser upload cannot supply them), plus the
+// transcript of the reference clip, which POST speech has a field of its own for.
+var notForPage = map[string]bool{
+	"ace_step.reference_audio":         true,
+	"vibevoice.voice_samples":          true,
+	"moss_ttsd.voice_samples":          true,
+	"fish_audio.multi_reference_cond":  true,
+	"fish_drama3.multi_reference_cond": true,
+	"fish_drama3.previous_takes":       true,
+	"plapre.pronunciations":            true,
+}
+
+// pageOptions are a family's request options the page offers: the spec's own text, type,
+// default, range and choices, without the options that name files on the server (any type
+// but the five above, any name ending in _file or _files, notForPage) and without
+// reference_text. A required option stays required: Maya1's `instruct` is, and the request
+// fails without it.
+func pageOptions(family string, in []specOption) []Option {
+	var out []Option
+	for _, o := range in {
+		if !pageOptionTypes[o.Type] || o.Name == "reference_text" || notForPage[family+"."+o.Name] ||
+			strings.HasSuffix(o.Name, "_file") || strings.HasSuffix(o.Name, "_files") {
+			continue
+		}
+		out = append(out, Option{Name: o.Name, Type: o.Type, Description: o.Description, Required: o.Required,
+			Default: o.Default, Min: o.Min, Max: o.Max, Values: o.Values})
+	}
+	return out
 }
 
 func matches(have, want []string, any bool) bool {

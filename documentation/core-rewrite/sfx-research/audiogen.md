@@ -123,10 +123,12 @@ model card, own paper), like MAGNeT, which is also its own family although it sh
 (summary, a weights link, a note) and each is still correct, so it is left unchanged. The page carries the non-commercial wording (code MIT, weights CC-BY-NC 4.0,
 a `caution`). It does **not** say "currently failing on xformers": a library file is shipped text and would go stale the day LAB-139 lands; that state lives here.
 
-**Not wired:** `frontend/src/data/families.ts` has no `audiogen` row, so there is no "About AudioGen" menu link yet and `/about/audiogen` is reached only by its address.
-A `LIBRARY_FAMILIES` row joins by Python package, and AudioGen has none of its own (its package is `musicgen`, already taken by the `musicgen` family), so the row needs
-a small decision first: a family with the engine variant pointing at the musicgen package page but no `pkg` join, or a per-model menu entry. I did not touch
-`families.ts` (shared, and the About plan wires it once at the end).
+**Wired (2026-12-06):** the About link on the menu entry of the Musicgen extension shows **both** pages, "About MusicGen" then "About AudioGen". AudioGen is a model
+option inside the one `tts_webui_extension.musicgen` entry and has no menu entry of its own, and a package joins one family only (`auxOf` in
+`frontend/src/functions/merged.ts` finds the family by `variants[].pkg`), so: `frontend/src/data/families.ts` has a row `["audiogen", "AudioGen", ..., []]` (no
+package, so the family exists and `/about/audiogen` resolves) and a new optional `Family.aboutAlso` (`ABOUT_ALSO = { musicgen: ["audiogen"] }`); `auxOf` returns it as
+`aboutAlso`, `MergedEntry.aboutAlso` carries it and `submenuOf` lists it after the main About link. The entry in the Python catalog and the page's own inference
+view are untouched. A test in `merged.test.ts` covers it (merged, audio.cpp, ONNX and about tests all pass); the app was not opened in a browser.
 
 ## Next steps
 

@@ -41,6 +41,8 @@ export type MergedEntry = {
   onnx?: string[];
   /** The About page of the model's family, when it has one. */
   about?: MergedAbout;
+  /** The About pages of other families that run inside the same engine (AudioGen in the MusicGen extension). */
+  aboutAlso?: MergedAbout[];
   /** "page": a model of the original UI (maybe with an engine); "engine": only in the catalog. */
   kind: "page" | "engine";
   tags?: string[];
@@ -75,14 +77,19 @@ export { audioCppName } from "./platformBuilds";
  * its family (variants, named "HF Space · owner/name") and its About page. Nothing for a
  * package that is in no family.
  */
-export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAbout } => {
+export const auxOf = (pkg?: string): { spaces: MergedVariant[]; about?: MergedAbout; aboutAlso?: MergedAbout[] } => {
   const family = pkg ? FAMILIES.find((f) => f.variants.some((v) => v.pkg === pkg)) : undefined;
   if (!family) return { spaces: [] };
+  const aboutAlso = (family.aboutAlso ?? []).flatMap((id) => {
+    const other = FAMILIES.find((f) => f.id === id);
+    return other?.about || other?.library ? [{ label: `About ${other.title}`, href: familyAboutHref(other.id) }] : [];
+  });
   return {
     spaces: family.variants
       .filter((v) => v.id.startsWith("space-"))
       .map((v) => ({ id: v.id, label: v.label, href: v.href })),
     ...(family.about || family.library ? { about: { label: `About ${family.title}`, href: familyAboutHref(family.id) } } : {}),
+    ...(aboutAlso.length ? { aboutAlso } : {}),
   };
 };
 
@@ -100,9 +107,10 @@ const aboutOfGroup = (group: string): MergedAbout | undefined => {
  * Empty when the entry opens directly (one variant, nothing else about it).
  */
 export const submenuOf = (e: MergedEntry): { href: string; text: string }[] =>
-  e.variants.length > 1 || e.about
+  e.variants.length > 1 || e.about || e.aboutAlso?.length
     ? [
         ...(e.about ? [{ href: e.about.href, text: e.about.label }] : []),
+        ...(e.aboutAlso ?? []).map((a) => ({ href: a.href, text: a.label })),
         ...e.variants.map((v) => ({ href: v.href, text: v.label })),
       ]
     : [];
@@ -127,6 +135,7 @@ const entryOfModel = (m: Model, engines: Set<string>): MergedEntry => ({
     ...auxOf(m.pkg).spaces,
   ],
   ...(auxOf(m.pkg).about ? { about: auxOf(m.pkg).about } : {}),
+  ...(auxOf(m.pkg).aboutAlso ? { aboutAlso: auxOf(m.pkg).aboutAlso } : {}),
   kind: "page",
   ...(m.tags ? { tags: m.tags } : {}),
 });
@@ -188,6 +197,7 @@ const engineEntry = (t: GradioTab): MergedEntry => ({
     ...auxOf(t.pkg).spaces,
   ],
   ...(auxOf(t.pkg).about ? { about: auxOf(t.pkg).about } : {}),
+  ...(auxOf(t.pkg).aboutAlso ? { aboutAlso: auxOf(t.pkg).aboutAlso } : {}),
   kind: "engine",
   ...(t.tags ? { tags: t.tags } : {}),
 });

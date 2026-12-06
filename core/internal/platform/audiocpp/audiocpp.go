@@ -20,6 +20,10 @@
 // while a model needs it. The page is frontend/src/pages/audiocpp.tsx: /audiocpp lists the
 // installed models, /audiocpp/<id> generates. It has not been tried from another machine.
 //
+// Models of task "vc" (voice conversion) and "sep" (stem separation) take audio in, not text:
+// [Server.Process] and POST process run them (what audio.cpp's server wants and answers for
+// them, and what was not verified, is in audiotask.go).
+//
 // The searcher over every model audio.cpp knows is the subpackage modelsearch.
 package audiocpp
 

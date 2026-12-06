@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -61,12 +62,17 @@ func fakeServer() {
 				Options map[string]any `json:"options"`
 			} `json:"request"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &req)
 		task := ""
 		for _, m := range conf.Models {
 			if m.ID == req.Model {
 				task = m.Task
 			}
+		}
+		if task == "vc" || task == "sep" { // audio in (audiotask_fake_test.go)
+			fakeAudioTask(w, r, task, raw)
+			return
 		}
 		if task != "gen" || req.Request.Text == "" {
 			w.WriteHeader(http.StatusBadRequest)

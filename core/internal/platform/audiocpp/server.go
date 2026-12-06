@@ -174,11 +174,10 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	conf := map[string]any{
 		"host": "127.0.0.1", "port": port, "backend": backend, "threads": threads,
 		"lazy_load": true, "max_loaded_models": 1, "log_request_body": false,
-		// Known gap, from reading the code only: a reference clip over about 16 s (24 kHz
-		// mono) is larger than this as base64, while the page sends up to 30 s
-		// (referenceWav.ts, about 1.4 MB) and Speak accepts MaxReference. The only real run
-		// used a 5.6 s clip; whether audio.cpp enforces this for speech was not tried.
-		"max_request_body_bytes": 1 << 20,
+		// The whole JSON body of a request, Base64 included (audio.cpp's default is 2 GiB).
+		// 1 MiB held a short reference clip but not a song: Process sends up to
+		// MaxProcessAudio of WAV, and Speak takes a reference clip of up to MaxReference.
+		"max_request_body_bytes": serverBodyLimit,
 	}
 	var ms []modelConf
 	for _, m := range models {
@@ -419,6 +418,9 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	m, ok := s.modelByID(r.Model)
 	if !ok {
 		return Clip{}, fmt.Errorf("%q is not an audio.cpp model this version knows", r.Model)
+	}
+	if m.audioTask() {
+		return Clip{}, refuse("%q is a %s model: it takes audio, not text (POST process)", m.ID, m.task())
 	}
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")

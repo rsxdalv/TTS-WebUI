@@ -82,10 +82,12 @@ type Model struct {
 	// Task is what the model does: "" or "tts" (text to speech: the speech route), "sfx"
 	// (sound effects) or "music". The last two are run through audio.cpp's gen route
 	// (Server.Generate), take a prompt and Options instead of a voice, and answer a WAV of
-	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono).
+	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono). "vc" (voice
+	// conversion) and "sep" (stem separation) take audio in and give audio out: they run through
+	// Server.Process (POST process), always offline (see audiotask.go).
 	Task string
-	// Options are the request options of a non-TTS model, from its spec: a request may
-	// carry only these, with the type and range they say.
+	// Options are the request options of a model, from its spec: a request may carry only
+	// these, with the type and range they say.
 	Options []Option
 }
 
@@ -112,16 +114,19 @@ func (m Model) task() string {
 
 // serverTask is the task name audio.cpp's server.json wants: sound effects and music are
 // both its "gen" route (docs/models/moss_soundeffect.md: "Task sfx (gen route)",
-// stable_audio.md: "--task gen"); speech is "tts".
+// stable_audio.md: "--task gen"); speech is "tts"; voice conversion and separation are
+// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
 func (m Model) serverTask() string {
-	if m.task() == "tts" {
-		return "tts"
+	switch m.task() {
+	case "tts", "vc", "sep":
+		return m.task()
 	}
 	return "gen"
 }
 
 func (m Model) mode() string {
-	if m.Mode == "offline" {
+	// vc and sep run through the plain request route as whole files: always offline.
+	if m.Mode == "offline" || m.audioTask() {
 		return "offline"
 	}
 	return "streaming"

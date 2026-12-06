@@ -38,6 +38,11 @@ const (
 //	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?}: generate and
 //	                             save to outputs/; 409 when busy or cancelled ("cancelled": true),
 //	                             502 when generation fails
+//	POST /api/audiocpp/process   {model, audio, reference?, reference_text?, options?}: run a voice
+//	                             conversion (vc) or separation (sep) model on a WAV (base64 or data:
+//	                             URI) and save every file it makes into one folder of outputs/; answers
+//	                             {folder, model, task, seconds, files: [{name, wav, seconds}]}; errors
+//	                             like speech (400, 409, 502); body at most 80 MiB (see audiotask.go)
 //	POST /api/audiocpp/cancel    stop the running generation; says whether the server had to be stopped
 //	POST /api/audiocpp/stop      stop the server (it starts again with the next generation)
 //	POST /api/audiocpp/uninstall {id}: delete a model's files (the server is stopped first); 404 for
@@ -120,9 +125,16 @@ type ModelInfo struct {
 	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
 	Dir string `json:"dir"`
 	// Task is "tts", "sfx" (sound effects) or "music". For the last two Input of POST speech is
-	// a prompt, there are no voices, and Options lists what a request may carry.
+	// a prompt, there are no voices, and Options lists what a request may carry. "vc" (voice
+	// conversion) and "sep" (stem separation) take audio, not text: they run through POST process.
 	Task    string   `json:"task"`
 	Options []Option `json:"options,omitempty"`
+	// NeedsReference is true for a voice conversion model (task "vc") that converts to the
+	// voice of a reference clip: POST process must carry one. A sep model takes none.
+	NeedsReference bool `json:"needs_reference,omitempty"`
+	// InputRate is the sample rate a vc or sep model wants its input at, when it has one;
+	// process converts the input to it, so a client need not.
+	InputRate int `json:"input_rate,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -156,7 +168,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options,
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -324,6 +336,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if method(http.MethodPost) {
 			h.restoreRuntime(w, r)
 		}
+	case "process":
+		if !method(http.MethodPost) {
+			return
+		}
+		h.process(w, r, srv)
 	case "speech":
 		if !method(http.MethodPost) {
 			return

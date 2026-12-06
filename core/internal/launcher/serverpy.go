@@ -51,6 +51,11 @@ type serverPy struct {
 	idleStop   chan struct{} // closed on close: ends the idle-stop loop
 	routerDone chan struct{}
 	closeOnce  sync.Once
+
+	// the "Start with the app" pass: Close ends it and waits, so it neither starts an engine nor touches the
+	// install folder after the engines are stopped
+	stopAutostart context.CancelFunc
+	autostartDone chan struct{}
 }
 
 // startServerPy reads the public host and port (config.json, .env, .env.user)
@@ -316,7 +321,12 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 	go func() { _ = ctl.Serve(ctlLn) }()
 	startOpenAIAPIIfWanted(oai)
 	// "Start with the app".
-	go autostartEngines(ctx, ext, mgr, oai.ProxyHost(), autostartLogf)
+	autoCtx, stopAutostart := context.WithCancel(ctx)
+	sp.stopAutostart, sp.autostartDone = stopAutostart, make(chan struct{})
+	go func() {
+		defer close(sp.autostartDone)
+		autostartEngines(autoCtx, ext, mgr, oai.ProxyHost(), autostartLogf)
+	}()
 	slog.Info(fmt.Sprintf("serverpy: router on %s", sp.publicAddr))
 	return sp, nil
 }
@@ -326,6 +336,12 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 func (sp *serverPy) Close() {
 	sp.closeOnce.Do(func() {
 		close(sp.idleStop)
+		sp.stopAutostart()
+		select {
+		case <-sp.autostartDone:
+		case <-time.After(5 * time.Second):
+			slog.Warn("serverpy: the autostart of engines did not end in time")
+		}
 		if sp.oai != nil {
 			sp.oai.Stop()
 		}

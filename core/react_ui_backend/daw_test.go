@@ -197,3 +197,94 @@ func TestDawExportInEitherOrder(t *testing.T) {
 		}
 	}
 }
+
+// An exported mix shows up where History reads its entries: a "date", a .wav
+// to play, and the project name as text.
+func TestDawExportIsListedByHistory(t *testing.T) {
+	front, root := dawServer(t)
+	meta := `{"name":"Listed Song","projectId":"demo-1","duration":1.5,"sampleRate":44100}`
+	form, hdr := dawForm(t, [3]string{"meta", "", meta}, [3]string{"file", "mix.wav", "RIFF0000WAVEfmt " + strings.Repeat("z", 64)})
+	resp := request(t, "POST", front+"/api/daw/export", form, hdr)
+	var out struct {
+		Dir string `json:"dir"`
+	}
+	if body := readAll(t, resp); resp.StatusCode != 200 || json.Unmarshal([]byte(body), &out) != nil || out.Dir == "" {
+		t.Fatalf("export: %d %s", resp.StatusCode, body)
+	}
+	items, err := dataFromJSON(root, "outputs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found *jsObject
+	for _, it := range items {
+		if o, ok := it.(*jsObject); ok {
+			if folder, _ := o.get("folder_root"); folder == filepath.Join("outputs", out.Dir) {
+				found = o
+			}
+		}
+	}
+	if found == nil {
+		t.Fatalf("History does not list %s among %d items", out.Dir, len(items))
+	}
+	for key, want := range map[string]string{"text": "Listed Song", "model_name": "daw"} {
+		if got, _ := found.get(key); got != want {
+			t.Errorf("%s = %v, want %q", key, got, want)
+		}
+	}
+	if date, _ := found.get("date"); !truthy(date) {
+		t.Errorf("no date: %v", date)
+	} else if _, ok := parseMetadataDate(date); !ok {
+		t.Errorf("date %v does not parse for the History sort", date)
+	}
+	if name, _ := found.get("api_filename"); !strings.HasSuffix(name.(string), out.Dir+".wav") {
+		t.Errorf("History would play %v, not the wav", name)
+	}
+}
+
+// A file of HTML under a .wav name is served as audio, not as a page, and
+// device names are not project ids.
+func TestDawServesAudioSafely(t *testing.T) {
+	front, _ := dawServer(t)
+	html := "RIFF0000WAVE<html><script>alert(1)</script></html>"
+	form, hdr := dawForm(t, [3]string{"file", "evil.wav", html})
+	resp := request(t, "POST", front+"/api/daw/projects/demo-1/audio", form, hdr)
+	var saved struct {
+		Ref string `json:"audioRef"`
+	}
+	if body := readAll(t, resp); resp.StatusCode != 200 || json.Unmarshal([]byte(body), &saved) != nil {
+		t.Fatalf("upload: %d %s", resp.StatusCode, body)
+	}
+	resp = request(t, "GET", front+"/api/daw/projects/demo-1/audio/"+saved.Ref, nil, nil)
+	_ = readAll(t, resp)
+	if ct := resp.Header.Get("Content-Type"); ct != "audio/wav" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("no nosniff")
+	}
+	for _, id := range []string{"con", "nul", "com1", "lpt9", "aux", "prn"} {
+		resp := request(t, "PUT", front+"/api/daw/projects/"+id, strings.NewReader(`{"version":1,"id":"`+id+`"}`), jsonHdr)
+		if resp.StatusCode != 400 {
+			t.Errorf("project id %q: %d", id, resp.StatusCode)
+		}
+	}
+}
+
+// What the editor saves: fades, effects with parameters, master section.
+func TestDawProjectDocumentKeepsEveryField(t *testing.T) {
+	front, _ := dawServer(t)
+	doc := `{"version":1,"id":"demo-2","name":"Fades","sampleRate":48000,` +
+		`"master":{"volume":0.8,"effects":[{"id":"e1","type":"reverb","enabled":true,"params":{"wet":0.3}}]},` +
+		`"tracks":[{"id":"t1","name":"Take","volume":1,"pan":-0.5,"muted":false,"soloed":true,"effects":[],` +
+		`"clips":[{"id":"c1","audioRef":"0123abcd-take.wav","name":"Take","start":1.25,"offset":0.5,"duration":3,"gain":1.2,` +
+		`"fadeIn":{"duration":0.5,"type":"sCurve"},"fadeOut":{"duration":1,"type":"linear"}}]}]}`
+	if resp := request(t, "PUT", front+"/api/daw/projects/demo-2", strings.NewReader(doc), jsonHdr); resp.StatusCode != 200 {
+		t.Fatalf("PUT: %d %s", resp.StatusCode, readAll(t, resp))
+	}
+	if got := readAll(t, request(t, "GET", front+"/api/daw/projects/demo-2", nil, nil)); got != doc {
+		t.Fatalf("the document changed on the way:\n%s\n%s", got, doc)
+	}
+	if body := readAll(t, request(t, "GET", front+"/api/daw/projects", nil, nil)); !strings.Contains(body, `"duration":4.25`) {
+		t.Errorf("list summary: %s", body)
+	}
+}

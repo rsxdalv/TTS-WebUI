@@ -156,6 +156,7 @@ func (d *dawRoutes) get(w http.ResponseWriter, id string) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write(doc)
 }
@@ -210,7 +211,32 @@ func (d *dawRoutes) audioGet(w http.ResponseWriter, r *http.Request, id, ref str
 	// A ref names one file for good, so the browser may keep it for a while.
 	w.Header().Set("Cache-Control", "private, max-age=3600")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	// The type comes from the extension the server chose, never from the
+	// system's tables or from sniffing the bytes: a file of HTML named .wav must
+	// not be shown as a page on this origin.
+	w.Header().Set("Content-Type", dawAudioType(ref))
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	http.ServeContent(w, r, ref, info.ModTime(), f)
+}
+
+// dawAudioType is the media type served for a ref (its extension is one of the
+// daw.ValidAudioRef list).
+func dawAudioType(ref string) string {
+	ext := ref[strings.LastIndexByte(ref, '.')+1:]
+	switch ext {
+	case "wav":
+		return "audio/wav"
+	case "mp3":
+		return "audio/mpeg"
+	case "flac":
+		return "audio/flac"
+	case "m4a":
+		return "audio/mp4"
+	case "webm":
+		return "audio/webm"
+	default: // ogg, opus
+		return "audio/ogg"
+	}
 }
 
 // multipartReader opens the body as a stream of parts, refusing more than

@@ -46,7 +46,19 @@ var (
 
 // ValidProjectID reports whether id is a project id: lower-case letters,
 // digits and "-", at most 64 characters, not starting with "-".
-func ValidProjectID(id string) bool { return projectIDRe.MatchString(id) }
+// Windows device names (con, nul, com1 ...) are refused too: a folder of that
+// name is the device on Windows, and the data folder travels between systems.
+func ValidProjectID(id string) bool { return projectIDRe.MatchString(id) && !deviceName(id) }
+
+// deviceName reports a Windows reserved device name; id is already lower case.
+func deviceName(id string) bool {
+	switch id {
+	case "con", "prn", "aux", "nul":
+		return true
+	}
+	return len(id) == 4 && (strings.HasPrefix(id, "com") || strings.HasPrefix(id, "lpt")) &&
+		id[3] >= '0' && id[3] <= '9'
+}
 
 // ValidAudioRef reports whether ref has the shape the server gives audio files.
 func ValidAudioRef(ref string) bool {

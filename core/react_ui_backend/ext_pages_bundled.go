@@ -66,7 +66,17 @@ func (p *extPages) bundledOf(pkg string) (extPageEntry, bool) {
 	rel := strings.ReplaceAll(pkg, ".", "/")
 	for _, site := range sitePackages(filepath.Join(p.root, extVenvsDir, pkg)) {
 		ui := filepath.Join(site, filepath.FromSlash(rel), bundledUIDir)
-		real, ok := resolveInside(ui, "extension.json")
+		dir, err := filepath.Rel(p.root, ui)
+		if err != nil {
+			continue
+		}
+		// resolved as an installed page's folder is: an install root reached through a link (or a Windows short name)
+		// is not a way out of the folder
+		realUI, ok := (&extModules{root: p.root}).resolveDir(filepath.ToSlash(dir))
+		if !ok {
+			continue
+		}
+		real, ok := resolveInside(realUI, "extension.json")
 		if !ok {
 			continue
 		}
@@ -82,10 +92,6 @@ func (p *extPages) bundledOf(pkg string) (extPageEntry, bool) {
 		dec := json.NewDecoder(bytes.NewReader(data))
 		dec.DisallowUnknownFields()
 		if dec.Decode(&rec) != nil {
-			continue
-		}
-		dir, err := filepath.Rel(p.root, ui)
-		if err != nil {
 			continue
 		}
 		e := extPageEntry{ID: rec.ID, Name: rec.Name, Dir: filepath.ToSlash(dir), Page: "page.json", Pkg: pkg, Ext: rec.Ext, Permissions: rec.Permissions, Nav: rec.Nav, Bundled: true}

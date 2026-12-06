@@ -45,6 +45,8 @@ const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
+/** The DAW: kept out of the main bundle (the audio libraries are about 250 KB gzipped). */
+const ToolsDaw = lazy(() => import("./pages/tools/daw"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
@@ -158,6 +160,7 @@ export const AppRoutes = () => (
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
+      <Route path="/tools/daw" element={<ToolsDaw />} />
       {/* The Log Viewer is a Settings section now; its old address opens it. */}
       <Route path="/tools/log_viewer" element={<Navigate to="/settings/logs" replace />} />
 

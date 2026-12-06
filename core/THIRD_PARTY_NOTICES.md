@@ -39,3 +39,4 @@ the links are at the end of that file.
 - **mp3 and aac.** The only pure-Go encoders for them (`braheezy/shine-mp3`, LGPL-2.0;
   `tphakala/go-aac`, LGPL-2.1+) are LGPL. Linking them would make the executable a work
   covered by the LGPL. mp3 and aac stay with ffmpeg, run as a separate process.
+- **waveform-data (LGPL-3.0)** in the frontend. The DAW page replaces it with its own MIT code; the frontend's notices are in `../frontend/THIRD_PARTY_NOTICES.md`.

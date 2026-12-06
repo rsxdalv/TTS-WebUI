@@ -36,6 +36,17 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     ],
   },
   {
+    title: "Audio",
+    pages: [
+      {
+        title: "DAW",
+        description: "A lightweight multitrack editor: edit, record and mix audio, and save the result to History.",
+        href: "/tools/daw",
+        tags: ["Editor"],
+      },
+    ],
+  },
+  {
     title: "System",
     pages: [
       {

@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { ttsHostShared } from "./vite-host-shared.mjs";
+import { dawPeaksSwap } from "./vite-daw-peaks.mjs";
 
 const src = path.resolve(__dirname, "src");
 
@@ -40,7 +41,30 @@ const absolute = (...parts: string[]) =>
   path.resolve(src, ...parts).split(path.sep).join("/");
 
 export default defineConfig({
-  plugins: [svgAsAsset(), react(), tailwindcss(), ttsHostShared()],
+  plugins: [svgAsAsset(), react(), tailwindcss(), ttsHostShared(), dawPeaksSwap()],
+  // Not pre-bundled, so dawPeaksSwap() can rewrite it in dev too (unit 7 checks this).
+  // Its own dependencies are then not found by Vite's scan, so they are named here:
+  // served raw, soundfont2 (a UMD file) and the CommonJS ones break the page in dev.
+  // worklets and recording stay out of the pre-bundle: the worklets find their
+  // processor files with new URL(..., import.meta.url), which in .vite/deps is a 404.
+  optimizeDeps: {
+    exclude: [
+      "@waveform-playlist/browser",
+      "@waveform-playlist/recording",
+      "@waveform-playlist/worklets",
+    ],
+    include: [
+      "@waveform-playlist/playout",
+      "@waveform-playlist/engine",
+      "@waveform-playlist/annotations",
+      "tone",
+      "styled-components",
+      "@dnd-kit/react",
+      "@dnd-kit/dom",
+      "@dnd-kit/abstract",
+      "uuid",
+    ],
+  },
   resolve: {
     alias: [
       // The shared sources import `path`; Vite has no browser build of it.

@@ -12,6 +12,9 @@
     "dev-error": "tsc --noEmit --pretty --watch"
   },
   "dependencies": {
+    "@dnd-kit/abstract": "0.5.3",
+    "@dnd-kit/dom": "0.5.3",
+    "@dnd-kit/react": "0.5.3",
     "@emotion/css": "^11.10.8",
     "@emotion/react": "^11.10.8",
     "@emotion/styled": "^11.10.8",
@@ -37,6 +40,12 @@
     "@types/node": "20.0.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@waveform-playlist/annotations": "14.0.0-next.41",
+    "@waveform-playlist/browser": "17.0.0-next.66",
+    "@waveform-playlist/core": "13.0.0-next.32",
+    "@waveform-playlist/playout": "13.0.0-next.32",
+    "@waveform-playlist/recording": "14.0.0-next.54",
+    "@waveform-playlist/ui-components": "15.0.0-next.41",
     "@xyflow/react": "^13.0.3",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
@@ -56,9 +65,12 @@
     "react-router-dom": "^6.30.6",
     "remark-gfm": "^4.0.1",
     "sonner": "^1.5.0",
+    "styled-components": "6.7.0",
     "tailwind-merge": "^2.5.2",
     "tailwindcss": "^4.3.5",
     "tailwindcss-animate": "^1.0.7",
+    "tone": "15.1.22",
+    "waveform-data": "file:./vendor/waveform-data-mit",
     "wavesurfer.js": "^7.3.9"
   },
   "devDependencies": {
@@ -74,6 +86,7 @@
   },
   "overrides": {
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "waveform-data": "$waveform-data"
   }
 }

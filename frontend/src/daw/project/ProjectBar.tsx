@@ -5,7 +5,7 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { useDaw } from "../context";
 import type { ProjectMeta } from "../types";
-import { ProjectDialog, errorText, formatWhen, leaveProject, saveCurrent } from "./ProjectDialog";
+import { ProjectDialog, errorText, formatWhen, leaveProject } from "./ProjectDialog";
 
 /** The line next to the buttons: what state the project is in on disk. */
 export function saveStatusText(p: Pick<ProjectMeta, "dirty" | "saving" | "savedAt" | "saveError">): string {
@@ -54,7 +54,7 @@ export function ProjectBar() {
 
   const saveNow = async () => {
     try {
-      await saveCurrent(daw);
+      await daw.saveNow();
       toast.success("Project saved");
     } catch (e) {
       toast.error(`Could not save: ${errorText(e)}`);

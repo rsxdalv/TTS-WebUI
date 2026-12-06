@@ -90,10 +90,11 @@ export function parseSeconds(text: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+// A clip still loading has no start or duration yet (the library's LoadingClip).
 interface PickableClip {
   id: string;
-  start: number;
-  duration: number;
+  start?: number;
+  duration?: number;
 }
 
 /**
@@ -116,7 +117,7 @@ export function pickTarget<T extends { id: string; clips: readonly PickableClip[
   }
   const track = tracks.find((t) => t.id === selectedTrackId);
   if (!track || track.clips.length === 0) return null;
-  const sorted = [...track.clips].sort((a, b) => a.start - b.start);
-  const under = sorted.find((c) => c.start <= cursor && cursor < c.start + c.duration);
+  const sorted = [...track.clips].sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+  const under = sorted.find((c) => (c.start ?? 0) <= cursor && cursor < (c.start ?? 0) + (c.duration ?? 0));
   return { trackId: track.id, clip: under ?? sorted[0] };
 }

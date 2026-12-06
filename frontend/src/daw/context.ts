@@ -26,6 +26,12 @@ export interface DawContextValue {
   markDirty(): void;
   /** Master volume, 0..1.5 linear; the doc's master.volume. DawProvider wires it to the library. */
   master: { volume: number; setVolume(v: number): void };
+  /**
+   * Save the open project now (autosave's saveNow). Resolves when the save is done;
+   * rejects with the reason when it failed (the reason is also in project.saveError).
+   * Await it before loadDocument / newProject: a project switch drops the old project's pending save.
+   */
+  saveNow(): Promise<void>;
   /** The whole project as a document (tracks from unit 9, master and effects from unit 18's bridge). */
   getDocument(): ProjectDoc;
   /** Replace everything with this document (Open, New): loads clips by URL from the API. */

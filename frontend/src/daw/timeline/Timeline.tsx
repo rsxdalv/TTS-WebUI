@@ -17,16 +17,9 @@ import {
 import { useDaw } from "../context";
 import { FadeHandles } from "../fades/FadeHandles";
 import { TrackControls } from "../tracks/TrackControls";
+import { CONTROLS_WIDTH, WAVE_HEIGHT, timelineIsEmpty } from "./timelineLogic";
 
-/** Height in pixels of one channel of a track. */
-export const WAVE_HEIGHT = 80;
-/** Width in pixels of the controls column beside the tracks (library default 200). */
-export const CONTROLS_WIDTH = 220;
-
-/** True when there is nothing on the timeline yet, so the hint is shown. */
-export function timelineIsEmpty(tracks: readonly unknown[]): boolean {
-  return tracks.length === 0;
-}
+export { CONTROLS_WIDTH, WAVE_HEIGHT, timelineIsEmpty };
 
 /**
  * Timescale, one TrackControls strip (unit 17) per track, the tracks with clip
@@ -56,8 +49,10 @@ export function Timeline() {
           <WaveformTracks gainScaled>
             <WaveformClipHeaders />
             <WaveformFades />
-            <FadeHandles />
           </WaveformTracks>
+          {/* WaveformTracks renders only its marker parts, so the handles live beside it:
+              they find the clip containers in the page and portal into them. */}
+          <FadeHandles />
           <WaveformSelection />
           <WaveformPlayhead />
         </WaveformRoot>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONTROLS_WIDTH, WAVE_HEIGHT, timelineIsEmpty } from "./Timeline";
+import { CONTROLS_WIDTH, WAVE_HEIGHT, timelineIsEmpty } from "./timelineLogic";
 
 describe("timeline", () => {
   it("shows the hint only when there are no tracks", () => {

@@ -151,7 +151,7 @@ function FadeHandle(props: HandleProps) {
         pointerId: e.pointerId,
         x0: e.clientX,
         start: own?.duration ?? 0,
-        max: maxFade(clip.duration, other?.duration ?? 0),
+        max: maxFade(clip.duration ?? 0, other?.duration ?? 0),
         began: false,
         owns: false,
       };
@@ -243,7 +243,7 @@ function FadeHandle(props: HandleProps) {
   );
 }
 
-/** Drag handles for fade in and out; rendered by Timeline inside the tracks. */
+/** Drag handles for fade in and out; Timeline mounts it beside the tracks, inside WaveformRoot. */
 export function FadeHandles() {
   const { arrangement, markDirty } = useDaw();
   const tracks = useArrangementTracks(arrangement);

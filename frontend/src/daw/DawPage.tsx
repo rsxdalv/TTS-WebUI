@@ -9,7 +9,7 @@ import {
 import { useDynamicEffects } from "@waveform-playlist/browser/tone";
 import { Toaster, toast } from "sonner";
 import { DawApiError, getProject } from "./api";
-import { readLastProjectId, useAutosave } from "./autosave";
+import { readLastProjectId } from "./autosave";
 import { useDaw } from "./context";
 import { DawProvider } from "./DawProvider";
 import { ClipTools } from "./clips/ClipTools";
@@ -22,6 +22,7 @@ import { addAudioUrl } from "./import/addAudio";
 import { ProjectBar } from "./project/ProjectBar";
 import { RecordButton } from "./recording/RecordButton";
 import { takePendingAudio } from "./sendTo";
+import type { PendingAudio } from "./types";
 import { useDawTheme } from "./theme/theme";
 import { Timeline } from "./timeline/Timeline";
 import { AddTrackButton } from "./tracks/AddTrackButton";
@@ -32,6 +33,22 @@ type ProviderTheme = ComponentProps<typeof WebAudioProvider>["theme"];
 const ZOOM_LEVELS = [512, 1024, 2048, 4096, 8192, 16384, 32768];
 const START_ZOOM = 2048;
 const NO_TRACKS = () => [] as const;
+
+/**
+ * "Send to DAW" audio taken from the queue but not added yet. takePendingAudio() empties the
+ * queue, so under React StrictMode (and a remount) the second mount would find nothing: what is
+ * taken stays here until it is added, and any mount carries on with what is left.
+ */
+const carriedAudio: PendingAudio[] = [];
+
+function claimPendingAudio(): PendingAudio[] {
+  try {
+    carriedAudio.push(...takePendingAudio());
+  } catch {
+    /* storage unavailable */
+  }
+  return carriedAudio;
+}
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -79,7 +96,7 @@ function DawShell() {
   const [ready, setReady] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
 
-  useAutosave();
+  // Autosave runs in DawProvider (AutosaveHost), which also provides useDaw().saveNow.
 
   // Latest context for the async steps below.
   const dawRef = useRef(daw);
@@ -133,14 +150,10 @@ function DawShell() {
     if (!opened || daw.project.id !== opened || pendingTaken.current) return;
     pendingTaken.current = true;
     (async () => {
-      let items: ReturnType<typeof takePendingAudio> = [];
-      try {
-        items = takePendingAudio();
-      } catch {
-        /* storage unavailable */
-      }
-      for (const item of items) {
-        if (!mounted.current) return;
+      const items = claimPendingAudio();
+      while (items.length > 0) {
+        if (!mounted.current) return; // the rest stays in carriedAudio for the next mount
+        const item = items.shift()!;
         try {
           await addAudioUrl(dawRef.current, item.url, item.name);
         } catch (e) {

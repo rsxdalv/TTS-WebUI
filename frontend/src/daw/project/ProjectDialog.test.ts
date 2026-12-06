@@ -4,7 +4,6 @@ import {
   formatTracks,
   hasContent,
   leaveProject,
-  saveCurrent,
   sortProjects,
 } from "./ProjectDialog";
 import { saveStatusText } from "./ProjectBar";
@@ -24,7 +23,7 @@ function ctx(dirty: boolean, d: ProjectDoc) {
   return {
     project: { id: "p1", name: "n", dirty, savedAt: null, saving: false, saveError: null },
     getDocument: () => d,
-    setSaveState: vi.fn(),
+    saveNow: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -54,39 +53,26 @@ describe("saveStatusText", () => {
   });
 });
 
-describe("saveCurrent", () => {
-  it("publishes saving, then the saved state", async () => {
-    const c = ctx(true, doc(1));
-    await saveCurrent(c, { save: vi.fn().mockResolvedValue({ id: "p1", updatedAt: "T" }) });
-    expect(c.setSaveState).toHaveBeenNthCalledWith(1, { saving: true });
-    expect(c.setSaveState).toHaveBeenLastCalledWith({ dirty: false, saving: false, savedAt: "T", saveError: null });
-  });
-  it("records the error and rethrows", async () => {
-    const c = ctx(true, doc(1));
-    await expect(saveCurrent(c, { save: vi.fn().mockRejectedValue(new Error("down")) })).rejects.toThrow("down");
-    expect(c.setSaveState).toHaveBeenLastCalledWith({ saving: false, saveError: "down" });
-  });
-});
-
 describe("leaveProject", () => {
   it("lets a clean project go without saving", async () => {
-    const save = vi.fn();
-    expect(await leaveProject(ctx(false, doc(2)), { save })).toBe(true);
-    expect(save).not.toHaveBeenCalled();
+    const c = ctx(false, doc(2));
+    expect(await leaveProject(c)).toBe(true);
+    expect(c.saveNow).not.toHaveBeenCalled();
   });
   it("does not save a dirty project that has no clips", async () => {
-    const save = vi.fn();
+    const c = ctx(true, doc(0));
     expect(hasContent(doc(0))).toBe(false);
-    expect(await leaveProject(ctx(true, doc(0)), { save })).toBe(true);
-    expect(save).not.toHaveBeenCalled();
+    expect(await leaveProject(c)).toBe(true);
+    expect(c.saveNow).not.toHaveBeenCalled();
   });
   it("saves a dirty project first and allows the switch", async () => {
-    const save = vi.fn().mockResolvedValue({ id: "p1", updatedAt: "T" });
-    expect(await leaveProject(ctx(true, doc(1)), { save })).toBe(true);
-    expect(save).toHaveBeenCalledOnce();
+    const c = ctx(true, doc(1));
+    expect(await leaveProject(c)).toBe(true);
+    expect(c.saveNow).toHaveBeenCalledOnce();
   });
   it("refuses the switch when the save fails", async () => {
-    const save = vi.fn().mockRejectedValue(new Error("x"));
-    expect(await leaveProject(ctx(true, doc(1)), { save })).toBe(false);
+    const c = ctx(true, doc(1));
+    c.saveNow.mockRejectedValue(new Error("x"));
+    expect(await leaveProject(c)).toBe(false);
   });
 });

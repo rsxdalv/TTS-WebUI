@@ -1,5 +1,5 @@
 // Unit 12 (page shell) owns this file.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import {
   useArrangement,
   useEditorControls,
@@ -7,7 +7,7 @@ import {
   useSelectedTrackId,
 } from "@waveform-playlist/browser";
 import { newProjectId } from "./api";
-import { writeLastProjectId } from "./autosave";
+import { useAutosave, writeLastProjectId } from "./autosave";
 import { DawContext, type DawContextValue, type EffectsHandle } from "./context";
 import { readEffects, writeEffects } from "./effects/bridge";
 import { applyTracks, emptyProject, readTracks } from "./project/serialize";
@@ -21,6 +21,21 @@ import { PROJECT_VERSION, type ProjectDoc, type ProjectMeta } from "./types";
 
 function freshMeta(): ProjectMeta {
   return { id: newProjectId(), name: DEFAULT_PROJECT_NAME, dirty: false, savedAt: null, saving: false, saveError: null };
+}
+
+/**
+ * Runs useAutosave() (it needs useDaw(), so it sits below the provider's value) and hands its
+ * saveNow to the provider through a ref, so useDaw().saveNow exists for the project bar and dialog.
+ */
+function AutosaveHost({ saveRef }: { saveRef: MutableRefObject<() => Promise<void>> }) {
+  const { saveNow } = useAutosave();
+  useEffect(() => {
+    saveRef.current = saveNow;
+    return () => {
+      saveRef.current = async () => {};
+    };
+  }, [saveNow, saveRef]);
+  return null;
 }
 
 /**
@@ -134,6 +149,14 @@ export function DawProvider({ children, effects }: { children: ReactNode; effect
     [arrangement],
   );
 
+  // autosave's saveNow never rejects (it records the failure in project.saveError): turn that into a rejection.
+  const saveRef = useRef<() => Promise<void>>(async () => {});
+  const saveNow = useCallback(async () => {
+    await saveRef.current();
+    const failed = projectRef.current.saveError;
+    if (failed) throw new Error(failed);
+  }, []);
+
   const setName = useCallback((name: string) => updateMeta({ name, dirty: true }), [updateMeta]);
   const setSaveState = useCallback<DawContextValue["setSaveState"]>((patch) => updateMeta(patch), [updateMeta]);
   const setMaster = useCallback(
@@ -185,13 +208,19 @@ export function DawProvider({ children, effects }: { children: ReactNode; effect
       setSaveState,
       markDirty,
       master: { volume, setVolume: setMaster },
+      saveNow,
       getDocument,
       loadDocument,
       newProject,
       selectedTrackId,
     }),
-    [arrangement, effects, project, setName, setSaveState, markDirty, volume, setMaster, getDocument, loadDocument, newProject, selectedTrackId],
+    [arrangement, effects, project, setName, setSaveState, markDirty, volume, setMaster, saveNow, getDocument, loadDocument, newProject, selectedTrackId],
   );
 
-  return <DawContext.Provider value={value}>{children}</DawContext.Provider>;
+  return (
+    <DawContext.Provider value={value}>
+      <AutosaveHost saveRef={saveRef} />
+      {children}
+    </DawContext.Provider>
+  );
 }

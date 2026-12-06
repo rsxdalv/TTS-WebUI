@@ -166,6 +166,8 @@ export function ClipTools() {
       if (e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      // Keys inside an open dialog or menu (the project list, a confirm) are not for the timeline.
+      if (el?.closest?.('[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]')) return;
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
       if ((e.key === "Delete" || e.key === "Backspace") && plain) {
         if (actions.current.remove()) e.preventDefault();

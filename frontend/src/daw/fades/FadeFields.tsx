@@ -78,7 +78,7 @@ function SideFields({
   const clip = target?.clip;
   const fade = side === "in" ? clip?.fadeIn : clip?.fadeOut;
   const other = side === "in" ? clip?.fadeOut : clip?.fadeIn;
-  const max = clip ? maxFade(clip.duration, other?.duration ?? 0) : 0;
+  const max = clip ? maxFade(clip.duration ?? 0, other?.duration ?? 0) : 0;
   const stored = formatSeconds(fade?.duration ?? 0);
   const [draft, setDraft] = useState(stored);
   // The type chosen while there is no fade yet: used when a duration is typed.

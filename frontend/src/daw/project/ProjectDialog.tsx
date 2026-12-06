@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../../components/ui/dialog";
-import { deleteProject, getProject, listProjects, saveProject } from "../api";
+import { deleteProject, getProject, listProjects } from "../api";
 import { writeLastProjectId } from "../autosave";
 import { useDaw } from "../context";
 import type { DawContextValue } from "../context";
@@ -59,38 +59,19 @@ export function errorText(e: unknown): string {
   return e instanceof Error && e.message ? e.message : "unknown error";
 }
 
-type SaveDeps = { save?: typeof saveProject };
-type SaveCtx = Pick<DawContextValue, "getDocument" | "setSaveState">;
-
 /**
- * Save the open project now and publish the state through setSaveState (the
- * same fields useAutosave publishes). Throws after recording saveError.
- */
-export async function saveCurrent(daw: SaveCtx, deps: SaveDeps = {}): Promise<void> {
-  const save = deps.save ?? saveProject;
-  daw.setSaveState({ saving: true });
-  try {
-    const res = await save(daw.getDocument());
-    daw.setSaveState({ dirty: false, saving: false, savedAt: res.updatedAt, saveError: null });
-  } catch (e) {
-    daw.setSaveState({ saving: false, saveError: errorText(e) });
-    throw e;
-  }
-}
-
-/**
- * Called before a project is replaced (New, Open): saves unsaved work first.
- * Returns true when it is safe to switch; false when the save failed (the
- * caller keeps the current project and tells the person).
+ * Called before a project is replaced (New, Open): saves unsaved work first,
+ * through the autosave's saveNow (one saver, no second writer). Returns true
+ * when it is safe to switch; false when the save failed (the caller keeps the
+ * current project and tells the person).
  */
 export async function leaveProject(
-  daw: Pick<DawContextValue, "project" | "getDocument" | "setSaveState">,
-  deps: SaveDeps = {}
+  daw: Pick<DawContextValue, "project" | "getDocument" | "saveNow">
 ): Promise<boolean> {
   if (!daw.project.dirty) return true;
   if (!hasContent(daw.getDocument())) return true;
   try {
-    await saveCurrent(daw, deps);
+    await daw.saveNow();
     return true;
   } catch {
     return false;

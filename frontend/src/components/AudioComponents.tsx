@@ -9,6 +9,7 @@ import { sendToBarkVoiceGeneration } from "../tabs/BarkVoiceGenerationParams";
 import { sendToAceStep } from "../tabs/AceStepParams";
 import { sendToKokoro } from "../tabs/KokoroParams";
 import { sendToChatterbox } from "../tabs/ChatterboxParams";
+import { sendToDaw } from "../daw/sendTo";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
 import {
@@ -143,6 +144,7 @@ const sendToFuncs = {
   sendToAceStep,
   sendToKokoro,
   sendToChatterbox,
+  sendToDaw: (audio: string | undefined) => audio && sendToDaw(audio),
 } as Record<string, (audio: string | undefined) => void>;
 
 const listOfFuncs = Object.keys(sendToFuncs);
@@ -318,5 +320,5 @@ const FuncButton = ({
 };
 
 const getAudioFnName = (name: string) =>
-  name.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
+  name === "Daw" ? "DAW" : name.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase());
 

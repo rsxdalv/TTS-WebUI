@@ -54,7 +54,7 @@ generates with it.
 (Sizes and ids: `core/internal/platform/audiocpp/modelsearch/catalog.json`, family `stable_audio`, line ~15126; ungated check: HF API call for
 `audio-cpp/audio.cpp-gguf`, which lists the six GGUF files above.) The official repos are `gated: auto`, `license: other`, created 2026-05-17. One
 GGUF holds everything for a package in audio.cpp's layout (the platform needs only `GGUF`); that the text encoder is inside it is **inferred from the
-size, not checked**.
+size, not checked** (arithmetic in the Footprint section).
 
 Hardware, from the upstream README (H200 and Mac numbers, so **not** a Windows CPU figure): small 433M parameters, up to 120 s, "CPU, no GPU required",
 peak VRAM 1.7-2.4 GB; medium 1.4B, up to 380 s, **CUDA only, needs Flash Attention 2** upstream. Output is stereo 44.1 kHz. (A press report says 459M for small; the
@@ -70,6 +70,67 @@ and Medium (`audio_input_kind`, `inpaint_mask_*`), not for the SFX package.
 | **Python extension via uv** | **Possible, not recommended first** | `Stability-AI/stable-audio-3` is MIT, `python>=3.10`, `torch==2.7.1`, `transformers>=5.8.0`, installs with `uv sync`; small runs on CPU, medium needs CUDA + flash-attn (not in its lockfile). The existing `tts_webui_extension.stable_audio` (0.2.0) pins a fork of `stable-audio-tools` 0.0.23, `protobuf==4.25.3`, `setuptools<70`: it is an Open 1.0 package and its dependency set very likely clashes with `transformers>=5.8` (clash not tested). SA3 needs a **new** extension (`tts_webui_extension.stable_audio_3`) and a new Gradio endpoint; today's `stableAudioGenerate` in `core/react_ui_backend/gradio.go:835` calls `/stable_audio_generate` with stable-audio-tools' arguments (`init_audio`, `prompt`, ...). Weights need an HF token and accepting the gate; no stable-audio venv exists under `.venvs/` today |
 | sa3.cpp (third party GGML port, [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp)) | Not needed | Same job as audio.cpp with a second runtime and a multi-file layout (DiT, SAME, conditioner, plus a shared T5Gemma GGUF). Mentioned only because [thepatch/stable-audio-3-small-sfx-GGUF](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) shows smaller quants (Q4_K_M 374 MB total) |
 | MLX / CoreML | n/a | Mac-only; this app is Windows x64 |
+
+## Footprint (disk, memory, speed, and what fits a GTX 1070 8 GB)
+
+Researched 2026-12-06 from file listings and published benchmarks only; nothing downloaded or run. Sizes are decimal GB (the catalog's `size_mb` is MiB).
+**Published** = a number someone measured and wrote down; **estimate** = mine; **not stated** = no source.
+
+### Disk
+
+| Variant | audio.cpp GGUF Q8_0 | audio.cpp GGUF F16 | Python weights (`model.safetensors`) | Whole official repo (with T5Gemma) |
+|---|---|---|---|---|
+| Small SFX | 1.68 GB | 2.36 GB | 2.27 GB | 3.49 GB |
+| Small Music | 1.68 GB | 2.36 GB | 2.27 GB | 3.49 GB |
+| Medium | 3.58 GB | 5.83 GB | 9.22 GB | 10.45 GB |
+
+Sources: GGUF byte sizes from `modelsearch/catalog.json` (the six files of `audio-cpp/audio.cpp-gguf`); safetensors and repo totals summed from the Hugging Face file
+listing of each official repo (`/api/models/<repo>/tree/main?recursive=true`, readable without a login even though the files are gated). The Python route also
+needs the **T5Gemma encoder** from the same repo: `t5gemma-b-b-ul2/model.safetensors` 1.18 GB + `tokenizer.json` 34 MB (about 1.22 GB, identical for all three models, so
+small = 2.27 + 1.22 = 3.49 GB and medium = 9.22 + 1.22 = 10.45 GB including small config files). The audio.cpp GGUF is one file; whether it contains the encoder is not
+stated, but the arithmetic says yes: sa3.cpp's separate DiT + autoencoder is 1084 MB at F16 and 581 MB at Q8, so audio.cpp's 2.36 / 1.68 GB leaves about 1.3 / 1.1 GB, the
+size of a T5Gemma (estimate, not verified). Other quants exist only in the third-party sa3.cpp layout (small-sfx Q4_K_M 374 MB + the shared encoder; not offered by audio.cpp).
+For comparison, Stable Audio Open 1.0 needs 4.85 GB (`model.safetensors`) of a 15.7 GB repo, Open Small 1.68 GB of a 6.44 GB repo
+(`documentation/core-rewrite/sfx-research/stable-audio-open-1.md`).
+
+### Memory
+
+| Route | Small SFX / Music | Medium | Source |
+|---|---|---|---|
+| PyTorch reference code, peak VRAM (H200, unchunked decode) | 1.69 GB at 5 s, 1.89 GB at 30 s, 2.40 GB at 120 s | 5.07 GB at 5 s, 5.49 GB at 30 s, 6.49 GB at 120 s, 6.52 GB at 380 s (chunked decode: ~5.14 GB at 120 s) | **published**, [README](https://github.com/Stability-AI/stable-audio-3) |
+| audio.cpp (GGUF, CPU / Vulkan / CUDA) | not stated (audio.cpp's [Q8 report](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/reports/gguf_q8_performance.md) and `stable_audio` spec have no memory or speed figure; the spec's session options `mem_saver` and `weight_type` exist) | not stated | spec, docs |
+| sa3.cpp (third-party GGML port, same weights) | f16 model set fits easily; a 12 s small-sfx clip took ~1.7 s on an RTX 5070 laptop (8 GB) | all three nets at f16 ≈ 5.7 GB vs 10.3 GB at f32 (F32 on 8 GB thrashes: 41 s vs 7 s); with "early free" (default) peak ≈ 3.0 GB at 20 s (f16) and ≈ 6 GB at a 120 s decode; q4_k_m ≈ 1.3 GB at 20 s | **published**, [BENCHMARKS.md](https://raw.githubusercontent.com/betweentwomidnights/sa3.cpp/main/docs/BENCHMARKS.md), [GGUF card](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) |
+| System RAM, audio.cpp CPU backend | about the file size plus working buffers: ~2-3 GB for Q8 (estimate) | ~4-6 GB for Q8 (estimate) | mine |
+
+### Speed (RTF = compute seconds per second of audio; lower is faster; 1.0 = real time)
+
+| Hardware / runtime | Model, length | Time | RTF | Status |
+|---|---|---|---|---|
+| H200, PyTorch | small, 5 / 30 / 120 s | 0.41 / 0.46 / 0.45 s | 0.082 / 0.015 / 0.004 | published (README) |
+| H200, PyTorch | medium, 5 / 30 / 120 / 380 s | 0.60 / 0.65 / 0.78 / 1.31 s | 0.12 / 0.022 / 0.0065 / 0.0034 | published (README) |
+| Mac, CPU only (CoreML DiT + TFLite decoder; chip not stated) | small, 5 / 30 / 120 s | 0.70 / 1.72 / 5.92 s | 0.14 / 0.057 / 0.049 | published (README), not a Windows figure |
+| RTX 5070 laptop 8 GB, sa3.cpp CUDA, f16, 8 steps (includes ~2-3 s model load) | medium, 12 / 30 / 60 / 120 s | 3.6 / 4.4 / 6.0 / 9.1 s | 0.30 / 0.15 / 0.10 / 0.076 | published (BENCHMARKS.md) |
+| same, small-sfx f16 | 12 s | ~1.7 s | ~0.14 | published (GGUF card) |
+| Core Ultra 9 275HX (24 threads), sa3.cpp CPU, small-music f16, **4 steps** | 5 s; 60 s | 2.86 s; 9.4 s | 0.57; 0.16 | published (BENCHMARKS.md); 8 threads: 3.90 s for 5 s (RTF 0.78); default threads: 25.6 s for 60 s |
+| audio.cpp, any backend | any | not stated | not stated | no number published |
+| GTX 1070, any runtime | any | not stated | estimate below | none |
+
+The sa3.cpp CPU note matters: its small-music CPU speed needs AVX2/FMA-class code (generic x64/SSE builds were 6-13x slower in its tests); our audio.cpp CPU build's
+instruction set was not checked.
+
+### Does it fit a GTX 1070 (Pascal, sm_61, 8 GB, no tensor cores, no FlashAttention)?
+
+| Variant / route | Fits? | Why | Speed estimate (mine, unverified) |
+|---|---|---|---|
+| Small SFX or Music, audio.cpp Q8 or F16, **Vulkan** | **Yes** | 1.7-2.4 GB of weights; reference peak 1.7-2.4 GB at up to 120 s | a 4-8 s SFX clip in seconds to a few tens of seconds; RTF likely 0.3-1 |
+| Small SFX or Music, audio.cpp, **CPU** | **Yes** (designed for it) | no VRAM needed; RAM ~2-3 GB | RTF around 1 or worse for a 5 s clip at 8 steps on a mid-range CPU (the 275HX row above is a fast chip at 4 steps); fine for 3-8 s SFX |
+| Medium, audio.cpp Q8, Vulkan | **Probably** | 3.6 GB weights; sa3.cpp peaks ~3 GB at 20 s and ~6 GB at a 120 s decode with early free; the 1070 has 8 GB | RTF maybe 0.5-2 (Pascal has no tensor cores and slow fp16: prefer Q8); lengths above ~60 s risk the memory limit |
+| Medium, audio.cpp F16 (5.8 GB file) | **Marginal** | weights alone take 5.8 GB of 8 GB | slow; not recommended |
+| Python reference code, Small | Probably (PyTorch peak 2.4 GB), **not verified**: needs a torch 2.7.1 build that still supports sm_61 | | CPU fallback works per the README |
+| Python reference code, **Medium** | **No** | the README says Medium requires FlashAttention 2, and FlashAttention-2's own README supports only Ampere, Ada or Hopper GPUs ([README](https://raw.githubusercontent.com/Dao-AILab/flash-attention/main/README.md)); the 1070 is Pascal | n/a |
+
+Bottom line for Rob's box: **Small SFX Q8 (1.68 GB) is the right first target, on CPU or Vulkan, through audio.cpp.** It fits with room to spare; the speed is the only unknown, to be
+measured in the smoke run (step 5 of the next steps). Medium is a maybe via audio.cpp Vulkan Q8 and a no via Python.
 
 ## 4. What is missing in the repo (checked by reading the code)
 

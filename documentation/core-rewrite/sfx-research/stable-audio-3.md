@@ -112,8 +112,8 @@ For comparison, Stable Audio Open 1.0 needs 4.85 GB (`model.safetensors`) of a 1
 | RTX 5070 laptop 8 GB, sa3.cpp CUDA, f16, 8 steps (includes ~2-3 s model load) | medium, 12 / 30 / 60 / 120 s | 3.6 / 4.4 / 6.0 / 9.1 s | 0.30 / 0.15 / 0.10 / 0.076 | published (BENCHMARKS.md) |
 | same, small-sfx f16 | 12 s | ~1.7 s | ~0.14 | published (GGUF card) |
 | Core Ultra 9 275HX (24 threads), sa3.cpp CPU, small-music f16, **4 steps** | 5 s; 60 s | 2.86 s; 9.4 s | 0.57; 0.16 | published (BENCHMARKS.md); 8 threads: 3.90 s for 5 s (RTF 0.78); default threads: 25.6 s for 60 s |
-| audio.cpp, any backend | any | not stated | not stated | no number published |
-| GTX 1070, any runtime | any | not stated | estimate below | none |
+| audio.cpp, Vulkan GTX 1070, small-sfx Q8 | 3-6 s | 0.9-1.9 s warm | 0.29-0.37 | **verified** (see "Verified" below) |
+| audio.cpp, CPU i5-4690K 4 threads | 4 s | 10.9 s warm | 2.7 | **verified** |
 
 The sa3.cpp CPU note matters: its small-music CPU speed needs AVX2/FMA-class code (generic x64/SSE builds were 6-13x slower in its tests); our audio.cpp CPU build's
 instruction set was not checked.
@@ -132,6 +132,36 @@ instruction set was not checked.
 Bottom line for Rob's box: **Small SFX Q8 (1.68 GB) is the right first target, on CPU or Vulkan, through audio.cpp.** It fits with room to spare; the speed is the only unknown, to be
 measured in the smoke run (step 5 of the next steps). Medium is a maybe via audio.cpp Vulkan Q8 and a no via Python.
 
+## Verified: a real run of Small SFX Q8 (2026-12-06, branch `epic/sfx`, commit `85672c96`)
+
+Machine: Rob's box, GTX 1070 8 GB (Pascal, Vulkan, `fp16: 0`, no matrix cores), i5-4690K (4 cores). audio.cpp v0.9.6, the platform's Vulkan row. Installed through the app's own path
+(`Platform.Create` for `audiocpp_stable_audio_3_small_sfx_q8_0`, sha256 checked), then generated with `Server.Speak` (the code the page's route uses). **Nothing in the platform code or page had to be fixed.**
+
+| Question | Answer (verified) |
+|---|---|
+| Install | 1605 MB, checksum matched. **36 min** here (download about 0.7-1 MB/s; a first attempt killed by my own 25-minute timeout at 65% did not resume: the `.part` file restarted from 0%). Plan for a slow download; the app has no resume for a part file |
+| `server.json` task | `"task": "gen"` with `"family": "stable_audio"` is accepted; the server loaded the model lazily on the first request |
+| Answer of `POST /v1/tasks/run` | JSON with a top-level `"audio"` = Base64 WAV (`{"audio":"UklGR..."}`); the platform's parser took it as written. Not a raw WAV |
+| Options | `duration_sec`, `seed`, `num_inference_steps` accepted through `request.options` (checked by the platform against the spec first). Same seed + prompt gave identical audio (same peak and RMS) |
+| Audio | PCM 16-bit, **44.1 kHz, stereo**, exact requested length (4.00 s, 6.00 s, 3.00 s), not silent: peak 0.46 / 0.67 / 1.00, RMS 0.019 / 0.067 / 0.055 (the 3 s clip at 4 steps reaches full scale: possible clipping, not listened to) |
+
+Speed (wall time of the whole request; RTF = seconds taken per second of audio):
+
+| Backend | Clip | Time | RTF |
+|---|---|---|---|
+| **Vulkan (GTX 1070)**, cold (first request, includes model load) | 4 s, 8 steps | 6.73 s | 1.68 |
+| Vulkan, warm | 4 s, 8 steps | 1.47 s | **0.37** |
+| Vulkan, warm | 6 s, 8 steps | 1.85 s | **0.31** |
+| Vulkan, warm | 3 s, 4 steps | 0.87 s | 0.29 |
+| **CPU, 4 threads** (i5-4690K) | 4 s, 8 steps | 13.7 s cold, 10.9 s warm | 3.4 cold, **2.7** warm |
+| CPU, 2 threads | 4 s, 8 steps | 20.7 s cold, 19.2 s warm | 5.2 cold, **4.8** warm |
+
+Notes: (1) The GPU is about 7x faster than the CPU here, so for this model on this box **Vulkan is the right default**, and it beats the earlier estimate (0.3-1) at its best end. (2) The platform
+writes `threads = NumCPU/2` clamped to 2..8 (`server.go`), i.e. **2 on this 4-core CPU**; 4 threads was 1.75x faster on CPU. A CPU row would want more threads for
+generation models. (3) Peak VRAM and RAM were not measured (no counter was read); the file is 1.6 GB and a 1070 has 8 GB. (4) Small Music and Medium were not run (same family, same options, same code path:
+`stable_audio` spec; Medium Q8 is 3.6 GB, skipped on purpose). (5) The page itself (`frontend/src/pages/audiocpp.tsx`, option fields from the spec) was not opened in a browser in this run; only the platform and server path was.
+The model stays installed in `platforms/audiocpp/models/stable_audio_3_small_sfx_q8_0/` (1.6 GB) so nobody has to download it again.
+
 ## 4. What is missing in the repo (checked by reading the code)
 
 1. **The generated list has no SA3.** `core/internal/platform/audiocpp/models.generated.json` has 62 TTS families and no `stable_audio` (searched the JSON: no "stable"); it is generated with `-tasks tts`
@@ -148,7 +178,7 @@ measured in the smoke run (step 5 of the next steps). Medium is a maybe via audi
    `num_inference_steps` (default 8), `guidance_scale`, `seed`, `sampler_mode` (`pingpong`, `euler`), and for edits `audio_base64` + `audio_input_kind` +
    `init_noise_level` + `inpaint_mask_start_sec`/`_end_sec`
    ([api.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/app/server/api.md), [spec](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/stable_audio.json)).
-   The shape of the `/v1/tasks/run` response for `gen` (audio as Base64 WAV in `result`?) was **not verified**: read it from api.md's result section or one real run.
+   Now verified by a real run: the answer is `{"audio": "<Base64 WAV>"}` and the platform (`gen.go`, commit `85672c96`) parses it.
 5. **No page.** `frontend/src/pages/audiocpp.tsx` is a speech page (voice, text, reference clip). SFX needs prompt, negative prompt, duration (default in spec is 120 s: set 3-8 s for SFX),
    steps, seed, a player and download. This is work package C of `documentation/core-rewrite/AUDIOCPP-ROOT.md` ("Non-TTS tasks"), not yet started.
 6. **Request size.** `max_request_body_bytes` is `1 << 20` (`server.go`): enough for text-to-audio; too small for init/inpaint audio (Base64 WAV), if the music/edit packages are wired later.
@@ -171,7 +201,7 @@ measured in the smoke run (step 5 of the next steps). Medium is a maybe via audi
 ## 6. What was not verified
 
 - The SA3 repo's own `LICENSE.md`, `NOTICE`, `LICENSE_GEMMA.md` and the official model cards (gated, 401). The license summary comes from the 2024 Community License text plus audio.cpp's and the GGUF mirrors' statements.
-- That one audio.cpp GGUF bundles the text encoder; that `task: "gen"` is accepted in `server.json`; the `/v1/tasks/run` response; real speed on this CPU or Vulkan; output quality.
+- Still open: that the GGUF bundles the text encoder (it works from one file, so it must), output quality by ear, peak VRAM/RAM, Small Music and Medium runs, the page in a browser. Verified now: `task: "gen"`, the `/v1/tasks/run` answer, speed on CPU and Vulkan.
 - The dependency clash between the old extension and `transformers>=5.8` (inferred from pins).
 
 ## Sources

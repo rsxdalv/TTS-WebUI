@@ -167,14 +167,18 @@ export function DawProvider({ children, effects }: { children: ReactNode; effect
     [setVolume, markDirty],
   );
 
-  // The page reopens the project it was on.
+  // The page reopens the project it was on. Only a project that exists on the server counts
+  // (opened or saved): the empty one made on mount must not overwrite the stored id before
+  // DawPage has read it (its effect runs after this provider's).
+  const onServer = project.savedAt !== null;
   useEffect(() => {
+    if (!onServer) return;
     try {
       writeLastProjectId(project.id);
     } catch {
       /* storage unavailable */
     }
-  }, [project.id]);
+  }, [project.id, onServer]);
 
   // Closing the tab with unsaved changes.
   useEffect(() => {

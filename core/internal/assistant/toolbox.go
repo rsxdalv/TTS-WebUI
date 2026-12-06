@@ -21,7 +21,7 @@ import (
 // AllowedTools is the tool allowlist (the equivalent of lib/tool-policy.ts in
 // apps/assistant): a tool the MCP server gains later is off for the assistant
 // until it is listed here and its result handling is decided.
-var AllowedTools = []string{"list_models", "generate_speech"}
+var AllowedTools = []string{"list_models", "generate_speech", "list_capabilities", "describe_capability", "run_capability"}
 
 // AudioURLPrefix is where the browser fetches a saved clip (see the route).
 const AudioURLPrefix = "/api/go-data/assistant/audio/"
@@ -138,11 +138,22 @@ type ClipInfo struct {
 // History layout.
 type HistorySaver func(wav []byte, c ClipInfo) (folder string, err error)
 
-// clipInfoOf reads the arguments of a generate_speech call.
+// clipInfoOf reads the arguments of a generate_speech call, or of a run_capability call (its
+// prompt is the text, its id the model, and its speed parameter the speed).
 func clipInfoOf(args map[string]any) ClipInfo {
 	str := func(k string) string { s, _ := args[k].(string); return s }
 	speed, _ := args["speed"].(float64)
-	return ClipInfo{Text: str("text"), Model: str("model"), Voice: str("voice"), Speed: speed}
+	if p, ok := args["params"].(map[string]any); ok && speed == 0 {
+		speed, _ = p["speed"].(float64)
+	}
+	text, model := str("text"), str("model")
+	if text == "" {
+		text = str("prompt")
+	}
+	if model == "" {
+		model = str("id")
+	}
+	return ClipInfo{Text: text, Model: model, Voice: str("voice"), Speed: speed}
 }
 
 // MCPToolbox exposes the tools of an MCP server (here: this app's own, over an

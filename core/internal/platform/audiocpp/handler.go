@@ -35,8 +35,8 @@ const (
 // otherwise 403. A POST body that is read must be application/json without unknown fields.
 //
 //	GET  /api/audiocpp/status    the platform, its models (installed or not) and the server
-//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?}: generate and
-//	                             save to outputs/; 409 when busy or cancelled ("cancelled": true),
+//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?, options?, inline?}: generate and
+//	                             save to outputs/ (inline: answer {audio: base64 WAV, seconds, model, voice}, save nothing); 409 when busy or cancelled ("cancelled": true),
 //	                             502 when generation fails
 //	POST /api/audiocpp/process   {model, audio, reference?, reference_text?, options?}: run a voice
 //	                             conversion (vc) or separation (sep) model on a WAV (base64 or data:
@@ -227,6 +227,17 @@ type SpeechRequest struct {
 	// Options are the request options of the model (duration_sec, seed, instruct, guidance_scale,
 	// num_steps ...); Input is its prompt. The model's own list says which exist.
 	Options map[string]any `json:"options,omitempty"`
+	// Inline asks for the audio in the answer ({audio: base64 WAV, seconds, model, voice}) instead of
+	// a saved clip: nothing goes to outputs/. The MCP tools use it; saving is the host's choice.
+	Inline bool `json:"inline,omitempty"`
+}
+
+// InlineResult is the answer of POST speech with inline set.
+type InlineResult struct {
+	Audio   string  `json:"audio"`
+	Seconds float64 `json:"seconds"`
+	Model   string  `json:"model"`
+	Voice   string  `json:"voice"`
 }
 
 // Result is the answer of POST speech: where the clip went.
@@ -381,6 +392,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case err != nil:
 			h.logf("audiocpp: generate failed: %v", err)
 			writeErr(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		if in.Inline {
+			writeJSON(w, http.StatusOK, InlineResult{Audio: base64.StdEncoding.EncodeToString(clip.WAV),
+				Seconds: clip.Seconds, Model: clip.Model.ID, Voice: clip.Voice})
 			return
 		}
 		sv, secs, err := openai.SaveClip(h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, in.Input, clip.Model.ID, clip.Voice, clip.WAV)

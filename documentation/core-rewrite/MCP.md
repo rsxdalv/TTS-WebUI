@@ -87,3 +87,53 @@ Desktop, an IDE).
 2. Should a later version call the core's engine router directly instead of the OpenAI extension, so MCP works for
    engines that have no OpenAI wrapper? That needs a stable, token-free internal call path (D9) and is not decided.
 3. Where does the HTTP token live for non-env use (settings file)? Deferred.
+
+## Capabilities (v2, built 2026-12-07): sound effects, music and every installed model behind three tools
+
+**Problem.** The app can make speech, sound effects and music with dozens of models on several engines (audio.cpp today; Python
+extensions and ONNX later), and the list changes whenever the user installs one. A tool per model would put hundreds of schemas in
+the model's context, and the tool list would change with every install. Models would also be called with guessed parameters.
+
+**Answer: three fixed tools and a catalog read in steps.** The tool list never grows. What exists is found, then described, then run,
+and every answer is small and capped.
+
+| Tool | Input | Result (cap) |
+|---|---|---|
+| `list_capabilities` | `kind?` (`tts`, `sfx`, `music`), `query?` (every word must match id, name, family or summary), `include_not_installed?`, `limit?` (20, at most 50), `offset?` | One line per capability: `id \| kind \| engine \| state \| summary`, a count per kind, the next `offset`, and how many matches are not installed (4,000 characters) |
+| `describe_capability` | `id` | One block: prompt limit, voices, **every parameter with type, range, default, required**, licence and commercial use, size (3,500 characters) |
+| `run_capability` | `id`, `prompt`, `voice?`, `params?` | A WAV clip and a one-line note. The call is checked against what `describe_capability` shows before the engine sees it |
+
+Typical use: `list_capabilities {kind:"sfx"}` finds `audiocpp:stable_audio_3_small_sfx_q8_0`; `describe_capability` shows
+`duration_sec (float, 1..47, default 6)`; `run_capability {id, prompt:"rain on a tin roof", params:{duration_sec:4}}` returns the clip.
+
+| # | Decision | Why |
+|---|---|---|
+| M7 | **Ids are `<provider>:<id>`**, one provider per source of models (`audiocpp`, `speech-api`; later `ext`, `onnx`). The generic layer (`core/internal/mcp/capability.go`) knows no engine: a `Provider` has `List`, `Describe`, `Run`. | A new engine is one provider, not a new tool or a change to the model's instructions. |
+| M8 | **The parameter vocabulary is the audio.cpp spec's:** `int`, `float`, `bool`, `string`, `enum`, with `min`, `max`, `default`, `required`. Unknown names, wrong types, values out of range and missing required parameters are refused in the generic layer with a message that names the parameter and what is allowed. | The first error is then useful to a model, and every engine gets the same checks. The engine checks again. |
+| M9 | **Installed models only by default.** Models that are not installed are counted ("N matching models are not installed") and listed only with `include_not_installed`. `run_capability` refuses one, saying the user installs it in the app. **No install tool.** | Installing is a multi-GB download, so it stays the user's decision (M3 keeps the control API's process-starting routes out of MCP). The default list is short and changes by itself as models are installed. |
+| M10 | **Kinds that take audio (voice conversion, separation, transcription) are not offered yet.** `describe_capability` on one says so. | A tool argument cannot carry a clip. They need clip ids from the host's clip store; that is the next design, not a field to add now. |
+| M11 | **One provider failing does not hide the others:** the list names it ("audiocpp is unavailable: ...") and goes on. | The core can be down while the speech API answers, or the reverse. |
+| M12 | **audio.cpp audio comes back inline, not saved:** `POST /api/audiocpp/speech` takes `"inline": true` and answers `{audio: base64 WAV, seconds, model, voice}` with nothing written to `outputs/`. | Saving to the Outputs history is the user's choice (ASSISTANT.md A9); the host decides, as it does for `generate_speech`. |
+
+**Where it is wired.** `mcp.NewWith(backend, mcp.Options{Providers: ...})`. With no providers it is the old server (two tools).
+The Assistant builds it with `AudioCPPProvider(coreControl{core})` (`core/react_ui_backend/mcp_control.go`, the router's own client that holds the
+control token) and its allowlist has the three new names; `clipInfoOf` reads a `run_capability` call (prompt, id, `speed`) for History entries, and the
+system prompt carries one bullet about the three steps. `SpeechAPIProvider(backend)` offers the speech API's models the same way; the Assistant does not use
+it (its two speech tools already cover them), `tts-webui mcp` does not use either yet.
+
+**Size, measured by tests with 600 fake models:** the tool list is byte-identical to the one with 3 models (2,033 bytes of schema), the default
+list is one screen, a page of 50 not installed models stays near the 4,000 character cap (the list cuts itself and says so), and the engine sees no request that was refused first.
+
+**Tests** (`core/internal/mcp/capability_test.go`, `core/internal/assistant/capability_toolbox_test.go`, `core/internal/platform/audiocpp/handler_inline_test.go`):
+fakes only, **no engine ran and no audio was generated.** Not run: a real model through `run_capability`, a real MCP client, the Assistant page with a real LLM
+calling the three tools (how reliably weak local models follow list, describe, run is open).
+
+**Next, in order of value**
+1. Python extensions as a provider (`ext`): the parameter list can come from the extension's `ui/page.json` (the bound controls with their min, max, options and `state`
+   defaults) and the call from the record's `ext.generate` URL. What is missing is a **result contract**: `/api/gradio/<name>` answers in each engine's own shape
+   (`gradio_engines.go`), so a provider needs the audio's place in the answer, declared once per extension (a field in `extension.json`), not guessed. TangoFlux, MMAudio,
+   Stable Audio Open and AudioGen are the first four users.
+2. ONNX as a provider (TTS only today: `POST /api/onnx/speech`).
+3. Audio input kinds (vc, sep, asr): clip ids from the host's store as `audio` arguments, and a `get_clip`-style handoff between runs (M10).
+4. `tts-webui mcp` (stdio and HTTP) with the capability tools: it needs the control API's token, which M3 keeps out; decide first whether the standalone server may hold it.
+5. Capability resources (`resources/templates`) for clients that prefer them to tools; add only if a client asks (M6).

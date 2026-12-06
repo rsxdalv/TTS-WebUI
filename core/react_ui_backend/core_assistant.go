@@ -451,7 +451,10 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "the speech API address is not valid")
 		return
 	}
-	tools, err := assistant.OpenMCP(r.Context(), mcp.New(backend.WithKey(ttsKey)), a.store(), assistant.AllowedTools)
+	// Besides the two speech tools, the capability tools reach every audio.cpp model that is
+	// installed (sound effects, music, speech) without a tool per model.
+	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Providers: []mcp.Provider{mcp.AudioCPPProvider(coreControl{a.d.Core})}})
+	tools, err := assistant.OpenMCP(r.Context(), srv, a.store(), assistant.AllowedTools)
 	if err != nil {
 		writeAPIError(w, http.StatusBadGateway, err.Error())
 		return

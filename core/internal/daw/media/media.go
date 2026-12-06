@@ -41,6 +41,9 @@ func NewLibrary(projectsDir string) *Library { return &Library{ProjectsDir: proj
 // a ref.
 const tempPrefix = ".upload-"
 
+// maxAudioBytes is daw.MaxAudioBytes; a variable so a test can use a small one.
+var maxAudioBytes int64 = daw.MaxAudioBytes
+
 // maxSlug and maxDisplayName bound what a file name contributes.
 const (
 	maxSlug        = 60
@@ -88,15 +91,15 @@ func (l *Library) Save(projectID, filename string, r io.Reader) (Saved, error) {
 	}()
 
 	// One byte past the limit tells "exactly the limit" from "more".
-	n, err := io.Copy(tmp, io.LimitReader(r, daw.MaxAudioBytes+1))
+	n, err := io.Copy(tmp, io.LimitReader(r, maxAudioBytes+1))
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
 		return Saved{}, err
 	}
-	if n > daw.MaxAudioBytes {
-		return Saved{}, fmt.Errorf("%w: audio over %d bytes", daw.ErrTooLarge, int64(daw.MaxAudioBytes))
+	if n > maxAudioBytes {
+		return Saved{}, fmt.Errorf("%w: audio over %d bytes", daw.ErrTooLarge, maxAudioBytes)
 	}
 	if n == 0 {
 		return Saved{}, fmt.Errorf("%w: empty file", daw.ErrInvalid)

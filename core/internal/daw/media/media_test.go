@@ -115,23 +115,21 @@ func TestSlug(t *testing.T) {
 
 func TestSaveTooLarge(t *testing.T) {
 	// A reader that gives one byte more than the limit without holding it.
-	r := io.LimitReader(zeroReader{}, daw.MaxAudioBytes+1)
+	old := maxAudioBytes
+	maxAudioBytes = 10
+	defer func() { maxAudioBytes = old }()
 	lib := NewLibrary(t.TempDir())
-	_, err := lib.Save("p", "big.wav", r)
+	if _, err := lib.Save("p", "ok.wav", strings.NewReader("0123456789")); err != nil {
+		t.Fatalf("exactly the limit: %v", err)
+	}
+	_, err := lib.Save("p", "big.wav", strings.NewReader("0123456789A"))
 	if !errors.Is(err, daw.ErrTooLarge) {
 		t.Fatalf("err = %v, want ErrTooLarge", err)
 	}
 	entries, _ := os.ReadDir(filepath.Join(lib.ProjectsDir, "p", daw.AudioDir))
-	if len(entries) != 0 {
-		t.Fatalf("%d leftovers", len(entries))
+	if len(entries) != 1 { // only ok.wav
+		t.Fatalf("%d entries", len(entries))
 	}
-}
-
-type zeroReader struct{}
-
-func (zeroReader) Read(p []byte) (int, error) {
-	clear(p)
-	return len(p), nil
 }
 
 func TestOpenRefusals(t *testing.T) {

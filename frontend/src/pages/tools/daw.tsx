@@ -1,5 +1,12 @@
-// Unit 12 (page shell) owns this file. STUB from wave 0: the exported names and signatures are the contract.
-/** The /tools/daw page (lazy route in routes.tsx). */
+// Unit 12 (page shell) owns this file.
+import { Template } from "../../components/Template";
+import { DawPage } from "../../daw/DawPage";
+
+/** The /tools/daw page (lazy route in routes.tsx): a lightweight multitrack editor. */
 export default function ToolsDaw() {
-  return null;
+  return (
+    <Template title="DAW">
+      <DawPage />
+    </Template>
+  );
 }

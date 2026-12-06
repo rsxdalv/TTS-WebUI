@@ -12,10 +12,28 @@
       "omit": [
         "use_random_seed"
       ]
+    },
+    "status": {
+      "url": "/api/gradio/stable_audio_status",
+      "method": "POST"
+    },
+    "load_model": {
+      "url": "/api/gradio/stable_audio_load_model",
+      "method": "POST"
+    },
+    "unload_model": {
+      "url": "/api/gradio/stable_audio_unload_model",
+      "method": "POST"
+    },
+    "download": {
+      "url": "/api/go-data/model-download",
+      "method": "POST"
     }
   },
   "permissions": {
-    "host": [],
+    "host": [
+      "state.patch"
+    ],
     "logic": []
   }
 }

@@ -101,6 +101,40 @@ func newDownloadFixture(t *testing.T, hub *fakeHub) (root string, h http.Handler
 	return root, h
 }
 
+func TestModelDownloadFilesTakesOnlyTheNamedOnes(t *testing.T) {
+	hub := &fakeHub{files: map[string]string{"model.safetensors": "abc", "model.ckpt": "def", "sub/big.bin": "ghi"}}
+	root, h := newDownloadFixture(t, hub)
+	res := postDownload(t, h, "127.0.0.1:7770", "application/json", `{"model_type":"stable-audio","repo":"a/b","files":["model.safetensors"]}`)
+	if res.status != 200 || res.done == nil || res.done["ok"] != true {
+		t.Fatalf("status %d done %v lines %v", res.status, res.done, res.lines)
+	}
+	dest := filepath.Join(root, "data", "models", "stable-audio", "a__b")
+	if _, err := os.Stat(filepath.Join(dest, "model.safetensors")); err != nil {
+		t.Fatal(err)
+	}
+	for _, other := range []string{"sub/big.bin"} {
+		if _, err := os.Stat(filepath.Join(dest, filepath.FromSlash(other))); err == nil {
+			t.Fatalf("%s was downloaded", other)
+		}
+	}
+	// The same as one comma-separated string.
+	res = postDownload(t, h, "127.0.0.1:7770", "application/json", `{"model_type":"stable-audio","repo":"a/b","files":"model.safetensors, model.ckpt"}`)
+	if res.done == nil || res.done["ok"] != true {
+		t.Fatalf("string form: %v %v", res.done, res.lines)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "model.ckpt")); err != nil {
+		t.Fatal(err)
+	}
+	// A name the repository does not have is an error, and an unsafe name is refused before anything is fetched.
+	res = postDownload(t, h, "127.0.0.1:7770", "application/json", `{"repo":"a/b","files":["nope.bin"]}`)
+	if res.done == nil || res.done["ok"] != false {
+		t.Fatalf("missing file: %v %v", res.done, res.lines)
+	}
+	if res := postDownload(t, h, "127.0.0.1:7770", "application/json", `{"repo":"a/b","files":["../x"]}`); res.status != 400 {
+		t.Fatalf("unsafe name: status %d", res.status)
+	}
+}
+
 func TestModelDownloadWritesTheRepoUnderDataModels(t *testing.T) {
 	hub := &fakeHub{files: map[string]string{"config.json": `{"a":1}`, "sub/dir/weights.bin": "0123456789"}}
 	root, h := newDownloadFixture(t, hub)

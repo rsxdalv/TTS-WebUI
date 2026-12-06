@@ -1,6 +1,6 @@
 # Stable Audio Open 1.0 (and Open Small): can we integrate it, and how
 
-Researched 2026-12-06. Research only: nothing was run, built or downloaded.
+Researched 2026-12-06 (footprint section added the same day). Research only: nothing was run, built or downloaded. Disk, RAM/VRAM and speed numbers are in section 5.
 
 **Verdict: integrate with work.** It is already wired as a Python extension (`tts_webui_extension.stable_audio`, 0.2.0, engine route `stable_audio_generate`), but the React page cannot download or load a model, so a fresh user cannot generate at all. Fix that, a likely sample-rate bug and the gated/licence handling first. audio.cpp and ONNX offer no runner for Open 1.0 today. Open Small is the same extension with a different checkpoint (to be confirmed by running it).
 
@@ -37,7 +37,7 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 
 1. **No way to download or load a model from the React page.** The extension only exposes model download (`api_name="model_download"`), model list, refresh, unload and *load* (a Dropdown plus a button wired to `load_model_helper`, no `api_name`) in its Gradio tab. The bundled page has no model control and the host has no route for them (`grep` of `core/` for `stable_audio_open_models`, `model_download`, `stable_audio_unload` finds nothing). `stableAudioGenerate` therefore runs against whatever model the Gradio process has loaded; with none loaded `generate_cond_lazy` raises "Model not loaded". A React-only user is stuck. The Gradio "classic" view is still listed in `views.json`, so loading from there is possible as a workaround (not tried).
 2. **Download route exists but is generic.** `POST /api/go-data/model-download` (`core/react_ui_backend/go_model_download.go`) takes `{model_type, repo, token}`, sends the token as a Bearer header to huggingface.co only, and on a 401/403 says "private or gated, so a token with access is needed" (line 250). It fetches **every file of the repo**: for Open 1.0 that is **15.7 GB** (`model.ckpt` 4.85 + `model.safetensors` 4.85 + diffusers copy `transformer/` 4.23, `vae/` 0.62, `text_encoder/` 0.44, `vae_model.ckpt` 0.62). The extension needs only `model_config.json` plus one of `model.safetensors`/`model.ckpt` (~4.85 GB). Open Small: 6.4 GB total, ~1.7 GB needed. The generic route has no file filter, so either add an allow-list option or write a dedicated route. It also does not know the repo is gated until it gets the 401, and there is no token setting in the UI; the user types it on every download.
-3. **Likely wrong sample rate / length.** `main.py` hardcodes `sample_rate = 32000` and `sample_size = 1920000` (lines ~619-620) and never reads them from the loaded model's config; the page default `seconds_total` 60 comes from `sample_size // sample_rate`. Open 1.0 is 44.1 kHz stereo, up to 47 s (model card), so output saved with `torchaudio.save("output.wav", audio, 32000)` would play ~27 % slow and low, and a request over 47 s exceeds the model's trained window. I did not run it, so this is a code reading, not an observed fault. The page allows 0..512 s regardless.
+3. **Likely wrong sample rate / length.** `main.py` hardcodes `sample_rate = 32000` and `sample_size = 1920000` (lines ~619-620) and never reads them from the loaded model's config; the page default `seconds_total` 60 comes from `sample_size // sample_rate`. Open 1.0 is 44.1 kHz stereo, up to 47 s (model card; the ungated mirror's `model_config.json` says `sample_rate` 44100, `sample_size` 2097152, 2 channels), so output saved with `torchaudio.save("output.wav", audio, 32000)` would play ~27 % slow and low, and a request over 47 s exceeds the model's trained window. I did not run it, so this is a code reading, not an observed fault. The page allows 0..512 s regardless.
 4. `seconds_total` max 512 and steps default 100 are generic; Open 1.0 card suggests up to 47 s.
 5. **Bug noted by the extension itself:** half precision (default on) breaks init audio and inpainting (stable-audio-tools issue 80); the page's `use_init`/`init_audio` fields will fail unless half precision is off, and the page has no "half precision" control.
 6. The inpainting tab is `visible=False` and has no page.
@@ -64,6 +64,65 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 5. Correct the model description in `frontend/src/data/models.ts:132` (copied from MAGNeT).
 6. Decide with Rob whether Open 1.0 stays a first-class entry now that Stable Audio 3 (small-sfx, CPU-capable, audio.cpp-supported, same licence family) is available; for SFX use SA3 small-sfx is the better target, Open 1.0 remains useful for drum loops/textures and for community fine-tunes (RoyalCities Vocal_Textures, RC_Infinite_Pianos, named in the extension's download tab; their licences are their own and not checked here).
 
+## 5. Footprint (Open 1.0 and Open Small)
+
+Sizes are decimal GB from the Hugging Face file listings (`/api/models/<repo>?blobs=true`, read 2026-12-06, nothing downloaded). Labels: **published** = a number from a paper or card, **derived** = arithmetic on published numbers, **estimate** = my reasoning, no source, **not stated** = I found nothing. Rob's box: GTX 1070 8 GB.
+
+### 5.1 Disk
+
+| | Open 1.0 | Open Small |
+|---|---|---|
+| What the extension loads (`model_config.json` + one checkpoint) | `model.safetensors` 4.854 GB (all 1,213,448,210 parameters are F32, HF safetensors metadata) + config 4 KB = **4.85 GB**. This holds the DiT (1057M) and the autoencoder (156M); `model.ckpt` is a second copy (4.854 GB) | `model.safetensors` 1.677 GB (HF metadata: 341M F32 + 156M F16 = 497M parameters, i.e. the autoencoder is already fp16) + config 5.6 KB = **1.68 GB** |
+| T5 text encoder | **Not in the checkpoint.** `model_config.json` names `t5_model_name: "t5-base"` (ungated mirror's config), so transformers fetches `google-t5/t5-base` from the Hub at first load: `model.safetensors` 891.6 MB (encoder+decoder, 222.9M F32; the encoder alone, 109M, is what stays loaded) plus tokenizer 1.4 MB. Cached in the HF cache, not under `data/models/stable-audio/`. For Open Small the card and config are gated, so **not stated**; the ARC paper lists a 109M T5 embedder, so assume the same | same, assumed |
+| **Minimum on disk** (derived) | **about 5.75 GB** (4.85 + 0.89) | **about 2.57 GB** (1.68 + 0.89, T5 assumed) |
+| Whole repo, what `/api/go-data/model-download` fetches (derived) | **15.68 GB**: `model.ckpt` 4.85 + `model.safetensors` 4.85 + `transformer/` 4.23 + `vae/` 0.62 + `vae_model.ckpt` 0.62 + `text_encoder/` 0.44 + dataset attribution CSVs 0.05 (the `transformer/vae/text_encoder` folders are a diffusers copy the extension does not read) | **6.44 GB**: `model.ckpt` 1.68 + `model.safetensors` 1.68 + `base_model.ckpt` 1.68 (the pre-adversarial base, same size) + `tflite-arm-path/` 1.41 (Arm phone files, useless here) |
+| fp16 vs fp32 on disk | Only an fp32 checkpoint is published; there is no fp16 file. The extension's "half precision" option (default checked in `main.py`) converts at load time, so **disk stays fp32**; only memory halves | mixed as above; no pure-fp16 or int8 file for desktop (the int8/tflite files are Arm-only) |
+
+Community ONNX exports (ungated, `license:other`, licence not checked): Open 1.0 `jeffmhopkins/stable-audio-open-1.0-onnx` has `dit.onnx.data` 4.23 GB + `cond.onnx` 221 MB + `dec.onnx` 312 MB (about 4.8 GB); Small `atauser001/stable-audio-open-small-onnx` has 1.36 GB + 440 MB + 313 MB (about 2.1 GB). No runner for them in this app (section 3).
+
+### 5.2 RAM and VRAM
+
+| | Open 1.0 | Open Small |
+|---|---|---|
+| Weights in memory, fp32 (derived from parameter counts x 4 bytes) | DiT 4.23 GB + autoencoder 0.62 GB + T5 encoder 0.44 GB = **about 5.3 GB** | DiT about 1.36 GB (the ONNX export of the same model is 1.364 GB) + autoencoder 0.31 GB (fp16) + T5 0.44 GB = **about 2.1 GB** (estimate: the split is inferred from the ONNX export and the tflite sizes) |
+| Weights in fp16 (extension default `model_half=True`: `load_model` runs `model.to(torch.float16)`, upstream `interface/gradio.py` line 155) | about 2.7 GB (estimate: half of the above) | about 1.1 GB (estimate) |
+| Peak VRAM, published | **5.9 GB** while the DiT runs; **14.5 GB** at the decode step for the full 47 s window (Open paper, appendix B; it says "RAM" under a VRAM heading, I read it as GPU memory). Appendix B.1 says chunked decoding lowers it, but the table of chunked numbers is not in the HTML version, so **not stated** here. ARC paper table 1 (H100): **5.51 GB** for "SAO" at 100 steps, on its test clips (length per clip not stated in the table) | **4.06 GB** for the ARC-post-trained 8-step model in the ARC paper (H100, Table 1). Whether the released Open Small is exactly that row is my reading of the Small card being linked to that paper in `about-library/stable-audio.json`; the card is gated, so **not stated** |
+| Host RAM | **not stated.** Estimate: loading reads the 4.85 GB checkpoint to CPU before `.to(device)`, so peak system RAM is about 6-7 GB during load, then low | **not stated.** Estimate about 3 GB at load |
+| Window length | The extension passes a fixed `sample_size` (1,920,000 in its code, 2,097,152 in the model config) for every request, so a 10 s sound effect pays the cost of the full window; `seconds_total` is only conditioning (code reading of `generate_cond`). Chunked decode is a `chunked` argument of the autoencoder pretransform and is off in the config and the extension | Small's cap is 11 s (card text via `about-library`); window config not readable (gated) |
+
+### 5.3 Speed (real-time factor)
+
+Definitions differ, so both are shown. The ARC paper's RTF is **audio seconds divided by latency (higher is faster)**; Rob's definition is **compute seconds per audio second (lower is faster)**, the reciprocal.
+
+| Source | Setting | Published | As compute s per audio s |
+|---|---|---|---|
+| Open paper section 5.4 | Open 1.0: steps per second: RTX 3090 24 GB **8**, RTX A6000 48 GB **11**, H100 80 GB **20** (the audio length of that measurement is not stated) | 8, 11, 20 steps/s | derived, if the full 47 s window at the default 100 steps: 3090 12.5 s (0.27), A6000 9.1 s (0.19), H100 5 s (0.11) |
+| ARC paper Table 1 (H100) | Open 1.0 ("SAO") 100 steps / 50 / 8 | RTF 3.56 / 7.01 / 37.58 | 0.28 / 0.14 / 0.027 |
+| ARC paper Table 1 (H100) | Open Small's recipe (rectified flow + ARC, 8 steps) | RTF 156.42 (1 step: 440.30; 4 steps: 247.67) | 0.0064 (about 75 ms for about 12 s of audio, abstract) |
+| ARC paper abstract | the same model on a phone CPU (Vivo X200 Pro, Arm, 12 GB RAM, dynamic int8, LiteRT) | about 7 s for about 12 s of audio | about 0.6 (Arm tflite path; not usable by the extension) |
+
+The two H100 figures for Open 1.0 disagree (0.11 against 0.28 per audio second); the papers do not say why (different clip length, CFG, decoder time are possible). Treat the RTX 3090 line as the better anchor for a consumer card.
+
+### 5.4 Does it fit the GTX 1070 (8 GB, Pascal)?
+
+All of this section is **estimate** unless a published figure is named; it was not run.
+
+| | Open 1.0 | Open Small |
+|---|---|---|
+| fp32 weights fit? | Yes, about 5.3 GB of 8 GB | Yes, about 2.1 GB |
+| Full 47 s window fits? | **No at fp32 and borderline at fp16.** Published decode peak is 14.5 GB at fp32; halving gives about 7 GB (estimate) with nothing left for the weights. It needs chunked decoding (`chunked=True` on the autoencoder pretransform: a code change in the extension/config) or a shorter `sample_size`; neither is exposed in the extension today | Yes, 4.06 GB published peak on an H100 for the 8-step model; margin of about 4 GB |
+| Does the extension's dtype choice matter? | **Yes, in two opposite ways.** `model_half=True` (the extension's default) is what could make the memory fit, but the GTX 1070 (compute 6.1) has no fast fp16 units (fp16 runs at 1/64 of the fp32 rate on GP104, NVIDIA's Pascal spec), and fp16 is commonly reported as slower than fp32 there; I did not measure it. The extension also warns that half precision breaks init audio and inpainting | Matters little for memory; on Pascal prefer half precision **off** (2.1 GB fp32 is fine). The extension has no control for it on the React page, and its default is on |
+| Speed on the 1070 (estimate) | the 3090's 8 steps/s scaled by raw fp32 throughput (3090 about 35 TFLOPS, 1070 about 6.5) gives roughly 1.5 steps/s: about 65 s for 100 steps, i.e. about 1.4 s of compute per audio second for a 47 s window, slower than real time; 50 steps about 0.7 | the H100's 75 ms for about 12 s scaled by roughly 10 to 20 for a 1070 gives about 1 to 2 s plus T5 and decode, i.e. roughly 0.1 to 0.2 compute s per audio s, faster than real time; very uncertain |
+| Practical verdict | Runs only with chunked decoding or short windows; slow; not a good fit for an 8 GB Pascal | **Fits comfortably and should be interactive** if its checkpoint loads in stable-audio-tools; the clip cap is 11 s |
+
+A 1070 also has no bf16; do not offer bf16 on it.
+
+### 5.5 What this changes in the next steps
+
+- Add a half-precision toggle to the page, default off when the GPU is Pascal or older (the host already reads GPU info: `core/internal/gpu`, not checked for a compute-capability field).
+- Make the window length (`sample_size`) follow `seconds_total` and expose `chunked` decoding, or Open 1.0 will exhaust an 8 GB card.
+- For this machine, offer Open Small first; fetch only `model.safetensors` and `model_config.json` (1.68 GB) after the gate is accepted.
+
 ## Sources
 
 - https://huggingface.co/stabilityai/stable-audio-open-1.0 (card metadata via `https://huggingface.co/api/models/stabilityai/stable-audio-open-1.0?blobs=true`: gated auto, licence name, file sizes)
@@ -75,3 +134,7 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 - https://arxiv.org/abs/2407.14358 (Stable Audio Open paper, via the repo's about-library link)
 - https://huggingface.co/jeffmhopkins/stable-audio-open-1.0-onnx and https://huggingface.co/atauser001/stable-audio-open-small-onnx (HF API file lists)
 - https://huggingface.co/docs/diffusers/api/pipelines/stable_audio
+- https://arxiv.org/html/2407.14358v2 (sections 2, 5.4 and appendix B: parameter counts, steps per second, VRAM)
+- https://arxiv.org/abs/2505.08175 and https://arxiv.org/html/2505.08175 (ARC paper: Table 1 RTF and VRAM, phone timing)
+- https://huggingface.co/google-t5/t5-base (file sizes via HF API)
+- https://github.com/Stability-AI/stable-audio-tools (`interface/gradio.py` load_model, `models/pretransforms.py` chunked flag)

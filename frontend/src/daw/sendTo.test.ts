@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const push = vi.fn();
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/shims/router", () => ({ default: { push } }));
 
 import { PENDING_KEY, nameFromUrl, sendToDaw, takePendingAudio } from "./sendTo";

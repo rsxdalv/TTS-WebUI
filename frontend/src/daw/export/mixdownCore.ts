@@ -2,6 +2,7 @@
 // so they can be tested on their own.
 import type { Arrangement, EffectsHandle } from "../context";
 import type { useExportWav } from "@waveform-playlist/browser/tone";
+import type { ArrangementTrack, AudioClip, ClipTrack } from "@waveform-playlist/core";
 
 export interface MixdownResult {
   blob: Blob;
@@ -9,8 +10,9 @@ export interface MixdownResult {
   sampleRate: number;
 }
 
-type Track = ReturnType<Arrangement["getTracks"]>[number];
-type Clip = Track["clips"][number];
+/** What exportWav takes: every clip is loaded (AudioClip). assertRenderable narrows to it. */
+type Track = ClipTrack;
+type Clip = AudioClip;
 type Mixer = ReturnType<Arrangement["getMixer"]>;
 type ExportWav = ReturnType<typeof useExportWav>["exportWav"];
 type TrackState = NonNullable<Parameters<ExportWav>[1][number]>;
@@ -71,13 +73,16 @@ export function mixEnd(tracks: readonly Track[]): number {
   return end;
 }
 
-/** Throws a MixdownError when there is nothing to render or a clip has no decoded audio yet. */
-export function assertRenderable(tracks: readonly Track[]): void {
+/**
+ * Throws a MixdownError when there is nothing to render or a clip has no
+ * decoded audio yet; afterwards the tracks hold only loaded clips.
+ */
+export function assertRenderable(tracks: readonly ArrangementTrack[]): asserts tracks is readonly Track[] {
   let clips = 0;
   for (const t of tracks) {
     for (const c of t.clips) {
       clips++;
-      if (!c.audioBuffer) throw new MixdownError("Some audio is still loading. Try again in a moment.");
+      if (!(c as Clip).audioBuffer) throw new MixdownError("Some audio is still loading. Try again in a moment.");
     }
   }
   if (clips === 0) throw new MixdownError("Nothing to export: add some audio first.");

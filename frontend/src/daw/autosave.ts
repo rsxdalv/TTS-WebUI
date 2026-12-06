@@ -2,7 +2,15 @@
 import { useCallback, useEffect, useRef } from "react";
 import { saveProject } from "./api";
 import { useDaw } from "./context";
+import { countUnsavedClips } from "./project/serialize";
 import type { ProjectMeta } from "./types";
+
+/** What the person sees when a save left clips out because their audio is not in the project. */
+export function unsavedClipsMessage(n: number): string {
+  return n === 1
+    ? "Saved, but 1 clip is not in the saved project yet (its audio is still uploading or the upload failed)."
+    : `Saved, but ${n} clips are not in the saved project yet (their audio is still uploading or an upload failed).`;
+}
 
 export type SaveStatus = Pick<ProjectMeta, "dirty" | "saving" | "savedAt" | "saveError">;
 
@@ -17,6 +25,20 @@ const MAX_RETRY_MS = 30000;
  * ignored (markDirty from the panels is not).
  */
 const SETTLE_MS = 1000;
+
+/**
+ * The arrangement's change kinds that are not edits of the document: a whole
+ * set loaded (setTracks), audio arriving later (`load`, which can come many
+ * seconds after a project opens), recomputed positions, a take's start/stop
+ * and a change of the undo history alone. Undo and redo (`restore`,
+ * `restoreMix`) are edits.
+ */
+const NOT_SAVABLE: ReadonlySet<string> = new Set(["set", "load", "recompute", "recording", "history"]);
+
+/** Whether an arrangement change should start a save. An unknown or missing kind does (saving too often is the safe side). */
+export function isSavableChange(type: string | undefined): boolean {
+  return type === undefined || !NOT_SAVABLE.has(type);
+}
 
 // ---- the timing logic, free of React so it can be tested with fake timers ----
 
@@ -146,12 +168,15 @@ export function useAutosave(options?: { delayMs?: number }): { saveNow(): Promis
     // What the server holds for this project, to skip a save that would repeat it.
     let lastSaved: string | null = null;
     let lastSavedAt: string | null = null;
+    let leftOut = 0;
     const startedAt = Date.now();
     const saver = createSaver({
       delayMs,
       async save() {
         const doc = dawRef.current.getDocument();
         const snapshot = JSON.stringify(doc);
+        // Clips whose audio is not in the project (upload running or failed) are not in `doc`.
+        leftOut = countUnsavedClips(dawRef.current.arrangement);
         if (snapshot === lastSaved) return;
         const res = await saveProject(doc);
         lastSaved = snapshot;
@@ -159,7 +184,11 @@ export function useAutosave(options?: { delayMs?: number }): { saveNow(): Promis
       },
       onStart: () => dawRef.current.setSaveState({ saving: true, saveError: null }),
       onSaved(changedMeanwhile) {
-        const patch: Partial<SaveStatus> = { saving: false, dirty: changedMeanwhile, saveError: null };
+        const patch: Partial<SaveStatus> = {
+          saving: false,
+          dirty: changedMeanwhile || leftOut > 0,
+          saveError: leftOut > 0 ? unsavedClipsMessage(leftOut) : null,
+        };
         if (lastSavedAt !== null) patch.savedAt = lastSavedAt;
         dawRef.current.setSaveState(patch);
       },
@@ -168,8 +197,9 @@ export function useAutosave(options?: { delayMs?: number }): { saveNow(): Promis
     saverRef.current = saver;
 
     // Edits the arrangement reports (clips, tracks, mixer, undo).
-    const unsubscribe = dawRef.current.arrangement.subscribe(() => {
+    const unsubscribe = dawRef.current.arrangement.subscribe((change) => {
       if (Date.now() - startedAt < SETTLE_MS) return;
+      if (!isSavableChange(change?.type)) return;
       saver.change();
       if (!dawRef.current.project.dirty) dawRef.current.setSaveState({ dirty: true });
     });

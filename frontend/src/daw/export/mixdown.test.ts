@@ -43,6 +43,18 @@ describe("withMasterVolume", () => {
     expect(calls).toEqual([[masterVolume, destination, true]]);
   });
 
+  it("has the volume in place before the inner chain runs, and silences at 0", () => {
+    // The library's offline render makes `new Volume(0)` and then calls the effects function once;
+    // nothing resets the node afterwards, so setting it first is enough.
+    const seen: number[] = [];
+    const masterVolume = { volume: { value: 0 } } as any;
+    const inner = (() => { seen.push(masterVolume.volume.value); return undefined; }) as any;
+    withMasterVolume(inner, 1.5)(masterVolume, {} as any, true);
+    withMasterVolume(inner, 0)(masterVolume, {} as any, true);
+    expect(seen[0]).toBeCloseTo(3.5218, 3);
+    expect(seen[1]).toBe(-Infinity);
+  });
+
   it("keeps the inner function's cleanup", () => {
     const cleanup = () => {};
     const fn = withMasterVolume((() => cleanup) as any, 1);

@@ -14,7 +14,32 @@ import { useIntegratedRecording, useRecordingProgress } from "@waveform-playlist
 import { Button } from "../../components/ui/button";
 import { audioUrl, uploadAudio } from "../api";
 import { useDaw } from "../context";
+import type { Arrangement } from "../context";
 import { audioBufferToWav, describeMicError, formatElapsed, nextRecordingNumber } from "./recordingHelpers";
+
+/**
+ * Swaps the take's clip for the same clip with its project `src`, without an
+ * undo step. updateTrack always makes one (its undo would bring back a clip
+ * with no source, which a save drops). Removing with `undoable: false` takes
+ * the clip out of every undo state and adding without `undoable` writes the
+ * new one into every state that holds the track, so no state has a clip
+ * without a source. A failed add puts the original back.
+ */
+function giveTakeItsSource(arr: Arrangement, trackId: string, clipId: string, src: string): void {
+  const clip = arr.getTracks().find((t) => t.id === trackId)?.clips.find((c) => c.id === clipId);
+  if (!clip) return; // the person undid the track meanwhile
+  arr.removeClip(trackId, clipId, { undoable: false });
+  try {
+    arr.addClip(trackId, { ...clip, src });
+  } catch (e) {
+    try {
+      arr.addClip(trackId, clip);
+    } catch {
+      // nothing more to do: the toast below says what happened
+    }
+    throw e;
+  }
+}
 
 function Elapsed({ progress }: { progress: RecordingProgressSource }) {
   const p = useRecordingProgress(progress);
@@ -87,10 +112,7 @@ export function RecordButton() {
             try {
               const up = await uploadAudio(project.id, audioBufferToWav(buffer), `${track.name}.wav`);
               const src = audioUrl(project.id, up.audioRef);
-              dawRef.current.arrangement.updateTrack(id, (t) => ({
-                ...t,
-                clips: t.clips.map((c) => (c.id === clipId ? { ...c, src } : c)),
-              }));
+              giveTakeItsSource(dawRef.current.arrangement, id, clipId, src);
               markDirty();
             } catch (e) {
               toast.error(

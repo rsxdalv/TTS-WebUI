@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSaver, readLastProjectId, writeLastProjectId, type SaverOptions } from "./autosave";
+import { createSaver, isSavableChange, readLastProjectId, unsavedClipsMessage, writeLastProjectId, type SaverOptions } from "./autosave";
 
 function setup(over: Partial<SaverOptions> = {}) {
   const events: string[] = [];
@@ -68,7 +68,7 @@ describe("createSaver", () => {
   });
 
   it("retries a failed save with a longer wait each time, up to the maximum", async () => {
-    const save = vi.fn(async () => {
+    const save = vi.fn(async (): Promise<void> => {
       throw new Error("offline");
     });
     const { saver, events } = setup({ save });
@@ -159,5 +159,22 @@ describe("last project id", () => {
     });
     expect(readLastProjectId()).toBeNull();
     expect(() => writeLastProjectId("a")).not.toThrow();
+  });
+});
+
+describe("isSavableChange", () => {
+  it("skips loads, whole-set replacements and history-only changes, keeps edits and undo", () => {
+    for (const t of ["set", "load", "recompute", "recording", "history"]) expect(isSavableChange(t)).toBe(false);
+    for (const t of ["add", "remove", "update", "reorder", "restore", "restoreMix", "mixer"]) {
+      expect(isSavableChange(t)).toBe(true);
+    }
+    expect(isSavableChange(undefined)).toBe(true);
+  });
+});
+
+describe("unsavedClipsMessage", () => {
+  it("says how many clips the save left out", () => {
+    expect(unsavedClipsMessage(1)).toContain("1 clip is");
+    expect(unsavedClipsMessage(3)).toContain("3 clips are");
   });
 });

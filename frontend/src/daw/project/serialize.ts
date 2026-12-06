@@ -156,6 +156,19 @@ export function readTracks(arrangement: Arrangement): DocTrack[] {
   return out;
 }
 
+/**
+ * How many clips readTracks leaves out because they are not in the project's
+ * audio yet (a take or file whose upload has not finished or has failed). The
+ * autosave tells the person, so audio is never dropped from a save silently.
+ */
+export function countUnsavedClips(arrangement: Arrangement): number {
+  let n = 0;
+  for (const t of arrangement.getTracks()) {
+    for (const c of t.clips) if (!toDocClip(c)) n++;
+  }
+  return n;
+}
+
 /** End of the last clip, seconds (0 for none). */
 export function projectEnd(doc: ProjectDoc): number {
   let end = 0;

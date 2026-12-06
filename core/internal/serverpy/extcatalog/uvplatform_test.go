@@ -57,12 +57,12 @@ func TestNativeInstallAsksForTheGPUThenInstallsUVFirst(t *testing.T) {
 	if code != 409 || json.Unmarshal([]byte(body), &ask) != nil || ask.Needs != "gpu_choice" || ask.Proposed == "" || len(ask.Choices) < 2 {
 		t.Fatalf("no choice: %d %s", code, body)
 	}
-	// The older-NVIDIA choice is offered on torch cu126 beside the cu128 one.
+	// The older-NVIDIA choice is offered on torch cu126 beside the cu128 one (macOS offers no NVIDIA build).
 	rows := map[string]string{}
 	for _, c := range ask.Choices {
 		rows[c.Label] = c.Row
 	}
-	if rows["NVIDIA GPU"] != "cu128" || rows[string(gpu.NVIDIALegacy)] != "cu126" {
+	if runtime.GOOS != "darwin" && (rows["NVIDIA GPU"] != "cu128" || rows[string(gpu.NVIDIALegacy)] != "cu126") {
 		t.Errorf("NVIDIA choices: %v", rows)
 	}
 	if _, err := os.Stat(log); err == nil {
@@ -298,6 +298,9 @@ func TestNativeInstallWithoutGitIsRefusedBeforeAnyStep(t *testing.T) {
 
 // The older-NVIDIA label installs the cu126 row, with no xformers.
 func TestNativeInstallOnTheOlderNVIDIAChoiceUsesCu126(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("macOS has no NVIDIA torch build")
+	}
 	s, _, log := nativeStore(t)
 	_, got, _ := stream(t, s, `install {"package_name":"ext.native","gpu":"`+string(gpu.NVIDIALegacy)+`"}`)
 	if !got.ok {

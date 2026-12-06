@@ -15,7 +15,6 @@ from .config import ConfigBridge
 from .extcatalog import ExtCatalogBridge
 from .extensions import ExtensionsBridge
 from .history import HistoryBridge
-from .launch import LaunchBridge
 from .transport import CoreBridgeError, enabled
 
 __all__ = ["bridge", "Bridge", "SubBridge", "CoreBridgeError", "enabled"]
@@ -26,7 +25,6 @@ _SUBBRIDGES = {
     "extcatalog": ExtCatalogBridge,
     "extensions": ExtensionsBridge,
     "history": HistoryBridge,
-    "launch": LaunchBridge,
 }
 
 

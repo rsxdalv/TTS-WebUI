@@ -1,10 +1,9 @@
 import React from "react";
-import { goGetJson } from "../functions/goData";
-import { HostStatus, launcherUrl } from "../functions/hostStatus";
+import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 
 /**
  * "The Extensions page of the launcher", as a link to the launcher this page
- * was started by (its port comes from the host status, not from a guess). Plain
+ * was started by (its port comes from the Go core, not from a guess). Plain
  * text until the port is known.
  */
 export const LauncherExtensionsLink = ({
@@ -17,12 +16,12 @@ export const LauncherExtensionsLink = ({
 }) => {
   const [url, setUrl] = React.useState("");
   React.useEffect(() => {
-    goGetJson<HostStatus>("/api/go-data/host-status")
-      .then((h) => setUrl(launcherUrl(h)))
+    getLauncherInfo()
+      .then((h) => setUrl(launcherUrl(h, hash === "" ? "setup" : "extensions")))
       .catch(() => undefined);
   }, []);
   return url ? (
-    <a className="underline" href={hash ? `${url}#${hash}` : url}>
+    <a className="underline" href={url}>
       {text}
     </a>
   ) : (

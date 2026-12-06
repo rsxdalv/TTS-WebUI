@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "family": "dia",
+  "tagline": "An open-weights text-to-speech model that writes a whole dialogue in one pass.",
+  "summary": "Dia is Nari Labs' 1.6 billion parameter model that turns a transcript into spoken dialogue. Speakers are marked [S1] and [S2] in the text, and tags such as (laughs), (coughs) or (sighs) make nonverbal sounds. It can be conditioned on an audio sample and its transcript to clone a voice or steer the tone; without that, or a fixed seed, the voices differ on every run. It speaks English only. Nari Labs reports about 4.4 GB of VRAM in 16-bit precision. This app's extension runs the first release, Dia-1.6B; a later 0626 checkpoint and the streaming Dia2 models (1B and 2B) are separate releases. Code and weights are under Apache 2.0.",
+  "facts": ["1.6B parameters", "Two-speaker dialogue", "Voice cloning", "English only", "Apache 2.0", "by Nari Labs"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Dia-1.6B demo",
+      "href": "https://huggingface.co/spaces/nari-labs/Dia-1.6B",
+      "note": "Nari Labs' own Hugging Face Space. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Dia2 demo",
+      "href": "https://huggingface.co/spaces/nari-labs/Dia2-2B",
+      "note": "Nari Labs' Space for the newer Dia2, which this app's extension does not run. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://yummy-fir-7a4.notion.site/dia",
+      "note": "Nari Labs' page comparing Dia's audio with ElevenLabs Studio and Sesame CSM-1B."
+    },
+    {
+      "kind": "code",
+      "label": "dia on GitHub",
+      "href": "https://github.com/nari-labs/dia",
+      "note": "The inference code, the list of nonverbal tags, tips for writing scripts and the voice cloning example."
+    },
+    {
+      "kind": "code",
+      "label": "dia2 on GitHub",
+      "href": "https://github.com/nari-labs/dia2",
+      "note": "The streaming successor, for English generations of up to 2 minutes."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Dia-1.6B",
+      "href": "https://huggingface.co/nari-labs/Dia-1.6B",
+      "note": "The checkpoint this app's extension downloads. Apache 2.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Dia-1.6B-0626",
+      "href": "https://huggingface.co/nari-labs/Dia-1.6B-0626",
+      "note": "The later 1.6B checkpoint, which the repository's README now points to."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Dia2-2B",
+      "href": "https://huggingface.co/nari-labs/Dia2-2B",
+      "note": "The larger Dia2 checkpoint, with audio examples."
+    },
+    {
+      "kind": "library",
+      "label": "Dia in Transformers",
+      "href": "https://huggingface.co/docs/transformers/model_doc/dia",
+      "note": "Another way to run the model: the Hugging Face Transformers documentation for Dia."
+    },
+    {
+      "kind": "library",
+      "label": "Descript Audio Codec on GitHub",
+      "href": "https://github.com/descriptinc/descript-audio-codec",
+      "note": "The audio codec Dia uses, downloaded on the first run."
+    },
+    {
+      "kind": "paper",
+      "label": "SoundStorm",
+      "href": "https://arxiv.org/abs/2305.09636",
+      "note": "Not a paper about Dia: one of the works Nari Labs names as its inspiration."
+    }
+  ],
+  "caution": "Nari Labs offers Dia for research and educational use. Its disclaimer forbids producing audio that resembles a real person without permission, misleading content such as fake news, and illegal or harmful use."
+}

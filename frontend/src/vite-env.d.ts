@@ -1,4 +1,5 @@
-/// <reference types="vite/types/importMeta.d.ts" />
+/// <reference path="../node_modules/vite/types/importMeta.d.ts" />
+// A path, not types="vite/types/importMeta.d.ts": TypeScript lower-cases a types name, and on Linux no such file exists.
 
 interface ImportMetaEnv {}
 

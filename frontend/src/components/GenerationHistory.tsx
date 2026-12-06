@@ -55,7 +55,7 @@ export const GenerationHistory = ({
     <div className="flex gap-x-2">
       <label className="text-md mr-auto">History</label>
       {/* <button
-        className="border border-gray-300 py-2 px-12 rounded"
+        className="border border-gray-300 py-2 px-12 rounded-sm"
         onClick={clearHistory}
       >
         Clear History

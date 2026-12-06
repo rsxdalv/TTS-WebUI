@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Label } from "./ui/label";
 import { toLocalCacheFile } from "../types/LocalCacheFile";
+import { fetchOptionList } from "../functions/fetchOptionList";
 
 export const NPZVoiceDropdown = ({
   barkGenerationParams,
@@ -28,7 +29,7 @@ export const NPZVoiceDropdown = ({
   const [options, setOptions] = React.useState<string[]>([]);
 
   const refreshOptions = async () => {
-    const options = await reloadOldGenerationDropdown();
+    const options = await fetchOptionList("/api/gradio/reload_old_generation_dropdown");
     setOptions(options);
   };
 
@@ -102,11 +103,3 @@ export const NPZVoiceDropdown = ({
     </div>
   );
 };
-
-async function reloadOldGenerationDropdown() {
-  const response = await fetch("/api/gradio/reload_old_generation_dropdown", {
-    method: "POST",
-  });
-
-  return await response.json();
-}

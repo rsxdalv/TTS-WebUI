@@ -34,9 +34,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:   "go-hf-cache",
-		Patterns: []string{"GET /api/go-data/hf-cache/scan", "POST /api/go-data/hf-cache/delete"},
-		Handler:  func(d Deps) http.Handler { return newHFCache(d.Root, appEnvironment) },
+		Switch:    "go-hf-cache",
+		Patterns:  []string{"GET /api/go-data/hf-cache/scan", "POST /api/go-data/hf-cache/delete"},
+		LocalOnly: []string{"POST /api/go-data/hf-cache/delete"},
+		Handler:   func(d Deps) http.Handler { return newHFCache(d.Root, appEnvironment) },
 	})
 }
 

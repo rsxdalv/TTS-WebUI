@@ -1,11 +1,25 @@
 // Package platform is the seam between the core and the runtime an entry runs
-// on (PLATFORM-DESIGN.md). A platform answers four questions about the
-// runtime (status, install, repair, uninstall) and four about one entry on it
-// (create, status, remove, command). Every other package asks a Platform for a
-// command instead of building the main env's command line itself.
+// on. A Platform answers four questions about a shared runtime (status, install,
+// repair, uninstall) and five about one catalog entry on it (create, dependency
+// check, status, remove, command). Other packages ask a Platform for a Command
+// instead of building one themselves.
 //
-// P1 has two implementations, both adopted rather than installed: legacy-env
-// (the existing main env) and system (the Python on PATH).
+// There is no main Python env any more, and one an older install made is not
+// adopted. The default platform (detect) has none and runs only own-venv
+// entries; system (the Python on PATH, --system-python) is adopted rather than
+// installed.
+//
+// This package holds the interface, the install logic of in-process entries
+// (Entries), the own-venv helpers, Run (a command's output, line by line) and
+// Reporter (the steps of an install). Among its subpackages, requires resolves
+// what an entry requires, detect picks the platform of an install folder, the
+// other runtimes have one each, and dltest is a fake download server for their
+// tests.
+//
+// # Not verified
+//
+// The system platform has unit tests, but no real run of it (natively, in Docker
+// or in Colab) is recorded since the Gradio host was removed.
 package platform
 
 import (
@@ -21,7 +35,8 @@ import (
 type Emit func(line string)
 
 // ErrNotInstallable is what Install, Repair and Uninstall answer for a platform
-// that is adopted: legacy-env and system exist outside this app.
+// this app does not install: system exists outside it, and an install with no
+// main env (detect) has nothing there to install.
 var ErrNotInstallable = errors.New("platform is managed outside this app")
 
 // Status is the state of a platform's runtime. Ready means a Command can run;
@@ -32,6 +47,11 @@ type Status struct {
 }
 
 // Entry is what a platform needs to know about one catalog entry.
+//
+// Of the engine manifest fields that decision D5 names
+// (documentation/core-rewrite/DECISIONS.md), nothing reads launch, health, api,
+// ui, cancel or keep_alive. Add a field only together with the code that reads
+// it.
 type Entry struct {
 	Package      string   // package_name
 	Name         string   // display name, for messages ("" = Package)
@@ -104,8 +124,8 @@ func VenvPython(root, pkg string) string {
 	return filepath.Join(VenvDir(root, pkg), "bin", "python")
 }
 
-// OwnVenvExists reports whether the entry's python is there (the check
-// extprocs makes before it starts an engine).
+// OwnVenvExists reports whether the entry's python is there. Without it
+// OwnVenvCommand resolves nothing, so no engine starts.
 func OwnVenvExists(root, pkg string) bool {
 	st, err := os.Stat(VenvPython(root, pkg))
 	return err == nil && !st.IsDir()
@@ -114,8 +134,8 @@ func OwnVenvExists(root, pkg string) bool {
 // Builtin reports whether a package name is a built-in extension.
 func Builtin(pkg string) bool { return strings.Contains(pkg, "builtin") }
 
-// BuiltinTab reports whether an entry is a built-in tab: part of the Gradio
-// host, never installed or removed on its own. A built-in entry with
+// BuiltinTab reports whether an entry is a built-in tab: part of the checkout (it
+// ran inside the Gradio host, which is gone), never installed or removed on its own. A built-in entry with
 // "proxy": "native" is not: its code is in the checkout (nothing to pip
 // install) but it runs in its own venv, which is installed and removed like
 // any other own-venv entry (the Model Downloader was the one built-in entry that

@@ -35,7 +35,7 @@ const components: Components = {
     return block ? (
       <code className={className}>{children}</code>
     ) : (
-      <code className="rounded bg-muted px-1 py-0.5 text-[0.85em]">{children}</code>
+      <code className="rounded-sm bg-muted px-1 py-0.5 text-[0.85em]">{children}</code>
     );
   },
   table: ({ children }) => (

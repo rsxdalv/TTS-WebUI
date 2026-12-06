@@ -136,7 +136,7 @@ const WaveSurferPlayerRaw = (props) => {
             {/* Skip to start */}
             <button
               onClick={rewind10percent}
-              className="p-1 rounded hover:text-[rgb(52_128_163)]"
+              className="p-1 rounded-sm hover:text-[rgb(52_128_163)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -151,7 +151,7 @@ const WaveSurferPlayerRaw = (props) => {
             {/* Play/Pause */}
             <button
               onClick={onPlayClick}
-              className="p-1 rounded hover:text-[rgb(52_128_163)]"
+              className="p-1 rounded-sm hover:text-[rgb(52_128_163)]"
             >
               {isPlaying ? (
                 <svg
@@ -185,7 +185,7 @@ const WaveSurferPlayerRaw = (props) => {
             {/* Skip to end */}
             <button
               onClick={fastforward10percent}
-              className="p-1 rounded hover:text-[rgb(52_128_163)]"
+              className="p-1 rounded-sm hover:text-[rgb(52_128_163)]"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -201,7 +201,7 @@ const WaveSurferPlayerRaw = (props) => {
           {/* Right side - Download button */}
           <div className="flex items-center flex-1 justify-end">
             {(props.show_download_button || true) && (
-              // <button className="p-1 hover:bg-gray-100 rounded">
+              // <button className="p-1 hover:bg-gray-100 rounded-sm">
               //   <svg
               //     xmlns="http://www.w3.org/2000/svg"
               //     viewBox="0 0 24 24"

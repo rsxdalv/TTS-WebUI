@@ -32,6 +32,9 @@ func TestMain(m *testing.M) {
 				text = a
 			}
 		}
+		if f := os.Getenv("ONNX_ARGS_FILE"); f != "" { // lets a test see how the runtime was called
+			_ = os.WriteFile(f, []byte(strings.Join(os.Args[1:], "\n")), 0o644)
+		}
 		if text == "slow" {
 			_ = os.WriteFile(out+".partial", []byte("x"), 0o644)
 			time.Sleep(time.Minute)

@@ -2,7 +2,10 @@ package extcatalog
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
@@ -176,4 +179,74 @@ func (s *Store) AudioCppSupported() bool {
 // AudioCppReady is whether the audiocpp platform is installed.
 func (s *Store) AudioCppReady(ctx context.Context) bool {
 	return s.opts.AudioCpp != nil && s.opts.AudioCpp.Status(ctx).Ready
+}
+
+// audioDerived are the catalog cards of the audio.cpp models that extensions.json
+// has no entry for: the models of models.generated.json. A model whose card was
+// written by hand (extensions.json is read first and wins on package_name) keeps it.
+func (s *Store) audioDerived() []*Obj {
+	if s.opts.AudioCpp == nil {
+		return nil
+	}
+	var out []*Obj
+	for _, m := range s.opts.AudioCpp.ModelList() {
+		desc := fmt.Sprintf("%s, %d MB, run by the audio.cpp server (no Python).", firstSentence(m.Description, m.Name), m.SizeMB())
+		if len(m.Languages) > 0 {
+			desc += " Languages: " + strings.Join(m.Languages, ", ") + "."
+		}
+		if len(m.Voices) > 0 {
+			desc += fmt.Sprintf(" %d built-in voices.", len(m.Voices))
+		} else {
+			desc += " It lists no built-in voices."
+		}
+		desc += " License: " + m.License + "."
+		repo := "audio-cpp/audio.cpp-gguf"
+		if m.Repo != "" {
+			repo = m.Repo
+			desc += " Hosted by " + m.Repo + " on Hugging Face, not in audio.cpp's own repository."
+		}
+		if len(m.GGUFs) > 1 {
+			desc += fmt.Sprintf(" It has %d model files, all downloaded together.", len(m.GGUFs))
+		}
+		if !m.Verified {
+			desc += " Not checked in this app: the install verifies its sha256, but whether it runs, how it sounds and which options it needs are unknown (status upstream: " + m.Status + ")."
+		}
+		e := map[string]any{
+			"package_name":               m.Package,
+			"name":                       m.Name,
+			"requirements":               "audio.cpp GGUF model files from " + repo + " (pinned, sha256 checked)",
+			"description":                desc,
+			"extension_type":             "interface",
+			"extension_class":            "audiocpp",
+			"author":                     "audio.cpp",
+			"extension_author":           "audio.cpp",
+			"license":                    m.License,
+			"website":                    "https://huggingface.co/" + repo,
+			"extension_website":          "https://github.com/0xShug0/audio.cpp",
+			"extension_platform_version": "0.0.1",
+			"requires":                   []string{audiocpp.Name},
+		}
+		b, err := json.Marshal(e)
+		if err != nil {
+			continue
+		}
+		if v, err := Parse(b); err == nil {
+			if o, ok := v.(*Obj); ok {
+				out = append(out, o)
+			}
+		}
+	}
+	return out
+}
+
+// firstSentence is the description up to its first full stop, or the fallback.
+func firstSentence(s, fallback string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return fallback
+	}
+	if i := strings.Index(s, ". "); i > 0 {
+		s = s[:i]
+	}
+	return strings.TrimRight(s, ".")
 }

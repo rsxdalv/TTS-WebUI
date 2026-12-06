@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "family": "fireredtts",
+  "tagline": "A series of text-to-speech models with voice cloning, from multi-speaker dialogue to voice design and speech editing.",
+  "summary": "FireRedTTS is the FireRed Team's series of speech models. The Python extension in this app runs FireRedTTS-2 (September 2025), made for podcasts and chat: it streams dialogue sentence by sentence, with 3 minutes and 4 speakers supported at release, in English, Chinese, Japanese, Korean, French, German and Russian, and its README gives about 9 GB of VRAM with bf16. The audio.cpp builds run FireRedTTS3 (August 2026) instead: Base clones a voice from a short reference in 24 languages and 21 Chinese dialects, while Instruct designs a voice from a written description and edits recorded speech by instruction. The first FireRedTTS (2024) and the streaming FireRedTTS-1S came before them. The code and weights of FireRedTTS-2 and FireRedTTS3 are published under Apache-2.0. The first release's code is under MPL-2.0, and its model card says Apache-2.0.",
+  "facts": [
+    "Dialogue with up to 4 speakers (v2)",
+    "24 languages (v3 Base)",
+    "Zero-shot voice cloning",
+    "Voice design and editing (v3 Instruct)",
+    "Apache-2.0 (v2 and v3)",
+    "by FireRed Team"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "FireRedTTS-2 demo",
+      "href": "https://huggingface.co/spaces/FireRedTeam/FireRedTTS2",
+      "note": "The FireRed Team's own Hugging Face Space for dialogue generation. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "FireRedTTS3 samples",
+      "href": "https://fireredteam.github.io/demos/firered_tts_3/",
+      "note": "Audio samples of cloning, voice design and speech editing, on the team's demo page."
+    },
+    {
+      "kind": "demo",
+      "label": "FireRedTTS-2 samples",
+      "href": "https://fireredteam.github.io/demos/firered_tts_2/",
+      "note": "Audio samples of dialogues and podcasts, on the team's demo page."
+    },
+    {
+      "kind": "code",
+      "label": "FireRedTTS3 on GitHub",
+      "href": "https://github.com/FireRedTeam/FireRedTTS3",
+      "note": "The official PyTorch code for the Base and Instruct models, with a Gradio demo."
+    },
+    {
+      "kind": "code",
+      "label": "FireRedTTS-2 on GitHub",
+      "href": "https://github.com/FireRedTeam/FireRedTTS2",
+      "note": "The official PyTorch code, with dialogue and single-speaker examples, a web UI and a fine-tuning tutorial."
+    },
+    {
+      "kind": "code",
+      "label": "FireRedTTS on GitHub",
+      "href": "https://github.com/FireRedTeam/FireRedTTS",
+      "note": "The code of the first release, under MPL-2.0."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: FireRedTTS3",
+      "href": "https://huggingface.co/FireRedTeam/FireRedTTS3",
+      "note": "The Base and Instruct weights. Apache-2.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: FireRedTTS-2",
+      "href": "https://huggingface.co/FireRedTeam/FireRedTTS2",
+      "note": "The dialogue model's weights. Apache-2.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: FireRedTTS-1S",
+      "href": "https://huggingface.co/FireRedTeam/FireRedTTS-1S",
+      "note": "The streaming upgrade of the first model."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: FireRedTTS",
+      "href": "https://huggingface.co/FireRedTeam/FireRedTTS",
+      "note": "The checkpoints of the first release."
+    },
+    {
+      "kind": "paper",
+      "label": "FireRedTTS3: unified speech generation and editing",
+      "href": "https://arxiv.org/abs/2608.17492",
+      "note": "Shen et al., 2026. The technical report behind FireRedTTS3."
+    },
+    {
+      "kind": "paper",
+      "label": "FireRedTTS-2: long conversational speech generation",
+      "href": "https://arxiv.org/abs/2509.02020",
+      "note": "Xie et al., 2025. The technical report behind FireRedTTS-2."
+    },
+    {
+      "kind": "paper",
+      "label": "FireRedTTS-1S",
+      "href": "https://arxiv.org/abs/2503.20499",
+      "note": "Guo et al., 2025. The streaming upgrade of FireRedTTS."
+    },
+    {
+      "kind": "paper",
+      "label": "FireRedTTS",
+      "href": "https://arxiv.org/abs/2409.03283",
+      "note": "Guo et al., 2024. The first technical report."
+    }
+  ],
+  "caution": "The FireRed Team's usage disclaimer for FireRedTTS-2 and FireRedTTS3 says that zero-shot voice cloning is intended solely for academic research purposes, and forbids any illegal use."
+}

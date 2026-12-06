@@ -18,7 +18,7 @@ func TestDerive(t *testing.T) {
 	if got := Derive(true); !reflect.DeepEqual(got, []string{"uv"}) {
 		t.Errorf("own venv: %v", got)
 	}
-	if got := Derive(false); !reflect.DeepEqual(got, []string{"gradio-host"}) {
+	if got := Derive(false); !reflect.DeepEqual(got, []string{"main-python"}) {
 		t.Errorf("in process: %v", got)
 	}
 }
@@ -35,13 +35,13 @@ func TestValidate(t *testing.T) {
 }
 
 func TestStateReadyAndMissing(t *testing.T) {
-	prov := map[string]string{"uv": "legacy-env", "gradio-host": "legacy-env"}
-	g := graph(prov, Entry{Name: "eng", Requires: []string{"uv"}}, Entry{Name: "tab", Requires: []string{"gradio-host"}})
-	if r := g.State("eng")[0]; r.State != "ready" || r.Via != "legacy-env" || r.Kind != "platform" {
-		t.Errorf("uv on legacy-env: %+v", r)
+	prov := map[string]string{"uv": "system", "main-python": "system"}
+	g := graph(prov, Entry{Name: "eng", Requires: []string{"uv"}}, Entry{Name: "tab", Requires: []string{"main-python"}})
+	if r := g.State("eng")[0]; r.State != "ready" || r.Via != "system" || r.Kind != "platform" {
+		t.Errorf("uv on system: %+v", r)
 	}
-	if r := g.State("tab")[0]; r.State != "ready" || r.Kind != "entry" {
-		t.Errorf("gradio-host: %+v", r)
+	if r := g.State("tab")[0]; r.State != "ready" || r.Kind != "platform" {
+		t.Errorf("main-python: %+v", r)
 	}
 	// A new folder: nothing is provided, and the answer says what would be installed.
 	g.Provided = nil
@@ -57,13 +57,13 @@ func TestCheckNamesEntryAndName(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), `e: requires "nope"`) {
 		t.Fatalf("got %v", err)
 	}
-	if err := graph(nil, Entry{Name: "e", Requires: []string{"uv", "gradio-host"}}).Check("e"); err != nil {
+	if err := graph(nil, Entry{Name: "e", Requires: []string{"uv", "main-python"}}).Check("e"); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestResolveInstallsDependenciesFirst(t *testing.T) {
-	prov := map[string]string{"uv": "legacy-env"}
+	prov := map[string]string{"uv": "system"}
 	g := graph(prov,
 		Entry{Name: "top", Requires: []string{"mid", "uv"}},
 		Entry{Name: "mid", Requires: []string{"base"}},
@@ -121,7 +121,7 @@ func TestDependantsOnlyInstalled(t *testing.T) {
 // a refusal; one that cannot be installed still refuses.
 func TestResolvePlansAnInstallablePlatformFirst(t *testing.T) {
 	g := Graph{
-		Entries:     map[string]Entry{"eng": {Name: "eng", Requires: []string{"uv"}}, "tab": {Name: "tab", Requires: []string{"gradio-host"}}},
+		Entries:     map[string]Entry{"eng": {Name: "eng", Requires: []string{"uv"}}, "tab": {Name: "tab", Requires: []string{"main-python"}}},
 		Provided:    map[string]string{},
 		Installable: map[string]string{"uv": "install the uv platform"},
 	}
@@ -133,7 +133,7 @@ func TestResolvePlansAnInstallablePlatformFirst(t *testing.T) {
 		t.Errorf("state = %+v", r)
 	}
 	if p, _ := g.Resolve("tab"); len(p.Blocked) != 1 || len(p.Platforms) != 0 {
-		t.Errorf("gradio-host cannot be installed in this version: %+v", p)
+		t.Errorf("main-python cannot be installed: %+v", p)
 	}
 	g.Provided["uv"] = "uv"
 	if p, _ := g.Resolve("eng"); len(p.Platforms) != 0 || len(p.Blocked) != 0 {

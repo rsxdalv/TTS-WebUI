@@ -20,17 +20,22 @@ const (
 	maxBody = 1 << 20
 )
 
-// Handler is the control API of the platform (loopback, token). The browser
-// reaches it only through port 3000's routes, which add the rules about who
-// may change an endpoint.
+// Handler is the control API of the platform: a loopback peer carrying the
+// shared token in TokenHeader, anything else is 403. The browser reaches it only
+// through the UI's routes (react_ui_backend/core_openai.go), which let only this
+// machine change or test an endpoint, and the front's Origin check refuses
+// another web site. Listing and generating stay open to whoever can open the UI,
+// so with the UI open to the LAN another device can spend a key's quota.
 //
-//	GET    /api/openai/endpoints              the endpoints (no keys)
+//	GET    /api/openai/endpoints              the endpoints, with has_key and no key
 //	PUT    /api/openai/endpoints/{name}       create or replace: {url, model, voice, key?}
-//	DELETE /api/openai/endpoints/{name}
-//	POST   /api/openai/endpoints/{name}/test  one call to the endpoint
-//	POST   /api/openai/speech                 generate and save: SpeechRequest
+//	DELETE /api/openai/endpoints/{name}       {ok}
+//	POST   /api/openai/endpoints/{name}/test  one call to the endpoint: TestResult, 200 also when it fails
+//	POST   /api/openai/speech                 generate and save: SpeechRequest, answers Result
 //
 // "key" is the only way a key enters; absent it keeps the stored one, "" removes it.
+// Request bodies are application/json, at most 1 MiB, with no unknown fields.
+// Answers are no-store.
 type Handler struct {
 	store  *Store
 	client *Client
@@ -66,8 +71,9 @@ func (h *Handler) authorized(r *http.Request) bool {
 	return subtle.ConstantTimeCompare(got[:], want[:]) == 1
 }
 
-// fail answers an error: the caller's input is 400, a missing endpoint 404, a
-// problem on the endpoint's side 502 (its text is already safe to show).
+// fail answers an error as {"error": ...}: the caller's input is 400, a missing
+// endpoint 404, a problem on the endpoint's side 502 (its text is made to be
+// shown, already scrubbed), anything else 500 with the detail in the log only.
 func (h *Handler) fail(w http.ResponseWriter, err error) {
 	var ue *UpstreamError
 	switch {

@@ -1,0 +1,329 @@
+package modelcatalog
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Server is the HTTP face of several providers, merged into one list. It is a
+// plain http.Handler so it can be run on its own (cmd/onnx-models) or mounted
+// under a prefix, as the onnx platform does.
+type Server struct {
+	Providers []Provider
+	// PinnedURLs says which archive URLs pin.go already installs; may be nil.
+	PinnedURLs func() map[string]bool
+	// Annotate, when set, is called on every entry of every answer: the app's own
+	// knowledge of what it can run (engine, runnable, package id).
+	Annotate func(*Entry)
+	// HF is where /files asks for a repo's file list and where live search
+	// (/models?live=true) asks for models; nil disables both.
+	HF *HFSource
+	// LiveTTL is how long a live search answer is reused (0 = 10 minutes).
+	LiveTTL time.Duration
+
+	liveOnce sync.Once
+	live     liveCache
+}
+
+func (s *Server) liveCache() *liveCache {
+	s.liveOnce.Do(func() {
+		s.live.ttl, s.live.now = s.LiveTTL, time.Now
+		if s.live.ttl <= 0 {
+			s.live.ttl = 10 * time.Minute
+		}
+	})
+	return &s.live
+}
+
+// Handler routes (names go in the query, because a Hugging Face id has a slash):
+//
+//	GET  /                      a small search page
+//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&sort=&limit=&offset=
+//	GET  /model?name=           one entry
+//	GET  /pin?name=             the start of a pin.go entry (text/plain; sherpa-onnx files only)
+//	GET  /files?name=           a Hugging Face repo's files with sizes and sha256
+//	GET  /facets                counts by task, origin, family, kind, language, precision
+//	POST /refresh               ask the sources now, ignoring the ttl
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte(indexHTML))
+	})
+	mux.HandleFunc("GET /models", s.search)
+	mux.HandleFunc("GET /model", s.one)
+	mux.HandleFunc("GET /pin", s.pin)
+	mux.HandleFunc("GET /files", s.files)
+	mux.HandleFunc("GET /facets", s.facets)
+	mux.HandleFunc("POST /refresh", s.refresh)
+	// The app's page (another origin: its own port) reads this server from the
+	// browser. The list is public data, so reading is open to any page; writing
+	// (POST /refresh) is not, and gets no CORS header.
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
+
+// SourceStatus is how one provider's list stands.
+type SourceStatus struct {
+	Name      string    `json:"name"`
+	FetchedAt time.Time `json:"fetched_at"`
+	Count     int       `json:"count"`
+	Stale     bool      `json:"stale"`
+	LastError string    `json:"last_error,omitempty"`
+	Warning   string    `json:"warning,omitempty"`
+}
+
+type merged struct {
+	Entries []Entry
+	Sources []SourceStatus
+}
+
+// snapshot loads every provider at once and merges the lists; a provider that
+// fails is reported in Sources and the others still answer. Only when nothing
+// loaded is it an error. The pinned entries are marked.
+func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
+	snaps := make([]Snapshot, len(s.Providers))
+	errs := make([]error, len(s.Providers))
+	var wg sync.WaitGroup
+	for i, p := range s.Providers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			snaps[i], errs[i] = p.Get(ctx, force)
+		}()
+	}
+	wg.Wait()
+
+	var pinned map[string]bool
+	if s.PinnedURLs != nil {
+		pinned = s.PinnedURLs()
+	}
+	var m merged
+	var firstErr error
+	for i, sn := range snaps {
+		st := SourceStatus{Name: s.Providers[i].Name(), FetchedAt: sn.FetchedAt, Count: len(sn.Entries), Stale: sn.Stale, LastError: sn.LastError, Warning: sn.Warning}
+		if errs[i] != nil {
+			st.LastError = errs[i].Error()
+			if firstErr == nil {
+				firstErr = errs[i]
+			}
+		}
+		m.Sources = append(m.Sources, st)
+		for _, e := range sn.Entries { // e is a copy: the provider's own list stays unmarked
+			e.Pinned = pinned[e.URL]
+			if s.Annotate != nil {
+				s.Annotate(&e)
+			}
+			m.Entries = append(m.Entries, e)
+		}
+	}
+	if len(m.Entries) == 0 && firstErr != nil {
+		return m, firstErr
+	}
+	m.Entries = uniq(m.Entries)
+	return m, nil
+}
+
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	_ = enc.Encode(v)
+}
+
+func fail(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+func (s *Server) search(w http.ResponseWriter, r *http.Request) {
+	m, err := s.snapshot(r.Context(), false)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	v := r.URL.Query()
+	q := Query{
+		Text: v.Get("q"), Task: v.Get("task"), Origin: v.Get("origin"), Family: v.Get("family"), Kind: v.Get("kind"),
+		Language: v.Get("lang"), License: v.Get("license"), Precision: v.Get("precision"), Quality: v.Get("quality"), Sort: v.Get("sort"),
+	}
+	for name, dst := range map[string]*float64{"max_mb": &q.MaxMB, "min_mb": &q.MinMB} {
+		if x := v.Get(name); x != "" {
+			f, err := strconv.ParseFloat(x, 64)
+			if err != nil || f < 0 {
+				fail(w, http.StatusBadRequest, name+" must be a number of megabytes")
+				return
+			}
+			*dst = f
+		}
+	}
+	for name, dst := range map[string]*int{"limit": &q.Limit, "offset": &q.Offset} {
+		if x := v.Get(name); x != "" {
+			n, err := strconv.Atoi(x)
+			if err != nil || n < 0 {
+				fail(w, http.StatusBadRequest, name+" must be a non-negative integer")
+				return
+			}
+			*dst = n
+		}
+	}
+	if x := v.Get("pinned"); x != "" {
+		b, err := strconv.ParseBool(x)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "pinned must be true or false")
+			return
+		}
+		q.Pinned = &b
+	}
+	entries, sources := m.Entries, m.Sources
+	if x := v.Get("live"); x != "" {
+		on, err := strconv.ParseBool(x)
+		if err != nil {
+			fail(w, http.StatusBadRequest, "live must be true or false")
+			return
+		}
+		if on && s.HF != nil && len([]rune(strings.TrimSpace(q.Text))) >= MinLiveQuery {
+			// Hugging Face's own search, for what the most-downloaded lists leave
+			// out. The local list comes first, so an entry both have is not doubled.
+			live, warn, err := s.liveCache().get(r.Context(), *s.HF, q.Text)
+			st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
+			if err != nil {
+				st.LastError = err.Error()
+			}
+			sources = append(append([]SourceStatus(nil), sources...), st)
+			annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
+			copy(annotated, live)
+			if s.Annotate != nil {
+				for i := range annotated {
+					s.Annotate(&annotated[i])
+				}
+			}
+			entries = uniq(append(append([]Entry(nil), entries...), annotated...))
+		}
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Sources []SourceStatus `json:"sources"`
+		Result
+	}{sources, Search(entries, q)})
+}
+
+// entry loads the merged list and finds ?name=; when ok is false it has already
+// written the error.
+func (s *Server) entry(w http.ResponseWriter, r *http.Request) (Entry, bool) {
+	m, err := s.snapshot(r.Context(), false)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err.Error())
+		return Entry{}, false
+	}
+	name := strings.TrimSpace(r.URL.Query().Get("name"))
+	e, err := FindEntry(m.Entries, name)
+	if err != nil {
+		fail(w, http.StatusNotFound, "no model named "+name)
+		return Entry{}, false
+	}
+	return e, true
+}
+
+func (s *Server) one(w http.ResponseWriter, r *http.Request) {
+	if e, ok := s.entry(w, r); ok {
+		writeJSON(w, http.StatusOK, e)
+	}
+}
+
+func (s *Server) pin(w http.ResponseWriter, r *http.Request) {
+	e, ok := s.entry(w, r)
+	if !ok {
+		return
+	}
+	text, err := PinSnippet(e)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte(text + "\n"))
+}
+
+// files lists a Hugging Face repo, only of an entry the catalog lists (so it is
+// not a way to read any repo through this server).
+func (s *Server) files(w http.ResponseWriter, r *http.Request) {
+	e, ok := s.entry(w, r)
+	if !ok {
+		return
+	}
+	if e.Origin != "huggingface" || s.HF == nil {
+		fail(w, http.StatusBadRequest, e.Name+" is not a Hugging Face repo: it is one file, see /model")
+		return
+	}
+	files, err := s.HF.Files(r.Context(), e.Name)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	var total int64
+	for _, f := range files {
+		total += f.Size
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"name": e.Name, "total_bytes": total, "total_mb": float64(total) / (1 << 20), "files": files})
+}
+
+func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
+	m, err := s.snapshot(r.Context(), false)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Sources []SourceStatus `json:"sources"`
+		Total   int            `json:"total"`
+		Facets
+	}{m.Sources, len(m.Entries), CountFacets(m.Entries)})
+}
+
+func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
+	m, err := s.snapshot(r.Context(), true)
+	if err != nil {
+		fail(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Sources []SourceStatus `json:"sources"`
+		Total   int            `json:"total"`
+	}{m.Sources, len(m.Entries)})
+}
+
+// indexHTML is a bare search page for trying the server from a browser; the
+// app's own page is frontend/src/pages/onnxSearch.tsx.
+const indexHTML = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>ONNX model catalog</title>
+<style>body{font:14px system-ui;margin:16px auto;max-width:1000px;padding:0 16px}input,select{font:inherit;padding:4px;margin:0 4px 8px 0}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:3px 8px;border-bottom:1px solid #8884}small{color:#888}</style>
+<h1>ONNX model catalog</h1>
+<input id=q placeholder="search: german piper, whisper, musicgen..." size=34>
+<select id=task><option value="">any task</option></select>
+<select id=origin><option value="">any source</option><option>sherpa-onnx</option><option>huggingface</option></select>
+<input id=lang placeholder="lang" size=8><input id=license placeholder="license" size=10><input id=max placeholder="max MB" size=7>
+<select id=sort><option value=name>name</option><option value=downloads>most downloaded</option><option value=likes>most liked</option><option value=size>smallest</option><option value=-size>largest</option><option value=updated>newest</option></select>
+<p id=info></p><table id=t></table>
+<script>
+const $=id=>document.getElementById(id);
+async function init(){const f=await (await fetch('facets')).json();
+ for(const [k,n] of Object.entries(f.tasks).sort())$('task').add(new Option(k+' ('+n+')',k));}
+async function go(){const p=new URLSearchParams({q:$('q').value,task:$('task').value,origin:$('origin').value,lang:$('lang').value,license:$('license').value,max_mb:$('max').value,sort:$('sort').value,limit:200,live:'true'});
+ for(const [k,v] of [...p])if(!v)p.delete(k);
+ const r=await (await fetch('models?'+p)).json();
+ if(r.error){$('info').textContent=r.error;return}
+ $('info').innerHTML=r.total+' matches '+r.sources.map(s=>'<small>'+s.name+': '+s.count+(s.last_error?' <b>'+s.last_error+'</b>':'')+'</small>').join(' ');
+ $('t').innerHTML='<tr><th>name<th>task<th>lang<th>license<th>MB<th>downloads</tr>'+r.items.map(e=>'<tr><td><a href="'+e.url+'">'+e.name+'</a><td>'+e.task+'<td>'+e.language+'<td>'+e.license+'<td>'+(e.size?e.size_mb.toFixed(1):'?')+'<td>'+e.downloads).join('');}
+for(const id of ['q','task','origin','lang','license','max','sort'])$(id).addEventListener('input',()=>{clearTimeout(window.t);window.t=setTimeout(go,200)});
+init().then(go);
+</script>`

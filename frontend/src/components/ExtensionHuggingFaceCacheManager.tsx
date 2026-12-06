@@ -113,7 +113,7 @@ export const ExtensionHuggingFaceCacheManager = ({}) => {
       return (
         <Button variant="destructive" onClick={() => deleteRevision(row)}>
           Delete
-          <TrashIcon className="ml-2 h-5 w-5 flex-shrink-0" />
+          <TrashIcon className="ml-2 h-5 w-5 shrink-0" />
         </Button>
       );
     }
@@ -197,7 +197,7 @@ export const ExtensionHuggingFaceCacheManager = ({}) => {
         </details>
       )}
       <div className="overflow-x-scroll w-full">
-        <div className="align-middle inline-block w-full shadow overflow-hidden sm:rounded-lg border-b border-gray-200">
+        <div className="align-middle inline-block w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200">
           <table className="w-full">
             <thead>
               <tr>

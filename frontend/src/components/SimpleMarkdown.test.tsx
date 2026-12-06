@@ -14,6 +14,25 @@ describe("SimpleMarkdown", () => {
     expect(html).toContain("one");
     expect(html).toContain("📦 Pip Logs Summary");
   });
+  it("renders http(s) links, and only those", () => {
+    const html = renderToStaticMarkup(
+      <SimpleMarkdown
+        text={
+          "see [Installation instructions](https://example.com/guide.md#installation) or `[Kokoro](/kOk/)` or [x](javascript:alert(1)) or [y](/relative)"
+        }
+      />
+    );
+    expect(html).toContain(
+      '<a href="https://example.com/guide.md#installation" target="_blank" rel="noopener noreferrer"'
+    );
+    expect(html).toContain(">Installation instructions</a>");
+    // code spans keep their brackets; other targets are not made into links
+    expect(html).toContain("<code");
+    expect(html).toContain("[Kokoro](/kOk/)");
+    expect(html).toContain("[x](javascript:alert(1))");
+    expect(html).toContain("[y](/relative)");
+    expect(html.match(/<a /g)).toHaveLength(1);
+  });
   it("leaves a lone ** alone", () => {
     expect(renderToStaticMarkup(<SimpleMarkdown text="a ** b" />)).toContain("a ** b");
   });

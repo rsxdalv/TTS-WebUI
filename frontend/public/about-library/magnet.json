@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "family": "magnet",
+  "tagline": "Meta's model for making music and sound effects from a text description, many audio tokens at a time.",
+  "summary": "MAGNeT is a text-to-music and text-to-sound model from the FAIR team of Meta AI. Instead of producing audio one token after another, a single transformer fills in many masked EnCodec tokens at each decoding step; the paper reports that this is about seven times faster than the autoregressive baseline. It comes with 300 million or 1.5 billion parameters: music models for 10-second or 30-second clips, and Audio-MAGNeT models for sound effects. This app offers those six checkpoints, not the two Hybrid-MAGNeT music checkpoints Meta also published. The music models cannot make realistic vocals and were trained with English descriptions, so other languages work less well. The code is under the MIT license and the weights are under CC-BY-NC 4.0.",
+  "facts": [
+    "300M / 1.5B parameters",
+    "Music and sound effects",
+    "Non-autoregressive",
+    "English descriptions",
+    "Non-commercial weights",
+    "by Meta AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://pages.cs.huji.ac.il/adiyoss-lab/MAGNeT/",
+      "note": "The sample page that the paper and the AudioCraft documentation point to. Audio to listen to, not a generator."
+    },
+    {
+      "kind": "code",
+      "label": "MAGNeT in AudioCraft",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/docs/MAGNET.md",
+      "note": "Meta's documentation of MAGNeT in the AudioCraft library: the checkpoints, the Python API, a local demo and training."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MAGNeT",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/model_cards/MAGNET_MODEL_CARD.md",
+      "note": "Meta's card for the family: license, intended use, training data, results and limitations."
+    },
+    {
+      "kind": "weights",
+      "label": "Small, 10-second music",
+      "href": "https://huggingface.co/facebook/magnet-small-10secs",
+      "note": "The 300M music model for 10-second clips."
+    },
+    {
+      "kind": "weights",
+      "label": "Medium, 30-second music",
+      "href": "https://huggingface.co/facebook/magnet-medium-30secs",
+      "note": "The 1.5B music model for 30-second clips. The other sizes and lengths are separate repositories under facebook/."
+    },
+    {
+      "kind": "weights",
+      "label": "Audio-MAGNeT medium, sound effects",
+      "href": "https://huggingface.co/facebook/audio-magnet-medium",
+      "note": "The 1.5B model for sound effects. A 300M one is published as facebook/audio-magnet-small."
+    },
+    {
+      "kind": "library",
+      "label": "EnCodec in AudioCraft",
+      "href": "https://github.com/facebookresearch/audiocraft/blob/main/docs/ENCODEC.md",
+      "note": "The neural audio codec whose tokens MAGNeT generates."
+    },
+    {
+      "kind": "paper",
+      "label": "Masked Audio Generation using a Single Non-Autoregressive Transformer",
+      "href": "https://arxiv.org/abs/2401.04577",
+      "note": "Ziv et al., 2024. The MAGNeT paper: the method, the hybrid variant and the evaluation."
+    }
+  ],
+  "caution": "The weights are under CC-BY-NC 4.0, which does not allow commercial use. Meta presents MAGNeT as a research model that should not be used in downstream applications without further risk evaluation. It needs a GPU, and Meta recommends 16 GB of memory, especially for the medium models."
+}

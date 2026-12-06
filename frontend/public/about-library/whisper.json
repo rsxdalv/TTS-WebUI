@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "family": "whisper",
+  "tagline": "OpenAI's open model for turning speech into text.",
+  "summary": "Whisper is a Transformer speech recognition model from OpenAI, first released in September 2022. It reads audio in 30-second windows and works through longer recordings window by window. It comes in sizes from tiny (39 million parameters) to large (1.55 billion): multilingual models that identify the language and can translate speech into English (except large-v3-turbo, which is not trained to translate), and English-only versions of the four smallest sizes. This app's Whisper extension runs tiny.en (the default), small.en, medium.en and large-v3 through Hugging Face Transformers; it transcribes but does not translate, and only large-v3 handles languages other than English. OpenAI's repository puts the code and the weights under the MIT license, while the Hugging Face cards of the four checkpoints used here are marked Apache-2.0.",
+  "facts": [
+    "Speech to text",
+    "39M to 1.55B parameters",
+    "Multilingual and English-only",
+    "MIT code and weights",
+    "Released September 2022",
+    "by OpenAI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "OpenAI's Whisper Space",
+      "href": "https://huggingface.co/spaces/openai/whisper",
+      "note": "OpenAI's own Hugging Face Space, running large-v3 on audio you record or upload. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "whisper on GitHub",
+      "href": "https://github.com/openai/whisper",
+      "note": "OpenAI's Python package and command line, with the table of model sizes, memory needs and relative speed."
+    },
+    {
+      "kind": "code",
+      "label": "Model card on GitHub",
+      "href": "https://github.com/openai/whisper/blob/main/model-card.md",
+      "note": "OpenAI's account of the training data, intended use and known limitations."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: large-v3",
+      "href": "https://huggingface.co/openai/whisper-large-v3",
+      "note": "The large multilingual checkpoint, with usage in Transformers. Marked Apache-2.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: tiny.en",
+      "href": "https://huggingface.co/openai/whisper-tiny.en",
+      "note": "The small English-only checkpoint this app starts with. Marked Apache-2.0, not gated."
+    },
+    {
+      "kind": "library",
+      "label": "Whisper in Transformers",
+      "href": "https://huggingface.co/docs/transformers/model_doc/whisper",
+      "note": "The Hugging Face Transformers documentation for Whisper, the library this app runs it with."
+    },
+    {
+      "kind": "paper",
+      "label": "Robust Speech Recognition via Large-Scale Weak Supervision",
+      "href": "https://arxiv.org/abs/2212.04356",
+      "note": "Radford et al., 2022. The Whisper paper."
+    },
+    {
+      "kind": "article",
+      "label": "Introducing Whisper",
+      "href": "https://openai.com/index/whisper/",
+      "note": "OpenAI's announcement, September 21, 2022."
+    }
+  ],
+  "caution": "Whisper can write words that were never spoken or repeat itself, and its accuracy varies between languages and accents: check a transcript before relying on it. OpenAI cautions against transcribing recordings of people made without their consent, and advises against use in high-risk decision-making."
+}

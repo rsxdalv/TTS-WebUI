@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "family": "xtts",
+  "tagline": "A multilingual text-to-speech model that clones a voice from a short audio clip.",
+  "summary": "XTTS is Coqui's text-to-speech model, built on the ideas of Tortoise. The current version, XTTS-v2, speaks 17 languages and clones a voice from a clip of about 6 seconds, also into a language other than the clip's. It outputs 24 kHz audio, can stream, and can be fine-tuned. The builds in this app run XTTS-v2: the Python engine through the coqui-tts package, a fork that carries on Coqui's code, and audio.cpp from converted GGUF files. The code is under MPL-2.0. The weights have their own Coqui Public Model License, which is non-commercial. Coqui has since shut down.",
+  "facts": ["17 languages", "Voice cloning from ~6 s", "24 kHz audio", "Non-commercial weights (CPML)", "by Coqui"],
+  "links": [
+    {
+      "kind": "code",
+      "label": "coqui-tts on GitHub",
+      "href": "https://github.com/idiap/coqui-ai-TTS",
+      "note": "The maintained fork of Coqui TTS, hosted by Idiap, and the package the Python engine installs. MPL-2.0."
+    },
+    {
+      "kind": "code",
+      "label": "Coqui TTS on GitHub",
+      "href": "https://github.com/coqui-ai/TTS",
+      "note": "Coqui's original repository, no longer maintained. Its issues and discussions can still help."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: XTTS-v2",
+      "href": "https://huggingface.co/coqui/XTTS-v2",
+      "note": "Coqui's weights, the list of languages, usage examples and a few audio samples."
+    },
+    {
+      "kind": "weights",
+      "label": "Coqui Public Model License",
+      "href": "https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt",
+      "note": "The terms of the weights: what counts as non-commercial use, for the model and for its output."
+    },
+    {
+      "kind": "library",
+      "label": "XTTS documentation",
+      "href": "https://coqui-tts.readthedocs.io/en/latest/models/xtts.html",
+      "note": "From the maintained fork: built-in speakers, voice cloning, streaming and fine-tuning."
+    },
+    {
+      "kind": "paper",
+      "label": "XTTS: a Massively Multilingual Zero-Shot Text-to-Speech Model",
+      "href": "https://arxiv.org/abs/2406.04904",
+      "note": "Casanova et al., 2024 (Interspeech). How XTTS extends Tortoise to many languages."
+    }
+  ],
+  "caution": "The XTTS-v2 license allows only non-commercial use, and that covers the audio you generate as well as the model. Coqui has shut down: as of December 2026 coqui.ai and the license page there no longer open, so read the copy in the model repository."
+}

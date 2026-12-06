@@ -1,0 +1,173 @@
+From 1ca4445c5e8fe95cbdcca2b6552d2f44a3de2b3e Mon Sep 17 00:00:00 2001
+From: Roberts Slisans <rsxdalv@gmail.com>
+Date: Sun, 29 Nov 2026 04:52:09 +0200
+Subject: [PATCH] feat: serve F5-TTS on the tts-webui OpenAI API from the
+ engine's own process
+
+The MMS/Kokoro pattern: register() starts the harness server on 127.0.0.1 and registers the model f5-tts when tts-webui set OPENAI_PROXY_HOST. The request maps onto infer_decorated by name (voice = reference clip under voices/, params.ref_text = its transcript). Depends on tts_webui_extension.openai_tts_api.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ pyproject.toml                                |   1 +
+ tts_webui_extension/f5_tts/main.py            |   4 +
+ .../f5_tts/openai_api_adapter.py              | 121 ++++++++++++++++++
+ 3 files changed, 126 insertions(+)
+ create mode 100644 tts_webui_extension/f5_tts/openai_api_adapter.py
+
+diff --git a/pyproject.toml b/pyproject.toml
+index c42e3fd..7c70649 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -16,6 +16,7 @@ classifiers = [
+     "Operating System :: OS Independent",
+ ]
+ dependencies = [
++    "tts_webui_extension.openai_tts_api>=1.3.4",
+     "gradio",
+     "f5_tts @ git+https://github.com/SWivid/F5-TTS@1.1.10",
+ ]
+diff --git a/tts_webui_extension/f5_tts/main.py b/tts_webui_extension/f5_tts/main.py
+index 83fc585..b4a07c1 100644
+--- a/tts_webui_extension/f5_tts/main.py
++++ b/tts_webui_extension/f5_tts/main.py
+@@ -3,6 +3,10 @@ import gradio as gr
+ 
+ def extension__tts_generation_webui():
+     f5_tts_ui()
++    from .openai_api_adapter import register
++
++    register()
++
+     return {
+         "package_name": "extension_f5_tts",
+         "name": "F5-TTS",
+diff --git a/tts_webui_extension/f5_tts/openai_api_adapter.py b/tts_webui_extension/f5_tts/openai_api_adapter.py
+new file mode 100644
+index 0000000..f0b1751
+--- /dev/null
++++ b/tts_webui_extension/f5_tts/openai_api_adapter.py
+@@ -0,0 +1,121 @@
++"""F5-TTS on the OpenAI API (served by the engine's own process).
++
++OpenAI model name: ``f5-tts``. F5-TTS clones a reference clip, so:
++
++* ``voice`` is the reference clip, a file under ``voices/`` (the values of
++  ``GET /v1/audio/voices/f5-tts`` are ``voices/f5-tts/<name>.wav``; a bare name such
++  as ``alice`` or ``alice.wav`` is looked up in ``voices/f5-tts``). There is no
++  default voice: without one the request fails with a message saying so.
++* ``params.ref_text`` is the transcript of the clip (empty: the engine transcribes it).
++* ``speed`` is the request's speed.
++* Other ``params`` go to ``infer_decorated``: ``remove_silence``, ``cross_fade_duration``,
++  ``nfe_step``, ``seed``, and ``model`` for the F5 variant (``"F5-TTS_v1"`` by default,
++  ``"E2-TTS"``, ``"OpenF5-TTS"``, or the engine's own JSON choice).
++
++The legacy adapter called ``infer_decorated(text, voice=..., speed=..., **params)``, which
++puts the text where the reference clip goes; this maps every argument by name.
++"""
++
++import json
++import os
++
++MODEL = "f5-tts"
++
++VOICES_DIR = os.path.join("voices", "f5-tts")
++_VOICES_ROOT = "voices"
++_DEFAULT_VARIANT = "F5-TTS_v1"
++_DEFAULT_MODEL_CONFIG = dict(dim=1024, depth=22, heads=16, ff_mult=2, text_dim=512, conv_layers=4)
++
++
++def _model_choice(value) -> str:
++    """The engine's ``model`` argument: a JSON string ``{"type": ..., "custom": {...}}``."""
++    if isinstance(value, str) and value.lstrip().startswith("{"):
++        return value
++    if isinstance(value, dict):
++        return json.dumps(value)
++    variant = value if isinstance(value, str) and value.strip() else _DEFAULT_VARIANT
++    return json.dumps(
++        {
++            "type": variant.strip(),
++            "custom": {"model_path": "", "vocab_path": "", "model_config": json.dumps(_DEFAULT_MODEL_CONFIG)},
++        }
++    )
++
++
++def _reference_clip(voice) -> str:
++    """The path of the reference clip, which must be a file under ``voices/``."""
++    if not voice:
++        raise ValueError(
++            "F5-TTS needs a reference voice: set 'voice' to a clip under voices/f5-tts "
++            "(see GET /v1/audio/voices/f5-tts)"
++        )
++    candidates = [voice]
++    if not os.path.dirname(voice):
++        candidates = [os.path.join(VOICES_DIR, voice), os.path.join(VOICES_DIR, voice + ".wav")]
++    root = os.path.realpath(_VOICES_ROOT)
++    for path in candidates:
++        real = os.path.realpath(path)
++        if os.path.isfile(real) and (real == root or real.startswith(root + os.sep)):
++            return path
++    if any(os.path.isfile(p) for p in candidates):
++        raise ValueError("the reference voice must be a file under the voices folder")
++    raise ValueError(f"unknown reference voice: {voice}")
++
++
++def _tts_fn(model, text, voice, speed, params):
++    from tts_webui_extension.f5_tts.gradio_app import infer_decorated
++
++    params = dict(params or {})
++    ref_text = params.pop("ref_text", "") or ""
++    variant = params.pop("model", None)
++    remove_silence = bool(params.pop("remove_silence", False))
++    cross_fade_duration = params.pop("cross_fade_duration", 0.15)
++    nfe_step = params.pop("nfe_step", 32)
++    params.pop("speed", None)  # the request's speed is the speed
++    params.pop("show_info", None)
++
++    result = infer_decorated(
++        ref_audio_orig=_reference_clip(voice),
++        ref_text=ref_text,
++        text=text,
++        model=_model_choice(variant),
++        remove_silence=remove_silence,
++        cross_fade_duration=cross_fade_duration,
++        nfe_step=nfe_step,
++        speed=speed or 1.0,
++        show_info=print,
++        **params,
++    )
++    audio = result.get("audio_out") if isinstance(result, dict) else None
++    if not (isinstance(audio, tuple) and len(audio) == 2):
++        raise RuntimeError("F5-TTS returned no audio (is the reference clip readable?)")
++    return result
++
++
++def _voices_fn(model):
++    if not os.path.isdir(VOICES_DIR):
++        return []
++    return [
++        {"label": name[: -len(".wav")], "value": f"{VOICES_DIR.replace(os.sep, '/')}/{name}"}
++        for name in sorted(os.listdir(VOICES_DIR))
++        if name.endswith(".wav")
++    ]
++
++
++def register():
++    """Serves F5-TTS on the tts-webui OpenAI API from this process. Does nothing unless
++    tts-webui started the engine with OPENAI_PROXY_HOST set (inside the Gradio host there
++    is no such server)."""
++    if not os.environ.get("OPENAI_PROXY_HOST"):
++        return
++    try:
++        from tts_webui_extension.openai_tts_api.harness import setup_oai_server
++
++        # host is passed on purpose: older harness releases default to 0.0.0.0, which would
++        # serve the model, without a key, to every device on the network.
++        setup_oai_server(
++            tts_fn=_tts_fn, get_voices_fn=_voices_fn, model=MODEL, host="127.0.0.1"
++        )
++    except Exception as e:
++        print(f"Error registering the F5-TTS API adapter: {e}")
++        print("F5-TTS will not be available on the OpenAI API.")
+-- 
+2.39.1.windows.1
+

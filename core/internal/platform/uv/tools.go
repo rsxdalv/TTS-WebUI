@@ -19,7 +19,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 )
 
-// The tools provider (D26): git and ffmpeg for the engines, fetched into
+// The tools provider: git and ffmpeg for the engines, fetched into
 // platforms/uv/tools/<name>/ and put first on the PATH of every command this
 // platform builds (uv itself, so a git+https requirement installs, and an
 // own-venv engine, so it finds ffmpeg or loads its shared libraries).
@@ -90,7 +90,9 @@ func (p *Platform) ToolsInstalled() []string {
 
 // installTools fetches what is missing. A tool that is not fetched on this OS is
 // said once, and a pinned one that fails stops the install: the engine would fail
-// later with a worse message. It can be run again after a cancel.
+// later with a worse message. It can be run again after a cancel. Install and
+// Create both run it, so an older platform gets a newly pinned tool on its next
+// engine install.
 func (p *Platform) installTools(ctx context.Context, emit platform.Emit) error {
 	emit = lockedEmit(emit)
 	fetched := map[string]bool{}
@@ -208,7 +210,8 @@ func (p *Platform) fetchTool(ctx context.Context, t Tool, emit platform.Emit) er
 }
 
 // extractZip unpacks a zip into dest, dropping strip leading components. A member
-// that would land outside dest is an error.
+// that would land outside dest is an error, and so is a link: the tools' zips
+// have none.
 func extractZip(archive, dest string, strip int) error {
 	zr, err := zip.OpenReader(archive)
 	if err != nil {
@@ -522,8 +525,9 @@ func (p *Platform) gitAvailable() bool {
 	return false
 }
 
-// providesGit is whether the platform fetches git on this OS (Windows). Where it
-// does, a git that is not there yet is not a problem: the install brings it.
+// providesGit is whether the platform fetches git here (Windows and Linux, amd64
+// and arm64). Where it does, a git that is not there yet is not a problem: the
+// install brings it.
 func (p *Platform) providesGit() bool {
 	for _, t := range p.pinnedTools() {
 		if t.Name == "git" {
@@ -538,6 +542,8 @@ func (p *Platform) providesGit() bool {
 // or when the platform fetches git itself. Otherwise the error says what is missing
 // and how to fix it. It reads files and downloads nothing, so it can run before
 // the plan's first step (the uv platform, Python and ffmpeg are 100 MB or more).
+// extcatalog also runs it before the GPU question, because a missing git cannot
+// be answered on the page, and refuses with 409, needs "git".
 func (p *Platform) CheckGit(label string, reqs []string) error {
 	if !needsGit(reqs) || p.providesGit() || p.gitAvailable() {
 		return nil

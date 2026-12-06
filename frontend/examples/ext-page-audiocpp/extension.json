@@ -1,0 +1,29 @@
+{
+  "id": "audiocpp-tts",
+  "name": "audio.cpp TTS",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "status": {
+      "url": "/api/go-data/audiocpp/status",
+      "method": "GET"
+    },
+    "speech": {
+      "url": "/api/go-data/audiocpp/speech",
+      "method": "POST"
+    },
+    "cancel": {
+      "url": "/api/go-data/audiocpp/cancel",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "history.add"
+    ],
+    "logic": [
+      "ext.call"
+    ]
+  }
+}

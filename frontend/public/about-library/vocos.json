@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "family": "vocos",
+  "tagline": "A fast neural vocoder that turns acoustic features into audio.",
+  "summary": "Vocos is a neural vocoder by Hubert Siuzdak: it rebuilds a waveform from mel spectrograms or from EnCodec tokens. Instead of drawing the audio sample by sample, it predicts spectral coefficients and gets the waveform with an inverse Fourier transform, in a single forward pass. It does not make speech from text by itself. There are two 24 kHz checkpoints: a 13.5M parameter model for mel spectrograms and a 7.9M parameter model for EnCodec tokens. This app runs the EnCodec one: it mixes your audio to mono at 24 kHz and rebuilds it at 1.5, 3, 6 or 12 kbps. The code and both checkpoints are under the MIT license.",
+  "facts": ["Neural vocoder", "24 kHz audio", "7.9M and 13.5M parameters", "Single forward pass", "MIT license", "by Hubert Siuzdak"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://gemelo-ai.github.io/vocos/",
+      "note": "Audio samples that go with the paper. There is nothing to run on this page."
+    },
+    {
+      "kind": "code",
+      "label": "vocos on GitHub",
+      "href": "https://github.com/gemelo-ai/vocos",
+      "note": "The Python package (pip install vocos), usage, training code and a notebook that pairs Vocos with Bark."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: EnCodec tokens, 24 kHz",
+      "href": "https://huggingface.co/charactr/vocos-encodec-24khz",
+      "note": "The checkpoint this app runs, trained on the DNS Challenge data."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: mel spectrograms, 24 kHz",
+      "href": "https://huggingface.co/charactr/vocos-mel-24khz",
+      "note": "The checkpoint that decodes mel spectrograms, trained on LibriTTS."
+    },
+    {
+      "kind": "library",
+      "label": "EnCodec on GitHub",
+      "href": "https://github.com/facebookresearch/encodec",
+      "note": "Meta's neural audio codec, whose tokens the EnCodec checkpoint of Vocos decodes."
+    },
+    {
+      "kind": "paper",
+      "label": "Vocos",
+      "href": "https://arxiv.org/abs/2306.00814",
+      "note": "Siuzdak, 2023: closing the gap between time-domain and Fourier-based neural vocoders."
+    }
+  ]
+}

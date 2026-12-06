@@ -130,7 +130,7 @@ const SourceRow = ({ source, name, total }: { source: GPUSource; name: string; t
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate">{name}</span>
-          <span className="shrink-0 rounded border px-1 text-[10px] leading-4 text-gray-500">
+          <span className="shrink-0 rounded-sm border px-1 text-[10px] leading-4 text-gray-500">
             {source.platform}
           </span>
         </span>

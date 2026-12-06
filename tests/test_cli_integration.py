@@ -26,7 +26,6 @@ class TestCLI:
         """Test troubleshoot command."""
         # Create minimal requirements.txt
         (Path.cwd() / "requirements.txt").write_text("pytest\ngradio")
-        (Path.cwd() / "server_core.py").write_text("# Server file")
 
         result = runner.invoke(app, ["troubleshoot"])
 

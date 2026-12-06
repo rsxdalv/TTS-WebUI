@@ -22,16 +22,24 @@ const controlPath = "/api/routes"
 const maxControlBody = 16 << 10
 
 // ControlHandler returns the routes control API as a plain http.Handler on the
-// absolute path /api/routes, so it can be mounted on any mux:
+// absolute path /api/routes. The launcher mounts it only on its loopback control
+// listener, never on the public port. Nothing in the app calls it: extprocs uses
+// [Router.AddRoute] itself, and engine processes are not given the token.
 //
-//	POST   /api/routes {"prefix":"/pkg","port":N}  route /pkg to http://127.0.0.1:N
-//	DELETE /api/routes?prefix=/pkg                 remove a route
-//	GET    /api/routes                             {"/pkg":"http://127.0.0.1:N"}
+//	POST   /api/routes {"prefix":"/pkg","port":N}  -> {"prefix":"/pkg","target":"http://127.0.0.1:N"}
+//	DELETE /api/routes?prefix=/pkg                 -> {"prefix":"/pkg","removed":true}
+//	GET    /api/routes                             -> {"/pkg":"http://127.0.0.1:N"}
 //
-// Every request must come from a loopback address and carry the Options.Token
-// in the X-TTS-Core-Token header (otherwise 403); a POST must also have
-// Content-Type application/json (otherwise 415). The catch-all "/" route is
-// owned by Go itself ([Router.AddRoute]) and cannot be changed through this API.
+// Every request must come from a loopback address and carry [Options.Token] in
+// the X-TTS-Core-Token header, otherwise 403. A POST must have Content-Type
+// application/json (415). Bad JSON, a bad prefix (see [NormalizePrefix]) or a
+// port outside 1-65535 is 400, a body over 16 KiB 413, an unknown path 404 and
+// another method 405. Errors are {"error":"..."}.
+//
+// Targets are always on 127.0.0.1, so a caller cannot point a route at another
+// host, and the "/" route belongs to the app: it cannot be changed here. GET
+// lists every route, a mounted handler as "(in process)". A POST for an existing
+// prefix replaces its target; removing an unknown prefix answers "removed":false.
 func (rt *Router) ControlHandler() http.Handler {
 	return http.HandlerFunc(rt.serveControl)
 }

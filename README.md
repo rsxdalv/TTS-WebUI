@@ -106,55 +106,43 @@ winget install TTS-WebUI.Ignition
 
 For other platforms, download the latest release from the [releases page](https://github.com/rsxdalv/tts-webui-ignition/releases/tag/release-v2.2.0) or build it from source using the instructions in the [repository](https://github.com/rsxdalv/tts-webui-ignition).
 
-### Using the Installer (Legacy)
-
-Current base installation size is around 10.7 GB. Each model will require 2-8 GB of space in addition.
+### Using the zip
 
 * Download the [latest version](https://github.com/rsxdalv/TTS-WebUI/releases/download/v0.0.0/tts-webui-installer.zip) and extract it.
-* Run start_tts_webui.bat or start_tts_webui.sh to start the server. It will ask you to select the GPU/Chip you are using. Once everything has installed, it will start the React UI at http://localhost:7770 (the Gradio pages are under http://localhost:7770/gradio-legacy/).
-* Output log will be available in the installer_scripts/output.log file.
-* Note: The start script sets up a conda environment and a python virtual environment. Thus you don't need to make a venv before that, and in fact, launching from another venv might break this script.
+* Start the launcher: run `tts-webui.exe` on Windows, `./tts-webui launch --start` on Linux (`tts-webui-linux-<amd64|arm64>` if the binary has that name), or double-click `start_tts_webui.command` on macOS. It starts the app and opens the React UI at http://localhost:7770.
+* There is no base environment to install. Each engine is installed from the launcher's Extensions page into its own venv: it asks for the GPU/Chip you are using, then fetches uv and the engine. Each model needs 2-8 GB on top of that.
+* Coming from the old installer (micromamba, `installer_files/`)? Its environment is not used any more. Extract the zip into a new folder and install your engines there, then, with both stopped, copy over `outputs/`, `favorites/`, `collections/`, `voices/`, `data/`, `config.json`, `.env` and `.env.user`, whichever you have. A Hugging Face cache outside the old folder is reused as it is. Nothing deletes the old folder for you.
 
 ### Manual installation
 
 Prerequisites:
 * git
-* Python 3.10 or 3.11 (3.12 not supported yet)
-* PyTorch
-* ffmpeg (with vorbis support)
-* (Optional) NodeJS 22.9.0 for React UI
-* SQLite (bundled with Python) for database support
+* Go 1.27 (to build the launcher; the zip ships it built)
+* (Optional) NodeJS 22.9.0 to build the React UI yourself
 
 1. Clone the repository:
    ```bash
    git clone https://github.com/rsxdalv/tts-webui.git
    cd tts-webui
    ```
-2. Install required packages:
-    ```bash
-    pip install -r requirements.txt
-    ```
 
-3. Get the Go launcher, which runs the app (the installer zip ships `tts-webui.exe` and `tts-webui-<linux|macos>-<amd64|arm64>`; or build it with Go 1.27):
+2. Get the Go launcher, which runs the app (the zip ships `tts-webui.exe` and `tts-webui-<linux|macos>-<amd64|arm64>`; or build it):
    ```bash
    cd core && go build -o ../tts-webui ./cmd/tts-webui && cd ..
    ```
 
-4. Run the server with the Python environment you installed into:
-   ```bash
-   ./tts-webui launch --system-python --start --no-react
-   ```
-
-5. For React UI, build it and leave out `--no-react`:
+3. Build the React UI (the zip has it built):
    ```bash
    cd frontend
    npm install
    npm run build:static
    cd ..
-   ./tts-webui launch --system-python --start
    ```
 
-For detailed manual installation instructions, please refer to the [Manual Installation Guide](./documentation/manual_installation.md).
+4. Start the app, and install the engines you use from the Extensions page. Python, uv and ffmpeg are fetched into the folder; each engine gets its own venv:
+   ```bash
+   ./tts-webui launch --start
+   ```
 
 ### Docker Setup
 
@@ -165,7 +153,7 @@ docker pull ghcr.io/rsxdalv/tts-webui:main
 ```
 
 Once the image has been pulled it can be started with Docker Compose:
-One port, 7770 (env:TTS_PORT): the React UI is at `/` and the Gradio pages are under `/gradio-legacy/`.
+One port, 7770 (env:TTS_PORT): the React UI is at `/`, engine pages are under `/<package>/`.
 
 ```
 docker compose up -d

@@ -153,12 +153,12 @@ export const ToolCard = ({
         <div className="space-y-2 border-t px-3 py-2">
           <div>
             <div className="mb-1 text-xs font-medium text-muted-foreground">Input</div>
-            <pre className="max-h-48 overflow-auto rounded bg-muted p-2 text-xs">{pretty(part.input)}</pre>
+            <pre className="max-h-48 overflow-auto rounded-sm bg-muted p-2 text-xs">{pretty(part.input)}</pre>
           </div>
           {(part.output || part.errorText) && (
             <div>
               <div className="mb-1 text-xs font-medium text-muted-foreground">What the model read</div>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs">
+              <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-sm bg-muted p-2 text-xs">
                 {part.output?.text ?? part.errorText}
               </pre>
             </div>

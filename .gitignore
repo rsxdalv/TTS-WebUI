@@ -20,9 +20,14 @@ installer_files/
 
 # Ignore settings
 config.json
+extensions.frontend.json
+extensions-ui/
+extensions-pages/
 .env
 .env.user
 extensions.external.json
+# the web catalog's own copy (not the user's file above)
+!core/internal/serverpy/extcatalog/catalogdata/extensions.external.json
 
 # Ignore generated files
 /outputs/
@@ -68,6 +73,7 @@ extensions.external.json
 
 # Extensions catalog repo clone (ignored)
 /data/extensions-catalog/
+/data/extensions-catalog-fetched/
 
 /data/api/presets/
 /data/assistant/

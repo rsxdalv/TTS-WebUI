@@ -19,11 +19,13 @@ import (
 // compatibility is installed with every venv so the Gradio pages an engine
 // serves keep working (it is what the old native install added after the
 // requirements). scipy is what the engine harness itself imports (the
-// decorators write wav files with it): P6 found Kokoro died on start without it.
+// decorators write wav files with it): Kokoro died on start without it.
 // pip is there because engines shell out to `python -m pip` (Kokoro's G2P
 // downloads its spaCy model that way); a uv venv has no pip of its own.
-const compatibility = `gradio<=5.49.1 gradio-goodtabs>=0.0.5 gradio-goodtab>=0.0.5 gradio-iconbutton>=0.0.1 ffmpeg-python==0.2.0 matplotlib scipy pip`
+const compatibility = `gradio<=5.49.1 gradio-iconbutton>=0.0.1 ffmpeg-python==0.2.0 matplotlib scipy pip`
 
+// pkgDir is what an entry's package name must match: it becomes a folder name
+// under .venvs.
 var pkgDir = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 
 // EntryState is .venvs/<package>/entry.json, written when the install is done.
@@ -51,7 +53,8 @@ func (p *Platform) EntryInfo(pkg string) (EntryState, bool) {
 }
 
 // EntryStatus is platform.OwnVenvStatus: entry.json is written last, installing.json
-// marks an unfinished install.
+// marks an unfinished install, and a venv with a python and neither file (an
+// older install) counts as installed.
 func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.EntryStatus {
 	return platform.OwnVenvStatus(p.root.Dir(), e.Package)
 }
@@ -62,9 +65,11 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 	return false
 }
 
-// Create makes .venvs/<package>: the venv from the platform's Python, torch of
-// the row, torchcodec, xformers when the row has it, then the requirements.
-// Cancelling stops uv; running it again reuses the cache and finishes.
+// Create makes .venvs/<package>: the venv from the platform's Python (or the
+// entry's own 3.x version), torch of the row, torchcodec, xformers when the row
+// has it, then the requirements together with compatibility. installing.json is
+// there until entry.json is written. Cancelling stops uv; running it again
+// reuses the cache and finishes.
 func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.Emit) bool {
 	emit = lockedEmit(emit) // the prefetch below talks from its own goroutine
 	emit(fmt.Sprintf("Setting up virtual environment and installing dependencies for %s...", e.Label()))
@@ -145,7 +150,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		uvStep{"torch", append(append([]string{}, pip...), row.InstallArgs()...)},
 		uvStep{"torch", append(append([]string{}, pip...), "torchcodec", "--index-url="+torchrows.TorchcodecIndex)},
 	)
-	if row.Xformers != "" {
+	if row.Xformers != "" { // only the cu128 row: the wheel is built for cu128
 		steps = append(steps, uvStep{"torch", append(append([]string{}, pip...), row.Xformers)})
 	}
 	steps = append(steps, uvStep{"requirements", append(append(append([]string{}, pip...), e.Requirements...), strings.Fields(compatibility)...)})
@@ -269,7 +274,8 @@ func checkVersion(v string) error {
 // means, and says what that freed: the venv's size, and the disk the volume
 // really got back. Most of a venv's files are hardlinks into the wheel cache, so
 // the second number is usually small until the cache is cleared; the cache's
-// size is reported next to it.
+// size is reported next to it. The caller stops a running engine first: Windows
+// cannot delete a running python.exe.
 func (p *Platform) Remove(_ context.Context, e platform.Entry, emit platform.Emit) bool {
 	if !pkgDir.MatchString(e.Package) {
 		emit(fmt.Sprintf("Failed to remove %s: not a valid package name", e.Package))

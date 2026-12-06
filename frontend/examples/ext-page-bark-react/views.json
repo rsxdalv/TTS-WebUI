@@ -1,0 +1,13 @@
+{
+  "supported": [
+    "classic",
+    "mirror",
+    "lite",
+    "bundled"
+  ],
+  "preferred": [
+    "bundled",
+    "lite",
+    "classic"
+  ]
+}

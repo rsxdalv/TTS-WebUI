@@ -14,7 +14,6 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/requires"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
@@ -49,7 +48,7 @@ type extHost struct {
 	platform platform.Platform
 }
 
-func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*extHost, error) {
+func newExtHost(root paths.Root, systemPython bool) (*extHost, error) {
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
 		return nil, fmt.Errorf("generating the extension token: %w", err)
@@ -66,7 +65,7 @@ func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*ex
 		root: root, token: token, cfg: cfg,
 		cat: extcatalog.New(extcatalog.Options{
 			Root: root.Dir(), Token: token, Config: cfg, Pip: pip,
-			Platform: p, UV: uv.New(uv.Options{Root: root}), AudioCpp: audiocpp.New(audiocpp.Options{Root: root}), ONNX: onnx.New(onnx.Options{Root: root}), Host: detect.Host(p), AppRunning: appRunning, Logf: logf,
+			Platform: p, UV: uv.New(uv.Options{Root: root}), AudioCpp: audiocpp.New(audiocpp.Options{Root: root}), ONNX: onnx.New(onnx.Options{Root: root}), Logf: logf,
 			StopEngine: func(pkg string) bool { return stopRunningEngine(root.Dir(), pkg) },
 		}),
 		pip: pip, platform: p,
@@ -76,8 +75,22 @@ func newExtHost(root paths.Root, systemPython bool, appRunning func() bool) (*ex
 // extensions builds the stores on first use, so a launcher that never opens the
 // Extensions page never touches them.
 func (l *Launcher) extensions() (*extHost, error) {
-	l.extOnce.Do(func() { l.ext, l.extErr = newExtHost(l.root, l.systemPython, l.sup.Running) })
+	l.extOnce.Do(func() { l.ext, l.extErr = newExtHost(l.root, l.systemPython) })
 	return l.ext, l.extErr
+}
+
+// extSource is what the Extensions page's handlers read: the stores, the
+// install root and whether the app runs. The launcher serves them on the
+// control port (extSource of the Launcher), where the Extension Installer page
+// of the React UI calls them.
+type extSource struct {
+	root    paths.Root
+	get     func() (*extHost, error)
+	running func() bool
+}
+
+func (l *Launcher) extSource() extSource {
+	return extSource{root: l.root, get: l.extensions, running: func() bool { return l.sup.Running() }}
 }
 
 // extItem is one row of the Extensions page.
@@ -106,7 +119,7 @@ type extListAnswer struct {
 	Extensions []extItem `json:"extensions"`
 	AppRunning bool      `json:"app_running"`
 	Warning    string    `json:"warning,omitempty"`
-	// Platform is the runtime this install runs on ("legacy-env", "system"), and
+	// Platform is the runtime this install runs on ("no-main-env", "system"), and
 	// PlatformReady whether its Python can start; PlatformDetail says why not.
 	Platform       string `json:"platform"`
 	PlatformReady  bool   `json:"platform_ready"`
@@ -140,21 +153,21 @@ func (h *extHost) list(ctx context.Context, appRunning bool) (extListAnswer, err
 	for _, n := range lists.Disabled {
 		disabled[n] = true
 	}
-	if h.cat.HostActive() && gerr == nil {
-		// The Gradio host is an entry of its own: it is not in extensions.json.
-		ans.Extensions = append(ans.Extensions, extItem{
-			PackageName: gradiohost.Name, Name: gradiohost.Title,
-			Description: "The Gradio web interface and the tabs that run inside it. Optional: the Go pages, the engines and the OpenAI-style endpoints work without it.",
-			Class:       "host", Kind: "host", Installed: graph.Entries[gradiohost.Name].Installed,
-			Requires: graph.Entries[gradiohost.Name].Requires, RequirementsState: graph.State(gradiohost.Name),
-		})
-	}
 	if h.cat.AudioCppSupported() {
-		// The audiocpp platform is a row of its own, like the Gradio host: models require it.
+		// The audiocpp platform is a row of its own: models require it.
 		ans.Extensions = append(ans.Extensions, extItem{
 			PackageName: audiocpp.Name, Name: "audio.cpp (" + audiocpp.Version + ")",
 			Description: "The audio.cpp server, checked against its sha256, and the audio.cpp models below. Runs without Python.",
 			Class:       "platform", Kind: "platform", Installed: h.cat.AudioCppReady(ctx),
+			Requires: []string{}, RequirementsState: []requires.Req{},
+		})
+	}
+	if h.cat.ONNXSupported() {
+		// The onnx platform is a row of its own, like audio.cpp: its engines require it.
+		ans.Extensions = append(ans.Extensions, extItem{
+			PackageName: onnx.Name, Name: "ONNX runtime (sherpa-onnx " + onnx.RuntimeVersion + ")",
+			Description: "A native ONNX runtime, checked against its sha256, and the ONNX engines below (Kitten TTS nano). CPU only, runs without Python. Removing it removes the engines' models too.",
+			Class:       "platform", Kind: "platform", Installed: h.cat.ONNXReady(ctx),
 			Requires: []string{}, RequirementsState: []requires.Req{},
 		})
 	}
@@ -209,16 +222,18 @@ func writeExtJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func (l *Launcher) handleExtList() http.Handler {
+func (l *Launcher) handleExtList() http.Handler { return l.extSource().list() }
+
+func (s extSource) list() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Minute)
 		defer cancel()
-		ans, err := h.list(ctx, l.sup.Running())
+		ans, err := h.list(ctx, s.running())
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
@@ -233,9 +248,11 @@ type extEnabledRequest struct {
 }
 
 // handleExtEnabled enables or disables an interface extension in config.json.
-func (l *Launcher) handleExtEnabled() http.Handler {
+func (l *Launcher) handleExtEnabled() http.Handler { return l.extSource().enabled() }
+
+func (s extSource) enabled() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return
@@ -262,14 +279,16 @@ func (l *Launcher) handleExtEnabled() http.Handler {
 // handleExtOp passes install, uninstall and the dry runs to extcatalog's own
 // handler. The launcher's token guard has already run, so the adapter adds the
 // store's internal token and marks the request loopback, which the store checks.
-func (l *Launcher) handleExtOp() http.Handler {
+func (l *Launcher) handleExtOp() http.Handler { return l.extSource().op() }
+
+func (s extSource) op() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		op := r.PathValue("op")
 		if !extOps[op] {
 			writeExtJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
 			return
 		}
-		h, err := l.extensions()
+		h, err := s.get()
 		if err != nil {
 			writeExtJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 			return

@@ -1,0 +1,341 @@
+{
+  "schema": 1,
+  "id": "demo",
+  "title": "Schema demo",
+  "state": {
+    "mode": "simple",
+    "advanced": false,
+    "temperature": 0.7,
+    "voices": [
+      "Ada",
+      "Grace",
+      "Linus"
+    ],
+    "voice": "Grace",
+    "note": "",
+    "tab": "one"
+  },
+  "data": {
+    "priv": {
+      "source": "ext:privileges"
+    }
+  },
+  "calls": {
+    "ext": [
+      "privileges"
+    ],
+    "host": [
+      "state.patch",
+      "state.reset"
+    ],
+    "logic": []
+  },
+  "root": {
+    "type": "div",
+    "children": [
+      {
+        "type": "div",
+        "props": {
+          "className": "flex w-full max-w-3xl flex-col gap-4 p-4"
+        },
+        "children": [
+          {
+            "type": "h1",
+            "props": {
+              "className": "text-xl font-bold"
+            },
+            "children": [
+              "Schema page demo"
+            ]
+          },
+          {
+            "type": "Markdown",
+            "props": {
+              "value": "Everything here is **JSON**. The state lives in localStorage under `schema.demo`.",
+              "className": "text-muted-foreground"
+            }
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "Match, Show and a submenu"
+            },
+            "children": [
+              {
+                "type": "Radio",
+                "props": {
+                  "bind": "mode",
+                  "label": "Mode",
+                  "options": [
+                    "simple",
+                    "expert",
+                    "custom"
+                  ]
+                }
+              },
+              {
+                "type": "Match",
+                "props": {
+                  "value": "mode"
+                },
+                "children": [
+                  {
+                    "type": "Case",
+                    "props": {
+                      "is": "'simple'"
+                    },
+                    "children": [
+                      {
+                        "type": "p",
+                        "children": [
+                          "Simple mode: nothing to configure."
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Case",
+                    "props": {
+                      "is": "'expert'"
+                    },
+                    "children": [
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "temperature",
+                          "label": "Temperature ({{temperature}})",
+                          "min": 0,
+                          "max": 2,
+                          "step": 0.05
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Default",
+                    "children": [
+                      {
+                        "type": "TextArea",
+                        "props": {
+                          "bind": "note",
+                          "label": "Note",
+                          "rows": 2
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "Toggle",
+                "props": {
+                  "bind": "advanced",
+                  "label": "Show advanced options"
+                }
+              },
+              {
+                "type": "Show",
+                "props": {
+                  "when": "advanced && mode != 'simple'"
+                },
+                "children": [
+                  {
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm"
+                    },
+                    "children": [
+                      "Advanced options for {{mode}} mode (temperature is {{temperature}})."
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "Show",
+                "props": {
+                  "when": "!(advanced && mode != 'simple')"
+                },
+                "children": [
+                  {
+                    "type": "p",
+                    "props": {
+                      "className": "text-sm text-muted-foreground"
+                    },
+                    "children": [
+                      "Advanced options appear when the toggle is on and the mode is not simple."
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "For, with an index"
+            },
+            "children": [
+              {
+                "type": "Select",
+                "props": {
+                  "bind": "voice",
+                  "label": "Voice",
+                  "options": "voices"
+                }
+              },
+              {
+                "type": "ul",
+                "props": {
+                  "className": "list-disc pl-6 text-sm"
+                },
+                "children": [
+                  {
+                    "type": "For",
+                    "props": {
+                      "each": "voices",
+                      "as": "v",
+                      "index": "i"
+                    },
+                    "children": [
+                      {
+                        "type": "li",
+                        "children": [
+                          "{{i + 1}}. {{v}}{{v == voice ? ' (selected)' : ''}}"
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "Data from an endpoint"
+            },
+            "children": [
+              {
+                "type": "Button",
+                "props": {
+                  "variant": "secondary",
+                  "onClick": {
+                    "call": "ext:privileges"
+                  }
+                },
+                "children": [
+                  "Reload"
+                ]
+              },
+              {
+                "type": "Text",
+                "props": {
+                  "value": "$data.priv ? join(keys($data.priv), ', ') : 'no answer yet'",
+                  "className": "cell text-xs"
+                }
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "Tabs and an accordion"
+            },
+            "children": [
+              {
+                "type": "Tabs",
+                "props": {
+                  "bind": "tab"
+                },
+                "children": [
+                  {
+                    "type": "Tab",
+                    "props": {
+                      "id": "one",
+                      "label": "One"
+                    },
+                    "children": [
+                      {
+                        "type": "p",
+                        "children": [
+                          "The first tab."
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Tab",
+                    "props": {
+                      "id": "two",
+                      "label": "Two"
+                    },
+                    "children": [
+                      {
+                        "type": "Accordion",
+                        "props": {
+                          "title": "More",
+                          "open": true
+                        },
+                        "children": [
+                          {
+                            "type": "p",
+                            "children": [
+                              "The active tab is the state field ",
+                              {
+                                "type": "code",
+                                "children": [
+                                  "tab"
+                                ]
+                              },
+                              "."
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Card",
+            "props": {
+              "title": "Actions"
+            },
+            "children": [
+              {
+                "type": "Button",
+                "props": {
+                  "variant": "secondary",
+                  "onClick": {
+                    "call": "host:state.patch",
+                    "args": {
+                      "mode": "'expert'",
+                      "advanced": "true"
+                    }
+                  }
+                },
+                "children": [
+                  "Expert, advanced"
+                ]
+              },
+              {
+                "type": "Button",
+                "props": {
+                  "variant": "ghost",
+                  "onClick": {
+                    "call": "host:state.reset"
+                  }
+                },
+                "children": [
+                  "Reset"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

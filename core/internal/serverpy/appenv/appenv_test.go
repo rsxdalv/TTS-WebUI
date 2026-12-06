@@ -55,7 +55,7 @@ type planCase struct {
 			Port int
 		}
 		Routes      [][]any
-		Popen       *struct{ Cmd, Backend string }
+		Popen       *struct{ Cmd string }
 		Browser     []string
 		ReactPort   string  `json:"react_ui_port"`
 		EnvTreePort *string `json:"env_tree_port"`
@@ -278,12 +278,6 @@ func TestPlanGolden(t *testing.T) {
 			eq("ReactPort", strconv.Itoa(p.ReactPort), r.ReactPort)
 			eq("Browser", append([]string(nil), p.BrowserURLs...), append([]string(nil), r.Browser...))
 			eq("react started", !p.NoReact, r.Popen != nil)
-			if r.Popen != nil {
-				// The golden also records the `npm start` command the deleted
-				// Python server ran. Go serves the React UI itself and never
-				// runs it, so only the backend address is compared.
-				eq("ReactBackend", p.ReactBackend, r.Popen.Backend)
-			}
 			// Env python sees for the tree.
 			envm := envToMap(p.Env(), false)
 			tp, hasTP := envm["GRADIO_TREE_PORT"]
@@ -326,7 +320,7 @@ func TestPlanTable(t *testing.T) {
 	}
 	cfg.Port = 8123
 	p, _ := PlanFor(cfg, []string{"REACT_UI_PORT=3100"}, Flags{})
-	if p.PublicPort != 8123 || p.GradioPort != 7767 || p.ReactPort != 3100 || p.ReactBackend != "http://127.0.0.1:8123/" {
+	if p.PublicPort != 8123 || p.GradioPort != 7767 || p.ReactPort != 3100 {
 		t.Errorf("%v", p)
 	}
 	if _, err := PlanFor(cfg, []string{"REACT_UI_PORT=x"}, Flags{}); err == nil {
@@ -395,7 +389,7 @@ func TestAuth(t *testing.T) {
 			t.Errorf("password leaked: %s", s)
 		}
 	}
-	for _, e := range append(p.Env(), p.ReactEnv()...) {
+	for _, e := range p.Env() {
 		if strings.Contains(e, "s3cret") {
 			t.Error("password in env")
 		}

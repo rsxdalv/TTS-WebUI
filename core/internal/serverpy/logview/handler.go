@@ -22,17 +22,28 @@ const (
 	maxBody = 1 << 16
 )
 
-// Handler serves the API under Prefix.
+// Handler serves the API under Prefix to a loopback client that sends the token
+// in TokenHeader; anyone else gets 403. file is always a bare file name in the
+// logs directory, never a path.
 //
-//	GET  files                        -> [name, ...] newest first
-//	GET  pip-logs?kind=               -> [{name, file}, ...]  (kind: install|uninstall)
-//	GET  stats                        -> Markdown string
-//	GET  summary?kind=                -> Markdown string
-//	GET  info?file=                   -> Markdown string
-//	GET  analyze?file=                -> Markdown string
-//	GET  read?file=&search=&max_lines= -> text (messages in-band)
-//	POST delete {file}                -> {status, files}
-//	POST delete-all {}                -> {status, files}
+//	GET  files                         -> [name, ...] newest first
+//	GET  pip-logs?kind=                -> [{name, file}, ...]  (kind: install|uninstall)
+//	GET  stats                         -> Markdown string
+//	GET  summary?kind=                 -> Markdown string
+//	GET  info?file=                    -> Markdown string
+//	GET  analyze?file=                 -> Markdown string
+//	GET  read?file=&search=&max_lines= -> text; max_lines is required
+//	POST delete {file}                 -> {status, files}
+//	POST delete-all {}                 -> {status, files}
+//
+// An unknown query parameter on a GET, a bad value, unknown or extra body
+// fields, a Content-Type other than JSON and a body over 64 KiB are 400. Errors
+// are {"error": ...}.
+//
+// Messages meant for the page's text stay in-band (200), among them "File not
+// found", "Log file is empty", "No matches found for 'x'", "[Showing last N of M
+// lines]", "Error reading file: ...", "Successfully deleted x" and "Deleted N
+// log file(s)" (plus "Errors:" lines).
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {

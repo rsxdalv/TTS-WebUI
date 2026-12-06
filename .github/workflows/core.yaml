@@ -4,12 +4,10 @@ on:
   push:
     paths:
       - "core/**"
-      - "core/ui/**"
       - ".github/workflows/core.yaml"
   pull_request:
     paths:
       - "core/**"
-      - "core/ui/**"
       - ".github/workflows/core.yaml"
   workflow_dispatch:
 
@@ -85,32 +83,3 @@ jobs:
             core/THIRD_PARTY_NOTICES.md
             core/third_party/licenses/
           if-no-files-found: error
-
-  build-webui:
-    name: Build core UI and check committed assets
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: "npm"
-          cache-dependency-path: core/ui/package-lock.json
-      - name: Build core entry
-        run: bash core/scripts/build-webui.sh
-      - name: Check committed assets match fresh build
-        run: |
-          # build-webui.sh above wiped core/internal/webui/assets and rebuilt it
-          # (index.html, assets/*, bundle.hash). Any difference from what is
-          # committed -- a changed file, a missing file, or a leftover/untracked
-          # one -- means the committed bundle is stale for these sources.
-          if [ -n "$(git status --porcelain --untracked-files=all -- core/internal/webui/assets)" ]; then
-            echo "ERROR: committed core/internal/webui/assets differ from a fresh build."
-            echo "Run 'bash core/scripts/build-webui.sh' (Node >= 22) and commit the result."
-            git status --short --untracked-files=all -- core/internal/webui/assets
-            git --no-pager diff --stat -- core/internal/webui/assets
-            exit 1
-          fi
-          echo "Committed assets match a fresh build."

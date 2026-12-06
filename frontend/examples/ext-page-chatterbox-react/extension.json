@@ -1,0 +1,25 @@
+{
+  "id": "chatterbox-tts",
+  "name": "Chatterbox",
+  "pkg": "tts_webui_extension.chatterbox",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/chatterbox_tts",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    },
+    "unload_model": {
+      "url": "/api/gradio/chatterbox_unload_model",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [],
+    "logic": []
+  }
+}

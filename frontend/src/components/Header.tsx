@@ -1,24 +1,29 @@
 import React from "react";
-import { useRouter } from "@/shims/router";
 import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
 import Link from "@/shims/link";
-import {
-  HostStatus,
-  isGradioPath,
-  launcherUrl,
-  useHostStatus,
-} from "../functions/hostStatus";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
+import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedGroup } from "../functions/merged";
+import { useInstalledEngines } from "../functions/engineState";
 import { useChats } from "./assistant/chats";
-import { ENGINES, STAGES, stageHref } from "../zero-gradio/registry";
+import { OnnxEngine, useOnnxEngines } from "../functions/onnxEngines";
+import {
+  AudioCppModel,
+  useAudioCppModels,
+} from "../functions/audioCppModels";
+import { useExtState } from "../ext-host/registry";
+import { withExtPages } from "../ext-host/menu";
+import { useExtPageNav } from "../ext-pages/menu";
+import { enginePageHref } from "../functions/enginePath";
 
 export type Route = {
   href: string;
   text: string | React.ReactNode;
   target?: string;
+  /** Status of the entry ("unstable", "early-access", "planned"): shown as a badge. */
+  tags?: string[];
   subroutes?: Route[];
 };
 
@@ -28,150 +33,33 @@ export const routes: Route[] = [
     text: "Home",
   },
   {
-    href: "/pipeline",
-    text: "Pipeline",
-  },
-  {
-    href: "/chains",
-    text: "Chains",
-  },
-  {
     href: "/assistant",
     text: "Assistant",
   },
   {
     href: "/text-to-speech",
     text: "Text-to-Speech",
-    subroutes: [
-      {
-        href: "/text-to-speech/kokoro",
-        text: "Kokoro",
-      },
-      {
-        href: "/text-to-speech/chatterbox",
-        text: "Chatterbox",
-      },
-      {
-        href: "/text-to-speech/bark",
-        text: "Bark",
-        subroutes: [
-          {
-            href: "/text-to-speech/bark/generation",
-            text: "Generation",
-          },
-          {
-            href: "/text-to-speech/bark/bark_voice_generation",
-            text: "Voice Generation",
-          },
-          {
-            href: "/text-to-speech/bark/voices",
-            text: "Voices",
-          },
-          {
-            href: "/text-to-speech/bark/bark_settings",
-            text: "Settings",
-          },
-          {
-            href: "/text-to-speech/bark/vocos_npz",
-            text: "Vocos NPZ",
-          },
-          {
-            href: "https://ttswebui.com/promptecho/?utm_source=react_ui",
-            text: (
-              <span className="inline-flex items-center">
-                More Voices&nbsp;
-                <ExternalLinkIcon className="inline-block w-4 h-4" />
-              </span>
-            ),
-            target: "_blank",
-          },
-        ],
-      },
-      {
-        href: "/text-to-speech/tortoise",
-        text: "Tortoise",
-      },
-      {
-        href: "/text-to-speech/maha-tts",
-        text: "Maha TTS",
-      },
-      {
-        href: "/text-to-speech/mms",
-        text: "MMS",
-      },
-      {
-        href: "/text-to-speech/vallex",
-        text: "Vall-E-X",
-      },
-      {
-        href: "/text-to-speech/minimax-tts",
-        text: "MiniMax Cloud TTS",
-      },
-    ],
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/speech-to-text",
     text: "Speech-to-Text",
-    subroutes: [
-      {
-        href: "/gradio/speech-to-text/whisper",
-        text: "Whisper",
-      },
-    ],
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/audio-music-generation",
     text: "Audio/Music Generation",
-    subroutes: [
-      {
-        href: "/audio-music-generation/ace-step",
-        text: "ACE-Step",
-      },
-      {
-        href: "/audio-music-generation/musicgen",
-        text: "MusicGen",
-      },
-      {
-        href: "/audio-music-generation/magnet",
-        text: "MAGNeT",
-      },
-      {
-        href: "/audio-music-generation/stable-audio",
-        text: "Stable Audio",
-      },
-    ],
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/audio-conversion",
     text: "Audio Conversion",
-    subroutes: [
-      {
-        href: "/audio-conversion/rvc",
-        text: "RVC",
-      },
-      {
-        href: "/audio-conversion/demucs",
-        text: "Demucs",
-      },
-      {
-        href: "/audio-conversion/vocos_wav",
-        text: "Vocos Wav",
-      },
-    ],
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/conversational-ai",
     text: "Conversational AI",
-    subroutes: [
-      {
-        href: "/gradio/conversational-ai/kimi-audio",
-        text: "Kimi Audio",
-      },
-      {
-        href: "/gradio/conversational-ai/mimo-audio",
-        text: "MiMo-Audio",
-      },
-    ],
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
   },
   {
     href: "/outputs",
@@ -184,10 +72,6 @@ export const routes: Route[] = [
       {
         href: "/outputs/favorites",
         text: "Favorites",
-      },
-      {
-        href: "/outputs/outputs?view=gallery",
-        text: "Gallery",
       },
       // {
       //   href: "/outputs/generations",
@@ -208,59 +92,45 @@ export const routes: Route[] = [
     ],
   },
   {
-    href: "/openai",
-    text: "OpenAI",
-  },
-  {
-    href: "/onnx",
-    text: "ONNX",
-  },
-  {
-    href: "/audiocpp",
-    text: "audio.cpp",
-  },
-  {
-    href: "/gradio",
-    text: "Gradio (legacy)",
-    // The tabs of the Gradio UI are added by useMenuRoutes (withGradioTabs).
-  },
-  {
-    href: "/zero-gradio",
-    text: "Zero-Gradio",
-    // Kokoro, and under it one entry per stage: 0 · Classic, A · Mirror, B · Lite, C · Custom
-    subroutes: Object.values(ENGINES).map((e) => ({
-      href: `/zero-gradio/${e.id}`,
-      text: e.title,
-      subroutes: STAGES.map((s) => ({
-        href: stageHref(e.id, s.id),
-        text: `${s.letter} · ${s.name}`,
-      })),
-    })),
+    // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
+    // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
+    href: "/engines",
+    text: "Extensions",
+    subroutes: [
+      // the engines by what runs the models: Python (the extensions in their own venv: open one to start, stop or
+      // manage it) and the ones with no Python, which the OpenAI-style endpoints, ONNX and audio.cpp platforms have
+      // (their models open from there)
+      {
+        href: "/engines",
+        text: "Engines",
+        subroutes: [
+          { href: "/python", text: "Python" },
+          { href: "/openai", text: "OpenAI" },
+          { href: "/onnx", text: "ONNX" },
+          { href: "/audiocpp", text: "audio.cpp" },
+        ],
+      },
+      // Install / update / uninstall extensions by platform, and the add-ons (control port only for installing).
+      { href: "/tools/installed", text: "Installed" },
+      // What they run on: the platforms, the system checks and their disk (control port only).
+      { href: "/tools/platforms", text: "Platforms" },
+      // The online catalog, and Add from JSON (a section of the same page).
+      { href: "/tools/extension-catalog", text: "Catalog" },
+      // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
+      { href: "/onnx-search", text: "Onnx searcher" },
+      { href: "/audiocpp-search", text: "audio.cpp searcher" },
+    ],
   },
   {
     href: "/tools",
     text: "Tools",
     subroutes: [
-      {
-        href: "/extensions/huggingface_cache_manager",
-        text: "Huggingface Cache Manager",
-      },
-      {
-        href: "/tools/openai_tts_api",
-        text: "OpenAI TTS API",
-      },
-      {
-        href: "/tools/api_config",
-        text: "API Config",
-      },
-      { href: "/tools/pip_list", text: "Installed Packages" },
-      { href: "/tools/engines", text: "Engines" },
-      { href: "/tools/extension-catalog", text: "Extension Catalog" },
-      { href: "/tools/extensions", text: "Extension Lists" },
-      { href: "/tools/custom-extensions", text: "Custom Extensions Installer" },
-      { href: "/tools/log_viewer", text: "Log Viewer" },
+      { href: "/pipeline", text: "Pipeline" },
+      { href: "/chains", text: "Chains" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
+      // the one engine of the catalog that is in none of the model groups
+      { href: enginePageHref("tts_webui_extension.xtts_ft_demo"), text: "XTTS Fine-tuning" },
     ],
   },
   {
@@ -269,78 +139,67 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/settings/appearance", text: "Appearance" },
       { href: "/settings/server", text: "Server settings" },
-      { href: "/settings/gradio-proxy", text: "Gradio proxy" },
+      { href: "/settings/generated-files", text: "Generated files" },
+      { href: "/settings/storage", text: "Storage" },
+      // Setup, launching and updating the app: control port only (the section says so on the normal port).
+      { href: "/settings/launcher", text: "Launcher" },
       { href: "/settings/model-location", text: "Model location" },
     ],
   },
 ];
 
 /**
- * What the menu shows while the Gradio host is not installed: the pages that
- * call it are left out (a link to a page that cannot work is a dead link) and
- * one link points at the launcher, where the host is installed.
+ * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
+ * behind its own "More…". A model with more than one way to open it (variants, an About
+ * page) is a submenu of its own, named runtime first ("Python · React page", "Python · Gradio tab", ...); an
+ * engine with only its Gradio tab opens it directly.
  */
-const withoutGradioPages = (routes: Route[]): Route[] =>
-  routes
-    .filter((r) => !isGradioPath(r.href))
-    .map((r) =>
-      r.subroutes ? { ...r, subroutes: withoutGradioPages(r.subroutes) } : r
-    );
-
-const HostNotice = ({
-  status,
-  onGradioPage,
-}: {
-  status: HostStatus;
-  onGradioPage: boolean;
-}) => {
-  const url = launcherUrl(status);
-  return (
-    <div className="w-full p-2 mt-1 bg-yellow-50 border border-yellow-300 rounded text-sm">
-      {onGradioPage
-        ? "This page needs the Gradio host, which is not installed. "
-        : "The Gradio pages (text-to-speech, music, conversion, pipeline) need the Gradio host, which is not installed. "}
-      {status.installable ? (
-        url ? (
-          <>
-            Install it from the{" "}
-            <a className="underline" href={url}>
-              Extensions page of the launcher
-            </a>
-            .
-          </>
-        ) : (
-          "Install it from the Extensions page of the launcher."
-        )
-      ) : (
-        "It is managed outside this app."
-      )}
-    </div>
-  );
+const mergedGroupRoutes = (
+  g: MergedGroup,
+  installed: Record<string, boolean> | null,
+  audioCpp: AudioCppModel[] | null,
+  onnx: OnnxEngine[] | null,
+  moreHref: string
+): Route[] => {
+  const link = (e: MergedEntry): Route => ({
+    href: e.href,
+    text: e.title,
+    ...(e.tags ? { tags: e.tags } : {}),
+    ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
+  });
+  const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
+  return [
+    ...here.map(link),
+    ...(more.length > 0 ? [{ href: moreHref, text: "More…", subroutes: more.map(link) }] : []),
+  ];
 };
 
+/** The five groups whose top-level entries (/text-to-speech, ...) are the merged lists. */
+const MERGED_GROUP_HREFS = [
+  "/text-to-speech",
+  "/speech-to-text",
+  "/audio-music-generation",
+  "/audio-conversion",
+  "/conversational-ai",
+];
+
 /**
- * The Gradio entry lists the tabs of the Gradio UI as links: /gradio/<group>
- * for a top-level tab and /gradio/<group>/<tab> for a tab inside it.
+ * The Merged entry lists the models and the engines together, by group, and each group's own entry
+ * (/text-to-speech, ...) lists the same content for that group alone. Without the catalog it is just the models.
  */
-const withGradioTabs = (routes: Route[], tabs: GradioTab[] | null): Route[] =>
-  !tabs
-    ? routes
-    : routes.map((r) =>
-        r.href !== "/gradio"
-          ? r
-          : {
-              ...r,
-              subroutes: tabs.map((g) => ({
-                href: `/gradio/${g.slug}`,
-                text: g.label,
-                subroutes: g.children.map((t) => ({
-                  href: `/gradio/${g.slug}/${t.slug}`,
-                  text: t.label,
-                })),
-              })),
-            }
-      );
+const withMerged = (
+  routes: Route[],
+  tabs: GradioTab[] | null,
+  installed: Record<string, boolean> | null,
+  audioCpp: AudioCppModel[] | null,
+  onnx: OnnxEngine[] | null
+): Route[] => {
+  const groups = mergedGroups(tabs, audioCpp, onnx);
+  return routes.map((r) => {
+    const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
+    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
+  });
+};
 
 /**
  * The Assistant entry lists the chats under it, newest first: /assistant/<id>.
@@ -355,17 +214,24 @@ const withAssistantChats = (routes: Route[], chats: { id: string; title: string 
           : { ...r, subroutes: chats.map((c) => ({ href: `/assistant/${c.id}`, text: c.title })) }
       );
 
-/**
- * The routes the menu and the command palette offer: all of them, except the
- * pages that call the Gradio host while it is known not to be installed.
- */
+const topLevelTexts = routes.map((r) => r.text).filter((t): t is string => typeof t === "string");
+
+/** The routes the menu and the command palette offer: the static ones with the chats and the merged model lists filled in. */
 export const useMenuRoutes = () => {
-  const host = useHostStatus();
-  const noHost = host.kind === "known" && !host.status.installed;
-  const tabs = useGradioTabs(!noHost);
+  const tabs = useGradioTabs();
+  const installed = useInstalledEngines();
   const chats = useChats();
-  const base = noHost ? withoutGradioPages(routes) : routes;
-  return { host, noHost, routes: withAssistantChats(withGradioTabs(base, tabs), chats) };
+  const onnx = useOnnxEngines();
+  const audioCpp = useAudioCppModels();
+  const { pages } = useExtState();
+  // the installed extension pages: each in the category its record names, tagged "Extension"
+  const extPageNav = useExtPageNav(topLevelTexts);
+  return {
+    routes: withExtPages(
+      withAssistantChats(withMerged(routes, tabs, installed, audioCpp, onnx), chats),
+      [...pages, ...extPageNav]
+    ),
+  };
 };
 
 /**
@@ -381,7 +247,7 @@ const SlimBar = () => (
       aria-label="Open menu"
       title="Menu"
       onClick={openSidebarDrawer}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
     >
       <MenuIcon className="h-4 w-4" />
     </button>
@@ -395,7 +261,7 @@ const SlimBar = () => (
         aria-label="Settings"
         title="Settings"
         onClick={() => openSettings()}
-        className="inline-flex h-8 w-8 items-center justify-center rounded border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-sm border text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
       >
         <SettingsIcon className="h-4 w-4" />
       </button>
@@ -403,18 +269,4 @@ const SlimBar = () => (
   </div>
 );
 
-export const Header = ({}) => {
-  const { host, noHost } = useMenuRoutes();
-  const router = useRouter();
-  return (
-    <>
-      <SlimBar />
-      {noHost && host.kind === "known" && (
-        <HostNotice
-          status={host.status}
-          onGradioPage={isGradioPath(router.asPath.split("?")[0])}
-        />
-      )}
-    </>
-  );
-};
+export const Header = ({}) => <SlimBar />;

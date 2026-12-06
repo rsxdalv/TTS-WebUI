@@ -155,7 +155,7 @@ func (c *sourcesCache) latest(run smiRunner) (vramsrc.Result, bool) {
 	return c.res, c.have
 }
 
-// attach adds what the app's own processes hold (the Gradio host, each running
+// attach adds what the app's own processes hold (each running
 // extension, audio.cpp): "sources", and their sum as used_vram.
 // "sources_measured" says whether this system could tell; when it could not,
 // used_vram stays 0 and the page says "not measured". Until the first

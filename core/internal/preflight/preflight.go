@@ -81,12 +81,6 @@ func Run(ctx context.Context, root paths.Root, runner Runner) ([]Check, error) {
 		}
 		checks = append(checks, c)
 
-		c, err = checkConflictingConda(ctx, root, runner)
-		if err != nil {
-			return nil, fmt.Errorf("conda check: %w", err)
-		}
-		checks = append(checks, c)
-
 		c, err = checkMSVC(ctx, runner)
 		if err != nil {
 			return nil, fmt.Errorf("msvc check: %w", err)
@@ -184,31 +178,6 @@ func checkLongPaths(ctx context.Context, root paths.Root, runner Runner) (Check,
 		}, nil
 	}
 	return Check{ID: "LongPaths", Status: StatusPass}, nil
-}
-
-func checkConflictingConda(ctx context.Context, root paths.Root, runner Runner) (Check, error) {
-	stdout, _, exitCode, err := runner(ctx, "where", "conda")
-	if err != nil {
-		return Check{}, err
-	}
-	if exitCode != 0 || strings.TrimSpace(stdout) == "" {
-		return Check{ID: "ConflictingConda", Status: StatusPass, Message: "no system conda found"}, nil
-	}
-	installerPrefix := strings.ToLower(root.InstallerFiles())
-	for _, raw := range strings.Split(stdout, "\n") {
-		line := strings.TrimSpace(strings.ToLower(raw))
-		if line == "" {
-			continue
-		}
-		if !strings.HasPrefix(line, installerPrefix) {
-			return Check{
-				ID:      "ConflictingConda",
-				Status:  StatusWarn,
-				Message: fmt.Sprintf("system conda found at %q (outside the install folder) — may interfere; run 'conda deactivate' before installing", strings.TrimSpace(stdout)),
-			}, nil
-		}
-	}
-	return Check{ID: "ConflictingConda", Status: StatusPass}, nil
 }
 
 func checkMSVC(ctx context.Context, runner Runner) (Check, error) {

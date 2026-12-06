@@ -13,9 +13,9 @@ import {
 } from "../functions/generateWithMiniMaxTTS";
 import { errorText, goSendJson } from "../functions/goData";
 
-const field = "w-full p-2 border rounded bg-background text-foreground";
+const field = "w-full p-2 border rounded-sm bg-background text-foreground";
 const button =
-  "border rounded px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-black";
+  "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-black";
 
 const keyStatus = (s: MiniMaxSettings) =>
   s.key_source === "stored"

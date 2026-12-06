@@ -1,53 +1,16 @@
-tts_webui_core>=0.0.1
-
-safetensors
+# What the tts_webui Python package imports (config, decorators, utils, database, cli): for `pip install -e .[test]`
+# and the tests. It is not the app's install list: the app has no main Python environment, and each engine gets its own
+# venv with its own requirements (see core/internal/platform/uv/entry.go). torch is not listed: the tests install the CPU
+# build first (.github/workflows/tests.yaml).
 python-dotenv==1.0.0
-cached_path>=1.7.3 # Prevent old huggingface-hub fallbacks
 deprecated>=1.2.13
- 
+numpy
+scipy
 matplotlib
+mutagen>=1.47.0
 typer
-
-# Database API (FastAPI/Uvicorn - same as OpenAI TTS API)
 fastapi>=0.109.0
 uvicorn>=0.27.0
-mutagen>=1.47.0  # Audio metadata extraction
-
-ffmpeg-python # Apache 2.0
-gradio==5.49.1 # MIT License
-pydantic==2.10.6 # for gradio 5.5.0 fix
-pillow==10.3.0 # for gradio, conda fix
-soundfile==0.12.1; sys_platform == 'win32' # torchaudio
-
-nvidia-ml-py
-hydra-core==1.3.2
-torchcodec>=0.11.0
-
-# Deepspeed needs to be compiled with DS_BUILD_OPS otherwise pip only install of PyTorch without NVCC will fail.
-# deepspeed==0.16.5; sys_platform == 'win32' # Apache 2.0
-
-accelerate>=0.33.0
-# optimum-quanto==0.2.6
-
-# experimental 
-# triton>=3.2.0 ; sys_platform == 'linux',
-# triton-windows>=3.2.0.post18 ; sys_platform == 'win32', # has issues with certain libraries
-
-# flash-attn @ https://github.com/mjun0812/flash-attention-prebuild-wheels/releases/download/v0.4.11/flash_attn-2.8.3+cu128torch2.6-cp310-cp310-linux_x86_64.whl ; sys_platform == 'linux' and python_version == '3.10'
-# flash-attn @ https://github.com/mjun0812/flash-attention-prebuild-wheels/releases/download/v0.4.10/flash_attn-2.8.2+cu128torch2.8-cp310-cp310-win_amd64.whl ; sys_platform == 'win32' and python_version == '3.10'
-
-# Core Extensions
-tts_webui_extension.demucs>=0.0.4
-tts_webui_extension.mms>=0.0.5
-tts_webui_extension.seamless_m4t>=0.0.6
-tts_webui_extension.vocos>=0.0.3
-tts_webui_extension.openai_tts_api>=1.4.0
-tts_webui_extension.log_viewer>=0.1.0
-# tts-webui-extension.audiocraft>=0.0.4
-tts-webui-extension.vall_e_x>=0.1.0
-
-gradio-goodtabs>=0.0.5
-gradio-goodtab>=0.0.5
+ffmpeg-python
+gradio==5.49.1
 gradio-iconbutton>=0.0.1
-
-uv>=0.11.0

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "family": "vibevoice",
+  "tagline": "Microsoft's text-to-speech model for long conversations between several speakers, such as podcasts.",
+  "summary": "VibeVoice is a family of voice models from Microsoft. Its long-form text-to-speech model turns a script into up to 90 minutes of conversation with as many as four speakers (VibeVoice-1.5B), using a Qwen2.5 language model with a diffusion head. It was trained on English and Chinese, and can sometimes add background music or sing without being asked. This app runs VibeVoice-1.5B in its Python extension and in audio.cpp; the Python extension also offers VibeVoice-Large (about 45 minutes, more stable according to Microsoft). The family also has a 0.5B single-speaker real-time model and speech recognition models, which are separate. Code and weights are under the MIT license.",
+  "facts": [
+    "1.5B and Large models",
+    "Up to 4 speakers",
+    "Up to 90 minutes",
+    "English and Chinese",
+    "MIT license",
+    "by Microsoft"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://microsoft.github.io/VibeVoice/",
+      "note": "Microsoft's project page, with audio examples of the long-form model. It has nothing to generate with."
+    },
+    {
+      "kind": "code",
+      "label": "VibeVoice on GitHub",
+      "href": "https://github.com/microsoft/VibeVoice",
+      "note": "Microsoft's repository. The long-form text-to-speech code was removed from it in September 2025; the documentation remains."
+    },
+    {
+      "kind": "code",
+      "label": "rsxdalv's fork",
+      "href": "https://github.com/rsxdalv/vibevoice/tree/stable",
+      "note": "Not Microsoft's: a fork that keeps the text-to-speech code. This app's Python extension installs this branch."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: VibeVoice-1.5B",
+      "href": "https://huggingface.co/microsoft/VibeVoice-1.5B",
+      "note": "Microsoft's weights, with the intended uses, the uses it excludes and the limitations."
+    },
+    {
+      "kind": "weights",
+      "label": "VibeVoice-Large (community copy)",
+      "href": "https://huggingface.co/rsxdalv/VibeVoice-Large",
+      "note": "Not Microsoft's: rsxdalv's copy of the Large weights, taken from ModelScope. The Python extension downloads this one."
+    },
+    {
+      "kind": "weights",
+      "label": "GGUF files for audio.cpp",
+      "href": "https://huggingface.co/audio-cpp/audio.cpp-gguf",
+      "note": "The audio.cpp project's converted models, VibeVoice-1.5B among them."
+    },
+    {
+      "kind": "weights",
+      "label": "Microsoft's VibeVoice collection",
+      "href": "https://huggingface.co/collections/microsoft/vibevoice-68a2ef24a875c44be47b034f",
+      "note": "The other models of the family: Realtime-0.5B and the speech recognition models."
+    },
+    {
+      "kind": "paper",
+      "label": "VibeVoice Technical Report",
+      "href": "https://arxiv.org/abs/2508.19205",
+      "note": "How the long-form model works and how it was evaluated."
+    },
+    {
+      "kind": "article",
+      "label": "Microsoft's text-to-speech notes",
+      "href": "https://github.com/microsoft/VibeVoice/blob/main/docs/vibevoice-tts.md",
+      "note": "Tips for unstable or too fast speech, and answers about background music, singing and Chinese."
+    },
+    {
+      "kind": "voices",
+      "label": "Sample voices",
+      "href": "https://github.com/rsxdalv/vibevoice/tree/main/demo/voices",
+      "note": "The short reference recordings that the Python extension's Download Voices button fetches."
+    }
+  ],
+  "caution": "Microsoft releases VibeVoice for research and does not recommend commercial or real-world use without further testing. It removed the text-to-speech code from its repository on 5 September 2025, citing uses against the stated intent, and as of December 2026 does not publish the Large weights on Hugging Face. The model card rules out copying a real person's voice without explicit, recorded consent, and passing generated audio off as real. The card also mentions an audible AI disclaimer and a watermark: no step adding either was found in the code this app's Python extension runs."
+}

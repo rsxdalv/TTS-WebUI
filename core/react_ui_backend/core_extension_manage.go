@@ -10,7 +10,7 @@ package react_ui_backend
 // that) and must be addressed to a loopback name, so LAN mode (no password)
 // cannot reach them. Stop only stops a process the engine route started;
 // enable, disable and autostart are single settings in config.json, applied the
-// next time the Gradio UI starts.
+// next time the app starts.
 
 import (
 	"encoding/json"
@@ -27,16 +27,16 @@ func init() {
 			"POST /api/go-data/engines/{pkg}/stop",
 			"POST /api/go-data/extension-config/{op}",
 		},
+		Privileged: []string{
+			"POST /api/go-data/engines/{pkg}/stop",
+			"POST /api/go-data/extension-config/{op}",
+		},
 		Handler: func(d Deps) http.Handler { return newExtensionManage(d.Core) },
 	})
 }
 
 func newExtensionManage(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !loopbackHost(r.Host) {
-			writeAPIError(w, http.StatusForbidden, "managing extensions is only available on this computer, not over the network")
-			return
-		}
 		if !requireJSON(w, r) {
 			return
 		}
@@ -63,7 +63,7 @@ func newExtensionManage(core *Core) http.Handler {
 		}
 
 		op := r.PathValue("op")
-		if op != "enable" && op != "disable" && op != "autostart" {
+		if op != "enable" && op != "disable" && op != "autostart" && op != "ui-stage" {
 			http.NotFound(w, r)
 			return
 		}
@@ -72,8 +72,9 @@ func newExtensionManage(core *Core) http.Handler {
 			return
 		}
 		var in struct {
-			PackageName string `json:"package_name"`
-			Enabled     *bool  `json:"enabled"`
+			PackageName string  `json:"package_name"`
+			Enabled     *bool   `json:"enabled"`
+			UIStage     *string `json:"ui_stage"`
 		}
 		dec := json.NewDecoder(strings.NewReader(string(raw)))
 		dec.DisallowUnknownFields()
@@ -82,7 +83,16 @@ func newExtensionManage(core *Core) http.Handler {
 			return
 		}
 		out := map[string]any{"package_name": in.PackageName}
-		if op == "autostart" {
+		if op == "ui-stage" {
+			if in.UIStage == nil || in.Enabled != nil {
+				writeAPIError(w, http.StatusBadRequest, `ui-stage takes "package_name" and "ui_stage" ("" clears the override)`)
+				return
+			}
+			out["ui_stage"] = *in.UIStage
+		} else if in.UIStage != nil {
+			writeAPIError(w, http.StatusBadRequest, `"ui_stage" belongs to ui-stage only`)
+			return
+		} else if op == "autostart" {
 			if in.Enabled == nil {
 				writeAPIError(w, http.StatusBadRequest, `autostart needs "enabled": true or false`)
 				return

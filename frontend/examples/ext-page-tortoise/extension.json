@@ -1,0 +1,50 @@
+{
+  "id": "tortoise-tts",
+  "name": "Tortoise TTS",
+  "pkg": "tts_webui_extension.tortoise_tts",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/tortoise",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "preset",
+        "candidates",
+        "generation_name",
+        "refresh"
+      ]
+    },
+    "speakers": {
+      "url": "/api/gradio/tortoise_refresh_voices",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "models": {
+      "url": "/api/gradio/tortoise_refresh_models",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "unload_model": {
+      "url": "/api/gradio/tortoise_unload_model",
+      "method": "POST"
+    },
+    "open_folder": {
+      "url": "/api/gradio/open_folder",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch",
+      "text.split"
+    ],
+    "logic": []
+  }
+}

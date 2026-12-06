@@ -1,3 +1,4 @@
+import { enginePageHref } from "../functions/enginePath";
 /**
  * The models the Home page and the three list pages (Text-to-Speech, Audio/Music
  * Generation, Audio Conversion) show, as data: one card each.
@@ -34,7 +35,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Kokoro",
         description:
           "Kokoro is a fast and lightweight TTS model with 82 million parameters. Small but comparable in quality to larger models.",
-        href: "/text-to-speech/kokoro",
+        href: enginePageHref(ext("kokoro")),
         projectLink: "https://github.com/hexgrad/kokoro",
         pkg: ext("kokoro"),
         tags: ["Fast", "82M parameters"],
@@ -43,7 +44,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Chatterbox",
         description:
           "Expressive text-to-speech model with reference audio support for voice cloning.",
-        href: "/text-to-speech/chatterbox",
+        href: enginePageHref(ext("chatterbox")),
         projectLink: "https://github.com/resemble-ai/chatterbox",
         pkg: ext("chatterbox"),
         tags: ["Voice cloning", "Expressive"],
@@ -51,7 +52,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Bark",
         description: "Bark is a text-to-speech model that can generate speech from text.",
-        href: "/text-to-speech/bark/generation",
+        href: enginePageHref(ext("bark")),
         projectLink: "https://github.com/suno-ai/bark",
         pkg: ext("bark"),
         tags: ["Speech", "Voices"],
@@ -59,15 +60,16 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Tortoise",
         description: "Tortoise is a text-to-speech model that can generate speech from text.",
-        href: "/text-to-speech/tortoise",
+        href: enginePageHref(ext("tortoise_tts")),
         projectLink: "https://github.com/neonbjb/tortoise-tts",
+        pkg: ext("tortoise_tts"),
         tags: ["Speech"],
       },
       {
         title: "Maha TTS",
         description:
           "Maha TTS is a text-to-speech model that can generate speech from text, supports many Indian languages.",
-        href: "/text-to-speech/maha-tts",
+        href: enginePageHref(ext("maha_tts")),
         projectLink: "https://github.com/dubverse-ai/MahaTTS",
         pkg: ext("maha_tts"),
         tags: ["Indian languages"],
@@ -75,7 +77,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "MMS",
         description: "Fairseq based text-to-speech model that supports 1000+ languages",
-        href: "/text-to-speech/mms",
+        href: enginePageHref(ext("mms")),
         projectLink: "https://github.com/facebookresearch/fairseq/blob/main/examples/mms/README.md",
         pkg: ext("mms"),
         tags: ["1000+ languages"],
@@ -84,7 +86,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "VALL-E X",
         description:
           "Multilingual TTS: Speak in three languages - English, Chinese, and Japanese - with natural and expressive speech synthesis.",
-        href: "/text-to-speech/vallex",
+        href: enginePageHref(ext("vall_e_x")),
         projectLink: "https://github.com/Plachtaa/VALL-E-X",
         pkg: ext("vall_e_x"),
         tags: ["English", "Chinese", "Japanese"],
@@ -98,9 +100,9 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Whisper",
         description: "Whisper allows transcribing audio files.",
-        href: "/gradio/speech-to-text/whisper",
+        href: enginePageHref("tts_webui_extension.whisper"),
         projectLink: "https://github.com/rsxdalv/tts_webui_extension.whisper",
-        pkg: "extensions.builtin.extension_whisper",
+        pkg: ext("whisper"),
         tags: ["Transcription"],
       },
     ],
@@ -112,25 +114,25 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Musicgen",
         description: "MusicGen is a state-of-the-art controllable text-to-music model.",
-        href: "/audio-music-generation/musicgen",
+        href: enginePageHref(ext("musicgen")),
         projectLink: "https://github.com/facebookresearch/audiocraft",
-        pkg: ext("audiocraft"),
+        pkg: ext("musicgen"),
         tags: ["Text-to-music"],
       },
       {
         title: "MAGNeT",
         description:
           "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
-        href: "/audio-music-generation/magnet",
+        href: enginePageHref(ext("magnet")),
         projectLink: "https://github.com/facebookresearch/audiocraft",
-        pkg: ext("audiocraft"),
+        pkg: ext("magnet"),
         tags: ["Text-to-music", "Text-to-sound"],
       },
       {
         title: "Stable Audio",
         description:
           "A state-of-the-art non-autoregressive model for text-to-music and text-to-sound.",
-        href: "/audio-music-generation/stable-audio",
+        href: enginePageHref(ext("stable_audio")),
         projectLink: "https://github.com/facebookresearch/audiocraft",
         pkg: ext("stable_audio"),
         tags: ["Text-to-music", "Text-to-sound"],
@@ -138,7 +140,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "ACE-Step",
         description: "ACE-Step: A Step Towards Music Generation Foundation Model.",
-        href: "/audio-music-generation/ace-step",
+        href: enginePageHref(ext("ace_step")),
         projectLink: "https://github.com/ACE-Step/ACE-Step",
         pkg: ext("ace_step"),
         tags: ["Music"],
@@ -152,7 +154,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "RVC",
         description: "An easy-to-use voice conversion framework based on VITS.",
-        href: "/audio-conversion/rvc",
+        href: enginePageHref(ext("rvc")),
         projectLink: "https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI",
         pkg: ext("rvc"),
         tags: ["Voice conversion"],
@@ -160,24 +162,16 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "Demucs",
         description: "Demucs is a post-processing model for Music Source Separation.",
-        href: "/audio-conversion/demucs",
+        href: enginePageHref(ext("demucs")),
         projectLink: "https://github.com/facebookresearch/demucs",
         pkg: ext("demucs"),
         tags: ["Source separation"],
       },
       {
-        title: "Vocos Wav",
+        title: "Vocos",
         description:
-          "Vocos Wav is a post-processing model that can refine the output of a text-to-speech model.",
-        href: "/audio-conversion/vocos_wav",
-        projectLink: "https://github.com/gemelo-ai/vocos",
-        pkg: ext("vocos"),
-        tags: ["Post-processing"],
-      },
-      {
-        title: "Vocos NPZ",
-        description: "Vocos NPZ is a post-processing model that can refine the output of a Bark.",
-        href: "/text-to-speech/bark/vocos_npz",
+          "Vocos is a post-processing model that can refine the output of a text-to-speech model, and of Bark (NPZ).",
+        href: enginePageHref(ext("vocos")),
         projectLink: "https://github.com/gemelo-ai/vocos",
         pkg: ext("vocos"),
         tags: ["Post-processing", "Bark"],
@@ -192,7 +186,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
         title: "Kimi Audio",
         description:
           "Kimi Audio is a powerful text-to-speech and speech-to-text model by Moonshot AI.",
-        href: "/gradio/conversational-ai/kimi-audio",
+        href: enginePageHref("tts_webui_extension.kimi_audio"),
         projectLink: "https://github.com/moonshotai/Kimi-Audio",
         pkg: ext("kimi_audio"),
         tags: ["Speech-to-text", "Text-to-speech"],
@@ -200,7 +194,7 @@ export const MODEL_GROUPS: ModelGroupData[] = [
       {
         title: "MiMo-Audio",
         description: "MiMo-Audio is an audio language model from Xiaomi.",
-        href: "/gradio/conversational-ai/mimo-audio",
+        href: enginePageHref("tts_webui_extension.mimo_audio"),
         projectLink: "https://github.com/XiaomiMiMo/MiMo-Audio",
         pkg: ext("mimo_audio"),
         tags: ["Audio language model"],

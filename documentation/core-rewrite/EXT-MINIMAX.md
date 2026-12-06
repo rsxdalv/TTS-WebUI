@@ -1,5 +1,8 @@
 # MiniMax Cloud TTS in Go (`cloud/ext-minimax-go`)
 
+> **2026-11-29: the Gradio host and the micromamba installer in this record have since been removed** ([D24](DECISIONS.md)). It stays as
+> what was run and seen then.
+
 Draft. The builtin extension `extension_minimax_cloud_tts` is a Gradio tab that makes one HTTPS call to MiniMax's text-to-speech
 API. Its Vite page (`/text-to-speech/minimax-tts`) called the Gradio endpoint `minimax_cloud_tts`, so it needed the Gradio host.
 This branch makes the same call in Go and points the Vite page at it. The Gradio tab and the Python extension are not touched
@@ -9,7 +12,7 @@ This branch makes the same call in Go and points the Vite page at it. The Gradio
 extension and from MiniMax's public reference, and tested against a stand-in server. See
 [Not verified: real MiniMax service (no key)](#not-verified-real-minimax-service-no-key).
 
-Earlier decision: `LEAF-TABS.md` item 10 recorded "MiniMax is not part of the core" and dropped an earlier Go handler. This
+Earlier decision: item 10 of the leaf-tabs record (removed, see OPEN-ITEMS.md) recorded "MiniMax is not part of the core" and dropped an earlier Go handler. This
 branch is a new, explicit request, kept outside the platform packages (`internal/cloud/minimax`), and is only a draft until Rob
 decides.
 

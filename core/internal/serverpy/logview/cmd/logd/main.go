@@ -1,8 +1,7 @@
-// Command logd serves only the logview API, for trying the Log Viewer without
-// the launcher:
+// Command logd serves only the logview API, for trying it without the launcher:
 //
 //	logd -root <project root> -addr 127.0.0.1:18085 -token dev
-//	TTS_CORE_URL=http://127.0.0.1:18085 TTS_CORE_TOKEN=dev python ...
+//	curl -H "X-TTS-Core-Token: dev" http://127.0.0.1:18085/api/logs/files
 package main
 
 import (

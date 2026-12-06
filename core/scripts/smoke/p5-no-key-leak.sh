@@ -21,7 +21,7 @@ call POST /api/go-data/openai/speech '{"endpoint":"leakcheck","input":"x"}'
 call PUT /api/go-data/openai/endpoints/leakcheck "{\"url\":\"ftp://x\",\"key\":\"$KEY\"}"
 call PUT /api/go-data/openai/endpoints/leakcheck "{\"url\":\"http://example.com/v1\",\"key\":\"$KEY\"}"
 call GET /api/go-data/outputs/outputs
-call GET /api/go-data/host-status
+call GET /api/go-data/launcher
 call GET /openai
 call DELETE /api/go-data/openai/endpoints/leakcheck
 cat "$out"

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "family": "ap-bwe",
+  "tagline": "A speech bandwidth extension model that adds the missing high frequencies to narrowband audio.",
+  "summary": "AP-BWE was made by Ye-Xin Lu, Yang Ai, Hui-Peng Du and Zhen-Hua Ling of the University of Science and Technology of China. It is a GAN-trained, all-convolutional model that predicts the amplitude and phase of the upper band side by side. There are seven checkpoints: 2, 4 or 8 kHz to 16 kHz, and 8, 12, 16 or 24 kHz to 48 kHz. TTS WebUI first resamples your audio to the chosen input rate, so detail above that rate is replaced, and the new high frequencies are generated rather than recovered. It is meant for speech, and the code and weights are both under the MIT license.",
+  "facts": ["Speech bandwidth extension", "Output at 16 or 48 kHz", "7 checkpoints", "Trained on VCTK speech", "MIT code and weights", "by Lu, Ai, Du and Ling"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://yxlu-0102.github.io/AP-BWE/",
+      "note": "The authors' page with audio samples, compared with other methods."
+    },
+    {
+      "kind": "code",
+      "label": "AP-BWE on GitHub",
+      "href": "https://github.com/yxlu-0102/AP-BWE",
+      "note": "The authors' implementation, with training and inference scripts."
+    },
+    {
+      "kind": "code",
+      "label": "The fork TTS WebUI installs",
+      "href": "https://github.com/rsxdalv/AP-BWE",
+      "note": "rsxdalv's fork, packaged as a Python library for the TTS WebUI extension."
+    },
+    {
+      "kind": "weights",
+      "label": "The authors' weights",
+      "href": "https://drive.google.com/drive/folders/1IIYTf2zbJWzelu4IftKD6ooHloJ8mnZF",
+      "note": "The pretrained checkpoints on Google Drive, as linked from the authors' README."
+    },
+    {
+      "kind": "weights",
+      "label": "Weights TTS WebUI downloads",
+      "href": "https://huggingface.co/rsxdalv/AP-BWE",
+      "note": "rsxdalv's copy on Hugging Face, including safetensors files. MIT license, not gated."
+    },
+    {
+      "kind": "paper",
+      "label": "Parallel Amplitude and Phase Prediction",
+      "href": "https://arxiv.org/abs/2401.06387",
+      "note": "Lu et al., 2024, accepted by IEEE/ACM TASLP. The paper that describes AP-BWE, with its quality and speed results."
+    }
+  ]
+}

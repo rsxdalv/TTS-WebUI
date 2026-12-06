@@ -14,7 +14,6 @@ import {
   type Edge as FlowEdge,
   type FitViewOptions,
 } from "@xyflow/react";
-import "@xyflow/react/dist/style.css";
 import {
   CircleHelpIcon,
   DownloadIcon,
@@ -79,7 +78,7 @@ const readSaved = () => {
 const CATEGORIES = ["Source", "Generate", "Convert", "Process", "Output"] as const;
 
 const floating =
-  "rounded-lg border bg-background/95 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/80";
+  "rounded-lg border bg-background/95 shadow-lg backdrop-blur-sm supports-backdrop-filter:bg-background/80";
 
 const Palette = ({
   onAdd,
@@ -122,7 +121,7 @@ const Palette = ({
           type="search"
           aria-label="Search nodes"
           placeholder="Search nodes"
-          className="min-w-0 flex-1 rounded border border-input bg-background px-2 py-1 text-sm"
+          className="min-w-0 flex-1 rounded-sm border border-input bg-background px-2 py-1 text-sm"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -132,7 +131,7 @@ const Palette = ({
           title="Fold the node list"
           aria-expanded
           onClick={onToggle}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent"
         >
           <PanelLeftCloseIcon className="h-4 w-4" />
         </button>
@@ -150,7 +149,7 @@ const Palette = ({
               <button
                 key={d.type}
                 type="button"
-                className="rounded border px-2 py-1 text-left text-sm hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm border px-2 py-1 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => onAdd(d.type)}
               >
                 {d.label}
@@ -449,7 +448,7 @@ const Editor = () => {
   };
 
   const iconButton =
-    "flex h-9 w-9 items-center justify-center rounded-md border bg-background/95 shadow-lg backdrop-blur hover:bg-accent";
+    "flex h-9 w-9 items-center justify-center rounded-md border bg-background/95 shadow-lg backdrop-blur-sm hover:bg-accent";
 
   return (
     <ChainContext.Provider value={ctx}>
@@ -457,7 +456,7 @@ const Editor = () => {
         className={cn(
           "relative w-full overflow-hidden bg-muted",
           full
-            ? "fixed inset-0 z-[100]"
+            ? "fixed inset-0 z-100"
             : "min-h-[520px] flex-1 border-y"
         )}
       >
@@ -609,7 +608,7 @@ const Editor = () => {
                   aria-label="Hide the hint"
                   title="Hide the hint"
                   onClick={() => setHintOpen(false)}
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded hover:bg-accent"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm hover:bg-accent"
                 >
                   <XIcon className="h-3.5 w-3.5" />
                 </button>

@@ -1,0 +1,45 @@
+{
+  "id": "rvc-tts",
+  "name": "RVC",
+  "pkg": "tts_webui_extension.rvc",
+  "nav": {
+    "group": "Audio Conversion"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/rvc",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "models": {
+      "url": "/api/gradio/rvc_model_reload",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "indexes": {
+      "url": "/api/gradio/rvc_index_reload",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "open_models": {
+      "url": "/api/gradio/rvc_model_open",
+      "method": "POST"
+    },
+    "open_indexes": {
+      "url": "/api/gradio/rvc_index_open",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch"
+    ],
+    "logic": []
+  }
+}

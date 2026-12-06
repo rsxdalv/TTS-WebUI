@@ -21,10 +21,20 @@ import (
 func init() {
 	RegisterClaim(Claim{
 		Switch:   "core-extensions",
-		Patterns: []string{"GET /api/go-data/extensions/{kind}", "GET /api/go-data/extensions/{kind}/state"},
+		Patterns: []string{"GET /api/go-data/extensions/{kind}", "GET /api/go-data/extensions/{kind}/state", "GET /api/go-data/extensions/catalog", "POST /api/go-data/extensions/catalog/refresh"},
+		// the refresh makes the server ask GitHub for the catalog files: not for a browser on another machine
+		LocalOnly: []string{"POST /api/go-data/extensions/catalog/refresh"},
 		Handler: func(d Deps) http.Handler {
-			list, state := newExtensionList(d.Core), newExtensionState(d.Core)
+			list, state, catalog, refresh := newExtensionList(d.Core), newExtensionState(d.Core), newExtensionCatalog(d.Core), newExtensionCatalogRefresh(d.Core)
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/catalog/refresh") {
+					refresh.ServeHTTP(w, r)
+					return
+				}
+				if strings.HasSuffix(r.URL.Path, "/catalog") {
+					catalog.ServeHTTP(w, r)
+					return
+				}
 				if strings.HasSuffix(r.URL.Path, "/state") {
 					state.ServeHTTP(w, r)
 					return
@@ -89,6 +99,34 @@ func newExtensionState(core *Core) http.Handler {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(out)
+	})
+}
+
+// newExtensionCatalog relays the native catalog: the web catalog's data held by the core (the embedded copy, or the
+// clone on disk), every entry with installed and version. It is data only; installing stays in core_extensions_install.go.
+func newExtensionCatalog(core *Core) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := core.do(r.Context(), http.MethodGet, "/api/extcatalog/catalog", nil, "")
+		if err != nil {
+			coreError(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		relay(w, resp)
+	})
+}
+
+// newExtensionCatalogRefresh has the core fetch the catalog's files again (from the web catalog's repository). The
+// caller sends nothing: the source is the core's, never the request's.
+func newExtensionCatalogRefresh(core *Core) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := core.do(r.Context(), http.MethodPost, "/api/extcatalog/refresh", nil, "")
+		if err != nil {
+			coreError(w, err)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		relay(w, resp)
 	})
 }
 

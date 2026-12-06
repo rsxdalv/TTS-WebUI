@@ -16,6 +16,7 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vall_e_x",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "vall-e-x",
                 "validation": "full",
                 "env": {
                     "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1"
@@ -36,6 +37,7 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.styletts2",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "styletts2",
                 "validation": "unvalidated"
             },
             {
@@ -71,6 +73,7 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "mms",
+                "ui_stage": "lite",
                 "validation": "full"
             },
             {
@@ -86,7 +89,9 @@
                 "license": "MIT",
                 "website": "https://github.com/SWivid/F5-TTS",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.f5_tts",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "f5-tts"
             },
             {
                 "package_name": "tts_webui_extension.chatterbox",
@@ -102,6 +107,7 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.chatterbox",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "chatterbox",
                 "validation": "unvalidated"
             },
             {
@@ -118,11 +124,13 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kokoro",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "kokoro",
+                "ui_stage": "lite",
                 "validation": "full"
             },
             {
                 "package_name": "tts_webui_extension.bark",
-                "name": "Bark (uv)",
+                "name": "Bark",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.bark@main",
                 "description": "Bark: A text-to-speech model",
                 "extension_type": "interface",
@@ -153,7 +161,7 @@
             },
             {
                 "package_name": "tts_webui_extension.parler_tts",
-                "name": "Parler-TTS (uv)",
+                "name": "Parler-TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.parler_tts@main",
                 "description": "Parler-TTS is a training and inference library for high-fidelity text-to-speech (TTS) models.",
                 "extension_type": "interface",
@@ -168,7 +176,8 @@
             },
             {
                 "package_name": "tts_webui_extension.cosyvoice",
-                "name": "CosyVoice [Unstable]",
+                "name": "CosyVoice",
+                "tags": ["unstable"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cosyvoice@main",
                 "description": "CosyVoice: High-quality text-to-speech synthesis.",
                 "extension_type": "interface",
@@ -184,7 +193,7 @@
             },
             {
                 "package_name": "tts_webui_extension.mars5",
-                "name": "MARS5 (uv)",
+                "name": "MARS5",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mars5@main",
                 "description": "MARS5: A novel speech model for insane prosody",
                 "extension_type": "interface",
@@ -199,7 +208,7 @@
             },
             {
                 "package_name": "tts_webui_extension.dia",
-                "name": "DIA (uv)",
+                "name": "DIA",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.dia@main",
                 "description": "DIA: A text-to-dialogue model",
                 "extension_type": "interface",
@@ -214,7 +223,7 @@
             },
             {
                 "package_name": "tts_webui_extension.gpt_sovits",
-                "name": "GPT-SoVITS (uv)",
+                "name": "GPT-SoVITS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.gpt_sovits@main",
                 "description": "GPT-SoVITS: A TTS solution powered by GPT and SoftVC VITS Singing Voice Conversion.",
                 "extension_type": "interface",
@@ -229,7 +238,7 @@
             },
             {
                 "package_name": "tts_webui_extension.maha_tts",
-                "name": "Maha TTS (uv)",
+                "name": "Maha TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.maha_tts@main",
                 "description": "Maha TTS allows generating speech from text using the MahaTTS model.",
                 "extension_type": "interface",
@@ -244,7 +253,7 @@
             },
             {
                 "package_name": "tts_webui_extension.openvoice",
-                "name": "OpenVoice (uv)",
+                "name": "OpenVoice",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.openvoice@main",
                 "description": "OpenVoice: A versatile instant voice cloning approach",
                 "extension_type": "interface",
@@ -259,7 +268,7 @@
             },
             {
                 "package_name": "tts_webui_extension.openvoice_v2",
-                "name": "OpenVoice V2 (uv)",
+                "name": "OpenVoice V2",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.openvoice_v2@main",
                 "description": "OpenVoice: A versatile instant voice cloning approach",
                 "extension_type": "interface",
@@ -274,7 +283,7 @@
             },
             {
                 "package_name": "tts_webui_extension.piper_tts",
-                "name": "Piper TTS (uv)",
+                "name": "Piper TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.piper_tts@main",
                 "description": "Piper TTS is a text-to-speech model by rsxdalv",
                 "extension_type": "interface",
@@ -289,7 +298,8 @@
             },
             {
                 "package_name": "tts_webui_extension.higgs_v2",
-                "name": "Higgs V2 (Early Access)",
+                "name": "Higgs V2",
+                "tags": ["early-access"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.higgs_v2@main",
                 "description": "Higgs V2",
                 "extension_type": "interface",
@@ -301,11 +311,13 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.higgs_v2",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "higgs_v2",
                 "validation": "unvalidated"
             },
             {
                 "package_name": "tts_webui_extension.vibevoice",
-                "name": "VibeVoice (Early Access)",
+                "name": "VibeVoice",
+                "tags": ["early-access"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -321,7 +333,7 @@
             },
             {
                 "package_name": "tts_webui_extension.kitten_tts",
-                "name": "Kitten TTS (uv)",
+                "name": "Kitten TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_tts@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -336,7 +348,8 @@
             },
             {
                 "package_name": "tts_webui_onnx.kitten_nano",
-                "name": "Kitten TTS nano (ONNX, no Python)",
+                "name": "Kitten TTS nano",
+                "tags": ["onnx", "no-python"],
                 "requirements": "builtin",
                 "description": "Kitten TTS nano 0.8 int8 run by the sherpa-onnx runtime on CPU. No Python, torch or venv: the onnx platform downloads a pinned runtime and the model (about 55 MB), both checked against their checksums.",
                 "extension_type": "interface",
@@ -352,7 +365,7 @@
             },
             {
                 "package_name": "tts_webui_extension.index_tts",
-                "name": "Index TTS (uv)",
+                "name": "Index TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.index_tts@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -367,7 +380,7 @@
             },
             {
                 "package_name": "tts_webui_extension.vox_cpm",
-                "name": "VoxCPM (uv)",
+                "name": "VoxCPM",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vox_cpm@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -382,7 +395,7 @@
             },
             {
                 "package_name": "tts_webui_extension.fireredtts2",
-                "name": "FireRedTTS2 (uv)",
+                "name": "FireRedTTS2",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.fireredtts2@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -397,7 +410,7 @@
             },
             {
                 "package_name": "tts_webui_extension.megatts3",
-                "name": "MegaTTS3 (uv)",
+                "name": "MegaTTS3",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.megatts3@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -431,7 +444,7 @@
             {
                 "package_name": "tts_webui_extension.stable_audio",
                 "recommended": true,
-                "name": "Stable Audio (uv)",
+                "name": "Stable Audio",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.stable_audio@main",
                 "description": "Stable Audio is a text-to-audio model for generating high-quality music and sound effects",
                 "extension_type": "interface",
@@ -445,24 +458,40 @@
                 "proxy": "native"
             },
             {
-                "package_name": "tts_webui_extension.audiocraft",
+                "package_name": "tts_webui_extension.musicgen",
                 "recommended": true,
-                "name": "Audiocraft (uv)",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft@main",
-                "description": "Audiocraft provides MusicGen and MAGNeT models for high-quality music and audio generation",
+                "name": "Musicgen",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.musicgen@main",
+                "description": "MusicGen generates music from text, optionally following a melody, with Facebook's Audiocraft models",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
                 "author": "Facebook",
                 "extension_author": "rsxdalv",
                 "license": "MIT",
                 "website": "https://github.com/facebookresearch/audiocraft",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiocraft",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.musicgen",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.magnet",
+                "recommended": true,
+                "name": "MAGNeT",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.magnet@main",
+                "description": "MAGNeT generates music and sound from text with Facebook's Audiocraft non-autoregressive models",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Facebook",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/facebookresearch/audiocraft",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.magnet",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native"
             },
             {
                 "package_name": "tts_webui_extension.riffusion",
-                "name": "Riffusion (uv)",
+                "name": "Riffusion",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.riffusion@main",
                 "description": "Riffusion allows generating music from text.",
                 "extension_type": "interface",
@@ -477,7 +506,8 @@
             },
             {
                 "package_name": "tts_webui_extension.audiocraft_mac",
-                "name": "MusicGen (Mac) (uv)",
+                "name": "MusicGen",
+                "tags": ["mac"],
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft_mac@main",
                 "description": "MusicGen allows generating music from text",
                 "extension_type": "interface",
@@ -492,7 +522,7 @@
             },
             {
                 "package_name": "tts_webui_extension.songbloom",
-                "name": "Songbloom (uv)",
+                "name": "Songbloom",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.songbloom@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -638,11 +668,11 @@
                 "website": "https://huggingface.co/hexgrad/Kokoro-82M",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.openai_tts_api",
                 "extension_platform_version": "0.0.1",
-                "react_page": "/tools/openai_tts_api"
+                "react_page": "/settings/openai-tts-api"
             },
             {
                 "package_name": "tts_webui_extension.xtts_ft_demo",
-                "name": "XTTS Fine-tuning (uv)",
+                "name": "XTTS Fine-tuning",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo@main",
                 "description": "XTTS fine-tuning demo",
                 "extension_type": "interface",
@@ -653,8 +683,7 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native",
-                "skip_gradio_tab": true
+                "proxy": "native"
             },
             {
                 "package_name": "extensions.builtin.extension_huggingface_cache_manager",
@@ -708,7 +737,7 @@
         ],
         "speech-to-text": [
             {
-                "package_name": "extensions.builtin.extension_whisper",
+                "package_name": "tts_webui_extension.whisper",
                 "name": "Whisper",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.whisper@main",
                 "description": "Whisper allows transcribing audio files.",
@@ -719,7 +748,10 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.whisper",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.whisper",
-                "extension_platform_version": "0.0.2"
+                "extension_platform_version": "0.0.2",
+                "proxy": "native",
+                "openai_stt": "whisper_transcribe_detailed",
+                "openai_stt_default": "openai/whisper-tiny.en"
             }
         ],
         "audiocpp": [
@@ -737,13 +769,29 @@
                 "extension_website": "https://github.com/0xShug0/audio.cpp",
                 "extension_platform_version": "0.0.1",
                 "requires": ["audiocpp"]
+            },
+            {
+                "package_name": "audiocpp_kokoro_82m",
+                "name": "Kokoro 82M (audio.cpp)",
+                "requirements": "audio.cpp GGUF model file and eSpeak NG files (pinned, sha256 checked)",
+                "description": "Kokoro 82M, q8 GGUF (181 MB) run by the audio.cpp server, with 49 voices in English, Spanish, French, Hindi, Italian, Portuguese and Chinese (the voice picks the language). English and the other eSpeak languages need eSpeak NG's library and data (9 MB download from PyPI, GPL-3.0-or-later); Chinese needs none. No Python. Generate on the audio.cpp page.",
+                "extension_type": "interface",
+                "extension_class": "audiocpp",
+                "author": "hexgrad",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://huggingface.co/hexgrad/Kokoro-82M",
+                "extension_website": "https://github.com/0xShug0/audio.cpp",
+                "extension_platform_version": "0.0.1",
+                "requires": ["audiocpp"]
             }
         ]
     },
     "planned": [
         {
             "package_name": "tts_webui_extension.rvc_training",
-            "name": "RVC Training (Not available yet)",
+            "name": "RVC Training",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
             "description": "RVC Training",
             "extension_type": "interface",
@@ -758,7 +806,8 @@
         },
         {
             "package_name": "tts_webui_extension.ebook2audiobook",
-            "name": "Ebook2Audiobook (Not available yet)",
+            "name": "Ebook2Audiobook",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook@main",
             "description": "Ebook2Audiobook allows converting ebooks to audiobooks",
             "extension_type": "interface",
@@ -773,7 +822,8 @@
         },
         {
             "package_name": "tts_webui_extension.epub2tts",
-            "name": "EPub2TTS (Not available yet)",
+            "name": "EPub2TTS",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.epub2tts@main",
             "description": "EPub2TTS allows converting ebooks to audiobooks",
             "extension_type": "interface",
@@ -788,7 +838,8 @@
         },
         {
             "package_name": "tts_webui_extension.audiobook_generator",
-            "name": "Audiobook Generator (Not available yet)",
+            "name": "Audiobook Generator",
+            "tags": ["planned"],
             "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiobook_generator@main",
             "description": "Audiobook Generator allows converting ebooks to audiobooks",
             "extension_type": "interface",

@@ -1,5 +1,7 @@
 import { updateLocalStorageWithFunction } from "../hooks/useLocalStorage";
 import router from "@/shims/router";
+import { initialBarkPageState } from "./BarkGenerationParams";
+import { toLocalCacheFile } from "../types/LocalCacheFile";
 
 export type BarkVoiceGenerationParams = {
   audio?: string;
@@ -15,12 +17,17 @@ export const initialState: BarkVoiceGenerationParams = {
 
 export const barkVoiceGenerationId = "bark_voice_generation-tab";
 
+// The Voice Generation tab of the Bark Bundled page (ext-page.bark-tts); its audio input holds a local cache file.
 export const sendToBarkVoiceGeneration = (audio?: string) => {
   if (!audio) return;
   updateLocalStorageWithFunction(
-    barkVoiceGenerationId,
-    (vocosParams: BarkVoiceGenerationParams = initialState) =>
-      ({ ...vocosParams, audio } as BarkVoiceGenerationParams)
+    "ext-page.bark-tts",
+    (saved: Record<string, any> = {}) => ({
+      ...initialBarkPageState,
+      ...saved,
+      vg_audio: toLocalCacheFile(audio),
+      tab: "voice",
+    })
   );
-  router.push("/bark/bark_voice_generation");
+  router.push("/python/bark?stage=bundled");
 };

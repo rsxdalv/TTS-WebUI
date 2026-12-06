@@ -3,7 +3,7 @@ package launcher
 import "net/http"
 
 // installSteps change the install. Only one of them runs at a time (R2-3).
-var installSteps = []string{"download", "mamba", "install", "update"}
+var installSteps = []string{"download", "update"}
 
 // runningStep returns the install step that is running, or "".
 func (l *Launcher) runningStep() string {
@@ -40,8 +40,9 @@ func (l *Launcher) downloadRunning() bool {
 
 // refuseWhileBusy answers 409 and returns true when an install step is
 // running, so a second click or a click on another step after a page reload
-// cannot start anything meanwhile. Callers hold l.stepMu, so the check and the
-// start of the new step cannot interleave with another request.
+// cannot start anything meanwhile. The POSTs of download, preflight and update
+// call it. Callers hold l.stepMu, so the check and the start of the new step
+// cannot interleave with another request.
 func (l *Launcher) refuseWhileBusy(w http.ResponseWriter, step string) bool {
 	busy := l.runningStep()
 	if busy == "" {

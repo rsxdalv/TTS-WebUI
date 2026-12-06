@@ -31,9 +31,6 @@ func TestSweepStopsOrphansOfThisInstallOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(root.InstallerFiles(), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	ours := startGroup(t, root.Dir())
 	other := startGroup(t, t.TempDir()) // another install
 	start, ok := processStart(ours.Process.Pid)

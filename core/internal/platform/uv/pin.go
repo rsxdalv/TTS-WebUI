@@ -7,7 +7,7 @@ import "fmt"
 const Version = "0.13.6"
 
 // PythonVersion is the Python every venv gets unless its entry names another
-// one (D25). uv downloads it into platforms/uv/python/.
+// one. uv downloads it into platforms/uv/python/.
 const PythonVersion = "3.10.11"
 
 // Archive is a uv release archive and the checksum its publisher lists for it.

@@ -37,6 +37,32 @@ func (p *Platform) modelFor(pkg string) (Model, bool) {
 	return Model{}, false
 }
 
+// ErrUnknownModel and ErrNotInstalled are the two ways RemoveModel refuses; the handler answers both 404.
+var (
+	ErrUnknownModel = errors.New("this version knows no audio.cpp model of that id")
+	ErrNotInstalled = errors.New("the model is not installed")
+)
+
+// RemoveModel deletes an installed model by its id (the one the status lists), after stopping the server. A
+// half-installed model (some of its files) is removed too; one with no files at all is ErrNotInstalled.
+func (p *Platform) RemoveModel(ctx context.Context, id string) (Model, error) {
+	for _, m := range p.models {
+		if m.ID != id {
+			continue
+		}
+		e := platform.Entry{Package: m.Package}
+		if st := p.EntryStatus(ctx, e); !st.Installed && !st.Partial {
+			return m, ErrNotInstalled
+		}
+		var last string
+		if !p.Remove(ctx, e, func(l string) { last = l }) {
+			return m, errors.New(last)
+		}
+		return m, nil
+	}
+	return Model{}, ErrUnknownModel
+}
+
 // Create downloads a model's files, each checked against its sha256, then writes
 // model.json. Files that are already there are kept when their checksum matches (a
 // file gets its final name only after its checksum matched), so a cancelled install
@@ -86,12 +112,51 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		}
 		emit("Checksum matches " + f.SHA256)
 	}
+	for _, b := range m.Bundles {
+		if !p.bundle(ctx, dir, b, emit) {
+			if ctx.Err() != nil {
+				emit(fmt.Sprintf("Cancelled: %s was not finished (install it again to continue; finished files are kept)", e.Label()))
+			}
+			return false
+		}
+	}
 	b, _ := json.MarshalIndent(modelState{Package: m.Package, ID: m.ID, Platform: Version,
 		InstalledAt: time.Now().UTC().Format(time.RFC3339)}, "", "  ")
 	if err := os.WriteFile(filepath.Join(dir, ModelFile), b, 0o644); err != nil {
 		return fail("%v", err)
 	}
 	emit(e.Label() + " is installed")
+	return true
+}
+
+// bundle downloads one zip of a model, checks it and keeps the members it asked
+// for. A marker named after the checksum is written last, so a finished bundle is
+// not downloaded again and an interrupted one is redone from the start.
+func (p *Platform) bundle(ctx context.Context, dir string, b Bundle, emit platform.Emit) bool {
+	marker := filepath.Join(dir, ".bundle-"+b.SHA256[:12])
+	if _, err := os.Stat(marker); err == nil {
+		emit(b.Name + ": already there")
+		return true
+	}
+	zipPath := filepath.Join(dir, "bundle-"+b.SHA256[:12]+".zip")
+	defer os.Remove(zipPath)
+	emit(fmt.Sprintf("Downloading %s (%d MB)", b.Name, b.Size>>20))
+	err := download(ctx, p.client, b.URL, b.SHA256, zipPath, nil)
+	if err != nil {
+		if ctx.Err() == nil {
+			emit("Failed: " + err.Error())
+		}
+		return false
+	}
+	emit("Checksum matches " + b.SHA256)
+	if err := extractTake(zipPath, dir, b.Take); err != nil {
+		emit("Failed: " + b.Name + ": " + err.Error())
+		return false
+	}
+	if err := os.WriteFile(marker, []byte(b.URL), 0o644); err != nil {
+		emit("Failed: " + err.Error())
+		return false
+	}
 	return true
 }
 
@@ -102,11 +167,18 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 		emit(e.Label() + " is not an audio.cpp model this version knows")
 		return false
 	}
-	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face audio-cpp/audio.cpp-gguf", e.Label(), len(m.Files), m.SizeMB()))
+	repo := m.Repo
+	if repo == "" {
+		repo = "audio-cpp/audio.cpp-gguf"
+	}
+	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face %s", e.Label(), len(m.Files), m.SizeMB(), repo))
+	for _, b := range m.Bundles {
+		emit(fmt.Sprintf("and %s (%d MB, from %s)", b.Name, b.Size>>20, b.URL))
+	}
 	return true
 }
 
-// EntryStatus is installed when model.json is there and the GGUF is too; a
+// EntryStatus is installed when model.json is there and every GGUF of the model is too; a
 // folder without them is partial.
 func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.EntryStatus {
 	m, ok := p.modelFor(e.Package)
@@ -118,15 +190,21 @@ func (p *Platform) EntryStatus(_ context.Context, e platform.Entry) platform.Ent
 		return platform.EntryStatus{}
 	}
 	if _, err := os.Stat(filepath.Join(dir, ModelFile)); err == nil {
-		if _, err := os.Stat(filepath.Join(dir, m.GGUF)); err == nil {
+		all := true
+		for _, g := range m.ModelFiles() {
+			if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(g))); err != nil {
+				all = false
+			}
+		}
+		if all {
 			return platform.EntryStatus{Installed: true}
 		}
 	}
 	return platform.EntryStatus{Partial: true}
 }
 
-// Remove deletes the model's folder. The server is stopped first by the caller
-// (a running server holds the files open).
+// Remove deletes the model's folder, after stopping the server (a running server holds the
+// files open).
 func (p *Platform) Remove(_ context.Context, e platform.Entry, emit platform.Emit) bool {
 	m, ok := p.modelFor(e.Package)
 	if !ok {

@@ -85,7 +85,7 @@ export const ModelLocationSettings = () => {
 
   return (
     <div className="flex w-full max-w-2xl flex-col gap-4">
-      <h2 className="text-lg font-semibold">Model location</h2>
+      <h3 className="text-base font-semibold">Model location</h3>
       <p className="text-sm text-muted-foreground">
         Experimental. Changes are written to <code>.env</code> and apply after a restart. Empty means
         unset. The tts-webui model directory (<code>./data/models/</code>) cannot be changed here.

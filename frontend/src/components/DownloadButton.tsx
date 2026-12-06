@@ -34,11 +34,11 @@ export const DownloadButton = ({
       variant="ghost"
       size="icon"
       asChild
-      className="flex-shrink-0 h-8 w-8"
+      className="shrink-0 h-8 w-8"
     >
       <a className="cursor-pointer" href={downloadURL} download={`${name}.wav`}>
         {/* <DownloadIcon className="w-5 h-5" /> */}
-        {/* <button className="p-1 hover:bg-gray-100 rounded"> */}
+        {/* <button className="p-1 hover:bg-gray-100 rounded-sm"> */}
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"

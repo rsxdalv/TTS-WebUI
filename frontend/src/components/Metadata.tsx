@@ -43,7 +43,7 @@ export const Metadata = ({
   | "is_big_fine_model"
   | "hash"
 >) => (
-  <div className="text-xs text-gray-500 flex flex-col w-full break-words">
+  <div className="text-xs text-gray-500 flex flex-col w-full wrap-break-word">
     <div className="font-bold">Generation details:</div>
     <div className="flex flex-col">
       <Row label="Prompt" value={prompt} />
@@ -63,7 +63,7 @@ export const Metadata = ({
                 <MUIIcon
                   icon={AddIcon}
                   alt="Add a new voice"
-                  className="w-4 h-4 rounded"
+                  className="w-4 h-4 rounded-sm"
                 />
               </a>
             ) : (

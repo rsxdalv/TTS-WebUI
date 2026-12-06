@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "family": "openvoice",
+  "tagline": "Instant voice cloning: speech in the tone of voice of a short reference clip.",
+  "summary": "OpenVoice is a voice cloning method from researchers at MIT, Tsinghua University and MyShell. It works in two steps: a base text-to-speech model speaks the text, which sets the language and style, and a converter then changes the tone of voice to that of your reference clip. It copies the tone colour only, not the reference speaker's accent or emotion. V1 has English and Chinese base speakers. V2, released in April 2024, has better audio quality and natively supports English, Spanish, French, Chinese, Japanese and Korean, with MeloTTS as the base speech; this app has an extension for V1 and one for V2. The code and the weights of both versions are MIT licensed, free for commercial use.",
+  "facts": [
+    "Voice cloning from a short clip",
+    "V1 and V2",
+    "6 native languages in V2",
+    "Watermarked output",
+    "MIT license",
+    "by MIT and MyShell"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "OpenVoice V2 demo",
+      "href": "https://huggingface.co/spaces/myshell-ai/OpenVoiceV2",
+      "note": "MyShell's own Hugging Face Space for V2. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://research.myshell.ai/open-voice",
+      "note": "Reference clips and generated audio: voice cloning, style control and other languages."
+    },
+    {
+      "kind": "code",
+      "label": "OpenVoice on GitHub",
+      "href": "https://github.com/myshell-ai/OpenVoice",
+      "note": "The code of both versions, with usage notes, notebooks and answers to common questions."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: OpenVoice V1",
+      "href": "https://huggingface.co/myshell-ai/OpenVoice",
+      "note": "The English and Chinese base speakers and the tone colour converter. MIT license, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: OpenVoice V2",
+      "href": "https://huggingface.co/myshell-ai/OpenVoiceV2",
+      "note": "The V2 converter and the voices of its base speakers. MIT license, not gated."
+    },
+    {
+      "kind": "library",
+      "label": "MeloTTS on GitHub",
+      "href": "https://github.com/myshell-ai/MeloTTS",
+      "note": "MyShell's multilingual text-to-speech library, which makes the base speech for V2."
+    },
+    {
+      "kind": "library",
+      "label": "WavMark on GitHub",
+      "href": "https://github.com/wavmark/wavmark",
+      "note": "The audio watermarking tool that the OpenVoice code uses to mark its output."
+    },
+    {
+      "kind": "paper",
+      "label": "OpenVoice: Versatile Instant Voice Cloning",
+      "href": "https://arxiv.org/abs/2312.01479",
+      "note": "Qin et al., 2023. How style and language control are separated from tone colour cloning."
+    }
+  ],
+  "caution": "The OpenVoice code, as this app's extensions run it, puts a WavMark audio watermark carrying the text \"@MyShell\" into what it generates (a very short clip may go without it)."
+}

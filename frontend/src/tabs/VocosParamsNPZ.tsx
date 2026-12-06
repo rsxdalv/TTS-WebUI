@@ -19,16 +19,23 @@ export type VocosResultNPZ = GradioFile;
 
 export const vocosIdNPZ = "vocos_npz-tab";
 
+// The NPZ tab of the Vocos page (vocos-tts, saved under ext-page.vocos-tts); its file input holds the file's address.
 export const sendToVocosNPZ = (npz_file?: string) => {
   if (!npz_file) return;
   updateLocalStorageWithFunction(
-    vocosIdNPZ,
-    (vocosParams: EncodecParamsNPZ = initialState) => ({
-      ...vocosParams,
-      npz_file: toLocalCacheFile(npz_file),
+    "ext-page.vocos-tts",
+    (saved: Record<string, any> = {}) => ({
+      audio: toLocalCacheFile("https://www.mfiles.co.uk/mp3-downloads/gs-cd-track2.mp3"),
+      bandwidth: "1.5",
+      wav_output: null,
+      npz_output: null,
+      encodec_output: null,
+      ...saved,
+      npz_file,
+      tab: "npz",
     })
   );
-  router.push("/vocos_npz");
+  router.push("/python/vocos?stage=bundled");
 };
 
 export const useVocosParamsNPZ = () =>

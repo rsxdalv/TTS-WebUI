@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "family": "piper",
+  "tagline": "A fast text-to-speech engine that runs locally, with downloadable voices in many languages.",
+  "summary": "Piper began in the Rhasspy project and is now developed by the Open Home Foundation. Its voices are VITS models exported to ONNX Runtime, with eSpeak-ng turning text into phonemes, and the original release was optimized for the Raspberry Pi 4. Each voice is its own model; as of December 2026 the voice list holds 190 voices in 58 languages, at qualities from x_low to high. The original MIT-licensed repository is archived and development continues in piper1-gpl, under GPL-3.0. This app's Python extension runs a piper-tts 1.2.0 build, its audio.cpp build runs the US English Lessac voice (medium), and its ONNX platform runs Piper voices packaged for sherpa-onnx.",
+  "facts": [
+    "190 voices, 58 languages",
+    "VITS on ONNX Runtime",
+    "Runs on a Raspberry Pi 4",
+    "Engine: GPL-3.0 (original: MIT)",
+    "Voice rights vary by voice",
+    "by Open Home Foundation"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Try a voice in the browser",
+      "href": "https://rhasspy.github.io/piper-samples/demo.html",
+      "note": "The project's own demo page: download a voice file, load it into the page and type text."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to voice samples",
+      "href": "https://rhasspy.github.io/piper-samples/",
+      "note": "The project's audio samples, to compare voices before downloading one."
+    },
+    {
+      "kind": "code",
+      "label": "piper1-gpl on GitHub",
+      "href": "https://github.com/OHF-Voice/piper1-gpl",
+      "note": "Where development continues, under GPL-3.0: command line, web server, Python and C/C++ APIs, and voice training."
+    },
+    {
+      "kind": "code",
+      "label": "Original piper on GitHub",
+      "href": "https://github.com/rhasspy/piper",
+      "note": "The first, MIT-licensed repository. Archived."
+    },
+    {
+      "kind": "weights",
+      "label": "Piper voices",
+      "href": "https://huggingface.co/rhasspy/piper-voices",
+      "note": "The voice models on Hugging Face. Read the MODEL_CARD next to a voice for its dataset and base voice."
+    },
+    {
+      "kind": "library",
+      "label": "eSpeak NG on GitHub",
+      "href": "https://github.com/espeak-ng/espeak-ng",
+      "note": "The phonemizer that Piper uses to turn text into sounds."
+    },
+    {
+      "kind": "paper",
+      "label": "VITS",
+      "href": "https://arxiv.org/abs/2106.06103",
+      "note": "Kim et al., 2021. The model architecture that Piper voices are trained with."
+    },
+    {
+      "kind": "article",
+      "label": "Voice licensing",
+      "href": "https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md",
+      "note": "The project's standing answer on what covers a voice, and how to trace the voices it was fine-tuned from."
+    },
+    {
+      "kind": "article",
+      "label": "Commercial use",
+      "href": "https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/COMMERCIAL_USE.md",
+      "note": "The voices whose whole training chain uses recordings licensed for commercial use."
+    },
+    {
+      "kind": "voices",
+      "label": "Voice and language list",
+      "href": "https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/VOICES.md",
+      "note": "The supported languages, with where to hear and download the voices."
+    }
+  ],
+  "caution": "The engine's license does not cover the voices. The voice repository is tagged MIT, but the project says it makes no license grant over voice models: rights come from each voice's training recordings and trainer. The US English Lessac voice, which the audio.cpp build runs, was trained on a corpus licensed for research only, with commercial use excluded, and many voices were fine-tuned from it. Several were retrained in late 2026 under the same names, so check the MODEL_CARD of the copy you have."
+}

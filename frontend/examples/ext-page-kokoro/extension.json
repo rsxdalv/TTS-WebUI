@@ -1,0 +1,38 @@
+{
+  "id": "kokoro-tts",
+  "name": "Kokoro",
+  "pkg": "tts_webui_extension.kokoro",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "kokoro_unload_model": {
+      "url": "/tts_webui_extension.kokoro/gradio_api/run/kokoro_unload_model",
+      "method": "POST"
+    },
+    "download_unidic": {
+      "url": "/tts_webui_extension.kokoro/gradio_api/run/download_unidic",
+      "method": "POST"
+    },
+    "tokenize_first": {
+      "url": "/tts_webui_extension.kokoro/gradio_api/run/tokenize_first",
+      "method": "POST"
+    },
+    "randomize_seed": {
+      "url": "/tts_webui_extension.kokoro/gradio_api/run/randomize_seed",
+      "method": "POST"
+    },
+    "kokoro": {
+      "url": "/tts_webui_extension.kokoro/gradio_api/run/kokoro",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "history.add"
+    ],
+    "logic": [
+      "ext.call"
+    ]
+  }
+}

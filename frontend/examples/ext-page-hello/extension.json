@@ -1,0 +1,6 @@
+{
+  "id": "ext-hello",
+  "name": "Hello (extension page)",
+  "ext": { "privileges": { "url": "/api/go-data/privileges", "method": "GET" } },
+  "permissions": { "host": [], "logic": [] }
+}

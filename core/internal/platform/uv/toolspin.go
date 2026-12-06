@@ -2,12 +2,14 @@ package uv
 
 import "fmt"
 
-// Tool is a program the engines need and the platform provides (D26): where it
-// comes from, how it is checked, and which of its folders go on the engine's PATH.
+// Tool is a program the engines need and the platform provides: where it comes
+// from, how it is checked, and which of its folders go on the engine's PATH.
 //
-// The pins were read on 2026-11-24. An unsupported OS or architecture has no row
-// and the platform says so (it never picks another archive). "System" rows are
-// tools the platform does not fetch (see INTEGRATION.md for why).
+// Changing a pin is a reviewed change. The assets are not signed, and a checksum
+// file beside an asset would not catch a replaced release: the pin in the source
+// is the defence. The pins were read on 2026-11-24 (the Linux git on
+// 2026-11-26). An OS and architecture without a row never gets another archive:
+// the platform says so and the system's program is used.
 type Tool struct {
 	Name    string
 	Version string
@@ -43,6 +45,10 @@ type Smoke struct {
 // autobuild (the monthly ones are kept; the daily ones are removed). The checksums
 // are the `digest` field of each asset of the release, read from the GitHub API on
 // 2026-11-24; the Windows one was also computed from a real download.
+//
+// It must be a shared build: every venv has torchcodec, which loads ffmpeg's
+// libraries (LD_LIBRARY_PATH on Linux). With a static build "ffmpeg -version"
+// passes and torchcodec still fails.
 const (
 	ffmpegVersion = "8.1.3"
 	ffmpegRelease = "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/"
@@ -51,11 +57,18 @@ const (
 	gitRelease = "https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/"
 )
 
-// dugite-native is the Git Desktop team's build of git for embedding (GPL-2.0, git's
-// licence; git-lfs and Git Credential Manager inside are MIT). Its Linux builds link the
-// host's libc (glibc 2.34 or newer) and libcurl, so they are used only on a machine
-// with no git (OnlyIfMissing) and are run once after unpacking (Smoke). The checksums
-// are those of the release's `.sha256` files and of a real download, 2026-11-26.
+// dugite-native is the GitHub Desktop team's build of git for embedding (GPL-2.0,
+// git's licence; git-lfs and Git Credential Manager inside are MIT). Despite its
+// README, its Linux builds link the host's libc (glibc 2.34 or newer) and, for
+// https, libcurl.so.4. So it is a fallback that never replaces a working system
+// git (OnlyIfMissing), and it is run once after unpacking (Smoke). Its compiled
+// prefix is "/", hence the Env variables on every command.
+//
+// It was chosen because git-scm.com ships source only, distribution packages are
+// not portable, and conda-forge's git needs conda's solver and more packages.
+// The Linux pin was written up as a proposal for confirmation; no confirmation
+// is recorded. The checksums are those of the release's `.sha256` files and of a
+// real download, 2026-11-26.
 const (
 	dugiteVersion = "2.56.1"
 	dugiteRelease = "https://github.com/desktop/dugite-native/releases/download/v2.56.1/"
@@ -102,6 +115,7 @@ var ToolNames = []string{"git", "ffmpeg"}
 // ToolFor is the pinned tool for an OS and architecture. ok is false when the
 // platform does not fetch it there: git on macOS and on Linux other than amd64 and
 // arm64 (the system's is used) and ffmpeg on macOS and Windows arm64 (no pinned build).
+// BtbN has no macOS builds of ffmpeg; dugite-native's macOS git was not looked at.
 func ToolFor(name, goos, goarch string) (Tool, bool) {
 	key := goos + "/" + goarch
 	switch name {

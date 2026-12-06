@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "family": "index-tts",
+  "tagline": "Bilibili's text-to-speech models that clone a voice from one reference clip.",
+  "summary": "IndexTTS is a family of zero-shot text-to-speech models from the Index team at Bilibili: they take a voice from a single reference clip, with no training. The first version builds on XTTS and Tortoise and lets you correct Chinese pronunciation with pinyin. IndexTTS-2 covers Chinese and English and controls emotion separately from the voice: from a second audio clip, from eight emotion strengths or from text. IndexTTS-2.5, released in August 2026, adds Japanese, Spanish and Arabic, a speaking speed control and faster generation. In this app, the Python extension and the audio.cpp model on offer both run IndexTTS-2. The code and weights of IndexTTS-2 and 2.5 are under the bilibili Model Use License Agreement, which has conditions of its own.",
+  "facts": [
+    "Zero-shot voice cloning",
+    "Emotion control (2 and 2.5)",
+    "Chinese and English",
+    "2.5: also Japanese, Spanish, Arabic",
+    "bilibili model license",
+    "by Bilibili"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "IndexTTS-2 demo",
+      "href": "https://huggingface.co/spaces/IndexTeam/IndexTTS-2-Demo",
+      "note": "The team's own Hugging Face Space for IndexTTS-2, the version this app runs. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "IndexTTS-2.5 demo",
+      "href": "https://huggingface.co/spaces/IndexTeam/IndexTTS-2.5-Demo",
+      "note": "The team's own Hugging Face Space for the newer 2.5 model. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to IndexTTS-2 samples",
+      "href": "https://index-tts.github.io/index-tts2.github.io/",
+      "note": "Audio samples on the team's demo page for IndexTTS-2."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to IndexTTS-2.5 samples",
+      "href": "https://index-tts.github.io/index-tts2-5.github.io/",
+      "note": "Audio samples on the team's demo page for IndexTTS-2.5."
+    },
+    {
+      "kind": "code",
+      "label": "index-tts on GitHub",
+      "href": "https://github.com/index-tts/index-tts",
+      "note": "The code, usage examples, license and disclaimer. The team calls this its only official channel."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: IndexTTS-2",
+      "href": "https://huggingface.co/IndexTeam/IndexTTS-2",
+      "note": "The Chinese and English weights, with their license file. Not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: IndexTTS-2.5",
+      "href": "https://huggingface.co/IndexTeam/IndexTTS-2.5",
+      "note": "The five-language weights, with requirements and known limitations. Not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: IndexTTS-1.5",
+      "href": "https://huggingface.co/IndexTeam/IndexTTS-1.5",
+      "note": "The older 1.5 weights."
+    },
+    {
+      "kind": "paper",
+      "label": "IndexTTS",
+      "href": "https://arxiv.org/abs/2502.05512",
+      "note": "Deng et al., 2025. The first version: zero-shot TTS with pinyin control."
+    },
+    {
+      "kind": "paper",
+      "label": "IndexTTS2",
+      "href": "https://arxiv.org/abs/2506.21619",
+      "note": "Zhou et al., 2025. Separate control of voice and emotion, and a method for controlling duration."
+    },
+    {
+      "kind": "paper",
+      "label": "IndexTTS 2.5 Technical Report",
+      "href": "https://arxiv.org/abs/2601.03888",
+      "note": "Li et al., 2026. More languages and faster generation."
+    }
+  ],
+  "caution": "Read the license before commercial use. The bilibili license of IndexTTS-2 and 2.5 is royalty-free, but needs a separate license above 100 million monthly users or RMB 1 billion yearly revenue, bars using the model or work based on its output to improve other commercial AI models, and restricts high-risk uses such as medical or military ones. The 1.0 and 1.5 model cards say Apache-2.0, yet the v1.5.0 code tag also has a bilibili model license that asks for written permission for commercial use. Running the model also downloads helper models with their own licenses, among them a MaskGCT semantic codec published under CC-BY-NC-4.0 (non-commercial). The project's disclaimer forbids imitating public figures, or anyone who has not given permission."
+}

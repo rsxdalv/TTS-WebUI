@@ -1,16 +1,16 @@
 # TTS WebUI core (Go)
 
-A single exe that sets up and runs TTS WebUI: it serves a local setup page,
-runs the install steps (download, pre-flight, micromamba, GPU choice, install),
-then starts and stops the app.
+A single exe that sets up and runs TTS WebUI: it serves the app's own pages on a control port
+(the Launcher page: install steps (download, pre-flight, update), starting and stopping the app; the Extension Installer page: the uv platform and the engines),
+then starts and stops the app. There is no micromamba env any more; an old `installer_files/` is not used and can be deleted.
 
-**Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`, and the official MCP SDK, D22).
+**Rule: pure Go, `CGO_ENABLED=0`. Third-party dependencies need a recorded decision** (so far: `golang.org/x/sys`; the official MCP SDK, D22; and the audio encoders `mewkiz/flac` and `thesyncim/gopus`, D23, see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ## Run
 
 ```sh
-tts-webui launch            # serves http://127.0.0.1:7700, uses the exe's folder as the install root
-tts-webui launch --root D:\tts --port 7700 --no-browser
+tts-webui launch            # the control port, http://127.0.0.1:7999; uses the exe's folder as the install root
+tts-webui launch --root D:\tts --port 7999 --no-browser   # --port overrides config.json proxy.control_port
 tts-webui --version
 tts-webui mcp               # MCP server on stdio, see below
 ```
@@ -49,51 +49,59 @@ CGO_ENABLED=0 go build -trimpath -o bin/tts-webui ./cmd/tts-webui
 Two loops, run side by side:
 
 ```sh
-# Go: rebuild and restart the launcher on every Go change (port 7700, install root = the repo).
+# Go: rebuild and restart the launcher on every Go change (control port 7999, install root = the repo).
 pwsh -NoProfile -File core/scripts/dev.ps1                    # finds a Go new enough for go.mod, installs air if missing, runs it
 
-# Setup page (core/ui): hot reload against that launcher.
-cd core/ui && npm run dev                    # open http://127.0.0.1:5173/
+# The pages, launcher pages included, are the React UI: cd frontend && npm run dev (below).
 ```
 
-The launcher starts the React UI by itself, so `frontend/`'s dev server has an API right away; Gradio waits for its button. `--no-autostart` turns that off, `--start` starts both, `--no-react` leaves the React UI out.
+A downloaded install starts the app with the launcher, as `--start` does (the Launcher page stays closed; `--no-autostart` keeps the app for the Launcher page, and a folder that is not downloaded yet opens the control port, which offers the download). With `--dev` (air) the launcher starts only the React UI, so `frontend/`'s dev server has an API right away. `--start` starts the whole app in any case, `--no-react` leaves the React UI out (the router, engines and the OpenAI API still run). There is no Gradio server of the app's own any more; `--share` is accepted and ignored.
 
-The React UI is served by the router on the public port (`server_port` of `config.json`, 7770): `/` is the UI and its API, the Gradio pages are under `/gradio-legacy/` (Gradio gets `GRADIO_ROOT_PATH`, the router strips the prefix), extensions stay at `/<package>`. The old layout, the React UI on its own port 3000 (`REACT_UI_PORT`) and Gradio at `/`, is still there with `TTS_FRONT_IN_ROUTER=0`.
+The React UI is served by the router on the public port (`server_port` of `config.json`, 7770): `/` is the UI and its API, engines and extension pages stay at `/<package>`. The two-port layout, the React UI on its own port 3000 (`REACT_UI_PORT`) and a page that points at it at `/`, is still there with `TTS_FRONT_IN_ROUTER=0`.
 
-How the browser gets the files a Gradio call returns (audio, images) is chosen in Settings > Gradio proxy (`config.json`, `proxy.file_mode`; it applies at once). `TTS_GO_FILE_MODE` (process environment or `frontend/.env.local`, read when the launcher starts) overrides it and locks the setting. The choices: `disk` (default; the proxy route, but Go reads the file from Gradio's temp folder or `outputs/` when the path is there, and falls back to fetching it), `proxy` (Go always fetches the file from Gradio and sends it on, `/api/gradio-file-proxy/...`; the old behaviour) or `router` (the result URL points at the router, `/gradio-legacy/gradio_api/file=...` or `/<package>/...`, no Go in between). The proxy route's responses carry `X-File-Source: disk|proxy`. See `react_ui_backend/gradio_file_modes.go`.
+How the browser gets the files a Gradio call returns (audio, images) is chosen in Settings > Generated files (`config.json`, `proxy.file_mode`; it applies at once). `TTS_GO_FILE_MODE` (process environment or `frontend/.env.local`, read when the launcher starts) overrides it and locks the setting. The choices: `disk` (default; the proxy route, but Go reads the file from Gradio's temp folder or `outputs/` when the path is there, and falls back to fetching it), `proxy` (Go always fetches the file from Gradio and sends it on, `/api/gradio-file-proxy/...`; the old behaviour) or `router` (the result URL points at the router, `/<package>/gradio_api/file=...`, no Go in between). The proxy route's responses carry `X-File-Source: disk|proxy`. See `react_ui_backend/gradio_file_modes.go`.
 
-With `air` (it runs the launcher with `-dev`) the React UI on http://127.0.0.1:7770/ shows what `npm run dev` in `frontend/` serves (Vite on 3002, `TTS_FRONTEND_DEV_URL` to move it), with hot reload, while its API, uploads and the Gradio pages at `/gradio-legacy/` stay the server's. No `frontend/out` is needed. Opening Vite's own http://127.0.0.1:3002/ works too, its `/api` goes to 7770.
+With `air` (it runs the launcher with `-dev`) the React UI on http://127.0.0.1:7770/ shows what `npm run dev` in `frontend/` serves (Vite on 3002, `TTS_FRONTEND_DEV_URL` to move it), with hot reload, while its API and uploads stay the server's. No `frontend/out` is needed. Opening Vite's own http://127.0.0.1:3002/ works too, its `/api` goes to 7770.
 
 `dev.ps1` exists because an old Go earlier on PATH, or a stale `GOROOT=C:\Go` in a session that started before the Go upgrade, fails with "package cmp is not in std" and rewrites `go.mod`/`go.sum`; the script puts a matching Go first, resets `GOROOT` and sets `GOFLAGS=-mod=readonly`. On Linux/macOS run `cd core && air` with a current Go.
 
-`npm run dev` proxies `/api` to `LAUNCHER_URL` (default `http://127.0.0.1:7700`),
-fixes the Host and Origin headers and adds the launcher's per-run token, which it reads
-from the launcher's index page. After a launcher restart the first request may get a
-403; reload the page. The built setup page that `go:embed` serves is still
-`scripts/build-webui.sh` (commit its output).
-
 The React UI has its own dev server: `cd frontend && npm run dev` (port 3002, proxies
 `/api` to the Go server on the public port, or `VITE_API_PROXY`).
+
+## What runs
+
+```
+public port (config.json server_port, 7770): the router
+  /                             React UI and its API, in process (react_ui_backend)
+  /<package>                    an engine's own page: a process in .venvs/<package>,
+                                running tts_webui.extensions_loader.proxy_harness (Gradio)
+  /zero-gradio/shim/<package>   the shim variant of an engine (tts_webui.zero_gradio.shim_harness)
+```
+
+Beside it are the control port (7999, below) and the OpenAI-compatible speech API, a Go listener (7778 by default, set on
+its Settings page); the other ports (engines, control API, audio.cpp) are loopback and picked automatically. Engines that
+are enabled, installed and set to autostart start with the app (`internal/launcher/autostart.go`). Python runs only inside
+an engine's venv, which the uv platform makes when the engine is installed.
 
 ## Layout
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
 - `internal/mcp/` - the MCP server: two tools over the OpenAI-compatible API ([spec](../documentation/core-rewrite/MCP.md))
 - `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
+- `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/doc.go)); `modelcatalog/` is the live catalog it uses
+- `cmd/onnx-models/` - the live model catalog of the Onnx searcher page as a standalone server ([README](cmd/onnx-models/README.md)); the app mounts the same catalog itself
 - `internal/launcher/` - the setup steps and the app supervisor
+- `internal/serverpy/` - `supervise/` (starts and stops the Go side and the React front), `router/` (path-prefix routing of the public port), `extprocs/` (engine processes: start, stop, variants, logs), `extcatalog/` (the catalog from `extensions.json`, installs)
+- `internal/platform/` - the seam to the runtime an entry runs on: `uv/`, `audiocpp/`, `openai/`, `system/`, `onnx/` ([notes](internal/platform/platform.go))
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
-- `installer_scripts/` - Go ports of `installer_scripts/*`
 - `internal/switches/` - the switches that turn the Go ports on
 - `internal/server/` - local HTTP server (token, host/origin checks, SSE)
 - `internal/procs/` - start, stop and kill a process tree
 - `internal/preflight/` - system checks (path with spaces, exFAT, long paths, conda, MSVC)
 - `internal/gpu/` - the GPU labels the installer accepts
 - `internal/paths/`, `internal/version/` - install-root paths, build info
-- `internal/webui/` - `go:embed` of the built setup page
-- `ui/` - the setup page source (React/Vite)
-- `scripts/` - `build-webui.sh|ps1` build `ui/` into `internal/webui/assets/`; `smoke/m1.ps1` is a Windows smoke test
+- `scripts/` - `dev.ps1` (air with a matching Go); `smoke/` has the Windows smoke tests
 
-`go:embed` cannot reach outside its package, so `scripts/build-webui.sh` builds
-`ui/` and copies the result over `internal/webui/assets/`. The built assets are
-committed, and CI fails if a fresh build of the UI sources differs from them in any
-file (`index.html`, `assets/*` or `bundle.hash`).
+## The control port
+
+The launcher has one listener, the control port (`config.json` `proxy.control_port`, 7999; there is no port 7700 any more). It serves the React UI, with the privileged routes open, and in front of it the launcher's API (`/api/steps`, `/api/app`, `/api/ext`, `/api/launcher`) behind a per-run token that every page it serves puts in a cookie. It listens on this computer only unless Settings > Server settings says otherwise. A folder that has only the exe has no UI yet, so the control port serves a small download page until `frontend/out` exists. See `documentation/core-rewrite/SECURITY-NOTES.md`.

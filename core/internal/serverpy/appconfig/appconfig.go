@@ -1,6 +1,12 @@
-// Package appconfig makes Go the only reader and writer of config.json when
-// the launcher runs the app. Python loads and saves the
-// config through the control API served by [Store.Handler].
+// Package appconfig reads and changes config.json for the Go side. A [Store]
+// serves the whole document ([Store.Handler]) and single-setting operations
+// ([Store.OpsHandler]), and writes the file as Python's json.dump would.
+//
+// The launcher mounts one Store on its loopback control API, which
+// react_ui_backend calls for the browser, and the launcher's Extensions page
+// uses a second Store on the same file. Python still reads the file itself:
+// load_config() opens it, writing the default first when there is none, and
+// get_config_value re-reads it at most every 3 seconds.
 package appconfig
 
 import (
@@ -24,6 +30,10 @@ import (
 
 const (
 	// TokenHeader carries the shared secret (same as router and extprocs).
+	// Engine processes never get it: they run third-party code, so extprocs
+	// strips TTS_CORE_TOKEN and TTS_CORE_URL from their environment. Nothing in
+	// the app sets TTS_CORE_URL, so Python's bridge.config calls raise
+	// CoreBridgeError there.
 	TokenHeader = "X-TTS-Core-Token"
 	// Path is the single path of the API.
 	Path = "/api/config"
@@ -69,7 +79,9 @@ type Options struct {
 	Logf  func(format string, args ...any)
 }
 
-// Store owns root/config.json.
+// Store reads and writes root/config.json. Its mutex covers only its own reads
+// and writes: the control API and the launcher's Extensions page each have a
+// Store, so writes from both at the same moment can lose one.
 type Store struct {
 	opts Options
 	path string
@@ -83,7 +95,14 @@ func New(o Options) *Store {
 	return &Store{opts: o, path: filepath.Join(o.Root, "config.json")}
 }
 
-// Handler serves GET and PUT on /api/config.
+// Handler serves the whole document on [Path], to loopback callers that send
+// [TokenHeader]; anyone else gets 403.
+//
+// GET answers the file's bytes, creating the default file first when there is
+// none. PUT replaces the document and answers {"ok": true}. It needs
+// Content-Type application/json (415) and a body of at most 8 MiB (413) that is
+// a JSON object whose gradio_interface_options.server_port, when present, is an
+// integer (400).
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
 // Load returns the current document, creating the default file when missing
@@ -108,7 +127,10 @@ func (s *Store) loadLocked() ([]byte, error) {
 	return data, err
 }
 
-// validate checks what Save checks about a whole document.
+// validate checks a whole document: it is an object, and
+// gradio_interface_options.server_port, when present, is an integer. Operations
+// check the result too, so a bad server_port already in the file makes every
+// operation that leaves it there fail.
 func validate(v any) (*object, error) {
 	obj, ok := v.(*object)
 	if !ok {
@@ -196,6 +218,7 @@ func IsInvalid(err error) bool {
 	return errors.As(err, &inv)
 }
 
+// writeLocked replaces the file through a temporary file and a rename.
 func (s *Store) writeLocked(data []byte) error {
 	tmp, err := os.CreateTemp(s.opts.Root, ".config.json.*.tmp")
 	if err != nil {
@@ -240,7 +263,9 @@ func launchOpts(b []byte) map[string]string {
 }
 
 // logChanges logs, at INFO, which launch-time keys changed. Values are never
-// logged (auth and ssl_keyfile_password are secrets).
+// logged (auth and ssl_keyfile_password are secrets). It runs after the write:
+// a document the launcher would reject ([appenv.ParseConfig]) is saved all the
+// same, with a warning.
 func (s *Store) logChanges(old, cur []byte) {
 	a, b := launchOpts(old), launchOpts(cur)
 	var changed []string

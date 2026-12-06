@@ -206,7 +206,6 @@ func TestModelDownloadChecksTheRequest(t *testing.T) {
 		name, host, ct, body string
 		want                 int
 	}{
-		{"not loopback", "192.168.1.5:7770", "application/json", ok, 403},
 		{"not JSON", "127.0.0.1:1", "text/plain", ok, 415},
 		{"unknown field", "127.0.0.1:1", "application/json", `{"model_type":"t","repo":"org/m","token":"","path":"/etc"}`, 400},
 		{"repo traversal", "127.0.0.1:1", "application/json", `{"model_type":"t","repo":"../x","token":""}`, 400},

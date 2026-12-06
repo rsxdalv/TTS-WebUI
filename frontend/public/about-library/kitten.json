@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "family": "kitten",
+  "tagline": "Small open text-to-speech models that run on a CPU, and a larger one with voice cloning.",
+  "summary": "Kitten TTS is made by KittenML (Stellon Labs). The 0.8 models are small ONNX models of 15M, 40M and 80M parameters (Nano, Micro, Mini): English, eight built-in voices, adjustable speed, no voice cloning. The Kitten TTS 2 line adds Pico (7M) and Nano (17M) for 8 languages, Mini (82M) for 16, and a 1.7B model with 115 built-in voices, voice cloning from 5 to 30 seconds of audio, emotion and event tags (beta) and 20 languages. In this app the Python extension offers the older 0.1 and 0.2 models, the ONNX build is Nano 0.8, and audio.cpp has Mini 0.8 and the 1.7B model. The code is under Apache 2.0, as are the weights of the small models. The 1.7B weights have their own license.",
+  "facts": [
+    "7M to 1.7B parameters",
+    "Small models run on CPU",
+    "Voice cloning (1.7B model)",
+    "Apache 2.0 code",
+    "Weight licenses differ",
+    "by KittenML"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/KittenML/KittenTTS-Demo",
+      "note": "KittenML's own Hugging Face Space. The small models run on the Space; Kitten TTS 2 runs on KittenML's hosted API. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "KittenTTS on GitHub",
+      "href": "https://github.com/KittenML/KittenTTS",
+      "note": "The kittenml Python package for the current models, with usage, voice cloning and the model list."
+    },
+    {
+      "kind": "code",
+      "label": "kitten-tts-2-cpp on GitHub",
+      "href": "https://github.com/KittenML/kitten-tts-2-cpp",
+      "note": "KittenML's C++ inference for running Kitten TTS 2 on a CPU, a llama.cpp fork. MIT license; its README calls it beta."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Kitten TTS 2",
+      "href": "https://huggingface.co/KittenML/kitten-tts-2",
+      "note": "The 1.7B weights, voices and expression tags. Stellon Labs Community License, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Kitten TTS 2 Mini",
+      "href": "https://huggingface.co/KittenML/kitten-tts-2-mini",
+      "note": "The 82M model for 16 languages. Apache 2.0."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Mini 0.8",
+      "href": "https://huggingface.co/KittenML/kitten-tts-mini-0.8",
+      "note": "The 80M English model. Apache 2.0."
+    },
+    {
+      "kind": "weights",
+      "label": "KittenML on Hugging Face",
+      "href": "https://huggingface.co/KittenML",
+      "note": "All of KittenML's models, including the other sizes and the older 0.1 and 0.2 versions."
+    },
+    {
+      "kind": "library",
+      "label": "Kitten in sherpa-onnx",
+      "href": "https://k2-fsa.github.io/sherpa/onnx/tts/pretrained_models/kitten.html",
+      "note": "How the sherpa-onnx runtime runs Kitten models. The page covers its conversions of the 0.1 and 0.2 models."
+    },
+    {
+      "kind": "paper",
+      "label": "StyleTTS 2",
+      "href": "https://arxiv.org/abs/2306.07691",
+      "note": "Li et al., 2023. The architecture the Mini 0.8 model card credits."
+    },
+    {
+      "kind": "voices",
+      "label": "Voices and expression",
+      "href": "https://github.com/KittenML/KittenTTS/blob/main/docs/voices-and-expression.md",
+      "note": "The built-in voices of Kitten TTS 2, its languages, emotion tags and vocal events."
+    }
+  ],
+  "caution": "As of December 2026 the 1.7B Kitten TTS 2 weights are under the Stellon Labs Community License, not Apache 2.0. Commercial use is free only with under US $1M in annual revenue and in total funding, and needs registration; above that a paid agreement is required. It asks you to show \"Powered by KittenML\" and forbids using the model or its output to train other models."
+}

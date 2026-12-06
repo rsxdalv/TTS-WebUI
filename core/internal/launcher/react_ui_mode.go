@@ -1,9 +1,10 @@
 package launcher
 
 // How the React UI starts. Go serves the static export in frontend/out (built by
-// Vite, `npm run build:static`) on the React port; no Node process runs. Before
-// the app starts the launcher checks that the export exists, that the route
-// claims it needs are on, and that it was built from the install's commit.
+// Vite, `npm run build:static`) on the React port; the archive ships it and no
+// Node process runs. When the front starts, the launcher checks that the export
+// exists, that the route claims it needs are on, and that it was built from the
+// install's commit.
 
 import (
 	"context"
@@ -12,7 +13,6 @@ import (
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"log/slog"
 	"os"
@@ -83,7 +83,8 @@ func buildCommit(file string) (string, bool) {
 	return rec.Commit, true
 }
 
-// gitHead returns the install's HEAD commit, or "" when it cannot tell.
+// gitHead returns the install's HEAD commit, or "" when it cannot tell (without
+// git on PATH, for one).
 // Tests replace it.
 var gitHead = func(root paths.Root) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -135,6 +136,9 @@ func canBuildExport(root paths.Root) bool {
 }
 
 // planReactUI decides what must happen from the switches and what is on disk.
+// TTS_GO_ROUTES must not switch off a claim the export needs. A missing export
+// is built only when the dependencies are installed; without them errUINotBuilt
+// tells the user to run Update or download the zip again.
 func planReactUI(root paths.Root, sw switches.Set) (reactUIPlan, error) {
 	// Without these claims the export's generation and upload cannot work, and
 	// nothing else answers those API paths.
@@ -150,7 +154,9 @@ func planReactUI(root paths.Root, sw switches.Set) (reactUIPlan, error) {
 	return reactUIPlan{rebuildExport: exportStale(root)}, nil
 }
 
-// prepareReactUI builds the export when the plan asks for it.
+// prepareReactUI builds the export when the plan asks for it, which needs Node
+// on PATH. A failed build, or one that leaves the export missing or stale, stops
+// the start: an old export is never served instead.
 func (s *reactPrep) prepareReactUI(ctx context.Context, sw switches.Set) error {
 	plan, err := planReactUI(s.root, sw)
 	if err != nil {
@@ -165,7 +171,6 @@ func (s *reactPrep) prepareReactUI(ctx context.Context, sw switches.Set) error {
 		slog.Info("react-ui: serving the static export from frontend/out")
 		return nil
 	}
-	// A failed build never falls back to an old export.
 	if err := s.tool()(ctx, "npm", "run", "build:static"); err != nil {
 		return fmt.Errorf("building the React UI (npm run build:static) failed, so the app was not started: %w", err)
 	}
@@ -184,17 +189,16 @@ func (s *reactPrep) tool() func(ctx context.Context, name string, args ...string
 	return s.runReactUITool
 }
 
-// runReactUITool runs a node tool in react-ui, inside the conda environment (or
-// straight from PATH with system python), and logs its output.
+// runReactUITool runs a node tool in react-ui, straight from PATH, and logs its output.
 func (s *reactPrep) runReactUITool(ctx context.Context, name string, args ...string) error {
 	p := &procs.Proc{}
 	dir := filepath.Join(s.root.Dir(), "frontend")
-	// A clone that builds for itself uses its own Node from PATH; only the old env
-	// and the system platform run it through the platform.
+	// A clone that builds for itself uses its own Node from PATH; only the system
+	// platform runs it through the platform.
 	var c platform.Command
 	var err error
 	switch s.platform.Name() {
-	case legacyenv.Name, system.Name:
+	case system.Name:
 		c, err = s.platform.Command(nil, append([]string{name}, args...))
 	default:
 		if path, e := exec.LookPath(name); e != nil {

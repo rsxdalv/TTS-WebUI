@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "family": "mms",
+  "tagline": "Meta's text-to-speech voices for more than 1,100 languages, one small model per language.",
+  "summary": "MMS (Massively Multilingual Speech) is a Meta research project from 2023 that took speech technology from about a hundred languages to over a thousand, using readings of publicly available religious texts as a new data source. Its text-to-speech part is a separate VITS model for each language: 1,107 by Meta's count, which includes some separate scripts and dialects, and neither Japanese nor Mandarin Chinese is among them. You choose a language and the matching model is downloaded. The text is lower-cased before synthesis and characters the model does not know are dropped. This app runs the models through its Python extension, and sherpa-onnx publishes ONNX builds for a few languages. The MMS code and weights are under CC BY-NC 4.0, so commercial use is not allowed.",
+  "facts": [
+    "1,100+ languages",
+    "One VITS model per language",
+    "Released 2023",
+    "CC BY-NC 4.0",
+    "by Meta"
+  ],
+  "links": [
+    {
+      "kind": "code",
+      "label": "MMS in fairseq",
+      "href": "https://github.com/facebookresearch/fairseq/blob/main/examples/mms/README.md",
+      "note": "Meta's README for MMS: model downloads, inference commands and the license. The fairseq repository is archived."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MMS-TTS",
+      "href": "https://huggingface.co/facebook/mms-tts",
+      "note": "The text-to-speech models for all languages, with the list of language codes."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: English",
+      "href": "https://huggingface.co/facebook/mms-tts-eng",
+      "note": "One of the per-language models, with a description of VITS and a usage example."
+    },
+    {
+      "kind": "library",
+      "label": "MMS in Transformers",
+      "href": "https://huggingface.co/docs/transformers/model_doc/mms",
+      "note": "The Hugging Face Transformers documentation: how to run the models and which ones need romanized text."
+    },
+    {
+      "kind": "library",
+      "label": "uroman on GitHub",
+      "href": "https://github.com/isi-nlp/uroman",
+      "note": "The romanizer that some languages need to turn their script into Latin letters first."
+    },
+    {
+      "kind": "paper",
+      "label": "Scaling Speech Technology to 1,000+ Languages",
+      "href": "https://arxiv.org/abs/2305.13516",
+      "note": "Pratap et al., 2023. The MMS paper."
+    },
+    {
+      "kind": "paper",
+      "label": "VITS",
+      "href": "https://arxiv.org/abs/2106.06103",
+      "note": "Kim et al., 2021. The text-to-speech architecture each MMS voice uses."
+    },
+    {
+      "kind": "article",
+      "label": "Meta's announcement",
+      "href": "https://ai.meta.com/blog/multilingual-model-speech-recognition/",
+      "note": "Meta AI's blog post introducing the MMS project."
+    },
+    {
+      "kind": "voices",
+      "label": "Text-to-speech language list",
+      "href": "https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html",
+      "note": "Meta's list of every text-to-speech language with its code."
+    }
+  ],
+  "caution": "The weights are licensed for non-commercial use only (CC BY-NC 4.0). Some models, such as Korean and Amharic, expect text already written in Latin letters: the app's Python engine does not include the uroman romanizer, so romanize the text first."
+}

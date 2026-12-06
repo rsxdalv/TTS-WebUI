@@ -26,6 +26,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -38,23 +39,24 @@ func init() {
 		Patterns: []string{"/api/gradio/{name}"},
 		Handler: func(d Deps) http.Handler {
 			return &gradioRoute{
-				backend:   d.GradioBackend,
 				core:      d.Core,
 				auth:      d.GradioAuth,
 				files:     d.Files,
 				publicDir: filepath.Join(d.Root, "frontend", "public"),
+				root:      d.Root,
 			}
 		},
 	})
 }
 
 type gradioRoute struct {
-	backend   string
+	backend   string // set on a per-call copy: the engine's address
 	engine    string // set on a per-call copy: the package whose process answers
 	core      *Core  // for engines that own an api name (gradio_engines.go)
 	auth      string
 	files     *fileModeSetting // how result file URLs are written (gradio_file_modes.go)
 	publicDir string
+	root      string // the install folder (gradio_open_folders.go)
 }
 
 // bodyLimit is Next's default API body limit, "1mb".
@@ -91,18 +93,18 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	route := g
 	if pkg, owned := engineOwners[name]; owned {
 		backend, err := engineBackend(context.WithoutCancel(r.Context()), g.core, pkg, true)
-		switch {
-		case err == nil:
-			cp := *g
-			cp.backend, cp.engine = backend, pkg
-			route = &cp
-		case errors.Is(err, errNotEngine), errors.Is(err, errNoCore):
-			// Not converted: the Gradio host still has the tab.
-		default:
+		if err != nil {
+			// There is no Gradio host to fall back to: an api name is answered by its engine or not at all.
+			if errors.Is(err, errNotEngine) {
+				err = fmt.Errorf("%s is not installed as an engine", pkg)
+			}
 			slog.Warn("gradio route: engine", "name", name, "pkg", pkg, "err", err)
 			writeNextJSON(w, r, http.StatusBadGateway, obj("data", obj("error", err.Error())))
 			return
 		}
+		cp := *g
+		cp.backend, cp.engine = backend, pkg
+		route = &cp
 	}
 	call := &gradioCall{route: route, ctx: context.WithoutCancel(r.Context()), selfHost: r.Host}
 	result, err := fn(call, parsed)
@@ -445,12 +447,13 @@ func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, er
 	return out, nil
 }
 
-// proxyGradioFile is backend-utils/proxyGradioFile.tsx. typeof null is
-// "object", so a null entry throws when .url is read.
+// proxyGradioFile is backend-utils/proxyGradioFile.tsx, with one difference. The original read .url of every output, so an output
+// that is null (an engine output it did not fill: Bark's encodec_decode answers [audio, null]) made the whole call a 500
+// ("Cannot read properties of null"). A null has no file to proxy and is passed on as it is.
 func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 	switch d.(type) {
 	case nil:
-		return nil, typeError("Cannot read properties of null (reading 'url')")
+		return nil, nil
 	case *gradioObject, []any:
 	default:
 		return d, nil
@@ -500,7 +503,7 @@ func (c *gradioCall) readFromDisk(name string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsBuffer{data}, nil
+	return jsBuffer{data: data, name: uploadName(filepath.Base(target))}, nil
 }
 
 func (c *gradioCall) readFromURL(raw string) (any, error) {
@@ -509,7 +512,7 @@ func (c *gradioCall) readFromURL(raw string) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return jsBlob{data}, nil
+		return jsBlob{data: data}, nil
 	}
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
@@ -528,7 +531,26 @@ func (c *gradioCall) readFromURL(raw string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jsBlob{data}, nil
+	return jsBlob{data: data, name: uploadName(path.Base(u.Path))}, nil
+}
+
+// uploadName is the name a file is uploaded under: the last part of a path, without anything that could be read as a path or
+// markup, and not absurdly long. "" (or ".", "/") is no name, and the upload then calls the file "blob".
+func uploadName(name string) string {
+	name = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f || r == '"' || r == '\\' || r == '/' {
+			return -1
+		}
+		return r
+	}, name)
+	name = strings.TrimSpace(name)
+	if name == "." || name == ".." {
+		return ""
+	}
+	if len(name) > 200 {
+		name = name[len(name)-200:]
+	}
+	return name
 }
 
 // decodeDataURL decodes data:[<mediatype>][;base64],<data>.
@@ -683,10 +705,7 @@ func extractChoicesAt(i int) mapFn {
 	}
 }
 
-var (
-	getChoices          = extractChoicesAt(0)
-	extractChoicesTuple = extractChoicesAt(1)
-)
+var getChoices = extractChoicesAt(0)
 
 func dataOf(result any) (any, error) { return resultData(result), nil }
 
@@ -769,13 +788,33 @@ func fields(params any, names ...string) (map[string]any, error) {
 	return out, nil
 }
 
+// musicgenMelody is the melody a request names: an extension page's audio input holds a local_cache_file ({__type, path}), the
+// built-in page sends the address itself.
+func musicgenMelody(melody any) any {
+	if o, ok := melody.(*gradioObject); ok && o.get("__type") == "local_cache_file" {
+		return o.get("path")
+	}
+	return melody
+}
+
+// musicgenAnswerModelName: the answer's metadata names the model `model`, the request `model_name`. Say both, so "use parameters"
+// (which copies the metadata into a page's settings) restores the model.
+func musicgenAnswerModelName(out any) {
+	if o, ok := out.(*gradioObject); ok {
+		if m, ok := o.get("metadata").(*gradioObject); ok && m.has("model") && !m.has("model_name") {
+			m.set("model_name", m.get("model"))
+		}
+	}
+}
+
 func musicgen(c *gradioCall, params any) (any, error) {
 	f, err := fields(params, "melody", "model")
 	if err != nil {
 		return nil, err
 	}
 	others, _ := rest(params, "melody", "model")
-	melodyBlob, err := c.getFile(f["melody"])
+	melody := musicgenMelody(f["melody"])
+	melodyBlob, err := c.getFile(melody)
 	if err != nil {
 		return nil, err
 	}
@@ -785,7 +824,12 @@ func musicgen(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return simpleOutputMap(result)
+	out, err := simpleOutputMap(result)
+	if err != nil {
+		return nil, err
+	}
+	musicgenAnswerModelName(out)
+	return out, nil
 }
 
 func stableAudioGenerate(c *gradioCall, params any) (any, error) {
@@ -872,7 +916,9 @@ func bark(c *gradioCall, params any) (any, error) {
 		return nil, err
 	}
 	audio.set("data", audioURL)
-	return obj("audio", audio, "npz", parts[1], "metadata", parts[2], "folder_root", parts[3]), nil
+	out := obj("audio", audio, "npz", parts[1], "metadata", parts[2], "folder_root", parts[3])
+	barkAnswerStateNames(out)
+	return out, nil
 }
 
 func barkFavorite(c *gradioCall, params any) (any, error) {
@@ -887,11 +933,24 @@ func barkFavorite(c *gradioCall, params any) (any, error) {
 	return resultData(result), nil
 }
 
+// tortoise calls the engine's /generate_tortoise (tts_webui_extension.tortoise_tts
+// 0.2.x). Its inputs are positional; the frontend's names are mapped here:
+// speaker is the voice and samples is num_autoregressive_samples. The preset,
+// cvvp_amount, split_prompt, candidates and generation_name of the old
+// /generate_tortoise_<n> are gone: the page applies a preset to its own
+// sliders, the engine always splits the prompt, and it makes one take.
+// Every event is one chunk of the text; the model settings (model, kv_cache,
+// use_deepspeed, half, tokenizer, use_basic_cleaners) travel with each call,
+// so there is no separate "apply model settings" call.
 func tortoise(c *gradioCall, params any) (any, error) {
-	names := []string{"text", "speaker", "preset", "seed", "cvvp_amount", "split_prompt", "samples",
-		"diffusion_iterations", "temperature", "length_penalty", "repetition_penalty", "top_p",
-		"max_mel_tokens", "cond_free", "cond_free_k", "diffusion_temperature", "model", "generation_name"}
-	f, err := fields(params, append(names, "candidates")...)
+	names := []string{"text", "speaker", "seed", "samples", "diffusion_iterations", "temperature",
+		"length_penalty", "repetition_penalty", "top_p", "max_mel_tokens", "cond_free", "cond_free_k",
+		"diffusion_temperature", "model", "kv_cache", "use_deepspeed", "half", "tokenizer", "use_basic_cleaners"}
+	f, err := fields(params, names...)
+	if err != nil {
+		return nil, err
+	}
+	tokenizer, err := c.getFile(f["tokenizer"])
 	if err != nil {
 		return nil, err
 	}
@@ -899,7 +958,9 @@ func tortoise(c *gradioCall, params any) (any, error) {
 	for i, n := range names {
 		data[i] = f[n]
 	}
-	events, err := c.gradioSubmitAll("/generate_tortoise_"+jsToString(f["candidates"]), data)
+	data[2] = jsToString(f["seed"]) // the engine's seed box is a textbox
+	data[17] = tokenizer
+	events, err := c.gradioSubmitAll("/generate_tortoise", data)
 	if err != nil {
 		return nil, err
 	}
@@ -918,27 +979,12 @@ func tortoise(c *gradioCall, params any) (any, error) {
 		}
 		results = append(results, obj("audio", parts[0], "seed", f["seed"], "bundle_name", parts[1], "metadata", parts[2]))
 	}
-	if len(results) == 0 {
-		return results, nil
+	// Gradio closes a generator with a completed event that repeats the last
+	// yielded value: dropping it keeps one entry per chunk.
+	if len(results) > 1 {
+		results = results[:len(results)-1]
 	}
-	return results[:len(results)-1], nil
-}
-
-func tortoiseApplyModelSettings(c *gradioCall, params any) (any, error) {
-	f, err := fields(params, "model", "kv_cache", "use_deepspeed", "half", "tokenizer", "use_basic_cleaners")
-	if err != nil {
-		return nil, err
-	}
-	tokenizerFile, err := c.getFile(f["tokenizer"])
-	if err != nil {
-		return nil, err
-	}
-	result, err := c.gradioPredict("/tortoise_apply_model_settings",
-		[]any{f["model"], f["kv_cache"], f["use_deepspeed"], f["half"], tokenizerFile, f["use_basic_cleaners"]})
-	if err != nil {
-		return nil, err
-	}
-	return resultData(result), nil
+	return results, nil
 }
 
 func rvc(c *gradioCall, params any) (any, error) {
@@ -947,7 +993,7 @@ func rvc(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	blob, err := c.getFile(f["original_audio"])
+	blob, err := c.getFile(rvcAudio(f["original_audio"]))
 	if err != nil {
 		return nil, err
 	}
@@ -970,18 +1016,20 @@ func rvc(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return obj("audio", parts[0], "metadata", parts[1]), nil
+	out := obj("audio", parts[0], "metadata", parts[1])
+	rvcAnswerStateNames(out)
+	return out, nil
 }
 
 func aceStepInfer(c *gradioCall, params any) (any, error) {
 	f, err := fields(params, "audio_duration", "tags", "lyrics", "infer_steps", "guidance_scale", "scheduler_type",
 		"cfg_type", "granularity_scale", "manual_seeds", "guidance_interval", "guidance_interval_decay",
 		"min_guidance_scale", "use_erg_for_tag", "use_erg_for_lyric", "use_erg_for_diffusion", "oss_steps",
-		"guidance_scale_text", "guidance_scale_lyric", "audio2audio_enable", "ref_audio_strength", "ref_audio_input")
+		"guidance_scale_text", "guidance_scale_lyric", "audio2audio_enable", "ref_audio_strength", "ref_audio_input", "seed")
 	if err != nil {
 		return nil, err
 	}
-	blob, err := c.getFile(f["ref_audio_input"])
+	blob, err := c.getFile(aceStepRefAudio(f))
 	if err != nil {
 		return nil, err
 	}
@@ -1042,30 +1090,6 @@ func getConfigBark(c *gradioCall, _ any) (any, error) {
 	), nil
 }
 
-func scanHuggingfaceCacheAPI(c *gradioCall, _ any) (any, error) {
-	result, err := c.gradioPredict("/scan_huggingface_cache_api", undefined)
-	if err != nil {
-		return nil, err
-	}
-	return optFirst(result), nil
-}
-
-func deleteHuggingfaceCacheRevisions(c *gradioCall, params any) (any, error) {
-	commitHash, err := field(params, "commit_hash")
-	if err != nil {
-		return nil, err
-	}
-	return c.gradioPredict("/delete_huggingface_cache_revisions", []any{commitHash})
-}
-
-func musicgenAudiogenGetModels(c *gradioCall, _ any) (any, error) {
-	result, err := c.gradioPredict("/musicgen_audiogen_get_models", undefined)
-	if err != nil {
-		return nil, err
-	}
-	return extractChoicesTuple(result)
-}
-
 func objectOf(kv ...any) mapFn {
 	return func(result any) (any, error) {
 		out := newObject()
@@ -1088,16 +1112,15 @@ func optDataAt(i int) mapFn {
 var gradioEndpoints = map[string]endpointFn{
 	"maha":                    simpleEndpoint("/maha_tts"),
 	"maha_tts_refresh_voices": resolvedPassThrough("/maha_tts_refresh_voices", getChoices),
+	"maha_tts_unload_model":   passThrough("/maha_tts_unload_model"),
 	"demucs":                  resolvedPassThrough("/demucs", dataOf),
+	"demucs_stems":            resolvedPassThrough("/demucs", demucsStemsOf),
 	"musicgen":                musicgen,
 	"magnet":                  simpleEndpoint("/magnet"),
-	"magnet_get_models":       resolvedPassThrough("/magnet_get_models", extractChoicesTuple),
-	"magnet_open_model_dir":   passThrough("/magnet_open_model_dir"),
-	"magnet_unload_model":     passThrough("/magnet_unload_model"),
 
 	"vocos_wav":      resolvedPassThrough("/vocos_wav", firstOf),
-	"vocos_npz":      resolvedPassThrough("/vocos_npz", firstOf),
-	"encodec_decode": resolvedPassThrough("/encodec_decode", firstOf),
+	"vocos_npz":      vocosNpzFile(resolvedPassThrough("/vocos_npz", firstOf)),
+	"encodec_decode": vocosNpzFile(resolvedPassThrough("/encodec_decode", firstOf)),
 
 	"bark_voice_tokenizer_load":      barkVoiceTokenizerLoad,
 	"bark_voice_generate":            barkVoiceGenerate,
@@ -1105,41 +1128,31 @@ var gradioEndpoints = map[string]endpointFn{
 	"reload_old_generation_dropdown": resolvedPassThrough("/reload_old_generation_dropdown", getChoices),
 	"bark_favorite":                  barkFavorite,
 
-	"tortoise":                      tortoise,
-	"tortoise_refresh_models":       resolvedPassThrough("/tortoise_refresh_models", getChoices),
-	"tortoise_refresh_voices":       resolvedPassThrough("/tortoise_refresh_voices", getChoices),
-	"tortoise_open_models":          passThrough("/tortoise_open_models"),
-	"tortoise_open_voices":          passThrough("/tortoise_open_voices"),
-	"tortoise_apply_model_settings": tortoiseApplyModelSettings,
+	"tortoise":                tortoise,
+	"tortoise_refresh_models": resolvedPassThrough("/tortoise_refresh_models", getChoices),
+	"tortoise_refresh_voices": resolvedPassThrough("/tortoise_refresh_voices", getChoices),
+
+	"open_folder": openFolder,
 
 	"rvc":              rvc,
 	"rvc_model_reload": resolvedPassThrough("/rvc_model_reload", getChoices),
 	"rvc_index_reload": resolvedPassThrough("/rvc_index_reload", getChoices),
 	"rvc_model_open":   passThrough("/rvc_model_open"),
 	"rvc_index_open":   passThrough("/rvc_index_open"),
-	"rvc_model_unload": passThrough("/rvc_model_unload"),
 
-	"save_env_variables_bark": resolvedPassThrough("/save_env_variables_bark", dataOf),
-	"save_config_bark":        resolvedPassThrough("/save_config_bark", firstOf),
-	"get_config_bark":         getConfigBark,
+	"save_config_bark": resolvedPassThrough("/save_config_bark", firstOf),
+	"get_config_bark":  getConfigBark,
 
-	"mms": simpleEndpoint("/mms"),
+	"mms":              simpleEndpoint("/mms"),
+	"mms_unload_model": passThrough("/mms_unload_model"),
 
 	"vall_e_x_generate":                  simpleEndpoint("/vall_e_x_generate"),
 	"vall_e_x_split_text_into_sentences": resolvedPassThrough("/vall_e_x_split_text_into_sentences", objectOf("split_text", optDataAt(0))),
 	"vall_e_x_tokenize":                  resolvedPassThrough("/vall_e_x_tokenize", objectOf("tokens", optDataAt(0))),
 
-	"scan_huggingface_cache_api":         scanHuggingfaceCacheAPI,
-	"delete_huggingface_cache_revisions": deleteHuggingfaceCacheRevisions,
-
 	"tortoise_unload_model": passThrough("/tortoise_unload_model"),
 
-	"musicgen_audiogen_get_models":     musicgenAudiogenGetModels,
-	"musicgen_audiogen_open_model_dir": passThrough("/musicgen_audiogen_open_model_dir"),
-	"musicgen_audiogen_unload_model":   passThrough("/musicgen_audiogen_unload_model"),
-	"stable_audio_generate":            stableAudioGenerate,
-	"stable_audio_inpaint":             passThrough("/stable_audio_inpaint"),
-	"stable_audio_get_models":          resolvedPassThrough("/stable_audio_get_models", extractChoicesTuple),
+	"stable_audio_generate": stableAudioGenerate,
 
 	"ace_step_infer": aceStepInfer,
 
@@ -1147,20 +1160,8 @@ var gradioEndpoints = map[string]endpointFn{
 		"audio", optDataAt(0), "tokens", optDataAt(1), "metadata", optDataAt(2), "folder_root", optDataAt(3))),
 	"chatterbox_tts": resolvedPassThroughWithParamsLoopback("/chatterbox_tts", objectOf(
 		"audio", optDataAt(0), "metadata", optDataAt(1), "folder_root", optDataAt(2))),
-	"minimax_cloud_tts": resolvedPassThroughWithParamsLoopback("/minimax_cloud_tts", objectOf(
-		"audio", optDataAt(0), "metadata", optDataAt(1), "folder_root", optDataAt(2))),
 
-	"open_ai_api_load_presets":      resolvedPassThrough("/open_ai_api_load_presets", firstOf),
-	"open_ai_api_save_presets":      passThrough("/open_ai_api_save_presets"),
-	"get_chatterbox_voices":         resolvedPassThrough("/get_chatterbox_voices", firstOf),
-	"open_ai_api_test_voice_preset": resolvedPassThrough("/open_ai_api_test_voice_preset", firstURL),
-}
+	"chatterbox_unload_model": passThrough("/chatterbox_unload_model"),
 
-// firstURL is result?.data[0].url.
-func firstURL(result any) (any, error) {
-	v, err := first(result)
-	if err != nil {
-		return nil, err
-	}
-	return prop(v, "url")
+	"get_chatterbox_voices": resolvedPassThrough("/get_chatterbox_voices", firstOf),
 }

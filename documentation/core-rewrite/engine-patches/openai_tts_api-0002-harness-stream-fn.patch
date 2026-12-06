@@ -1,0 +1,288 @@
+From ab58195dc68cb4c1cbb08d71c0654f6293511931 Mon Sep 17 00:00:00 2001
+From: Roberts Slisans <rsxdalv@gmail.com>
+Date: Sun, 29 Nov 2026 04:51:55 +0200
+Subject: [PATCH] feat: the harness answers stream: true from an optional
+ stream_fn
+
+setup_oai_server(..., stream_fn=...) / create_app(..., stream_fn=...): an iterable of bytes sent as audio/wav (helpers.wav_stream builds a streamed WAV from the chunks an engine yields: open-size header with the first chunk's rate, then 16-bit PCM). The first chunk is pulled before the response starts, so a failure before any audio is still a 500. Without stream_fn, or without stream: true, nothing changes. No version bump.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ tests/test_harness_stream.py                  | 116 ++++++++++++++++++
+ .../openai_tts_api/harness/__init__.py        |  10 +-
+ .../openai_tts_api/harness/app.py             |  17 +++
+ .../openai_tts_api/harness/helpers.py         |  45 +++++++
+ 4 files changed, 186 insertions(+), 2 deletions(-)
+ create mode 100644 tests/test_harness_stream.py
+
+diff --git a/tests/test_harness_stream.py b/tests/test_harness_stream.py
+new file mode 100644
+index 0000000..f3137c2
+--- /dev/null
++++ b/tests/test_harness_stream.py
+@@ -0,0 +1,116 @@
++"""stream_fn: a request with stream:true gets a streamed WAV, the chunks arrive while the
++engine is still generating, and a failure before the first chunk is an HTTP 500.
++
++    python -m unittest tests.test_harness_stream
++"""
++
++import http.client
++import json
++import os
++import socket
++import struct
++import sys
++import threading
++import time
++import unittest
++
++import numpy as np
++
++_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++if _ROOT not in sys.path:
++    sys.path.insert(0, _ROOT)
++
++from tts_webui_extension.openai_tts_api import harness  # noqa: E402
++from tts_webui_extension.openai_tts_api.harness import helpers  # noqa: E402
++
++
++def chunk(n, rate=24000):
++    return {"audio_out": (rate, np.full(n, 0.5, dtype=np.float32))}
++
++
++def free_port():
++    with socket.socket() as s:
++        s.bind(("127.0.0.1", 0))
++        return s.getsockname()[1]
++
++
++def serve(stream_fn):
++    port = free_port()
++    harness.setup_oai_server(
++        tts_fn=lambda *a: b"RIFFxxxxWAVE", get_voices_fn=lambda m: [], stream_fn=stream_fn,
++        host="127.0.0.1", port=port, register_with=None,
++    )
++    for _ in range(100):
++        try:
++            socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
++            return port
++        except OSError:
++            time.sleep(0.1)
++    raise AssertionError("server did not start")
++
++
++def post(port, **body):
++    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
++    conn.request("POST", "/v1/audio/speech", json.dumps({"model": "m", "input": "x", **body}),
++                 {"Content-Type": "application/json"})
++    return conn, conn.getresponse()
++
++
++class HelpersTest(unittest.TestCase):
++    def test_header_then_pcm(self):
++        parts = list(helpers.wav_stream([chunk(10), {}, chunk(5, rate=16000)]))
++        self.assertEqual(len(parts), 3)
++        self.assertEqual(parts[0][:4], b"RIFF")
++        self.assertEqual(struct.unpack("<I", parts[0][4:8])[0], 0xFFFFFFFF)
++        self.assertEqual(struct.unpack("<I", parts[0][24:28])[0], 24000)
++        self.assertEqual((len(parts[1]), len(parts[2])), (20, 10))
++        self.assertEqual(list(helpers.wav_stream([])), [])
++
++    def test_pcm_conversion(self):
++        loud = np.array([2.0, -2.0], dtype=np.float32)
++        self.assertEqual(list(np.frombuffer(helpers.to_pcm16(loud), dtype=np.int16)), [32767, -32767])
++
++
++class StreamTest(unittest.TestCase):
++    def test_chunks_arrive_before_the_engine_finishes(self):
++        gate = threading.Event()
++
++        def stream_fn(*a):
++            def gen():
++                yield chunk(100)
++                if not gate.wait(5):
++                    raise RuntimeError("the client did not get the first chunk in time")
++                yield chunk(50)
++
++            return helpers.wav_stream(gen())
++
++        conn, resp = post(serve(stream_fn), stream=True)
++        self.assertEqual(resp.status, 200)
++        self.assertEqual(resp.getheader("content-type"), "audio/wav")
++        self.assertEqual(len(resp.read(44 + 200)), 244)
++        gate.set()
++        self.assertEqual(len(resp.read()), 100)
++        conn.close()
++
++    def test_without_stream_true_or_a_stream_fn_the_whole_wav_is_returned(self):
++        port = serve(lambda *a: self.fail("not a streaming request"))
++        conn, resp = post(port)
++        self.assertEqual(resp.read(), b"RIFFxxxxWAVE")
++        conn.close()
++        conn, resp = post(serve(None), stream=True)
++        self.assertEqual(resp.read(), b"RIFFxxxxWAVE")
++        conn.close()
++
++    def test_a_failure_before_the_first_chunk_is_a_500(self):
++        def stream_fn(*a):
++            raise RuntimeError("no gpu")
++            yield
++
++        conn, resp = post(serve(stream_fn), stream=True)
++        self.assertEqual(resp.status, 500)
++        self.assertIn("no gpu", resp.read().decode())
++        conn.close()
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tts_webui_extension/openai_tts_api/harness/__init__.py b/tts_webui_extension/openai_tts_api/harness/__init__.py
+index 0a581b9..3cac71d 100644
+--- a/tts_webui_extension/openai_tts_api/harness/__init__.py
++++ b/tts_webui_extension/openai_tts_api/harness/__init__.py
+@@ -40,10 +40,10 @@ import threading
+ from typing import Callable, Optional
+ 
+ from .app import create_app, serve
+-from .helpers import result_to_wav
++from .helpers import result_to_wav, wav_stream
+ from .register import register, unregister
+ 
+-__all__ = ["setup_oai_server", "create_app", "serve", "register", "unregister", "result_to_wav"]
++__all__ = ["setup_oai_server", "create_app", "serve", "register", "unregister", "result_to_wav", "wav_stream"]
+ 
+ logger = logging.getLogger(__name__)
+ 
+@@ -61,6 +61,7 @@ def setup_oai_server(
+     main_api_key: Optional[str] = None,
+     host: str = "127.0.0.1",
+     port: Optional[int] = None,
++    stream_fn: Optional[Callable] = None,
+ ) -> threading.Thread:
+     """Start a non-blocking OpenAI-compatible TTS server in a daemon thread.
+ 
+@@ -86,6 +87,10 @@ def setup_oai_server(
+     port:
+         Port to listen on.  Defaults to ``GRADIO_SERVER_PORT + 2000``
+         (i.e. 29770 when ``GRADIO_SERVER_PORT`` is not set).
++    stream_fn:
++        Optional ``(model, text, voice, speed, params) -> iterable of bytes`` answering
++        requests with ``stream: true`` as a streamed WAV (``wav_stream`` builds one from
++        the chunks an engine yields).
+ 
+     Returns
+     -------
+@@ -131,6 +136,7 @@ def setup_oai_server(
+         api_key=effective_key,
+         on_startup=on_startup,
+         on_shutdown=on_shutdown,
++        stream_fn=stream_fn,
+     )
+ 
+     config = uvicorn.Config(app, host=host, port=port, log_level="info")
+diff --git a/tts_webui_extension/openai_tts_api/harness/app.py b/tts_webui_extension/openai_tts_api/harness/app.py
+index d791979..bff2c63 100644
+--- a/tts_webui_extension/openai_tts_api/harness/app.py
++++ b/tts_webui_extension/openai_tts_api/harness/app.py
+@@ -23,6 +23,7 @@ from typing import Callable, Optional
+ 
+ from fastapi import FastAPI, HTTPException, Request, Response
+ from fastapi.middleware.cors import CORSMiddleware
++from fastapi.responses import StreamingResponse
+ from pydantic import BaseModel, Field
+ 
+ logger = logging.getLogger(__name__)
+@@ -50,6 +51,7 @@ def create_app(
+     api_key: Optional[str] = None,
+     on_startup: Optional[Callable] = None,
+     on_shutdown: Optional[Callable] = None,
++    stream_fn: Optional[Callable] = None,
+ ) -> FastAPI:
+     """Create and return a minimal OpenAI-compatible TTS FastAPI app.
+ 
+@@ -71,6 +73,10 @@ def create_app(
+     on_shutdown:
+         Optional zero-argument callable invoked (in a thread) before the server
+         shuts down.  Useful for self-unregistration.
++    stream_fn:
++        Optional ``(model, text, voice, speed, params) -> iterable of bytes``: a streamed
++        WAV (see ``helpers.wav_stream``). It answers requests with ``stream: true``;
++        without it those get the whole WAV like any other.
+     """
+     _key = api_key or os.environ.get("OAI_TTS_API_KEY") or None
+ 
+@@ -116,6 +122,17 @@ def create_app(
+     @app.post("/v1/audio/speech")
+     async def speech(req: SpeechRequest):
+         try:
++            if req.stream and stream_fn is not None:
++                chunks = iter(stream_fn(req.model, req.input, req.resolved_voice, req.speed, req.params or {}))
++                # pulled here so a failure before any audio is still an HTTP 500
++                first = await asyncio.to_thread(next, chunks, None)
++
++                def body():
++                    if first is not None:
++                        yield first
++                    yield from chunks
++
++                return StreamingResponse(body(), media_type="audio/wav")
+             result = tts_fn(req.model, req.input, req.resolved_voice, req.speed, req.params or {})
+             if isinstance(result, dict):
+                 from .helpers import result_to_wav
+diff --git a/tts_webui_extension/openai_tts_api/harness/helpers.py b/tts_webui_extension/openai_tts_api/harness/helpers.py
+index d86413c..74a6f86 100644
+--- a/tts_webui_extension/openai_tts_api/harness/helpers.py
++++ b/tts_webui_extension/openai_tts_api/harness/helpers.py
+@@ -41,3 +41,48 @@ def result_to_wav(result: dict) -> bytes:
+         wavfile.write(buf, sample_rate, audio_data)
+     buf.seek(0)
+     return buf.read()
++
++
++def wav_streaming_header(sample_rate: int, channels: int = 1, bits: int = 16) -> bytes:
++    """A WAV header for audio of unknown length (sizes 0xFFFFFFFF), followed by 16-bit PCM."""
++    import struct
++
++    byte_rate = sample_rate * channels * bits // 8
++    return (
++        b"RIFF" + struct.pack("<I", 0xFFFFFFFF) + b"WAVEfmt "
++        + struct.pack("<IHHIIHH", 16, 1, channels, sample_rate, byte_rate, channels * bits // 8, bits)
++        + b"data" + struct.pack("<I", 0xFFFFFFFF)
++    )
++
++
++def to_pcm16(audio) -> bytes:
++    """One chunk of mono audio (float in [-1, 1] or int) as 16-bit PCM bytes."""
++    import numpy as np
++
++    audio = np.asarray(audio)
++    if audio.dtype in (np.float32, np.float64):
++        peak = abs(audio).max() if audio.size else 0
++        if peak > 1.0:
++            audio = audio / peak
++        audio = (audio * 32767).astype(np.int16)
++    elif audio.dtype != np.int16:
++        peak = abs(audio).max() if audio.size else 0
++        if peak > 32767:
++            audio = audio * (32767 / peak)
++        audio = audio.astype(np.int16)
++    return audio.tobytes()
++
++
++def wav_stream(results):
++    """Turns the chunks an engine yields (``{"audio_out": (sample_rate, array)}``) into a
++    streamed WAV: the header with the first chunk's rate, then PCM for every chunk. Pass a
++    function returning it as ``stream_fn`` to ``setup_oai_server``."""
++    header_sent = False
++    for result in results:
++        if not result or "audio_out" not in result:
++            continue
++        sample_rate, audio = result["audio_out"]
++        if not header_sent:
++            yield wav_streaming_header(sample_rate)
++            header_sent = True
++        yield to_pcm16(audio)
+-- 
+2.39.1.windows.1
+

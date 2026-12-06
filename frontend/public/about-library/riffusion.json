@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "family": "riffusion",
+  "tagline": "Music from text, made by Stable Diffusion drawing spectrograms that are turned into sound.",
+  "summary": "Riffusion is a hobby project by Seth Forsgren and Hayk Martiros, from 2022. They fine-tuned Stable Diffusion 1.5 on pictures of spectrograms paired with text, so a prompt gives a spectrogram image that is then converted to audio. The image holds only loudness, so the phase has to be estimated (with the Griffin-Lim algorithm). It makes short clips: this app runs the riffusion-model-v1 checkpoint and offers 5 to 10 seconds from a prompt and an optional negative prompt. The model card lists English and intends the model for research. The code is MIT; the weights are under CreativeML OpenRAIL-M, which allows commercial use with restrictions on what the model may be used for.",
+  "facts": ["Text to music", "Spectrogram diffusion", "Based on Stable Diffusion 1.5", "OpenRAIL-M weights", "MIT code", "by Forsgren and Martiros"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Spectrogram to Music, by Sylvain Filoni",
+      "href": "https://huggingface.co/spaces/fffiloni/spectrogram-to-music",
+      "note": "A community Hugging Face Space running riffusion-model-v1, not the authors' own. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "riffusion-hobby on GitHub",
+      "href": "https://github.com/riffusion/riffusion-hobby",
+      "note": "The authors' library: the diffusion pipeline, spectrogram and audio conversion, a command line and a server."
+    },
+    {
+      "kind": "code",
+      "label": "riffusion-app-hobby on GitHub",
+      "href": "https://github.com/riffusion/riffusion-app-hobby",
+      "note": "The authors' web app for playing the model in real time. No longer actively maintained."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card",
+      "href": "https://huggingface.co/riffusion/riffusion-model-v1",
+      "note": "The riffusion-model-v1 checkpoint and seed images, with its license and intended use."
+    },
+    {
+      "kind": "paper",
+      "label": "Latent Diffusion Models",
+      "href": "https://arxiv.org/abs/2112.10752",
+      "note": "Rombach et al. The method behind Stable Diffusion, cited by the model card. Not a paper about Riffusion."
+    },
+    {
+      "kind": "article",
+      "label": "How Riffusion works (archived copy)",
+      "href": "https://web.archive.org/web/20230105130355/https://www.riffusion.com/about",
+      "note": "The authors' explanation with examples, as the Internet Archive saved it in January 2023."
+    }
+  ],
+  "caution": "As of December 2026 the authors' repositories say the project is no longer actively maintained, and riffusion.com, where the model card sends readers, redirects to Google Flow Music, a different product. Use of the weights must follow the restrictions of the CreativeML OpenRAIL-M license."
+}

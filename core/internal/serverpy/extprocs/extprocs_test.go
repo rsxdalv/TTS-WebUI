@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"io"
 	"net"
 	"net/http"
@@ -640,7 +640,7 @@ func TestAPIEndToEnd(t *testing.T) {
 // testPlatform is the legacy-env platform with a fake child in front of every
 // command and the base environment the tests look for in the child's report.
 func testPlatform(root paths.Root, prefix []string) platform.Platform {
-	return legacyenv.New(legacyenv.Options{
+	return system.New(system.Options{
 		Root: root, Prefix: prefix,
 		Env: []string{"BASE_MARK=base", "TTS_CORE_TOKEN=secret", "TTS_CORE_URL=http://127.0.0.1:1"},
 	})

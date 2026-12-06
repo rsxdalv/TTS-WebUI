@@ -102,6 +102,10 @@ class _Block:
     """Base: an id, a type name and the props the caller passed."""
 
     _type = "block"
+    # props Gradio's /config has for a component that the caller did not pass (its constructor defaults), which the
+    # renderer reads: a Button with no variant is a secondary one, not a primary one. Kept out of `props`, so a component a
+    # handler returns still changes only what the handler passed (as_update).
+    _config_defaults: dict = {}
 
     def __init__(self, **props):
         b = _blocks()
@@ -128,7 +132,7 @@ class _Block:
         return {
             "id": self._id,
             "type": self._type,
-            "props": _jsonable(_clean(self.props)),
+            "props": _jsonable({**self._config_defaults, **_clean(self.props)}),
         }
 
     def as_update(self) -> dict:
@@ -198,6 +202,7 @@ _FIRST_ARG = {
     "Slider": "minimum",
     "Accordion": "label",
     "Audio": "value",
+    "File": "value",
     "JSON": "value",
     "Tab": "label",
 }
@@ -206,11 +211,28 @@ _FIRST_ARG = {
 def _positional(name, args, kw, defaults):
     kw = {**defaults, **kw}
     if args:
-        kw.setdefault(_FIRST_ARG.get(name, "value"), args[0])
+        # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
+        # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
+        kw[_FIRST_ARG.get(name, "value")] = args[0]
     return kw
 
 
-Markdown = _component("Markdown")
+_Markdown = _component("Markdown")
+
+
+class Markdown(_Markdown):
+    """Gradio runs inspect.cleandoc on a Markdown value, so the indentation of a
+    triple-quoted string in the extension's source does not turn it into code."""
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        v = self.props.get("value")
+        if isinstance(v, str):
+            import inspect  # noqa: PLC0415
+
+            self.props["value"] = inspect.cleandoc(v)
+
+
 HTML = _component("HTML")
 Textbox = _component("Textbox")
 Number = _component("Number")
@@ -219,13 +241,19 @@ Dropdown = _component("Dropdown")
 Radio = _component("Radio")
 Slider = _component("Slider")
 Audio = _component("Audio")
+# an upload: the page sends the file to the harness first, then the call carries its FileData ({path, ...}), which becomes
+# the path the extension's function gets (see _from_wire); file_count is in Gradio's /config for it, so the renderer reads it
+File = _component("File", default_props={"file_count": "single"})
 JSON = _component("JSON")
 Button = _component("Button")
+Button._config_defaults = {"variant": "secondary", "size": "lg"}
 Row = _component("Row", container=True)
 Column = _component("Column", container=True)
 Group = _component("Group", container=True)
 Accordion = _component("Accordion", container=True)
 Tab = _component("Tab", container=True)
+Tab._type = "tabitem"  # what Gradio 5 calls it in /config
+TabItem = Tab  # gradio's old name for Tab
 Tabs = _component("Tabs", container=True)
 
 
@@ -389,6 +417,10 @@ def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     fn = blocks.fns.get(dep_id)
     if fn is None:
         return [None] * len(dep["outputs"])
+    # what a file component sent (FileData) becomes the path the function takes; the others pass through
+    data = [
+        _from_wire(blocks.components.get(i), v) for i, v in zip(dep["inputs"], data)
+    ] + list(data[len(dep["inputs"]) :])
     if blocks.dict_inputs.get(dep_id):
         comps = {c: v for c, v in zip(dep["inputs"], data)}
         result = fn({blocks.components[i]: v for i, v in comps.items()})
@@ -414,6 +446,32 @@ def _post(blocks: Blocks, dep: dict, result: Any) -> list:
     else:
         values = list(result)
     return [_to_wire(blocks.components.get(i), v) for i, v in zip(outs, values)]
+
+
+# set by the harness: is this path a file its upload route stored? The page names the file by path, so without the check
+# a call could hand the function any path on the machine.
+upload_check: Callable[[str], bool] | None = None
+
+
+def _from_wire(comp: "_Block | None", v: Any):
+    """A call's input as the function takes it. Only `file` components change: FileData -> its path (a list of paths for
+    file_count="multiple"), and only for a path the upload route stored."""
+    if comp is None or comp._type != "file" or v is None:
+        return v
+    items = v if isinstance(v, list) else [v]
+    paths = []
+    for f in items:
+        path = (
+            f.get("path") if isinstance(f, dict) else f if isinstance(f, str) else None
+        )
+        if not isinstance(path, str) or not path:
+            raise ValueError("a file input must be the FileData an upload returned")
+        if upload_check is None or not upload_check(path):
+            raise ValueError("that file was not uploaded to this page")
+        paths.append(path)
+    if comp.props.get("file_count") == "multiple":
+        return paths
+    return paths[0] if paths else None
 
 
 def _to_wire(comp: "_Block | None", v: Any):

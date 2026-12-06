@@ -1,0 +1,108 @@
+ENGINES with gradio code: 40 of 40
+
+== per engine: files | names the SHIM lacks | in shim but not drawn | events the shim lacks | event kwargs | generator handlers | other gradio_ pkgs
+ace_step         f= 3 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app'] parse-errors=[]
+ap_bwe           f= 2 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app'] parse-errors=[]
+audio_separator  f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+audiocraft       f= 3 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+audiocraft_mac   f= 1 shim-lacks=['Image', 'State'] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+bark             f= 7 shim-lacks=['Dataframe', 'File', 'Files', 'Gallery', 'Image', 'List', 'SelectData'] not-drawn=['Tab', 'Tabs'] ev-lacks=['copy', 'launch'] kw=['preprocess'] gen=0 other=['gradio_iconbutton'] parse-errors=[]
+chatterbox       f= 4 shim-lacks=[] not-drawn=['HTML', 'Tab', 'Tabs'] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app', 'gradio_iconbutton'] parse-errors=[]
+cosyvoice        f= 2 shim-lacks=['CheckboxGroup'] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app'] parse-errors=[]
+demucs           f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch', 'load'] kw=[] gen=1 other=[] parse-errors=[]
+dia              f= 1 shim-lacks=['Examples'] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+fireredtts2      f= 4 shim-lacks=[] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+gpt_sovits       f= 2 shim-lacks=['State'] not-drawn=['HTML', 'Tab', 'Tabs'] ev-lacks=['download', 'launch'] kw=[] gen=3 other=['gradio_app'] parse-errors=[]
+higgs_v2         f= 4 shim-lacks=['File'] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app'] parse-errors=[]
+index_tts        f= 2 shim-lacks=['Dataframe', 'TextArea'] not-drawn=['HTML', 'Tab'] ev-lacks=['launch'] kw=['concurrency_limit'] gen=0 other=[] parse-errors=[]
+kimi_audio       f= 1 shim-lacks=[] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+kitten_tts       f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+kokoro           f= 2 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+maha_tts         f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_iconbutton'] parse-errors=[]
+mars5            f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch', 'load'] kw=[] gen=0 other=[] parse-errors=[]
+megatts3         f= 2 shim-lacks=['File'] not-drawn=['Tab'] ev-lacks=['launch'] kw=['show_progress'] gen=0 other=[] parse-errors=[]
+mimo_audio       f= 2 shim-lacks=['DownloadButton', 'Examples', 'TabItem', 'themes'] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch'] kw=['js'] gen=0 other=[] parse-errors=[]
+mms              f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+openvoice        f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch', 'load'] kw=[] gen=0 other=[] parse-errors=[]
+openvoice_v2     f= 1 shim-lacks=['TabItem'] not-drawn=['Tabs'] ev-lacks=['download', 'launch', 'load'] kw=[] gen=0 other=[] parse-errors=[]
+parler_tts       f= 3 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_client'] parse-errors=[]
+piper_tts        f= 3 shim-lacks=[] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_app', 'gradio_client'] parse-errors=[]
+pyrnnoise        f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+resemble_enhance f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch', 'load'] kw=[] gen=0 other=[] parse-errors=[]
+riffusion        f= 1 shim-lacks=['Image'] not-drawn=['HTML'] ev-lacks=['launch', 'queue'] kw=[] gen=0 other=[] parse-errors=[]
+rvc              f= 3 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_iconbutton'] parse-errors=[]
+seamless_m4t     f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+songbloom        f= 2 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch', 'load'] kw=[] gen=0 other=['gradio_ui'] parse-errors=[]
+stable_audio     f= 1 shim-lacks=['Gallery'] not-drawn=['Tab', 'Tabs'] ev-lacks=['launch', 'load'] kw=[] gen=0 other=['gradio_iconbutton'] parse-errors=[]
+styletts2        f= 1 shim-lacks=[] not-drawn=['Tab', 'Tabs'] ev-lacks=['download', 'launch'] kw=[] gen=0 other=[] parse-errors=[]
+vall_e_x         f= 3 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=['gradio_client'] parse-errors=[]
+vibevoice        f= 2 shim-lacks=['Examples'] not-drawn=['HTML', 'Tab', 'Tabs'] ev-lacks=['end', 'launch'] kw=['queue'] gen=2 other=[] parse-errors=[]
+vocos            f= 1 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch', 'load'] kw=[] gen=0 other=[] parse-errors=[]
+vox_cpm          f= 2 shim-lacks=[] not-drawn=['Tab'] ev-lacks=['launch'] kw=['show_progress'] gen=0 other=[] parse-errors=[]
+xtts_ft_demo     f= 1 shim-lacks=['File', 'Label'] not-drawn=['Tab'] ev-lacks=['copy'] kw=[] gen=0 other=[] parse-errors=[]
+xtts_simple      f= 1 shim-lacks=[] not-drawn=[] ev-lacks=['launch'] kw=[] gen=0 other=[] parse-errors=[]
+
+== engines using each gradio name (all):
+  Audio                         40  shim     drawn
+  Button                        40  shim     drawn
+  Row                           39  shim     drawn
+  Blocks                        39  shim     
+  Column                        39  shim     drawn
+  Markdown                      36  shim     drawn
+  Textbox                       35  shim     drawn
+  Dropdown                      27  shim     drawn
+  Slider                        26  shim     drawn
+  Tab                           25  shim     
+  JSON                          17  shim     drawn
+  Accordion                     15  shim     drawn
+  Checkbox                      14  shim     drawn
+  Radio                         13  shim     drawn
+  Tabs                          12  shim     
+  update                         8  shim     
+  Error                          8  shim     
+  Group                          6  shim     drawn
+  Progress                       6  shim     
+  Number                         5  shim     drawn
+  HTML                           5  shim     
+  File                           4  NO SHIM  
+  Image                          3  NO SHIM  
+  Info                           3  shim     
+  Examples                       3  NO SHIM  
+  Warning                        3  shim     
+  State                          2  NO SHIM  
+  Dataframe                      2  NO SHIM  
+  Gallery                        2  NO SHIM  
+  TabItem                        2  NO SHIM  
+  SelectData                     1  NO SHIM  
+  List                           1  NO SHIM  
+  Files                          1  NO SHIM  
+  CheckboxGroup                  1  NO SHIM  
+  TextArea                       1  NO SHIM  
+  themes.Soft                    1  NO SHIM  
+  themes                         1  NO SHIM  
+  DownloadButton                 1  NO SHIM  
+  Label                          1  NO SHIM  
+
+== engines using each event method:
+  click             40 shim
+  launch            39 NO SHIM
+  then              20 shim
+  change            11 shim
+  load               8 NO SHIM
+  download           3 NO SHIM
+  copy               2 NO SHIM
+  select             1 shim
+  upload             1 shim
+  blur               1 shim
+  submit             1 shim
+  queue              1 NO SHIM
+  end                1 NO SHIM
+
+== engines using each event kwarg:
+  show_progress          2
+  preprocess             1
+  concurrency_limit      1
+  js                     1
+  queue                  1
+
+== other gradio_* packages: {'gradio_app': 7, 'gradio_iconbutton': 5, 'gradio_client': 3, 'gradio_ui': 1}

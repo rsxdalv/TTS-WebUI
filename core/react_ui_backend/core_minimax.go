@@ -20,7 +20,8 @@ func init() {
 			"POST /api/go-data/minimax/test",
 			"POST /api/go-data/minimax/speech",
 		},
-		Handler: func(d Deps) http.Handler { return newMiniMax(d.Core) },
+		LocalOnly: []string{"PUT /api/go-data/minimax/settings"},
+		Handler:   func(d Deps) http.Handler { return newMiniMax(d.Core) },
 	})
 }
 

@@ -111,18 +111,22 @@ The frontend has no tests of its own for this; it was checked by hand in the bro
    message, or from the model when the option is on (A10); the title tool has been run against a scripted model only, so
    how reliably real models call it is not known. Leaving a chat while it answers stops the answer (what arrived is kept).
 6. The page's chat client is small and handwritten. Moving to the AI SDK's `useChat` and AI Elements is possible
-   (A2) but see the Tailwind note.
+   (A2); Tailwind v4 is in.
 
-## Tailwind v4: we should move to it
+## Tailwind v4 (done 2026-11-29)
 
-The AI Elements components (and shadcn's current registry) are written for **Tailwind v4**; this frontend is on
-**Tailwind v3** (`tailwind.config.js`). That is why the Assistant page uses small plain components styled with v3 classes
-instead of copying the AI Elements, which use v4-only syntax and want `radix-ui`, `streamdown`, `motion` and
-`use-stick-to-bottom`. Staying on v3 means every new shadcn/AI Elements component has to be ported by hand and
-will slowly drift from upstream. **Plan to migrate to Tailwind v4** (CSS-first config, `@tailwindcss/postcss`, the
-automated `npx @tailwindcss/upgrade`) as its own change, with a visual check of every page, and then the Assistant
-page can use the AI Elements directly. The Gradio gray palette in `tailwind.config.js` and the `body.has-frame`
-rules in `globals.css` have to move with it.
+The frontend is on **Tailwind v4** (4.3.5, `1d28c14`): the theme is the `@theme` block of `src/app/globals.css`
+(there is no `tailwind.config.js`), and the Vite plugin is `@tailwindcss/vite` (so the config is `vite.config.mts`:
+the plugin is ESM-only and Node 20.18 cannot `require()` it). shadcn / AI Elements components can be taken as they
+are, with the usual checks. Things to know when writing classes:
+
+- v4 uses real CSS layers: an unlayered rule beats every utility, and a rule in `@layer components` loses to a
+  utility whatever its specificity. The dark remap of the old light-only classes (`:where(.dark) .text-gray-500 {...}`)
+  therefore lives in `@layer utilities`, and `:where()` keeps it below a `dark:` variant.
+- Renames: `rounded` is `rounded-sm`, `shadow` is `shadow-sm`, `outline-none` is `outline-hidden`, `blur` is `blur-sm`;
+  `ring` is 1px (was 3px); `space-y-*` puts the margin on the bottom; hover styles apply only where hover exists.
+- Buttons are `cursor: default` in v4; `globals.css` puts `pointer` back.
+- The default palette is oklch (colours shift slightly); the grays are Gradio's, set in `@theme`.
 
 ## Continuing: state, trying it, checking it
 
@@ -139,7 +143,7 @@ the saved type was left on Demo, so check Settings before using a real model.)
 **Check it.** From `core/`, with a Go new enough for `go.mod` (the old `C:\Go` breaks the build; see the dev loop notes
 in `core/README.md`): `go vet ./internal/assistant/ ./react_ui_backend/`, `go test ./internal/assistant/
 ./internal/mcp/ ./react_ui_backend/`. From `frontend/`: `npx tsc --noEmit -p tsconfig.json`. A Go save makes air restart
-the launcher, which stops the Gradio host and with it the OpenAI TTS API (port 7778), so `speech_running` goes false
+the launcher, which stops the OpenAI TTS API listener (port 7778), so `speech_running` goes false
 until it is started again.
 
 **Browser checks without a real model or engine.** Two throwaway servers were enough, and they are not in the repo:
@@ -159,14 +163,14 @@ key `tts-webui-assistant-chats-v2`; the chat's clips are in `data/assistant/audi
    browsers; the rest of the page does not depend on where they are kept (`chats.ts` is the only reader and writer).
 4. More tools for the assistant, once MCP.md has designed them (transcription, voices, outputs): add them to
    `assistant.AllowedTools` and decide how their results reach the model (as audio does: a note, not the data).
-5. The Tailwind v4 migration and then the AI SDK / AI Elements (below).
+5. The AI SDK / AI Elements (Tailwind v4 is in).
 
 **Where the source of this came from.** `apps/assistant` in the private repo `rsxdalv/food.iecava.net` (read with `gh`;
 nothing of it was copied, only its rules and its UI structure were ported). Its `docs/privacy-layer.md` and
 `lib/tool-policy.ts` are the places to look if masking of personal data or per-tool groups are ever wanted here.
 
 **Coupling to watch.** The route borrows from the OpenAI TTS API's code in `react_ui_backend` (see
-[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md), which is moving that API into Go): `apiConfigOf`,
+[OPENAI-API.md](OPENAI-API.md)): `apiConfigOf`,
 `openAIAPI.effectiveKey` and `.probe` (where the speech API is, its key, whether it runs), `loadNamedSection` (the
 `config.json` sections), `thisMachine`, `requireJSON`, `readBody`, `writeAPIError`, `badText`, and
 `openai.SaveClipFields` from `internal/platform/openai` (the History layout). If any of those change, run the

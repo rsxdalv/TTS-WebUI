@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "family": "tortoise",
+  "tagline": "A multi-voice text-to-speech system that puts natural prosody ahead of speed.",
+  "summary": "TorToiSe is James Betker's text-to-speech system, built for strong multi-voice ability and realistic intonation. Several separately trained networks work in turn: an autoregressive model proposes the speech, another model picks the best candidates, and a diffusion decoder and a vocoder turn them into 24 kHz audio. A voice comes from a few reference clips of about 10 seconds each, from the voices shipped with it, or at random. Words in square brackets can steer the emotion without being spoken. It was named for being slow; later updates made it much faster. The repository is under Apache-2.0, and so are the weights the package downloads.",
+  "facts": ["Multi-voice", "Voices from short reference clips", "24 kHz audio", "Apache-2.0 license", "by James Betker"],
+  "links": [
+    {
+      "kind": "code",
+      "label": "tortoise-tts on GitHub",
+      "href": "https://github.com/neonbjb/tortoise-tts",
+      "note": "The Python package, with installation, scripts and the API."
+    },
+    {
+      "kind": "code",
+      "label": "Advanced usage",
+      "href": "https://github.com/neonbjb/tortoise-tts/blob/main/Advanced_Usage.md",
+      "note": "Generation settings, emotion prompts, voice latents, the Tortoise detector and the author's notes on ethics."
+    },
+    {
+      "kind": "weights",
+      "label": "Weights the package downloads",
+      "href": "https://huggingface.co/Manmay/tortoise-tts",
+      "note": "On the Hugging Face account of Manmay, a contributor to the project. Marked Apache-2.0."
+    },
+    {
+      "kind": "weights",
+      "label": "The author's v2 upload",
+      "href": "https://huggingface.co/jbetker/tortoise-tts-v2",
+      "note": "James Betker's own model repository, with the Tortoise v2 weights and license file."
+    },
+    {
+      "kind": "paper",
+      "label": "Better speech synthesis through scaling",
+      "href": "https://arxiv.org/abs/2305.07243",
+      "note": "Betker, 2023. How TorToiSe applies autoregressive transformers and diffusion models to speech."
+    },
+    {
+      "kind": "article",
+      "label": "TorToiSe architectural design doc",
+      "href": "https://nonint.com/2022/04/25/tortoise-architectural-design-doc/",
+      "note": "The author's walk through the models and how they fit together, written in April 2022."
+    },
+    {
+      "kind": "voices",
+      "label": "Voice customization guide",
+      "href": "https://github.com/neonbjb/tortoise-tts/blob/main/voice_customization_guide.md",
+      "note": "The voices that come with Tortoise, how to add your own and how to pick good reference clips."
+    }
+  ],
+  "caution": "Tortoise can imitate a real person from a few clips: use only voices you have permission to use. The author says it was trained mostly on audiobooks and does particularly poorly with the voices of minorities. As of December 2026 the repository had not changed since November 2024."
+}

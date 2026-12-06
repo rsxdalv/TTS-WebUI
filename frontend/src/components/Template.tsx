@@ -7,6 +7,7 @@ import { Header, useMenuRoutes } from "./Header";
 import { Sidebar } from "./menu/Sidebar";
 import { CommandPalette } from "./menu/CommandPalette";
 import { SettingsDialog } from "./settings/SettingsDialog";
+import { NoticeHost } from "./notices/NoticeHost";
 export const inter = Inter({ subsets: ["latin"] });
 
 const SidebarMenu = () => {
@@ -44,6 +45,7 @@ export const Template = ({
           </main>
         </div>
         <SettingsDialog />
+        <NoticeHost />
       </VotesProvider>
     </LocalVotesProvider>
   </FavoritesProvider>

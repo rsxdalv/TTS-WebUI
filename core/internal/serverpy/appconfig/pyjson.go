@@ -93,7 +93,16 @@ func parseValue(dec *json.Decoder) (any, error) {
 	return obj, err
 }
 
-// marshal is json.dumps(v, indent=2) (ensure_ascii, no trailing newline).
+// marshal is json.dumps(v, indent=2): ensure_ascii (including \u007f, and
+// surrogate pairs above U+FFFF), no HTML escaping, no trailing newline. Numbers
+// keep the literal they arrived with, so 1e-7 stays where Python would write
+// 1e-07.
+//
+// testdata/golden.json holds what the real json.dump produces and the tests
+// compare byte for byte. Regenerate it from the repository root with the
+// project Python:
+//
+//	python core/internal/serverpy/appconfig/testdata/gen_golden.py core/internal/serverpy/appconfig/testdata/golden.json
 func marshal(v any) []byte {
 	var b bytes.Buffer
 	write(&b, v, 0)

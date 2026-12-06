@@ -50,7 +50,7 @@ export const FullscreenFrame = ({
     <div
       className={
         full
-          ? "fixed inset-0 z-[100] flex flex-col bg-white dark:bg-[#0f0f0f]"
+          ? "fixed inset-0 z-100 flex flex-col bg-white dark:bg-gray-950"
           : "flex w-full flex-col"
       }
     >

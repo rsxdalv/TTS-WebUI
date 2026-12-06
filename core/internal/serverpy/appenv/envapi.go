@@ -28,14 +28,25 @@ type APIOptions struct {
 	Logf  func(format string, args ...any)
 }
 
-// API is the control API of the env files: the only way Python changes .env.
+// API is the control API of the env files. A request must come from a loopback
+// address and carry the token in the X-TTS-Core-Token header, or it gets a 403.
 //
+//	GET  /api/env/model-locations
+//	     -> {huggingface_hub_cache, hf_home, torch_home, xdg_cache_home,
+//	         install_choice}
 //	POST /api/env/save-model-locations
 //	     {huggingface_hub_cache, hf_home, torch_home, xdg_cache_home} -> "saved"
 //
-// All four fields are required strings; unknown fields, other types and
-// non-objects are refused. Values are never logged (they can be paths with
-// user names or, for other variables later, secrets).
+// The POST needs Content-Type application/json (else 415) and one object of at
+// most 64 KiB with exactly those four fields, all strings. A missing, unknown
+// or non-string field, including install_choice, is a 400, and so is a value
+// [ModelLocations.Validate] refuses. A failed write is a 500.
+//
+// Values are never logged (they can be paths with user names or, for other
+// variables later, secrets).
+//
+// The React UI reaches the two through GET and PUT /api/go-data/model-locations;
+// the PUT is local only.
 type API struct{ opts APIOptions }
 
 // NewAPI returns the env API for one project root.
@@ -151,9 +162,8 @@ func parseModelLocations(body io.Reader) (ModelLocations, error) {
 }
 
 // getModelLocations answers GET /api/env/model-locations with the four values
-// as .env sets them (empty when the line is missing or commented out). The
-// process environment is not read: this is what the file says, which is what
-// the tab saves.
+// of [LoadModelLocations], so a value .env.user sets is the one shown, and
+// install_choice.
 func (a *API) getModelLocations(w http.ResponseWriter) {
 	m, err := LoadModelLocations(a.opts.Root)
 	if err != nil {

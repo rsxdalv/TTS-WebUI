@@ -13,8 +13,8 @@ export const kokoroId = "kokoroParams.v4";
 export const sendToKokoro = (audio?: string) => {
   if (!audio) return;
   // For Kokoro, we don't have a direct audio input parameter
-  // Just navigate to the page
-  router.push("/text-to-speech/kokoro");
+  // Just open the Kokoro page (its Bundled view)
+  router.push("/python/kokoro?stage=bundled");
 };
 
 export type KokoroParams = Seeded & {

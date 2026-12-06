@@ -6,7 +6,7 @@ if __name__ == "__main__":
     import gradio as gr
 
     from tts_webui.config.config import config
-    from tts_webui.gradio.get_theme import get_theme
+    from tts_webui.extensions_loader.get_theme import get_theme
 
     package_name = os.environ.get(
         "TTS_WEBUI_EXTENSION_PACKAGE", "tts_webui_extension.mms.main"

@@ -25,16 +25,13 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
 
-// The server is one process per install folder, shared by every launcher object
-// that asks for it. It serves every installed model; when the set of installed
-// models changes it is restarted with a new config on the next generation.
-
 var (
 	regMu    sync.Mutex
 	registry = map[string]*Server{}
 )
 
-// ServerFor is the server of an install folder.
+// ServerFor is the server of an install folder: one per folder, shared by everything in the
+// process that asks for it.
 func ServerFor(root paths.Root) *Server {
 	regMu.Lock()
 	defer regMu.Unlock()
@@ -53,7 +50,12 @@ var ErrBusy = errors.New("the audio.cpp server is busy with another generation")
 // ErrCancelled is what a cancelled generation returns.
 var ErrCancelled = errors.New("the generation was cancelled")
 
-// Server supervises audiocpp_server.
+// Server supervises audiocpp_server. The first generation starts it, on a free loopback
+// port, and one process serves every installed model; when the set of installed models
+// changes it is restarted with a new config at the next generation. It is stopped before a
+// model, the runtime or the platform is removed, and with the app; on Windows the job object
+// also ends it when the launcher is killed. There is no idle stop. It runs one generation at
+// a time: a second one gets ErrBusy.
 type Server struct {
 	root paths.Root
 
@@ -63,6 +65,8 @@ type Server struct {
 	models string // the sorted ids the running config holds
 	// gen is the running generation, nil when there is none.
 	gen *generation
+	// rates are the sample rates read from a first clip, by model id.
+	rates map[string]int
 
 	// ReadyTimeout and SettleTimeout default to 90 s and 8 s (tests shorten them).
 	ReadyTimeout  time.Duration
@@ -151,8 +155,9 @@ type modelConf struct {
 	Preset      map[string]any `json:"default_voice_preset,omitempty"`
 }
 
-// config is the server.json for these models: loopback only, one model loaded
-// at a time, streaming mode (the only mode a client disconnect can stop).
+// config is the server.json for these models: loopback only, one model loaded at a time (a
+// second model swaps the first out of memory), request bodies not logged, and each model in
+// its own mode (Model.Mode).
 func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	backend := "cpu"
 	if p.RowName() == RowVulkan {
@@ -168,13 +173,20 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	conf := map[string]any{
 		"host": "127.0.0.1", "port": port, "backend": backend, "threads": threads,
 		"lazy_load": true, "max_loaded_models": 1, "log_request_body": false,
+		// Known gap, from reading the code only: a reference clip over about 16 s (24 kHz
+		// mono) is larger than this as base64, while the page sends up to 30 s
+		// (referenceWav.ts, about 1.4 MB) and Speak accepts MaxReference. The only real run
+		// used a 5.6 s clip; whether audio.cpp enforces this for speech was not tried.
 		"max_request_body_bytes": 1 << 20,
 	}
 	var ms []modelConf
 	for _, m := range models {
-		ms = append(ms, modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
-			Task: "tts", Mode: "streaming", LoadOptions: m.LoadOptions,
-			Preset: map[string]any{"voice_id": m.DefaultVoice}})
+		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
+			Task: "tts", Mode: m.mode(), LoadOptions: m.LoadOptions}
+		if m.DefaultVoice != "" {
+			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
+		}
+		ms = append(ms, mc)
 	}
 	conf["models"] = ms
 	return json.MarshalIndent(conf, "", "  ")
@@ -228,7 +240,11 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 	if err := os.WriteFile(confPath, conf, 0o644); err != nil {
 		return "", err
 	}
-	c, err := p.Command(nil, []string{"server", "--config", confPath})
+	var pl platform.Platform = p
+	if env := espeakEnv(p, models); len(env) > 0 {
+		pl = p.WithEnv(env)
+	}
+	c, err := pl.Command(nil, []string{"server", "--config", confPath})
 	if err != nil {
 		return "", err
 	}
@@ -261,6 +277,26 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 	}
 	s.proc, s.port, s.models = proc, port, key
 	return base, nil
+}
+
+// espeakEnv is what a model that is phonemized by eSpeak needs in the server's
+// environment: its folder first on PATH (the DLL is found by name) and as
+// ESPEAK_DATA_PATH (the folder that holds espeak-ng-data).
+func espeakEnv(p *Platform, models []Model) []string {
+	var env []string
+	path := os.Getenv("PATH")
+	for _, m := range models {
+		if m.Espeak == "" {
+			continue
+		}
+		dir := filepath.Join(p.ModelDir(m), m.Espeak)
+		path = dir + string(os.PathListSeparator) + path
+		env = []string{"ESPEAK_DATA_PATH=" + dir}
+	}
+	if env == nil {
+		return nil
+	}
+	return append(env, "PATH="+path)
 }
 
 func tail(lines []string, n int) string {
@@ -299,6 +335,26 @@ type SpeakRequest struct {
 	Model string // a Model.ID
 	Input string
 	Voice string // "" = the model's default
+	// Reference is a WAV of the voice to clone (at most 5 MiB: the server's limit for an
+	// inline reference). It replaces Voice. ReferenceText is its transcript: sent only to a
+	// model that takes it (Model.ReferenceText), because the others refuse the request.
+	Reference     []byte
+	ReferenceText string
+}
+
+// MaxReference is what the audio.cpp server takes as an inline reference clip.
+const MaxReference = 5 << 20
+
+// extra are the request fields the reference clip adds to /v1/audio/speech.
+func (r SpeakRequest) extra(m Model) map[string]any {
+	if len(r.Reference) == 0 {
+		return nil
+	}
+	x := map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
+	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
+		x["reference_text"] = t
+	}
+	return x
 }
 
 // Clip is the audio of a finished generation.
@@ -311,9 +367,10 @@ type Clip struct {
 
 const maxPCM = 512 << 20
 
-// Speak generates one clip: it asks the server for a streamed answer (SSE) and
-// collects the PCM. Closing the stream is how the server is told to stop, so
-// Cancel works by cancelling the request's context.
+// Speak generates one clip. A streaming model is asked for a streamed answer (SSE) and the
+// PCM is collected; an offline one is asked for the whole WAV. Cancel works by cancelling
+// the request's context, which closes the request; settle then makes sure the server
+// stopped working on it.
 func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	m, ok := s.modelByID(r.Model)
 	if !ok {
@@ -326,7 +383,20 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if voice == "" {
 		voice = m.DefaultVoice
 	}
-	if !m.HasVoice(voice) {
+	if len(r.Reference) > 0 {
+		if len(r.Reference) > MaxReference {
+			return Clip{}, fmt.Errorf("the reference clip is %d MB: audio.cpp takes at most 5 MB inline", len(r.Reference)>>20)
+		}
+		if len(r.Reference) < 12 || string(r.Reference[:4]) != "RIFF" || string(r.Reference[8:12]) != "WAVE" {
+			return Clip{}, errors.New("the reference clip is not a WAV file")
+		}
+		voice = "" // a reference replaces the model's own voice
+	}
+	switch {
+	case len(r.Reference) > 0: // the reference is the voice
+	case len(m.Voices) == 0 && voice != "":
+		return Clip{}, fmt.Errorf("%q has no built-in voices (the audio.cpp spec lists none): leave the voice empty", m.ID)
+	case len(m.Voices) > 0 && !m.HasVoice(voice):
 		return Clip{}, fmt.Errorf("%q has no voice %q (it has %s)", m.ID, voice, strings.Join(m.Voices, ", "))
 	}
 	s.mu.Lock()
@@ -353,7 +423,16 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		}
 		return Clip{}, err
 	}
-	pcm, err := s.stream(gctx, base, m, voice, r.Input)
+	var pcm []byte
+	rate := m.rate()
+	if m.mode() == "offline" {
+		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, r.extra(m))
+	} else {
+		pcm, err = s.stream(gctx, base, m, voice, r.Input, r.extra(m))
+		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
+			rate = s.rateOf(gctx, base, m, voice, r.extra(m))
+		}
+	}
 	if gctx.Err() != nil {
 		// The client side of the stream is closed: the server stops within an event
 		// or two. Check that it did, and stop it when it did not.
@@ -366,7 +445,134 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if len(pcm) == 0 {
 		return Clip{}, errors.New("the audio.cpp server returned no audio")
 	}
-	return Clip{WAV: pcmWAV(pcm, m.rate()), Seconds: float64(len(pcm)) / 2 / float64(m.rate()), Model: m, Voice: voice}, nil
+	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voiceLabel(voice, r)}, nil
+}
+
+// voiceLabel is what the saved clip says about its voice.
+func voiceLabel(voice string, r SpeakRequest) string {
+	if len(r.Reference) > 0 {
+		return "reference clip"
+	}
+	return voice
+}
+
+// withFields is a with b added.
+func withFields(a, b map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range a {
+		out[k] = v
+	}
+	for k, v := range b {
+		out[k] = v
+	}
+	return out
+}
+
+// speechBody is the request body of /v1/audio/speech; the voice is left out for a
+// model that has none.
+func speechBody(m Model, voice, input string, extra map[string]any) []byte {
+	b := map[string]any{"model": m.ID, "input": input}
+	if voice != "" {
+		b["voice"] = voice
+	}
+	for k, v := range extra {
+		b[k] = v
+	}
+	out, _ := json.Marshal(b)
+	return out
+}
+
+// whole asks for the whole clip as a WAV (a model in offline mode has no stream) and
+// returns its PCM and the rate in its header. Closing the request does not stop an
+// offline run: Speak's settle step stops the server when it does not go idle.
+func (s *Server) whole(ctx context.Context, base string, m Model, voice, input string, extra map[string]any) ([]byte, int, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech",
+		bytes.NewReader(speechBody(m, voice, input, withFields(extra, map[string]any{"response_format": "wav"}))))
+	if err != nil {
+		return nil, 0, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := s.client().Do(req)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return nil, 0, fmt.Errorf("the audio.cpp server answered HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	}
+	wav, err := io.ReadAll(io.LimitReader(resp.Body, maxPCM+1))
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(wav) > maxPCM {
+		return nil, 0, errors.New("the clip is longer than 512 MB of audio")
+	}
+	pcm, rate, err := parseWAV(wav)
+	if err != nil {
+		return nil, 0, fmt.Errorf("the audio.cpp server's WAV: %w", err)
+	}
+	return pcm, rate, nil
+}
+
+// parseWAV returns the PCM of a 16-bit mono WAV and its sample rate.
+func parseWAV(b []byte) ([]byte, int, error) {
+	if len(b) < 12 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" {
+		return nil, 0, errors.New("not a WAV file")
+	}
+	rate, bits, ch := 0, 0, 0
+	for i := 12; i+8 <= len(b); {
+		id, n := string(b[i:i+4]), int(binary.LittleEndian.Uint32(b[i+4:i+8]))
+		body := b[i+8:]
+		if n > len(body) {
+			n = len(body)
+		}
+		switch id {
+		case "fmt ":
+			if n < 16 {
+				return nil, 0, errors.New("a short fmt chunk")
+			}
+			ch = int(binary.LittleEndian.Uint16(body[2:4]))
+			rate = int(binary.LittleEndian.Uint32(body[4:8]))
+			bits = int(binary.LittleEndian.Uint16(body[14:16]))
+		case "data":
+			if rate == 0 {
+				return nil, 0, errors.New("data before fmt")
+			}
+			if bits != 16 || ch != 1 {
+				return nil, 0, fmt.Errorf("%d-bit %d-channel audio: only 16-bit mono is handled", bits, ch)
+			}
+			return body[:n], rate, nil
+		}
+		i += 8 + n + n%2
+	}
+	return nil, 0, errors.New("no data chunk")
+}
+
+// rateOf is the sample rate of a streaming model whose rate is not pinned (no model spec
+// states one): the stream carries bare PCM, so the first time such a model is used a
+// one-word clip is asked for as a WAV and its header is read. The answer is kept for the
+// life of the process; if that fails it is 24000. A rate cannot just be assumed: Piper
+// Lessac (an offline model, whose rate whole reads from its WAV) is 22050 Hz and would play
+// too fast at 24000.
+func (s *Server) rateOf(ctx context.Context, base string, m Model, voice string, extra map[string]any) int {
+	s.mu.Lock()
+	if r, ok := s.rates[m.ID]; ok {
+		s.mu.Unlock()
+		return r
+	}
+	s.mu.Unlock()
+	_, rate, err := s.whole(ctx, base, m, voice, "Hello.", extra)
+	if err != nil || rate <= 0 {
+		return m.rate() // 24000: what every model checked so far streams
+	}
+	s.mu.Lock()
+	if s.rates == nil {
+		s.rates = map[string]int{}
+	}
+	s.rates[m.ID] = rate
+	s.mu.Unlock()
+	return rate
 }
 
 func (m Model) rate() int {
@@ -376,9 +582,8 @@ func (m Model) rate() int {
 	return 24000
 }
 
-func (s *Server) stream(ctx context.Context, base string, m Model, voice, input string) ([]byte, error) {
-	body, _ := json.Marshal(map[string]any{"model": m.ID, "input": input, "voice": voice,
-		"response_format": "pcm", "stream_format": "sse"})
+func (s *Server) stream(ctx context.Context, base string, m Model, voice, input string, extra map[string]any) ([]byte, error) {
+	body := speechBody(m, voice, input, withFields(extra, map[string]any{"response_format": "pcm", "stream_format": "sse"}))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech", bytes.NewReader(body))
 	if err != nil {
 		return nil, err
@@ -436,10 +641,20 @@ func (s *Server) stream(ctx context.Context, base string, m Model, voice, input 
 	return pcm, nil
 }
 
-// settle checks, after a cancelled stream, that the server went back to idle: a
-// request with a short busy timeout is refused with 503 while a generation still
-// runs. If it is still busy after SettleTimeout the server is stopped (the next
-// generation starts it again). It reports whether it had to stop it.
+// settle checks, after a cancelled generation, that the server went back to idle, and stops
+// it if it is still busy after SettleTimeout (the next generation starts it again). It
+// reports whether it had to stop it. Measured against audiocpp_server v0.9.6 (CPU build,
+// Windows), not read from its docs:
+//
+//   - Streaming mode, SSE request, client closes: the run stops; the next short request is
+//     answered in about a second.
+//   - Offline mode, plain request, client closes: the run is not cancelled. It finishes on
+//     its own and the server answers nothing else until then, so stopping the process is the
+//     only cancel.
+//   - GET /health and GET /v1/models answer at once while busy, so they say nothing about
+//     it. A request with busy_timeout_ms does: 503 server_busy.
+//
+// The stop has only been tried against a fake server, and cancel was not tried with Kokoro.
 func (s *Server) settle(base string) (killed bool) {
 	limit := s.SettleTimeout
 	if limit == 0 {
@@ -456,8 +671,9 @@ func (s *Server) settle(base string) (killed bool) {
 	return true
 }
 
-// idle asks for a one-word clip with busy_timeout_ms 1000: 200 means the model
-// was free, 503 that it is still busy with the abandoned run.
+// idle asks the first of the served models for a one-word clip, with its default voice, no
+// reference clip and busy_timeout_ms 1000. 200 means the server was free; 503, like any
+// other failure, counts as still busy.
 func (s *Server) idle(base string) bool {
 	s.mu.Lock()
 	model := ""
@@ -469,8 +685,11 @@ func (s *Server) idle(base string) bool {
 	if !ok {
 		return true
 	}
-	body, _ := json.Marshal(map[string]any{"model": m.ID, "input": "ok", "voice": m.DefaultVoice,
-		"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000})
+	extra := map[string]any{"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000}
+	if m.mode() == "offline" {
+		extra = map[string]any{"response_format": "wav", "busy_timeout_ms": 1000}
+	}
+	body := speechBody(m, m.DefaultVoice, "ok", extra)
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/audio/speech", bytes.NewReader(body))

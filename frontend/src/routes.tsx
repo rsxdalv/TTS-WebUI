@@ -1,6 +1,8 @@
 import React, { Suspense, lazy } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
+import { RegisteredPage } from "./ext-host/RegisteredPage";
+import { LEGACY_MODEL_PAGES } from "./functions/legacyModelPages";
 
 /**
  * The routes of the app.
@@ -16,6 +18,7 @@ import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 const Home = lazy(() => import("./pages/index"));
 
 /** The model lists. */
+const MergedGroupPage = lazy(() => import("./pages/merged-group"));
 const TextToSpeech = lazy(() => import("./pages/text-to-speech"));
 const SpeechToText = lazy(() => import("./pages/speech-to-text"));
 const AudioMusicGeneration = lazy(() =>
@@ -35,26 +38,25 @@ const Assistant = lazy(() => import("./pages/assistant"));
 /** The tools pages. */
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
-const ToolsApiConfig = lazy(() => import("./pages/tools/api_config"));
-const ToolsOpenAITTSApi = lazy(() => import("./pages/tools/openai_tts_api"));
-const ToolsPipList = lazy(() => import("./pages/tools/pip_list"));
-const ToolsExtensions = lazy(() => import("./pages/tools/extensions"));
-const ToolsCustomExtensions = lazy(() => import("./pages/tools/custom_extensions"));
+const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
+const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
+const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
+const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
-const GradioPage = lazy(() => import("./pages/gradio"));
-const GradioKokoroPage = lazy(() => import("./pages/gradio/kokoro"));
-const GradioTabPage = lazy(() => import("./pages/gradio/tab"));
-const ZeroGradioIndex = lazy(() => import("./pages/zero-gradio"));
-const ZeroGradioEngine = lazy(() => import("./pages/zero-gradio/engine"));
-const ZeroGradioStage = lazy(() => import("./pages/zero-gradio/stage"));
+const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
+const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
+const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
+const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
+const SpacePage = lazy(() => import("./pages/spaces/space"));
+const ModelAbout = lazy(() => import("./pages/about"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
+const EnginesOverview = lazy(() => import("./pages/engines/overview"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
-const ToolsLogViewer = lazy(() => import("./pages/tools/log_viewer"));
 
 
 /** The outputs pages. */
@@ -65,41 +67,8 @@ const OutputsFfmpegMetadata = lazy(() =>
 const OutputsGenerations = lazy(() => import("./pages/outputs/generations"));
 const OutputsVoiceDrafts = lazy(() => import("./pages/outputs/voice-drafts"));
 
-/** The text-to-speech pages. */
-const Bark = lazy(() => import("./pages/text-to-speech/bark"));
-const BarkGeneration = lazy(() =>
-  import("./pages/text-to-speech/bark/generation")
-);
-const BarkVoiceGeneration = lazy(() =>
-  import("./pages/text-to-speech/bark/bark_voice_generation")
-);
-const BarkVoices = lazy(() => import("./pages/text-to-speech/bark/voices"));
-const BarkSettings = lazy(() =>
-  import("./pages/text-to-speech/bark/bark_settings")
-);
-const BarkVocosNpz = lazy(() =>
-  import("./pages/text-to-speech/bark/vocos_npz")
-);
-const Chatterbox = lazy(() => import("./pages/text-to-speech/chatterbox"));
-const Kokoro = lazy(() => import("./pages/text-to-speech/kokoro"));
-const MahaTts = lazy(() => import("./pages/text-to-speech/maha-tts"));
+/** The text-to-speech pages (the models' own pages ship with their extensions: see functions/legacyModelPages.ts). */
 const MinimaxTts = lazy(() => import("./pages/text-to-speech/minimax-tts"));
-const Mms = lazy(() => import("./pages/text-to-speech/mms"));
-const Tortoise = lazy(() => import("./pages/text-to-speech/tortoise"));
-const Vallex = lazy(() => import("./pages/text-to-speech/vallex"));
-
-/** The audio-conversion pages. */
-const Demucs = lazy(() => import("./pages/audio-conversion/demucs"));
-const Rvc = lazy(() => import("./pages/audio-conversion/rvc"));
-const VocosWav = lazy(() => import("./pages/audio-conversion/vocos_wav"));
-
-/** The audio-music-generation pages. */
-const AceStep = lazy(() => import("./pages/audio-music-generation/ace-step"));
-const Magnet = lazy(() => import("./pages/audio-music-generation/magnet"));
-const Musicgen = lazy(() => import("./pages/audio-music-generation/musicgen"));
-const StableAudio = lazy(() =>
-  import("./pages/audio-music-generation/stable-audio")
-);
 
 /** The extension pages. */
 const Extension = lazy(() => import("./pages/extensions/[name]"));
@@ -125,12 +94,6 @@ const Loading = () => (
   </div>
 );
 
-/** Redirects to another path and keeps the query string (/engine?pkg=...). */
-const RedirectKeepingSearch = ({ to }: { to: string }) => {
-  const { search } = useLocation();
-  return <Navigate to={to + search} replace />;
-};
-
 export const AppRoutes = () => (
   <Suspense fallback={<Loading />}>
     <Routes>
@@ -141,45 +104,25 @@ export const AppRoutes = () => (
       <Route path="/placeholder" element={<Placeholder />} />
       <Route path="/test-gradio-proxy" element={<TestGradioProxy />} />
 
-      <Route path="/text-to-speech" element={<TextToSpeech />} />
-      <Route path="/speech-to-text" element={<SpeechToText />} />
-      <Route path="/text-to-speech/bark" element={<Bark />} />
-      <Route
-        path="/text-to-speech/bark/generation"
-        element={<BarkGeneration />}
-      />
-      <Route
-        path="/text-to-speech/bark/bark_voice_generation"
-        element={<BarkVoiceGeneration />}
-      />
-      <Route path="/text-to-speech/bark/voices" element={<BarkVoices />} />
-      <Route
-        path="/text-to-speech/bark/bark_settings"
-        element={<BarkSettings />}
-      />
-      <Route path="/text-to-speech/bark/vocos_npz" element={<BarkVocosNpz />} />
-      <Route path="/text-to-speech/chatterbox" element={<Chatterbox />} />
-      <Route path="/text-to-speech/kokoro" element={<Kokoro />} />
-      <Route path="/text-to-speech/maha-tts" element={<MahaTts />} />
-      <Route path="/text-to-speech/minimax-tts" element={<MinimaxTts />} />
-      <Route path="/text-to-speech/mms" element={<Mms />} />
-      <Route path="/text-to-speech/tortoise" element={<Tortoise />} />
-      <Route path="/text-to-speech/vallex" element={<Vallex />} />
+      {/* A group is the merged list of its models and engines; the original card lists are at /react/<group>. */}
+      <Route path="/text-to-speech" element={<MergedGroupPage group="text-to-speech" />} />
+      <Route path="/speech-to-text" element={<MergedGroupPage group="speech-to-text" />} />
+      {/* The model lists of the original UI, and below them the model pages: /react/<group>/<page>. */}
+      <Route path="/react/text-to-speech" element={<TextToSpeech />} />
+      <Route path="/react/speech-to-text" element={<SpeechToText />} />
+      <Route path="/react/audio-music-generation" element={<AudioMusicGeneration />} />
+      <Route path="/react/audio-conversion" element={<AudioConversion />} />
+      <Route path="/react/conversational-ai" element={<ConversationalAI />} />
+      <Route path="/react/text-to-speech/minimax-tts" element={<MinimaxTts />} />
+      {/* The model pages that used to live here ship with their extensions now; the old addresses open the engine page's Bundled view. */}
+      {Object.entries(LEGACY_MODEL_PAGES).map(([from, to]) => (
+        <Route key={from} path={from} element={<Navigate to={to} replace />} />
+      ))}
 
-      <Route path="/audio-music-generation" element={<AudioMusicGeneration />} />
-      <Route path="/audio-music-generation/ace-step" element={<AceStep />} />
-      <Route path="/audio-music-generation/magnet" element={<Magnet />} />
-      <Route path="/audio-music-generation/musicgen" element={<Musicgen />} />
-      <Route
-        path="/audio-music-generation/stable-audio"
-        element={<StableAudio />}
-      />
+      <Route path="/audio-music-generation" element={<MergedGroupPage group="audio-music-generation" />} />
 
-      <Route path="/audio-conversion" element={<AudioConversion />} />
-      <Route path="/conversational-ai" element={<ConversationalAI />} />
-      <Route path="/audio-conversion/demucs" element={<Demucs />} />
-      <Route path="/audio-conversion/rvc" element={<Rvc />} />
-      <Route path="/audio-conversion/vocos_wav" element={<VocosWav />} />
+      <Route path="/audio-conversion" element={<MergedGroupPage group="audio-conversion" />} />
+      <Route path="/conversational-ai" element={<MergedGroupPage group="conversational-ai" />} />
 
       <Route path="/outputs" element={<Outputs />} />
       <Route
@@ -191,34 +134,32 @@ export const AppRoutes = () => (
 
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
-      <Route path="/tools/api_config" element={<ToolsApiConfig />} />
-      <Route path="/tools/pip_list" element={<ToolsPipList />} />
+      <Route path="/tools/frame-demo" element={<FrameDemo />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
-      <Route path="/tools/openai_tts_api" element={<ToolsOpenAITTSApi />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
+      <Route path="/audiocpp/:model" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />
-      <Route path="/gradio" element={<GradioPage />} />
-      <Route path="/gradio/kokoro" element={<GradioKokoroPage />} />
-      <Route path="/zero-gradio" element={<ZeroGradioIndex />} />
-      <Route path="/zero-gradio/:engine" element={<ZeroGradioEngine />} />
-      <Route path="/zero-gradio/:engine/:stage" element={<ZeroGradioStage />} />
-      <Route path="/gradio/:group" element={<GradioTabPage />} />
-      <Route path="/gradio/:group/:tab" element={<GradioTabPage />} />
-      <Route path="/tools/engines" element={<EnginesIndex />} />
-      <Route path="/tools/engine" element={<EnginePage />} />
-      {/* The old addresses of the Engines pages. */}
-      <Route path="/engines" element={<RedirectKeepingSearch to="/tools/engines" />} />
-      <Route path="/engine" element={<RedirectKeepingSearch to="/tools/engine" />} />
-      <Route path="/tools/extensions" element={<ToolsExtensions />} />
-      <Route path="/tools/custom-extensions" element={<ToolsCustomExtensions />} />
+      <Route path="/onnx/:pkg" element={<OnnxEngines />} />
+      <Route path="/onnx-search" element={<OnnxSearch />} />
+      <Route path="/audiocpp-search" element={<AudioCppSearch />} />
+      <Route path="/react/schema/:id" element={<SchemaPage />} />
+      <Route path="/spaces/:owner/:name" element={<SpacePage />} />
+      <Route path="/about/:family" element={<ModelAbout />} />
+      <Route path="/engines" element={<EnginesOverview />} />
+      <Route path="/python" element={<EnginesIndex />} />
+      <Route path="/react" element={<Navigate to="/python" replace />} />
+      <Route path="/python/:slug" element={<EnginePage />} />
+      <Route path="/tools/installed" element={<ToolsInstalled />} />
+      <Route path="/tools/platforms" element={<ToolsPlatforms />} />
+      <Route path="/launcher" element={<Launcher />} />
+      <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
+      <Route path="/react/ext-page/:id" element={<ExtPage />} />
       <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
-      <Route path="/tools/log_viewer" element={<ToolsLogViewer />} />
-      {/* These two moved to Settings. */}
-      <Route path="/tools/model_location" element={<RedirectKeepingSearch to="/settings/model-location" />} />
-      <Route path="/tools/server_settings" element={<RedirectKeepingSearch to="/settings/server" />} />
+      {/* The Log Viewer is a Settings section now; its old address opens it. */}
+      <Route path="/tools/log_viewer" element={<Navigate to="/settings/logs" replace />} />
 
       {/* Settings is a window, not a page: these open it (on the section) over the home page. */}
       <Route path="/settings" element={<SettingsRedirect />} />
@@ -235,6 +176,8 @@ export const AppRoutes = () => (
       {/* The History pages take the collection from the address: outputs,
           favorites, or collections/<name>. The fixed /outputs/... pages above win. */}
       <Route path="/outputs/:name/:sub?" element={<OutputsHistory />} />
+      {/* Last: a path no page above answers belongs to an add-on module, if one registered it. */}
+      <Route path="*" element={<RegisteredPage />} />
     </Routes>
   </Suspense>
 );

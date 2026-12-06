@@ -34,7 +34,6 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 	}{
 		"stop":              {"/api/go-data/engines/" + k + "/stop", k, "", "127.0.0.1:3000", js, `{}`, 200},
 		"stop bad name":     {"/api/go-data/engines/x/stop", "../x", "", "127.0.0.1:3000", js, `{}`, 400},
-		"stop lan":          {"/api/go-data/engines/" + k + "/stop", k, "", "192.168.1.5:3000", js, `{}`, 403},
 		"stop form":         {"/api/go-data/engines/" + k + "/stop", k, "", "127.0.0.1:3000", "text/plain", `{}`, 415},
 		"stop shim":         {"/api/go-data/engines/" + k + "/stop?variant=shim", k, "", "127.0.0.1:3000", js, `{}`, 200},
 		"stop bad variant":  {"/api/go-data/engines/" + k + "/stop?variant=x%26y", k, "", "127.0.0.1:3000", js, `{}`, 400},
@@ -43,9 +42,13 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 		"autostart on":      {"/api/go-data/extension-config/autostart", "", "autostart", "127.0.0.1:3000", js, `{"package_name":"` + k + `","enabled":true}`, 200},
 		"autostart missing": {"/api/go-data/extension-config/autostart", "", "autostart", "127.0.0.1:3000", js, `{"package_name":"` + k + `"}`, 400},
 		"enable with flag":  {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `","enabled":false}`, 400},
+		"ui-stage":          {"/api/go-data/extension-config/ui-stage", "", "ui-stage", "127.0.0.1:3000", js, `{"package_name":"` + k + `","ui_stage":"bundled"}`, 200},
+		"ui-stage clear":    {"/api/go-data/extension-config/ui-stage", "", "ui-stage", "127.0.0.1:3000", js, `{"package_name":"` + k + `","ui_stage":""}`, 200},
+		"ui-stage missing":  {"/api/go-data/extension-config/ui-stage", "", "ui-stage", "127.0.0.1:3000", js, `{"package_name":"` + k + `"}`, 400},
+		"ui-stage + flag":   {"/api/go-data/extension-config/ui-stage", "", "ui-stage", "127.0.0.1:3000", js, `{"package_name":"` + k + `","ui_stage":"lite","enabled":true}`, 400},
+		"stage on enable":   {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `","ui_stage":"lite"}`, 400},
 		"other op":          {"/api/go-data/extension-config/set-value", "", "set-value", "127.0.0.1:3000", js, `{"package_name":"x"}`, 404},
 		"extra field":       {"/api/go-data/extension-config/enable", "", "enable", "127.0.0.1:3000", js, `{"package_name":"` + k + `","namespace":"x"}`, 400},
-		"lan config":        {"/api/go-data/extension-config/enable", "", "enable", "192.168.1.5:3000", js, `{"package_name":"` + k + `"}`, 403},
 	} {
 		if got := call(c.path, c.pkg, c.op, c.host, c.ct, c.body); got != c.want {
 			t.Errorf("%s: %d, want %d", name, got, c.want)
@@ -58,12 +61,14 @@ func TestExtensionManageForwardsOnlyWhatItShould(t *testing.T) {
 		`POST /api/config/extension-enable {"package_name":"` + k + `"}`,
 		`POST /api/config/extension-disable {"package_name":"` + k + `"}`,
 		`POST /api/config/extension-autostart {"enabled":true,"package_name":"` + k + `"}`,
+		`POST /api/config/extension-ui-stage {"package_name":"` + k + `","ui_stage":"bundled"}`,
+		`POST /api/config/extension-ui-stage {"package_name":"` + k + `","ui_stage":""}`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
-	if n := len(f.requests()); n != 5 {
-		t.Errorf("%d requests reached the control API, want 5:\n%s", n, got)
+	if n := len(f.requests()); n != 7 {
+		t.Errorf("%d requests reached the control API, want 7:\n%s", n, got)
 	}
 }

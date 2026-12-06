@@ -1,0 +1,12 @@
+[
+  {
+    "id": "remsky/Kokoro-TTS-Zero",
+    "family": "kokoro",
+    "note": "Kokoro on ZeroGPU by remsky. Allows framing and works in the frame (checked 2026-11-29)."
+  },
+  {
+    "id": "ResembleAI/chatterbox-turbo-demo",
+    "family": "chatterbox",
+    "note": "Resemble AI's demo of Chatterbox-Turbo (English, with tags such as [laugh]). Allows framing and works in the frame (checked 2026-11-29)."
+  }
+]

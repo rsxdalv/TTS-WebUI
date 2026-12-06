@@ -1,0 +1,23 @@
+{
+  "id": "kokoro-tts",
+  "name": "Kokoro",
+  "pkg": "tts_webui_extension.kokoro",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/kokoro_generate",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

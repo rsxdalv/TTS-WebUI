@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "family": "songbloom",
+  "tagline": "A research model that turns lyrics and a short style clip into a song with vocals and accompaniment.",
+  "summary": "SongBloom is a 2 billion parameter song generator from researchers at Tencent AI Lab, the Chinese University of Hong Kong (Shenzhen), Nanjing University and the Shenzhen Research Institution of Big Data. You give it lyrics marked with tags such as [verse] and [chorus], and it takes the musical style from a 10-second audio clip, not from a text description. It alternates between sketching the song with an autoregressive model and refining it with diffusion, makes 48 kHz stereo, and was trained on Chinese and English songs. This app's extension offers the two 150-second versions, the first one and one with DPO post-training, but not the 240-second version of October 2025. As of December 2026 the authors' code and model repositories are no longer public, so the code and weights linked here are copies.",
+  "facts": [
+    "2B parameters",
+    "Songs up to 2.5 minutes here",
+    "Chinese and English",
+    "48 kHz stereo",
+    "License changed after release",
+    "by Tencent AI Lab and universities"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://cypress-yang.github.io/SongBloom_demo/",
+      "note": "The authors' demo page, with Chinese and English songs to play. Nothing to run there, and its code link is dead."
+    },
+    {
+      "kind": "code",
+      "label": "SongBloom code, TTS WebUI copy",
+      "href": "https://github.com/rsxdalv/tts-webui.SongBloom",
+      "note": "Not the authors' repository: a copy of their code packaged for this app, with the lyric format in its docs folder."
+    },
+    {
+      "kind": "weights",
+      "label": "150-second models, TTS WebUI copy",
+      "href": "https://huggingface.co/rsxdalv/SongBloom",
+      "note": "Not the authors' repository: a copy of both 150-second checkpoints, marked Apache-2.0. See the license warning."
+    },
+    {
+      "kind": "paper",
+      "label": "SongBloom paper",
+      "href": "https://arxiv.org/abs/2506.07634",
+      "note": "Yang et al., 2025, accepted at NeurIPS 2025. Interleaved autoregressive sketching and diffusion refinement."
+    },
+    {
+      "kind": "article",
+      "label": "Tencent's later license terms (archived)",
+      "href": "https://web.archive.org/web/20260201235345/https://github.com/tencent-ailab/SongBloom/blob/master/LICENSE",
+      "note": "The Internet Archive's copy, from February 2026, of the license file in Tencent's SongBloom repository."
+    }
+  ],
+  "caution": "Check the license before you use the model. The first release, in June 2025, put code and weights under Apache 2.0, and the copies linked here still say so. From October 2025 the authors' repository, by then at Tencent AI Lab, carried its own terms instead: academic purposes only, and no commercial or production use under any circumstances."
+}

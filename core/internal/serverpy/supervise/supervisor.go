@@ -1,11 +1,17 @@
-// Package supervise runs the TTS WebUI app process group (Gradio, React UI) under
-// supervision.
+// Package supervise is the launcher's app supervisor. One run is the Go side (the
+// router on the public port, the control API, the engine processes) and the React
+// UI front that Go serves from the static export (frontend/out).
 //
-// It replaces internal/launcher's Supervisor and closes its gaps: per-process
-// readiness (starting, ready, exited, failed), exit code and log tail in the
-// status, a configurable public port, forwarded flags, a switchable gradio
-// entry script and env, React pointed at the public port, and browser opening
-// once each process is ready. There is no auto-restart.
+// No child processes are started for them: the front is an in-process server or a
+// route on the router, and a stand-in runner holds its place in the status until
+// Stop. Parts of the status and of the hooks are left over from when the parts
+// were child processes.
+//
+// The package does not import launcher. The launcher plugs in through Config (see
+// core/internal/launcher/app_supervisor.go).
+//
+// The status reports the readiness of the front, and a browser can be opened once
+// it is ready. There is no auto-restart.
 package supervise
 
 import (
@@ -16,19 +22,16 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
-// Process names, as they appear in the status.
+// Part names. NameReact is the app's one part and the one entry of the status.
 const (
-	NameGradio = "gradio"
-	NameReact  = "react-ui"
+	NameReact = "react-ui"
 	// NameCore is the Go side (router, control API, services). It is held for
 	// the whole run and is not part of the status.
 	NameCore     = "go-core"
@@ -40,20 +43,22 @@ type State string
 
 const (
 	StateStopped  State = "stopped"  // never started, or stopped on request
-	StateStarting State = "starting" // spawned, port not answering yet
-	StateReady    State = "ready"    // port answers
-	StateStopping State = "stopping" // Stop requested, process still alive
-	StateExited   State = "exited"   // ended by itself
+	StateStarting State = "starting" // started, port not answering yet
+	StateReady    State = "ready"    // port accepts a TCP connection
+	StateStopping State = "stopping" // Stop requested, not finished
+	StateExited   State = "exited"   // ended by itself; does not occur today
 	StateFailed   State = "failed"   // could not start, or not ready in time
 	StateDisabled State = "disabled" // not part of this run (NoReact)
 )
 
-// ErrAlreadyRunning is returned by Start while any process is alive. Its text
-// matches what the launcher handlers compare against.
+// ErrAlreadyRunning is returned when a start is refused because the app is
+// already up (see StartParts). Do not reword its text: the launcher compares it, and its start API
+// answers 409 for it.
 var ErrAlreadyRunning = errors.New("app already running")
 
-// ProcessStatus is one entry of the status JSON. name and running are the
-// legacy fields; the rest is additive.
+// ProcessStatus is one entry of the status JSON. name and running are the legacy
+// fields; the rest is additive. No part is a process today, so pid, exit_code and
+// log_tail are never set.
 type ProcessStatus struct {
 	Name     string   `json:"name"`
 	Running  bool     `json:"running"`
@@ -65,8 +70,9 @@ type ProcessStatus struct {
 	LogTail  []string `json:"log_tail,omitempty"`
 }
 
-// runner is the part of *procs.Proc the supervisor uses. A runner that also
-// has `Pid() int` (procs.Proc does) gets its pid reported.
+// runner is the part of *procs.Proc the supervisor uses; frontRunner is the
+// implementation in use. A runner that also has `Pid() int` (procs.Proc does)
+// gets its pid reported.
 type runner interface {
 	Start(ctx context.Context, name string, args []string, cwd string, env []string) error
 	Stop() error
@@ -75,7 +81,8 @@ type runner interface {
 	Lines() []string
 }
 
-// managed is one child. Mutable fields are guarded by Supervisor.mu.
+// managed is one part of a run, or the hold on the Go side. Mutable fields are
+// guarded by Supervisor.mu.
 type managed struct {
 	name  string
 	port  int // the port reported in the status
@@ -121,7 +128,7 @@ func (m *managed) markGone() { // mu held
 
 type statusSub struct{ ch chan string }
 
-// Supervisor manages the app process group.
+// Supervisor holds one run of the app at a time.
 type Supervisor struct {
 	cfg       Config
 	newRunner func() runner
@@ -164,43 +171,28 @@ type procDef struct {
 	name  string
 	port  int
 	probe probeFunc
-	args  []string
-	env   []string
 	// static: no process, the Go front is the child.
 	static bool
 }
 
-// defs builds the child command lines for one run. c is the Config with the
-// Plan applied.
+// defs lists the parts of one run. c is the Config with the Plan applied. The
+// React UI is served by Go from the static export; there is no process to run.
 func (s *Supervisor) defs(c Config) []procDef {
-	base := c.baseEnv()
-
-	gEnv := append([]string(nil), base...)
-	if !c.NoReact {
-		gEnv = append(gEnv, "REACT_UI_PORT="+strconv.Itoa(c.frontPort()))
+	if c.NoReact {
+		return nil
 	}
-	gEnv = append(gEnv, c.GradioEnv...)
-
-	defs := []procDef{{
-		name: NameGradio, port: c.PublicPort, probe: publicProbe(c.PublicTLS, c.GradioPrefix),
-		args: append([]string{"python", c.GradioEntry}, c.gradioArgs()...),
-		env:  gEnv,
-	}}
-	if !c.NoReact {
-		// The Go front serves the static export; there is no process to run.
-		port := c.ReactPort
-		if c.FrontInRouter {
-			port = c.PublicPort // served by the router
-		}
-		defs = append(defs, procDef{name: NameReact, port: port, probe: tcpProbe, static: true})
+	port := c.ReactPort
+	if c.FrontInRouter {
+		port = c.PublicPort // served by the router
 	}
-	return defs
+	return []procDef{{name: NameReact, port: port, probe: tcpProbe, static: true}}
 }
 
-// aliveLocked reports whether any child process is alive.
+// aliveLocked reports whether anything of the run is alive: the front or the Go
+// side.
 func (s *Supervisor) aliveLocked() bool {
 	for _, m := range s.cur {
-		if m.alive && m.name != NameCore {
+		if m.alive {
 			return true
 		}
 	}
@@ -212,19 +204,32 @@ type runState struct {
 	c    Config
 	plan Plan
 	core *react_ui_backend.Core
-	side *GradioSide
+	side *GoSide
 	ctx  context.Context
 }
 
-// Start launches both parts of the app: Gradio and the React UI front.
+// Start is StartParts of NameReact: the Go side and the React UI front.
 func (s *Supervisor) Start(setupCtx context.Context) error {
-	return s.StartParts(setupCtx, NameGradio, NameReact)
+	return s.StartParts(setupCtx, NameReact)
 }
 
-// StartParts launches the named parts (NameGradio, NameReact). With nothing
-// running, it starts a run and only those parts in it. With a run up, it
-// starts the wanted parts that are not alive and leaves the others as they
-// are. ErrAlreadyRunning means every wanted part is already alive.
+// StartParts launches the named parts; NameReact is the only one. With nothing
+// running it starts a run with only those parts in it, and with a run up it starts
+// the wanted parts that are not alive. With NoReact the run is the Go side alone.
+//
+// A fresh run goes in this order. An error ends the start, and a Go side that had
+// started is closed again:
+//
+//  1. Config.Prepare returns the Plan for the run.
+//  2. Config.PrepareFront runs, when the front is wanted.
+//  3. Config.StartGoSide runs. It comes before the front, which may be mounted on
+//     its router. The control API's URL and token go into the shared Core and are
+//     cleared when the side closes.
+//  4. The front starts, then Config.OnStarted is called.
+//
+// ErrAlreadyRunning means every wanted part is already alive, or the previous run
+// is still stopping. Starts are serialized, so two requests at once cannot both
+// bind the ports. setupCtx covers setup work only: the run does not end with it.
 func (s *Supervisor) StartParts(setupCtx context.Context, parts ...string) error {
 	if err := setupCtx.Err(); err != nil {
 		return err
@@ -233,16 +238,13 @@ func (s *Supervisor) StartParts(setupCtx context.Context, parts ...string) error
 	defer s.startMu.Unlock()
 	want := map[string]bool{}
 	for _, p := range parts {
-		if p != NameGradio && p != NameReact {
+		if p != NameReact {
 			return fmt.Errorf("unknown part %q", p)
 		}
 		want[p] = true
 	}
 	if s.cfg.NoReact {
 		delete(want, NameReact)
-	}
-	if len(want) == 0 {
-		return errors.New("nothing to start: the React UI is turned off")
 	}
 	s.mu.Lock()
 	run, running := s.run, s.aliveLocked()
@@ -262,16 +264,23 @@ func (s *Supervisor) StartParts(setupCtx context.Context, parts ...string) error
 // "/" route (in this process, on the public port; its Host and Origin guards use
 // the public port). Otherwise it listens on ReactPort. The returned function
 // ends it.
-func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core, side *GradioSide) (func(), error) {
+func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core, side *GoSide) (func(), error) {
 	cfg := react_ui_backend.Config{
-		Root:          c.Root.Dir(),
-		Port:          c.ReactPort,
-		Routes:        plan.Switches,
-		LAN:           plan.Switches.ProxyLAN,
-		AllowedHosts:  plan.Switches.ProxyAllowedHosts,
-		Core:          core,
-		GradioBackend: gradioBackendURL(c),
-		DevURL:        c.FrontDevURL,
+		Root:         c.Root.Dir(),
+		Port:         c.ReactPort,
+		Routes:       plan.Switches,
+		LAN:          plan.Switches.ProxyLAN,
+		AllowedHosts: plan.Switches.ProxyAllowedHosts,
+		Core:         core,
+		DevURL:       c.FrontDevURL,
+	}
+	// The control port is the launcher's own listener, up before any app. The
+	// normal port blocks the privileged routes and sends people to it.
+	if plan.ControlPort > 0 {
+		cfg.ControlPort = plan.ControlPort
+		if plan.BlockPrivilegedOnMain {
+			cfg.Privileged = react_ui_backend.PrivilegedBlocked
+		}
 	}
 	if c.FrontInRouter && side != nil && side.Router != nil {
 		cfg.Port = c.PublicPort
@@ -297,49 +306,14 @@ func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core
 	return front.Close, nil
 }
 
-// gradioBackendURL is where the React server reaches Gradio: the public port,
-// under GradioPrefix. "" leaves the server's own default.
-func gradioBackendURL(c Config) string {
-	if !c.FrontInRouter || c.PublicPort == 0 {
-		return ""
-	}
-	return fmt.Sprintf("http://127.0.0.1:%d%s/", c.PublicPort, c.GradioPrefix)
-}
-
 // launchChild starts one part. mu is held. The returned managed is always
-// usable in the status; the error is set only for a part that must not fail
-// (Gradio is optional: its failure is a state).
-func (s *Supervisor) launchChild(ctx context.Context, c Config, cwd string, d procDef, closeFront func(), pyOK bool, pyMsg string) (*managed, error) {
+// usable in the status.
+func (s *Supervisor) launchChild(ctx context.Context, d procDef, closeFront func()) (*managed, error) {
 	m := newManaged(d.name, d.port, d.probe)
-	var r runner
-	if d.static {
-		r = newFrontRunner(closeFront)
-	} else {
-		r = s.newRunner()
-	}
-	if d.name == NameGradio && !pyOK {
-		// Not an error: the core runs without Gradio. The status says why.
-		m.state, m.errMsg = StateFailed, pyMsg
-		m.markGone()
-		slog.Warn("gradio not started: " + pyMsg)
-		return m, nil
-	}
-	var pc platform.Command
-	var err error
-	if !d.static { // the Go front is not a program
-		pc, err = c.Platform.Command(nil, d.args)
-	}
-	if err == nil {
-		err = r.Start(ctx, pc.Program, pc.Args, cwd, d.env)
-	}
-	if err != nil {
+	r := newFrontRunner(closeFront) // the Go front is not a program
+	if err := r.Start(ctx, "", nil, "", nil); err != nil {
 		m.state, m.errMsg = StateFailed, err.Error()
 		m.markGone()
-		if d.name == NameGradio {
-			// Optional too: a Gradio that cannot start is a state.
-			slog.Warn("gradio did not start: " + err.Error())
-			return m, nil
-		}
 		return m, fmt.Errorf("starting %s: %w", d.name, err)
 	}
 	m.r, m.alive = r, true
@@ -348,17 +322,9 @@ func (s *Supervisor) launchChild(ctx context.Context, c Config, cwd string, d pr
 	return m, nil
 }
 
-// startFresh starts a run with the wanted parts. setupCtx covers setup work
-// only; the children run under a supervisor-owned context. On a partial start
-// failure everything already started is stopped and the error names the
-// failed child.
+// startFresh starts a run with the wanted parts, under a supervisor-owned context.
+// On a partial start failure everything already started is stopped.
 func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) error {
-	s.releaseCore()
-
-	// Gradio is optional. Without a Python environment it is not started and
-	// the Go core (front, control API, services) runs alone.
-	st := s.cfg.Platform.Status(setupCtx)
-	pyOK, pyMsg := st.Ready, st.Detail
 	var plan Plan
 	if s.cfg.Prepare != nil {
 		var err error
@@ -382,36 +348,39 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 	if plan.PublicTLS {
 		c.PublicTLS = true
 	}
-	if plan.GradioEntry != "" {
-		c.GradioEntry = plan.GradioEntry
-	}
 	if plan.OpenBrowser != nil {
 		c.OpenBrowser = *plan.OpenBrowser
 	}
-	c.GradioEnv = append(append([]string(nil), c.GradioEnv...), plan.GradioEnv...)
 	if !c.NoReact && !c.FrontInRouter && c.ReactPort == c.PublicPort {
 		return fmt.Errorf("ReactPort and PublicPort are both %d", c.PublicPort)
 	}
 
-	core := &react_ui_backend.Core{}
+	// One Core for every run: the control port's front (the launcher's) shares it,
+	// so its pages reach the control API of whichever run is up, and none after.
+	core := s.cfg.Core
+	if core == nil {
+		core = &react_ui_backend.Core{}
+	}
 	// The Go side comes first: the front may be mounted on its router.
-	var side *GradioSide
-	if s.cfg.StartGradioSide != nil {
+	var side *GoSide
+	if s.cfg.StartGoSide != nil {
 		var err error
-		side, err = s.cfg.StartGradioSide(c.Platform)
+		side, err = s.cfg.StartGoSide(c.Platform)
 		if err != nil {
-			return fmt.Errorf("starting the Go side of gradio: %w", err)
+			return fmt.Errorf("starting the Go side: %w", err)
 		}
 	}
 	var closeOnce sync.Once
 	closeSide := func() {
 		if side != nil && side.Close != nil {
-			closeOnce.Do(side.Close)
+			closeOnce.Do(func() {
+				side.Close()
+				core.Set("", "")
+			})
 		}
 	}
 	if side != nil {
 		core.Set(side.CoreURL, side.CoreToken)
-		c.GradioEnv = append(c.GradioEnv, side.Env...)
 	}
 	closeFront := func() {}
 	if want[NameReact] {
@@ -438,10 +407,9 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 	s.pubTLS = c.PublicTLS
 	s.run = &runState{c: c, plan: plan, core: core, side: side, ctx: ctx}
 
-	cwd := c.Root.Dir()
-	gen := make([]*managed, 0, 3)
+	gen := make([]*managed, 0, 2)
 	// The Go side has its own lifetime: it is held by a runner of its own that
-	// lives until Stop, whatever Gradio does. It is not part of the status.
+	// lives until Stop. It is not part of the status.
 	if side != nil && side.Close != nil {
 		hold := newManaged(NameCore, 0, nil)
 		var hr runner = newFrontRunner(closeSide)
@@ -456,7 +424,7 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 		if !want[d.name] {
 			continue
 		}
-		m, err := s.launchChild(ctx, c, cwd, d, closeFront, pyOK, pyMsg)
+		m, err := s.launchChild(ctx, d, closeFront)
 		gen = append(gen, m)
 		s.cur = gen
 		if err != nil {
@@ -474,7 +442,7 @@ func (s *Supervisor) startFresh(setupCtx context.Context, want map[string]bool) 
 		return startErr
 	}
 	if c.OpenBrowser {
-		go s.openBrowsers(ctx, gen, publicURLScheme(c.PublicPort, c.PublicTLS)+c.GradioPrefix, !c.SkipReactTab, c.frontPort())
+		go s.openBrowser(ctx, gen, publicURLScheme(c.frontPort(), c.PublicTLS && c.FrontInRouter))
 	}
 	refs := s.refsLocked()
 	s.mu.Unlock()
@@ -499,8 +467,7 @@ func (s *Supervisor) startMore(setupCtx context.Context, run *runState, want map
 		return ErrAlreadyRunning
 	}
 
-	// The slow work (building the export, checking the Python environment)
-	// happens outside the lock.
+	// The slow work (building the export) happens outside the lock.
 	closeFront := func() {}
 	if need[NameReact] {
 		if s.cfg.PrepareFront != nil {
@@ -513,11 +480,6 @@ func (s *Supervisor) startMore(setupCtx context.Context, run *runState, want map
 			return err
 		}
 	}
-	pyOK, pyMsg := true, ""
-	if need[NameGradio] {
-		st := run.c.Platform.Status(setupCtx)
-		pyOK, pyMsg = st.Ready, st.Detail
-	}
 
 	s.mu.Lock()
 	if s.run != run || !s.aliveLocked() {
@@ -525,13 +487,12 @@ func (s *Supervisor) startMore(setupCtx context.Context, run *runState, want map
 		closeFront()
 		return errors.New("the app was stopped while it was starting")
 	}
-	cwd := run.c.Root.Dir()
 	var startErr error
 	for _, d := range s.defs(run.c) {
 		if !need[d.name] {
 			continue
 		}
-		m, err := s.launchChild(run.ctx, run.c, cwd, d, closeFront, pyOK, pyMsg)
+		m, err := s.launchChild(run.ctx, d, closeFront)
 		kept := s.cur[:0:0]
 		for _, o := range s.cur {
 			if o.name != d.name {
@@ -583,46 +544,16 @@ func (s *Supervisor) refsLocked() []ProcRef {
 	return refs
 }
 
-// StopPart stops one part (NameGradio or NameReact) and leaves the other
-// running. When it was the last part alive, the whole run is stopped, so the
-// Go side and its ports are released.
+// StopPart stops a part. The React UI is the app's only part, so this is Stop:
+// the Go side and its ports are released with it.
 func (s *Supervisor) StopPart(name string) {
-	s.mu.Lock()
-	var m *managed
-	for _, o := range s.cur {
-		if o.name == name && o.alive && !o.stopping {
-			m = o
-		}
-	}
-	if m == nil {
-		s.mu.Unlock()
-		return
-	}
-	m.stopping, m.state, m.errMsg = true, StateStopping, ""
-	m.markGone()
-	s.mu.Unlock()
-	s.publish()
-
-	_ = m.r.Stop()
-	select {
-	case <-m.finished:
-	case <-time.After(5 * time.Second):
-		s.mu.Lock()
-		m.alive, m.state = false, StateStopped
-		s.mu.Unlock()
-	}
-	s.mu.Lock()
-	left := s.aliveLocked()
-	s.mu.Unlock()
-	if !left {
+	if name == NameReact {
 		s.Stop()
-		return
 	}
-	s.publish()
 }
 
-// Stop stops all children and cancels the supervisor context. Children that
-// exited or failed on their own keep their status until the next Start.
+// Stop stops the app and cancels the supervisor context. A part that is no longer
+// alive keeps its status until the next start.
 func (s *Supervisor) Stop() {
 	s.mu.Lock()
 	cancel := s.supCancel
@@ -670,7 +601,7 @@ func (s *Supervisor) stopGeneration(gen []*managed, cancel context.CancelFunc) {
 	s.publish()
 }
 
-// Restart stops then starts; the new children get a fresh supervisor context.
+// Restart stops then starts; the new run gets a fresh supervisor context.
 func (s *Supervisor) Restart(setupCtx context.Context) error {
 	s.Stop()
 	return s.Start(setupCtx)
@@ -737,57 +668,32 @@ func (s *Supervisor) probeLoop(ctx context.Context, m *managed) {
 	}
 }
 
-// openBrowsers opens the public URL when Gradio is ready, then the React URL
-// when React is ready. React's tab is skipped if Gradio never became ready.
-func (s *Supervisor) openBrowsers(ctx context.Context, gen []*managed, pubURL string, reactTab bool, reactPort int) {
-	wait := func(m *managed) bool {
-		select {
-		case <-m.ready:
-			return true
-		default:
+// openBrowser opens the app's URL once the React UI is ready.
+func (s *Supervisor) openBrowser(ctx context.Context, gen []*managed, url string) {
+	for _, m := range gen {
+		if m.name != NameReact {
+			continue
 		}
 		select {
 		case <-m.ready:
-			return true
 		case <-m.gone:
 			select {
 			case <-m.ready:
-				return true
 			default:
-				return false
+				return
 			}
 		case <-ctx.Done():
-			return false
+			return
 		}
-	}
-	open := func(url string) {
 		if err := s.cfg.Opener(url); err != nil {
 			slog.Warn("could not open browser", "url", url, "err", err)
 		}
-	}
-	noGradio := false
-	for _, m := range gen {
-		switch m.name {
-		case NameGradio:
-			// A Gradio that is not coming (not installed, died) does not keep the
-			// React tab from opening: the Go core is the app. Then the Vite UI is
-			// the only page there is, so it opens even where the launcher would
-			// otherwise leave it out.
-			if wait(m) {
-				open(pubURL)
-			} else {
-				noGradio = true
-			}
-		case NameReact:
-			if !(reactTab || noGradio) || !wait(m) {
-				return
-			}
-			open(fmt.Sprintf("http://127.0.0.1:%d", reactPort))
-		}
+		return
 	}
 }
 
-// Statuses returns the current status of every process.
+// Statuses returns the status of the React part, the one entry there is. The Go
+// side is not listed.
 func (s *Supervisor) Statuses() []ProcessStatus {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -799,19 +705,13 @@ func (s *Supervisor) statusesLocked() []ProcessStatus {
 	for _, m := range s.cur {
 		byName[m.name] = m
 	}
-	out := make([]ProcessStatus, 0, 2)
-	for _, name := range []string{NameGradio, NameReact} {
+	out := make([]ProcessStatus, 0, 1)
+	for _, name := range []string{NameReact} {
 		m := byName[name]
 		if m == nil {
-			st := ProcessStatus{Name: name, State: StateStopped}
-			switch name {
-			case NameGradio:
-				st.Port = s.publicPortLocked()
-			case NameReact:
-				st.Port = s.cfg.frontPort()
-				if s.cfg.NoReact {
-					st.State, st.Port = StateDisabled, 0
-				}
+			st := ProcessStatus{Name: name, State: StateStopped, Port: s.cfg.frontPort()}
+			if s.cfg.NoReact {
+				st.State, st.Port = StateDisabled, 0
 			}
 			out = append(out, st)
 			continue
@@ -884,17 +784,6 @@ func (s *Supervisor) pubTLSLocked() bool {
 	return s.cfg.PublicTLS
 }
 
-// publicProbe is the readiness probe of the public port.
-func publicProbe(useTLS bool, prefix string) probeFunc {
-	if prefix != "" {
-		return pathProbe(useTLS, prefix)
-	}
-	if useTLS {
-		return httpsProbe
-	}
-	return httpProbe
-}
-
 func (s *Supervisor) publicPortLocked() int {
 	if s.pub != 0 {
 		return s.pub
@@ -902,13 +791,16 @@ func (s *Supervisor) publicPortLocked() int {
 	return s.cfg.PublicPort
 }
 
-// AppLink returns the public URL when it answers, else "".
+// AppLink returns the public URL when it answers with a status from 200 to 399,
+// else "". The router answers 502 while the front is still starting, which is not
+// a link yet. Over TLS the certificate is not verified: this only asks our own
+// router on 127.0.0.1, and the certificate is usually issued for another name.
 func (s *Supervisor) AppLink() string {
 	s.mu.Lock()
 	port := s.publicPortLocked()
 	useTLS := s.pubTLSLocked()
 	s.mu.Unlock()
-	url := publicURLScheme(port, useTLS) + s.cfg.GradioPrefix
+	url := publicURLScheme(port, useTLS)
 	client := &http.Client{Timeout: 500 * time.Millisecond}
 	if useTLS {
 		client.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, DisableKeepAlives: true}
@@ -918,32 +810,16 @@ func (s *Supervisor) AppLink() string {
 		return ""
 	}
 	_ = resp.Body.Close()
-	// The Go proxy answers 502 while Gradio is still starting; that is not a link yet.
 	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
 		return ""
 	}
 	return url
 }
 
-// releaseCore closes the Go side of an earlier run that is still held (its
-// Gradio died or never started, and nothing else is alive), so a new Start can
-// bind the same ports.
-func (s *Supervisor) releaseCore() {
+// Running reports whether anything of the app is alive: the front, or the Go
+// side alone (NoReact).
+func (s *Supervisor) Running() bool {
 	s.mu.Lock()
-	var hold *managed
-	for _, m := range s.cur {
-		if m.name == NameCore && m.alive && !m.stopping {
-			m.stopping, m.state = true, StateStopping
-			hold = m
-		}
-	}
-	s.mu.Unlock()
-	if hold == nil {
-		return
-	}
-	_ = hold.r.Stop()
-	select {
-	case <-hold.finished:
-	case <-time.After(5 * time.Second):
-	}
+	defer s.mu.Unlock()
+	return s.aliveLocked()
 }

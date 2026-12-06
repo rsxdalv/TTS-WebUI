@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/supervise"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/switches"
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
 // proxyConfig is what config.json says about who may reach the app: the address
@@ -16,25 +18,80 @@ import (
 type proxyConfig struct {
 	ServerName   string
 	AllowedHosts []string
+	// The control port (proxy.control_port, proxy.control_loopback_only,
+	// proxy.block_privileged_on_main): the listener of the privileged actions.
+	ControlPort         int
+	ControlLoopbackOnly bool
+	BlockOnMain         bool
+	// BlockAddOns (proxy.block_add_ons_on_control, on by default): the control port
+	// does not serve add-on modules, whose scripts would run next to the installer.
+	BlockAddOns bool
+}
+
+// defaultProxyConfig is what a config.json without those keys means: a control
+// port on this computer only, and the normal port blocks the privileged routes.
+func defaultProxyConfig() proxyConfig {
+	return proxyConfig{ControlPort: react_ui_backend.DefaultControlPort, ControlLoopbackOnly: true, BlockOnMain: true, BlockAddOns: true}
 }
 
 func readProxyConfig(rootDir string) proxyConfig {
 	b, err := os.ReadFile(filepath.Join(rootDir, "config.json"))
 	if err != nil {
-		return proxyConfig{}
+		return defaultProxyConfig()
 	}
 	var doc struct {
 		Options struct {
 			ServerName string `json:"server_name"`
 		} `json:"gradio_interface_options"`
 		Proxy struct {
-			AllowedHosts []string `json:"allowed_hosts"`
+			AllowedHosts        []string `json:"allowed_hosts"`
+			ControlPort         *int     `json:"control_port"`
+			ControlLoopbackOnly *bool    `json:"control_loopback_only"`
+			BlockOnMain         *bool    `json:"block_privileged_on_main"`
+			BlockAddOns         *bool    `json:"block_add_ons_on_control"`
 		} `json:"proxy"`
 	}
 	if json.Unmarshal(b, &doc) != nil {
-		return proxyConfig{}
+		return defaultProxyConfig()
 	}
-	return proxyConfig{ServerName: doc.Options.ServerName, AllowedHosts: doc.Proxy.AllowedHosts}
+	pc := defaultProxyConfig()
+	pc.ServerName, pc.AllowedHosts = doc.Options.ServerName, doc.Proxy.AllowedHosts
+	if p := doc.Proxy.ControlPort; p != nil && *p >= 1 && *p <= 65535 {
+		pc.ControlPort = *p
+	}
+	if v := doc.Proxy.ControlLoopbackOnly; v != nil {
+		pc.ControlLoopbackOnly = *v
+	}
+	if v := doc.Proxy.BlockOnMain; v != nil {
+		pc.BlockOnMain = *v
+	}
+	if v := doc.Proxy.BlockAddOns; v != nil {
+		pc.BlockAddOns = *v
+	}
+	return pc
+}
+
+// ControlPort is the port of the control listener from config.json
+// (proxy.control_port; 7999 when it does not say or says something that is not a
+// port). The launcher listens here from the moment it starts.
+func ControlPort(rootDir string) int { return readProxyConfig(rootDir).ControlPort }
+
+// controlPlan fills the plan with what the normal port needs to know about the
+// control port (launchedOn: the port the launcher was told to listen on, 0 for
+// the configured one). A control port equal to the public port cannot be (one port,
+// one listener): the normal port then blocks nothing and the launcher's start
+// fails on the port in use.
+func controlPlan(plan *supervise.Plan, rootDir string, publicPort, launchedOn int) {
+	pc := readProxyConfig(rootDir)
+	if launchedOn != 0 {
+		pc.ControlPort = launchedOn // the launcher was started with --port
+	}
+	if pc.ControlPort == publicPort {
+		slog.Warn("config.json proxy.control_port is the public port; the normal port blocks nothing", "port", publicPort)
+		return
+	}
+	plan.ControlPort = pc.ControlPort
+	plan.BlockPrivilegedOnMain = pc.BlockOnMain
 }
 
 // lan: the app is set to listen on something other than this computer.

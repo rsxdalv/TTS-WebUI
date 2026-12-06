@@ -52,9 +52,39 @@ func fakeServer() {
 	mux.HandleFunc("/v1/audio/speech", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Model, Input, Voice string
-			BusyTimeoutMS       int `json:"busy_timeout_ms"`
+			BusyTimeoutMS       int    `json:"busy_timeout_ms"`
+			ResponseFormat      string `json:"response_format"`
+			VoiceRef            struct {
+				Type, Data string
+			} `json:"voice_ref"`
+			ReferenceText string `json:"reference_text"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		// AUDIOCPP_FAKE_NEEDREF=1: a cloning-only model, like XTTS v2.
+		if os.Getenv("AUDIOCPP_FAKE_NEEDREF") == "1" && req.VoiceRef.Data == "" {
+			w.WriteHeader(http.StatusInternalServerError)
+			fmt.Fprint(w, `{"error":{"message":"fake_clone: voice cloning requires a reference WAV (--voice-ref)"}}`)
+			return
+		}
+		if req.VoiceRef.Data != "" {
+			wav, err := base64.StdEncoding.DecodeString(req.VoiceRef.Data)
+			if req.VoiceRef.Type != "base64" || err != nil || string(wav) != "RIFFxxxxWAVEref" || req.Voice != "" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprintf(w, `{"error":{"message":"bad reference: type %q voice %q"}}`, req.VoiceRef.Type, req.Voice)
+				return
+			}
+			if os.Getenv("AUDIOCPP_FAKE_NOTEXT") == "1" {
+				if req.ReferenceText != "" {
+					w.WriteHeader(http.StatusInternalServerError)
+					fmt.Fprint(w, `{"error":{"message":"unknown request option: reference_text"}}`)
+					return
+				}
+			} else if req.ReferenceText != "what was said" {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"error":{"message":"the transcript did not arrive"}}`)
+				return
+			}
+		}
 		if busy.Load() {
 			wait := time.Duration(req.BusyTimeoutMS) * time.Millisecond
 			time.Sleep(wait)
@@ -63,6 +93,15 @@ func fakeServer() {
 				fmt.Fprint(w, `{"error":{"code":"server_busy"}}`)
 				return
 			}
+		}
+		if req.ResponseFormat == "wav" {
+			rate := 22050
+			if v, err := strconv.Atoi(os.Getenv("AUDIOCPP_FAKE_RATE")); err == nil {
+				rate = v
+			}
+			w.Header().Set("Content-Type", "audio/wav")
+			w.Write(pcmWAV(make([]byte, 2*rate/2), rate)) // half a second
+			return
 		}
 		if req.Voice == "broken" {
 			w.Header().Set("Content-Type", "text/event-stream")
@@ -110,11 +149,15 @@ func fakeServer() {
 // serverFixture is an install folder with the fake server as audiocpp_server and
 // one installed model.
 func serverFixture(t *testing.T, mode string) (*Server, Model) {
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "pocket_tts", SampleRate: 24000,
+		Voices: []string{"alba", "broken"}, DefaultVoice: "alba", Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	return serverFixtureFor(t, mode, m)
+}
+
+func serverFixtureFor(t *testing.T, mode string, m Model) (*Server, Model) {
 	t.Helper()
 	root, _ := paths.New(t.TempDir())
 	exe, _ := os.Executable()
-	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "pocket_tts", SampleRate: 24000,
-		Voices: []string{"alba", "broken"}, DefaultVoice: "alba", Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
 	p := New(Options{Root: root, Models: []Model{m}})
 	if err := os.MkdirAll(p.BinDir(), 0o755); err != nil {
 		t.Fatal(err)
@@ -290,4 +333,107 @@ func waitFor(t *testing.T, cond func() bool) {
 		time.Sleep(50 * time.Millisecond)
 	}
 	t.Fatal("condition not met in 10 s")
+}
+
+// A model in offline mode has no stream: the clip is asked for as a WAV and the rate is
+// the one in its header (not a pinned 24000).
+func TestAnOfflineModelIsAskedForAWavAndKeepsItsRate(t *testing.T) {
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", Mode: "offline",
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	t.Setenv("AUDIOCPP_FAKE_RATE", "16000")
+	clip, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := binary.LittleEndian.Uint32(clip.WAV[24:28]); got != 16000 {
+		t.Errorf("sample rate %d, want the header's 16000", got)
+	}
+	if clip.Seconds < 0.49 || clip.Seconds > 0.51 {
+		t.Errorf("seconds = %v", clip.Seconds)
+	}
+}
+
+// A streaming model whose rate is not pinned gets it from a one-word WAV, once.
+func TestAStreamingModelWithoutARateReadsItFromAProbe(t *testing.T) {
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x",
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	t.Setenv("AUDIOCPP_FAKE_RATE", "44100")
+	clip, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := binary.LittleEndian.Uint32(clip.WAV[24:28]); got != 44100 {
+		t.Errorf("sample rate %d, want the probe's 44100", got)
+	}
+	if s.rates["fake"] != 44100 {
+		t.Errorf("rates = %v", s.rates)
+	}
+}
+
+func TestAModelWithNoVoicesTakesNone(t *testing.T) {
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", SampleRate: 24000,
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello", Voice: "zed"}); err == nil || !strings.Contains(err.Error(), "no built-in voices") {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello"}); err != nil {
+		t.Errorf("a voiceless request failed: %v", err)
+	}
+	if b := string(speechBody(m, "", "x", nil)); strings.Contains(b, "voice") {
+		t.Errorf("body = %s", b)
+	}
+}
+
+func TestParseWAVReadsRateAndPCM(t *testing.T) {
+	pcm, rate, err := parseWAV(pcmWAV([]byte{1, 2, 3, 4}, 12345))
+	if err != nil || rate != 12345 || len(pcm) != 4 {
+		t.Errorf("%v %d %v", pcm, rate, err)
+	}
+	for _, bad := range [][]byte{nil, []byte("RIFFxxxxWAVE"), []byte("not a wav at all")} {
+		if _, _, err := parseWAV(bad); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+}
+
+// A reference clip is sent inline as voice_ref in place of the voice, with its transcript; a
+// model that only clones needs it, and a bad one is refused before the server is asked.
+func TestAReferenceClipReplacesTheVoice(t *testing.T) {
+	t.Setenv("AUDIOCPP_FAKE_NEEDREF", "1")
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", SampleRate: 24000, Clone: true, ReferenceText: "optional",
+		Voices: []string{"alba"}, DefaultVoice: "alba", Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	ctx := context.Background()
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello"}); err == nil || !strings.Contains(err.Error(), "requires a reference WAV") {
+		t.Errorf("without a reference: %v", err)
+	}
+	clip, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Voice: "alba", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: " what was said "})
+	if err != nil || len(clip.WAV) == 0 || clip.Voice != "reference clip" {
+		t.Errorf("with a reference: %v, voice %q", err, clip.Voice)
+	}
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Reference: []byte("not a wav at all")}); err == nil || !strings.Contains(err.Error(), "not a WAV") {
+		t.Errorf("a reference that is not a WAV: %v", err)
+	}
+	big := append([]byte("RIFFxxxxWAVE"), make([]byte, MaxReference)...)
+	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Reference: big}); err == nil || !strings.Contains(err.Error(), "at most 5 MB") {
+		t.Errorf("a reference over 5 MB: %v", err)
+	}
+	if x := (SpeakRequest{}).extra(m); x != nil {
+		t.Errorf("no reference, extra = %v", x)
+	}
+}
+
+// A model that does not list reference_text refuses a request that has it, so the transcript is
+// only sent to a model that takes it.
+func TestTheTranscriptGoesOnlyToAModelThatTakesIt(t *testing.T) {
+	t.Setenv("AUDIOCPP_FAKE_NOTEXT", "1")
+	m := Model{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Family: "x", SampleRate: 24000, Clone: true,
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}}}
+	s, _ := serverFixtureFor(t, "", m)
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: "what was said"}); err != nil {
+		t.Errorf("a model without the option was sent the transcript: %v", err)
+	}
 }

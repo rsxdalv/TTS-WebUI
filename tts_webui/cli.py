@@ -97,13 +97,6 @@ def troubleshoot() -> None:
         typer.echo("Warning: requirements.txt not found in project root.")
         errors += 1
 
-    server = project_root / "server_core.py"
-    if server.exists():
-        typer.echo("Found server_core.py")
-    else:
-        typer.echo("Warning: server_core.py not found. The app may not start.")
-        errors += 1
-
     try:
         import importlib
 

@@ -15,7 +15,8 @@ var requiredKeys = []string{
 	"extension_website", "extension_platform_version",
 }
 
-// validateEntry is _validate_entry: "" when fine, else the reason.
+// validateEntry is _validate_entry: "" when fine, else the reason. It checks the keys and the "requires" list, not
+// what "requirements" says.
 func validateEntry(e *Obj) string {
 	var missing, bad []string
 	for _, k := range requiredKeys {
@@ -120,9 +121,14 @@ type AddResult struct {
 	JSON   string `json:"json"`
 }
 
-// Add is _add_to_external: append entries whose package_name is not yet in
-// the external file's "tabs", and write the file (indent 4, UTF-8). Go is the
-// only writer. A file that exists but is not a JSON object is left alone.
+// Add appends to "tabs" of extensions.external.json the entries whose package_name is neither there already nor seen
+// earlier in this call. Go is the file's only writer. A file that is not a JSON object, or whose "tabs" is not a list,
+// is refused, not replaced. The write is atomic and keeps key order (ordjson.go, indent 4, UTF-8 as is), so a
+// hand-edited file is not reshuffled.
+//
+// Known gap: the whitelist of the entry-based install does not cover Add. A later install by name reads
+// "requirements" from this file unchecked ("Add from JSON" takes this path), so a pasted option or local path reaches
+// pip.
 func (s *Store) Add(raw []any) (AddResult, error) {
 	var entries []*Obj
 	for i, v := range raw {

@@ -7,6 +7,7 @@ import { ModelDropdown, UnloadModelButton } from "./component/ModelDropdown";
 import { Button } from "./ui/button";
 import { RadioWithLabel } from "./component/RadioWithLabel";
 import { BotIcon, CpuIcon, KeyboardMusicIcon } from "lucide-react";
+import { fetchOptionList } from "../functions/fetchOptionList";
 
 const Speaker = ({
   mahaParams,
@@ -20,18 +21,14 @@ const Speaker = ({
 
   const fetchOptions = async () => {
     setLoading(true);
-    const response = await fetch("/api/gradio/maha_tts_refresh_voices", {
-      method: "POST",
-    });
-
-    const result = await response.json();
-    setOptions(result);
+    setOptions(await fetchOptionList("/api/gradio/maha_tts_refresh_voices"));
     setLoading(false);
   };
 
   const openVoices = async () => {
-    await fetch("/api/gradio/tortoise_open_voices", {
+    await fetch("/api/gradio/open_folder", {
       method: "POST",
+      body: JSON.stringify({ path: "voices/tortoise" }),
     });
   };
 

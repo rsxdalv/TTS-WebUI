@@ -209,9 +209,9 @@ func TestServerSettingsHideSecretsAndMerge(t *testing.T) {
 		}
 	}
 
-	// null removes the password; a pair sets it; bad input is refused before the core.
+	// null removes the password; a login cannot be set any more; bad input is refused before the core.
 	n := len(f.requests())
-	for _, bad := range []string{`{"server_port":0}`, `{"server_port":70000}`, `{"nope":1}`, `{"auth":{"user":"a"}}`, `{"server_name":"a\nb"}`, `[1]`, `{"server_port":"1"}`} {
+	for _, bad := range []string{`{"server_port":0}`, `{"server_port":70000}`, `{"nope":1}`, `{"auth":{"user":"a"}}`, `{"auth":{"user":"a","password":"b"}}`, `{"server_name":"a\nb"}`, `[1]`, `{"server_port":"1"}`} {
 		if r := request(t, "PUT", front+"/api/go-data/server-settings", strings.NewReader(bad), jsonHdr); r.StatusCode != 400 {
 			t.Errorf("%s: %d", bad, r.StatusCode)
 		}
@@ -272,28 +272,6 @@ func TestServerSettingsAllowedHosts(t *testing.T) {
 	for _, q := range f.requests()[n:] {
 		if strings.HasPrefix(q, "POST") {
 			t.Fatalf("a bad request wrote: %s", q)
-		}
-	}
-}
-
-// server_name decides whether the app listens on the network, so changing it (or
-// the login or the HTTPS files) is not allowed from a request that came over the network.
-func TestServerSettingsWritesNeedALoopbackHost(t *testing.T) {
-	f := newFakeCore(t)
-	core := &Core{}
-	core.Set(f.srv.URL, fakeToken)
-	h := newServerSettings(core, "/gradio-legacy")
-
-	req := httptest.NewRequest(http.MethodPut, "http://192.168.1.5:7770/api/go-data/server-settings", strings.NewReader(`{"server_name":"0.0.0.0"}`))
-	req.Header.Set("Content-Type", "application/json")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-	if rec.Code != http.StatusForbidden {
-		t.Fatalf("over the network: %d %s", rec.Code, rec.Body.String())
-	}
-	for _, q := range f.requests() {
-		if strings.HasPrefix(q, "POST") {
-			t.Fatalf("a refused request wrote: %s", q)
 		}
 	}
 }

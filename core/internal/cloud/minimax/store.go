@@ -2,7 +2,7 @@
 // synchronous text-to-speech API (POST <base>/v1/t2a_v2), the clip saved in
 // outputs/ in the layout the History page reads. It replaces what the Python
 // extension extensions/builtin/extension_minimax_cloud_tts does for the Vite
-// page, so the page works without the Gradio host; the Gradio tab is untouched.
+// page, so the page works without Python or Gradio.
 //
 // It reuses the rules of platform/openai (P5): the key is kept by Go in a file
 // the browser routes never read, no answer carries it, an error text has it

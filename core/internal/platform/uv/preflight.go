@@ -20,7 +20,8 @@ const windowsMaxPath = 259
 const restMB = 1000
 
 // checkPathLength refuses an install whose deepest file would pass the Windows
-// path limit, before anything is downloaded.
+// path limit, before the venv is made. It does not look at whether long paths
+// are on.
 func checkPathLength(goos, venv string) error {
 	if goos != "windows" || len(venv)+venvPathBudget <= windowsMaxPath {
 		return nil

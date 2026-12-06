@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "family": "ace-step",
+  "tagline": "An open music generation model that makes songs with vocals, or instrumentals, from a description and lyrics.",
+  "summary": "ACE-Step is a music model co-led by ACE Studio and StepFun. The first version (3.5B) is diffusion-based, sings in 19 languages, and can make variations, repaint parts of a track and edit lyrics. ACE-Step 1.5 adds a language model that plans the song before a diffusion transformer renders it, takes lyrics in 50+ languages, makes 10 seconds to 10 minutes of audio, and has 2B and larger 4B (XL) transformers. In this app the Python extension runs the first version and audio.cpp runs 1.5. The code and weights of the first version are under Apache-2.0, those of 1.5 under MIT.",
+  "facts": ["Songs and instrumentals", "50+ languages (1.5)", "Up to 10 minutes (1.5)", "Repaint and cover", "Apache-2.0 (v1), MIT (1.5)", "by ACE Studio and StepFun"],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "ACE-Step 1.5 demo",
+      "href": "https://huggingface.co/spaces/ACE-Music/Ace-Step-v1.5",
+      "note": "The makers' own Hugging Face Space for version 1.5. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "ACE-Step v1 demo",
+      "href": "https://huggingface.co/spaces/ACE-Music/ACE-Step",
+      "note": "The makers' Space for the first version. It opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "ACE-Step 1.5 on GitHub",
+      "href": "https://github.com/ACE-Music/ACE-Step-1.5",
+      "note": "The current code: installation, which model fits how much video memory, editing tasks and LoRA training."
+    },
+    {
+      "kind": "code",
+      "label": "ACE-Step v1 on GitHub",
+      "href": "https://github.com/ACE-Music/ACE-Step",
+      "note": "The first version, with its user guide and training instructions."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: ACE-Step 1.5",
+      "href": "https://huggingface.co/ACE-Music/Ace-Step1.5",
+      "note": "The 1.5 turbo checkpoint and what its makers say about the training data. MIT license, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: 1.5 XL turbo",
+      "href": "https://huggingface.co/ACE-Music/acestep-v15-xl-turbo",
+      "note": "The 4B turbo transformer. It needs more video memory than the 2B one. MIT license."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: ACE-Step v1 3.5B",
+      "href": "https://huggingface.co/ACE-Music/ACE-Step-v1-3.5B",
+      "note": "The first version's weights, with its limitations listed. Apache-2.0, not gated."
+    },
+    {
+      "kind": "paper",
+      "label": "ACE-Step 1.5 technical report",
+      "href": "https://arxiv.org/abs/2602.00744",
+      "note": "Gong et al., 2026. The planner language model and the diffusion transformer."
+    },
+    {
+      "kind": "paper",
+      "label": "ACE-Step technical report",
+      "href": "https://arxiv.org/abs/2506.00045",
+      "note": "Gong et al., 2025. The first version."
+    },
+    {
+      "kind": "article",
+      "label": "ACE-Step 1.5 project page",
+      "href": "https://ace-music.github.io/ace-step-v1.5.github.io/",
+      "note": "The makers' page for version 1.5."
+    }
+  ],
+  "caution": "ACE-Step's README warns that some websites pose as the project, and says not to trust or pay them. It also asks users to check that generated music is original, to say that AI was involved, and to get permission before adapting protected styles or material."
+}

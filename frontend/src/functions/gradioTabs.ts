@@ -2,15 +2,15 @@ import React from "react";
 import { goGetJson } from "./goData";
 
 /**
- * The tabs of the Gradio UI, read from the same list Gradio builds them from
- * (the extension catalog the Go core serves), so the menu does not need a
- * running Gradio and lists exactly what the UI would: a group per top-level
- * tab ("💬 Text-to-Speech") with the extensions of that class inside it
- * ("Kokoro", "Bark (uv)", ...). Deeper tabs stay inside the frame.
+ * The tabs the Gradio UI used to have, read from the extension catalog the Go
+ * core serves: a group per top-level tab ("💬 Text-to-Speech") with the
+ * extensions of that class inside it ("Kokoro", "Bark", ...). The Gradio
+ * host is gone; what is left is the list of engines by package and name (the
+ * GPU memory list) and the old /gradio/<group>/<tab> addresses, which
+ * redirect to the engine page.
  *
  * An extension that runs as its own process ("proxy": "native", installed or
- * not) carries its package name, so the page opens it directly; the others
- * are tabs of the Gradio app itself and open in a frame.
+ * not) carries its package name.
  */
 export type GradioTab = {
   label: string;
@@ -18,6 +18,8 @@ export type GradioTab = {
   children: GradioTab[];
   /** Set for an extension that runs in its own venv: its package name. */
   pkg?: string;
+  /** Status of the entry from the catalog: "unstable", "early-access", "planned", "mac", "onnx", "no-python", "uv". */
+  tags?: string[];
 };
 
 /** "💬 Text-to-Speech" -> "text-to-speech"; the same words Gradio's head script matches on. */
@@ -29,10 +31,11 @@ export const tabSlug = (label: string): string =>
     .replace(/ /g, "-");
 
 /**
- * The top-level tabs, in the order of tts_webui/gradio/all_tabs.py: the
- * extension_class of the catalog and the title Gradio shows. A class that is
- * not here has no Gradio tab: audiocpp, and "extensions" and "settings", whose
- * pages are React pages now (Tools menu). Keep in step with all_tabs().
+ * The top-level groups, in the order Gradio used to build its tabs (it builds
+ * none any more): the
+ * extension_class of the catalog and the title the group had. A class that is
+ * not here has no menu group: audiocpp, and "extensions" and "settings", whose
+ * pages are React pages now (Tools menu).
  */
 const GROUPS: { cls: string; label: string }[] = [
   { cls: "text-to-speech", label: "💬 Text-to-Speech" },
@@ -52,7 +55,12 @@ type CatalogEntry = {
   extension_class?: string;
   /** A React page replaces the entry's Gradio tab (extensions.json "react_page"). */
   react_page?: string;
+  tags?: string[];
 };
+
+/** The catalog marks an engine that runs in its own venv with a "(uv)" ending its name: the name without it, and the badge for it. */
+const UV_SUFFIX = /\s*\(uv\)\s*$/i;
+export const withoutUv = (name: string): string => name.replace(UV_SUFFIX, "");
 
 const unique = (tabs: GradioTab[]): GradioTab[] => {
   const seen = new Map<string, number>();
@@ -69,12 +77,17 @@ export const tabsFromCatalog = (catalog: CatalogEntry[]): GradioTab[] =>
     const children = unique(
       catalog
         .filter((e) => e.extension_class === cls && !e.react_page && tabSlug(e.name || ""))
-        .map((e) => ({
-          label: e.name,
-          slug: tabSlug(e.name),
-          children: [],
-          ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
-        }))
+        .map((e) => {
+          // the slug keeps the catalog's full name, so the links of an engine do not change with its label
+          const tags = [...(e.tags ?? []), ...(UV_SUFFIX.test(e.name) && !e.tags?.includes("uv") ? ["uv"] : [])];
+          return {
+            label: withoutUv(e.name),
+            slug: tabSlug(e.name),
+            children: [],
+            ...(e.proxy === "native" ? { pkg: e.package_name } : {}),
+            ...(tags.length ? { tags } : {}),
+          };
+        })
     );
     return children.length ? [{ label, slug: tabSlug(label), children }] : [];
   });

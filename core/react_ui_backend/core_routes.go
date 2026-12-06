@@ -18,14 +18,16 @@ func init() {
 		Handler:  func(d Deps) http.Handler { return newPipList(d.Core) },
 	})
 	RegisterClaim(Claim{
-		Switch:   "core-logs",
-		Patterns: []string{"GET /api/go-data/logs/{op}", "POST /api/go-data/logs/{op}"},
-		Handler:  func(d Deps) http.Handler { return newLogs(d.Core) },
+		Switch:    "core-logs",
+		Patterns:  []string{"GET /api/go-data/logs/{op}", "POST /api/go-data/logs/{op}"},
+		LocalOnly: []string{"POST /api/go-data/logs/{op}"},
+		Handler:   func(d Deps) http.Handler { return newLogs(d.Core) },
 	})
 	RegisterClaim(Claim{
-		Switch:   "core-model-locations",
-		Patterns: []string{"GET /api/go-data/model-locations", "PUT /api/go-data/model-locations"},
-		Handler:  func(d Deps) http.Handler { return newModelLocations(d.Core) },
+		Switch:    "core-model-locations",
+		Patterns:  []string{"GET /api/go-data/model-locations", "PUT /api/go-data/model-locations"},
+		LocalOnly: []string{"PUT /api/go-data/model-locations"},
+		Handler:   func(d Deps) http.Handler { return newModelLocations(d.Core) },
 	})
 }
 

@@ -16,8 +16,9 @@ import (
 // The file reading path (Parse) keeps encoding/json: there the message only
 // goes to the log, and the file parser is the frozen one.
 //
-// json.loads also accepts NaN and Infinity; this scanner does not (see
-// INTEGRATION.md: Go refuses them, and the file writer cannot write them).
+// json.loads also accepts NaN and Infinity; this scanner refuses them, because
+// the file writer cannot write them back. testdata/pyjson_golden.jsonl, written
+// by testdata/make_pyjson_golden.py, holds what json.loads answers.
 
 // pyJSONError is a JSON error with CPython's message and position.
 type pyJSONError struct {

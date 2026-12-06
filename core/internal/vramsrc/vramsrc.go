@@ -1,5 +1,5 @@
-// Package vramsrc says how much GPU memory each part of the app holds: the
-// Gradio host, every running extension, the audio.cpp server.
+// Package vramsrc says how much GPU memory each part of the app holds: every
+// running extension, the audio.cpp server.
 //
 // The parts that start processes (the supervisor, the extension manager, the
 // audio.cpp server) each register a named provider of Sources. Collect then

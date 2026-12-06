@@ -47,7 +47,7 @@ const QUICK_LINKS = [
     Icon: PlugIcon,
   },
   {
-    href: "/tools/engines",
+    href: "/engines",
     title: "Engines",
     text: "Install, start and stop the models' engines.",
     Icon: BlocksIcon,
@@ -76,7 +76,7 @@ export default function Home() {
         <title>TTS WebUI</title>
       </Head>
       <div className="flex w-full max-w-6xl flex-col gap-10 py-2">
-        <section className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
+        <section className="rounded-2xl border bg-card p-6 text-card-foreground shadow-xs sm:p-8">
           <h2 className="text-3xl font-bold tracking-tight">
             Speech, music and voices, on your own machine.
           </h2>
@@ -86,13 +86,13 @@ export default function Home() {
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
-              href="/text-to-speech/kokoro"
+              href="/python/kokoro?stage=bundled"
               className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground hover:bg-primary/90"
             >
               Start with Kokoro <ArrowRightIcon className="h-4 w-4" />
             </Link>
             <Link
-              href="/tools/engines"
+              href="/engines"
               className="inline-flex items-center rounded-md border px-4 py-2 font-medium hover:bg-muted"
             >
               Manage engines
@@ -118,7 +118,7 @@ export default function Home() {
               <Link
                 key={href}
                 href={href}
-                className="flex items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-sm transition-shadow hover:shadow-md"
+                className="flex items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground shadow-xs transition-shadow hover:shadow-md"
               >
                 <Icon className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
                 <span>
@@ -146,7 +146,7 @@ export default function Home() {
                 type="button"
                 aria-label="Clear the filter"
                 onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted"
+                className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted"
               >
                 <XIcon className="h-4 w-4" />
               </button>

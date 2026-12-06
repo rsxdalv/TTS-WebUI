@@ -1,0 +1,78 @@
+{
+  "id": "bark-tts",
+  "name": "Bark",
+  "pkg": "tts_webui_extension.bark",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/bark",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "tab",
+        "refresh",
+        "voice_language",
+        "voice_speaker",
+        "voice_v2",
+        "npz_audio",
+        "voices_audio",
+        "vg_tokenizer",
+        "vg_use_gpu",
+        "vg_audio",
+        "vg_filename",
+        "vg_preview",
+        "text_use_gpu",
+        "text_use_small",
+        "coarse_use_gpu",
+        "coarse_use_small",
+        "fine_use_gpu",
+        "fine_use_small",
+        "codec_use_gpu",
+        "settings_note"
+      ]
+    },
+    "npz_list": {
+      "url": "/api/gradio/reload_old_generation_dropdown",
+      "method": "POST",
+      "omit": [
+        "refresh"
+      ]
+    },
+    "encodec": {
+      "url": "/api/gradio/encodec_decode",
+      "method": "POST"
+    },
+    "save_voice": {
+      "url": "/api/go-data/outputs-save-voice",
+      "method": "POST"
+    },
+    "voice_generate": {
+      "url": "/api/gradio/bark_voice_generate",
+      "method": "POST"
+    },
+    "tokenizer_load": {
+      "url": "/api/gradio/bark_voice_tokenizer_load",
+      "method": "POST"
+    },
+    "get_config": {
+      "url": "/api/gradio/get_config_bark",
+      "method": "POST"
+    },
+    "save_config": {
+      "url": "/api/gradio/save_config_bark",
+      "method": "POST"
+    },
+    "voices": {
+      "url": "/api/go-data/bark-voices",
+      "method": "GET"
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.patch"
+    ],
+    "logic": []
+  }
+}

@@ -80,7 +80,7 @@ export const sendToMagnet = (melody?: string) => {
     (magnetParams: MagnetParams = initialMagnetParams) =>
       ({ ...magnetParams, melody } as MagnetParams)
   );
-  router.push("/magnet");
+  router.push("/python/magnet?stage=bundled");
 };
 
 export const useMagnetParams = () =>

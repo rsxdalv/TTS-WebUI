@@ -9,13 +9,21 @@ repository). **Both are pushed to `main`** (fast-forward, no force):
   starts the harness server with `host="127.0.0.1"` itself, so Kokoro is loopback-only whichever
   harness release the engine venv has (checked against the unpatched harness).
 
-**Still open:** the harness fix is not released. The repository publishes to PyPI by itself when
-`version` in `pyproject.toml` is bumped on `main` (`build_wheel.yml`: wheel, GitHub release, TestPyPI,
-then PyPI), and every push without a bump ends red at the TestPyPI upload (400, the version exists;
-the tag check runs in a shallow checkout without tags), which also refreshes the `v1.5.0` GitHub
-release wheel. Engine venvs install the harness from PyPI (1.5.0, without the fix), so **MMS, which
-does not pass `host`, still binds `0.0.0.0` without a key** until a release is published, or until MMS
-passes `host="127.0.0.1"` itself like the Kokoro patch does.
+**State of 2026-11-29: released.** The harness is on PyPI as 1.5.1 (loopback by default, the registration
+key, `stream_fn` for `stream: true`) and 1.5.2 (generations run off the event loop and one at a time, found
+by running the Chatterbox registrar as a real engine process: `/voices` hung for the whole generation and
+two streams shared one GPU model). Kokoro (`1ad5f35`) and Chatterbox (`cf1d9a9`, then 4.2.4) register
+themselves; the in-repo adapters (`tts_webui/openai_adapters`) were retired. Engine venvs created before a
+release keep the harness they have (the engine's `openai_tts_api>=...` pin only applies to new installs and
+updates): **MMS, which does not pass `host`, binds `0.0.0.0` without a key in a venv that still has 1.5.0.**
+Streaming needs `chunked` (Chatterbox's registrar defaults it on for streams): the engine yields one piece of
+audio per text chunk, and the fallback splitter (`tts_webui/utils/split_text_functions.py`, used where
+tortoise is not installed) now splits at sentence ends instead of every 200 characters.
+
+How the harness gets released (still true): the repository publishes to PyPI by itself when `version` in
+`pyproject.toml` is bumped on `main` (`build_wheel.yml`: wheel, GitHub release, TestPyPI, then PyPI), and
+every push without a bump ends red at the TestPyPI upload (400, the version exists; the tag check runs in a
+shallow checkout without tags).
 
 | Patch | Repository | Base |
 |---|---|---|
@@ -54,3 +62,34 @@ passes `host="127.0.0.1"` itself like the Kokoro patch does.
 - **Not checked:** the core starting these engines itself (on-demand start through `extprocs`), and a
   fresh uv install of MMS or Kokoro with the new dependency. That needs the integration install
   redeployed with the current build.
+
+## 2026-11-29: the other five engines, and streaming in the harness (all pushed to `main`)
+
+Each engine registers itself from its own repository (the Kokoro pattern: `openai_api_adapter.py`
+with `register()`, called from `extension__tts_generation_webui()`, loopback host, dependency on
+`tts_webui_extension.openai_tts_api>=1.3.4`). The code was recovered from the in-repo adapters that were
+tried and removed (`91a011c^:tts_webui/openai_adapters/`), so the behaviour fixes are kept. No version
+bumps, no releases.
+
+| Patch | Repository | Pushed |
+|---|---|---|
+| `openai_tts_api-0002-harness-stream-fn.patch` | `rsxdalv/tts_webui_extension.openai_tts_api` | `ab58195` |
+| `chatterbox-0001-register-with-the-openai-api.patch` | `rsxdalv/tts_webui_extension.chatterbox` | `cf1d9a9` |
+| `styletts2-0001-register-with-the-openai-api.patch` | `rsxdalv/tts_webui_extension.styletts2` | `c752840` |
+| `f5_tts-0001-register-with-the-openai-api.patch` | `rsxdalv/tts_webui_extension.f5_tts` | `1ca4445` |
+| `vall_e_x-0001-register-with-the-openai-api.patch` | `rsxdalv/tts_webui_extension.vall_e_x` | `33e8a93` |
+| `higgs_v2-0001-register-with-the-openai-api.patch` | `rsxdalv/tts_webui_extension.higgs_v2` | `282d2a2` (new behaviour: the legacy server had no Higgs path) |
+
+- **Streaming:** the harness takes an optional `stream_fn` (an iterable of bytes sent as `audio/wav`;
+  `harness.wav_stream` builds one from the chunks an engine yields). Chatterbox passes its `tts_stream`
+  when the installed harness has the parameter. Like the loopback fix, it needs a harness release to reach
+  the engine venvs.
+- **Checked:** the registrars and the patched harness with the engines faked (call mapping, presets,
+  `register()` on and off, a streamed request that delivers the header and first chunk while the engine
+  still runs, and a plain one that returns one WAV); the harness repo's own tests (10). **Not run:** any
+  of the five engines for real, an engine started by the core on a request, an install that picks up the
+  new dependency.
+- **Catalog:** `openai_model` for these five (and Kokoro) is not in `extensions.json` yet. Add each line only
+  once installs have the registrar and the dependency (installs come from `@main`), as in "Adding an
+  engine" in `OPENAI-API.md`: before that, a stopped engine would be started on request and the request
+  would wait 90 seconds and fail.

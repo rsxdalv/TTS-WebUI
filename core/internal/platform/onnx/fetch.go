@@ -20,6 +20,7 @@ import (
 // download fetches url into dest. The bytes go to dest+".part" and are renamed
 // only after the checksum matches, so a cancelled or corrupt download never
 // leaves something that looks complete. progress is called about every 5%.
+// Not verified: a wrong checksum against the real downloads on Windows.
 func download(ctx context.Context, client *http.Client, url, wantSHA, dest string, progress func(done, total int64)) error {
 	if client == nil {
 		client = http.DefaultClient
@@ -91,8 +92,8 @@ func received(done, total int64) string {
 }
 
 // extractTarBz2 unpacks a .tar.bz2 into dest, dropping the one top-level folder
-// the archives have. Only regular files and folders are written; a path that
-// leaves dest is refused; links and special files are skipped with an error.
+// the archives have. Only regular files and folders are written: a path that
+// leaves dest, a link or a special file fails the whole extraction.
 func extractTarBz2(ctx context.Context, archive, dest string) error {
 	f, err := os.Open(archive)
 	if err != nil {

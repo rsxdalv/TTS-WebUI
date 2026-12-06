@@ -1,5 +1,10 @@
 # Go port contracts
 
+> **2026-11-29: the Gradio host is gone** ([D24](DECISIONS.md)). This was written while it existed: where it speaks of the Gradio host,
+> `gradio-host`, `legacy-env`, `/gradio-legacy` or the micromamba installer, read it as history. Today the launcher starts no Gradio
+> child, every engine runs in its own venv on the uv platform, and what is left of Gradio is inside those venvs
+> ([ZERO-GRADIO.md](ZERO-GRADIO.md)).
+
 Every task in the Go port obeys this file. The originals are the spec for behaviour. This file is the spec for how the
 Go pieces fit together. Line references are to commit `52f85f7`.
 
@@ -41,7 +46,7 @@ launcher decides the install finished.
 | `REACT_UI_PORT` | Port for the legacy `npm start` path and the browser link (`server.py:31`). Default 3000 |
 | `GRADIO_TREE_PORT`, `GRADIO_TREE_URL`, `GRADIO_TREE_HOSTNAME` | Set by `server.py:43-53` itself for the proxy tree. Do not set them from Go |
 | `TTS_WEBUI_API_HOST`, `TTS_WEBUI_API_PORT`, `TTS_WEBUI_DB_PATH` | Database API settings (`tts_webui/database/`) |
-| `.env`, `.env.user` | Loaded by Python from the install root. `.env` is created by Python when missing. Go never writes either |
+| `.env`, `.env.user` | Loaded by Go (`serverpy/appenv`) from the install root. Go creates `.env` when missing and rewrites it for the model locations; nothing writes `.env.user` |
 
 **`init_app.js`** reads no environment variable itself. It needs:
 
@@ -288,7 +293,8 @@ trusts.
 Consequences to keep in mind:
 
 - Without LAN mode, the UI cannot be opened from another device while the proxy is on.
-- Docker runs `python3 server.py --docker` and never uses the launcher, so it is not affected.
+- Docker runs the launcher (`tts-webui launch --docker`, listening on 0.0.0.0:7770), and `docker-compose.yml` turns LAN
+  mode on (`TTS_GO_PROXY_LISTEN=lan`, `TTS_GO_PROXY_ALLOWED_HOSTS`). The old `server.py` start is gone.
 - The internal Next port has no Host or Origin check. It is a random loopback port, so this is no wider than port 3000
   is today.
 

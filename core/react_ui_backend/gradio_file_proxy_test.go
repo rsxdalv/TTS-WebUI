@@ -8,6 +8,9 @@ import (
 	"testing"
 )
 
+// fileProxyPkg is the engine package the file proxy tests ask for (any package an api name belongs to).
+const fileProxyPkg = "tts_webui_extension.mms"
+
 func fileProxyServer(t *testing.T) (*httptest.Server, *[]string) {
 	t.Helper()
 	var seen []string
@@ -32,7 +35,7 @@ func fileProxyServer(t *testing.T) (*httptest.Server, *[]string) {
 	t.Cleanup(gradio.Close)
 
 	mux := http.NewServeMux()
-	mux.Handle("/api/gradio-file-proxy/{path...}", newGradioFileProxy(Deps{GradioBackend: gradio.URL + "/"}))
+	mux.Handle("/api/gradio-file-proxy/{path...}", newGradioFileProxy(Deps{Core: engineCoreFor(t, gradio.Config.Handler)}))
 	front := httptest.NewServer(mux)
 	t.Cleanup(front.Close)
 	return front, &seen
@@ -41,7 +44,7 @@ func fileProxyServer(t *testing.T) (*httptest.Server, *[]string) {
 func TestGradioFileProxy(t *testing.T) {
 	front, seen := fileProxyServer(t)
 
-	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/gradio_api/file=C:/Temp/gradio/a.wav")
+	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/engine/" + fileProxyPkg + "/gradio_api/file=C:/Temp/gradio/a.wav")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +68,7 @@ func TestGradioFileProxy(t *testing.T) {
 func TestGradioFileProxyErrors(t *testing.T) {
 	front, _ := fileProxyServer(t)
 
-	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/missing.bin")
+	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/engine/" + fileProxyPkg + "/missing.bin")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,10 +81,10 @@ func TestGradioFileProxyErrors(t *testing.T) {
 
 	// An unreachable Gradio is a 500, as in the original's catch block.
 	mux := http.NewServeMux()
-	mux.Handle("/api/gradio-file-proxy/{path...}", newGradioFileProxy(Deps{GradioBackend: "http://127.0.0.1:1/"}))
+	mux.Handle("/api/gradio-file-proxy/{path...}", newGradioFileProxy(Deps{Core: downEngineCore(t)}))
 	down := httptest.NewServer(mux)
 	defer down.Close()
-	resp, err = http.Get(down.URL + "/api/gradio-file-proxy/a.wav")
+	resp, err = http.Get(down.URL + "/api/gradio-file-proxy/engine/" + fileProxyPkg + "/a.wav")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +98,7 @@ func TestGradioFileProxyErrors(t *testing.T) {
 // The upstream is always fetched with GET, whatever the method of the request.
 func TestGradioFileProxyUsesGet(t *testing.T) {
 	front, seen := fileProxyServer(t)
-	resp, err := http.Post(front.URL+"/api/gradio-file-proxy/a.wav", "text/plain", strings.NewReader("x"))
+	resp, err := http.Post(front.URL+"/api/gradio-file-proxy/engine/"+fileProxyPkg+"/a.wav", "text/plain", strings.NewReader("x"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +145,7 @@ func TestProxyContentType(t *testing.T) {
 func TestGradioFileProxyDoesNotServeUpstreamDocumentsAsScript(t *testing.T) {
 	front, _ := fileProxyServer(t)
 	for _, name := range []string{"x.html", "x.svg"} {
-		resp, err := http.Get(front.URL + "/api/gradio-file-proxy/gradio_api/file=outputs/" + name)
+		resp, err := http.Get(front.URL + "/api/gradio-file-proxy/engine/" + fileProxyPkg + "/gradio_api/file=outputs/" + name)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -158,7 +161,7 @@ func TestGradioFileProxyDoesNotServeUpstreamDocumentsAsScript(t *testing.T) {
 
 func TestGradioFileProxyKeepsPreviewsAndAddsSafetyHeaders(t *testing.T) {
 	front, _ := fileProxyServer(t)
-	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/gradio_api/file=outputs/a.wav")
+	resp, err := http.Get(front.URL + "/api/gradio-file-proxy/engine/" + fileProxyPkg + "/gradio_api/file=outputs/a.wav")
 	if err != nil {
 		t.Fatal(err)
 	}

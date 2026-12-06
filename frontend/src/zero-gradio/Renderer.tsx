@@ -10,14 +10,111 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
-import type { Engine, Node } from "./engine";
+import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
+import type { Engine, FileData, Node } from "./engine";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
-  "row", "column", "group", "form", "accordion", "markdown", "textbox", "number",
-  "slider", "checkbox", "dropdown", "radio", "button", "audio", "json",
+  "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
+  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html",
 ]);
+
+/**
+ * `gradio_iconbutton`'s value is the name of its icon (the extensions use "refresh" and "folder_open"), not a label: the
+ * names are Material's, drawn here as lucide icons. A name this table lacks is shown as its text.
+ */
+const ICON_BUTTONS: Record<string, { icon: LucideIcon; title: string }> = {
+  refresh: { icon: RefreshCwIcon, title: "Refresh" },
+  folder_open: { icon: FolderOpenIcon, title: "Open folder" },
+  delete: { icon: Trash2Icon, title: "Delete" },
+};
+
+/** `file_types` of a Gradio file component (".json", or a kind: "audio", "image", "video", "text") as the input's `accept`. */
+export const fileAccept = (types: unknown): string | undefined => {
+  const list = (Array.isArray(types) ? types : []).filter((t): t is string => typeof t === "string" && /^(\.[A-Za-z0-9]{1,8}|audio|image|video|text)$/.test(t));
+  return list.length ? list.map((t) => (t.startsWith(".") ? t : `${t}/*`)).join(",") : undefined;
+};
+
+/** The file(s) a `file` component holds, as FileData: one, or a list when the component takes several. */
+const filesOf = (val: unknown): FileData[] => (Array.isArray(val) ? val : val ? [val] : []).filter((f): f is FileData => !!f && typeof f === "object" && typeof (f as FileData).path === "string");
+
+/** A `file` component: pick a file, upload it to the backend, hold its FileData. Read-only (an output), it links to the file instead. */
+function FileField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const val = e.values.get(id);
+  const files = filesOf(val);
+  const multiple = e.prop(id, "file_count") === "multiple";
+  const readOnly = e.prop(id, "interactive") === false;
+  const nameOf = (f: FileData) => f.orig_name ?? f.path.replace(/\\/g, "/").split("/").pop() ?? f.path;
+  return (
+    <Field id={id}>
+      {readOnly ? (
+        files.length ? (
+          <ul className="text-sm">
+            {files.map((f) => {
+              const url = e.fileUrl(f);
+              return <li key={f.path}>{url ? <a className="underline" href={url} download={nameOf(f)}>{nameOf(f)}</a> : nameOf(f)}</li>;
+            })}
+          </ul>
+        ) : (
+          <div className="rounded-md border border-dashed p-3 text-center text-sm text-muted-foreground">no file</div>
+        )
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <Input
+            id={`c${id}`}
+            type="file"
+            accept={fileAccept(e.prop(id, "file_types"))}
+            multiple={multiple}
+            disabled={busy}
+            onChange={async (ev) => {
+              const picked = Array.from(ev.target.files ?? []);
+              ev.target.value = ""; // the same file can be picked again
+              if (!picked.length) return;
+              setBusy(true);
+              setError("");
+              try {
+                const sent = await Promise.all((multiple ? picked : picked.slice(0, 1)).map((f) => e.upload(f)));
+                e.setValue(id, multiple ? sent : sent[0]);
+              } catch (x) {
+                setError(x instanceof Error ? x.message : String(x));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          {files.length ? (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="min-w-0 truncate">{files.map(nameOf).join(", ")}</span>
+              <Button size="sm" variant="ghost" className="h-6 px-2" onClick={() => e.setValue(id, null)}>
+                Clear
+              </Button>
+            </div>
+          ) : null}
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        </div>
+      )}
+    </Field>
+  );
+}
+/**
+ * What a `gr.HTML` shows: the engine's markup in an iframe with an opaque origin (`sandbox=""`: no scripts, no forms, no same-origin)
+ * under a policy that loads nothing from outside (no network, only inline styles and data: images). It never enters this page.
+ */
+export const htmlFrameDocument = (html: string): string =>
+  `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><style>:root{color-scheme:light dark}body{margin:0;font:14px system-ui,sans-serif}</style>${html}`;
+
+/** A frame cannot size itself without scripts: a guess from the markup (about one line per block tag or line break), which the user can drag taller. */
+export const htmlFrameHeight = (html: string): number => {
+  const lines = (html.match(/<\/(h[1-6]|p|div|li|tr|pre)>|<br\s*\/?>/gi) ?? []).length || 1;
+  return Math.min(480, Math.max(48, 24 * lines + 16));
+};
+
 export const unsupportedTypes = (config: { components: { type: string }[] }): string[] =>
   [...new Set(config.components.map((c) => c.type).filter((t) => !SUPPORTED_TYPES.has(t)))];
 
@@ -25,13 +122,11 @@ const Ctx = React.createContext<Engine>(null as any);
 export const useEngine = () => React.useContext(Ctx);
 
 export function Page({ engine }: { engine: Engine }) {
-  useSyncExternalStore(engine.subscribe, engine.snapshot);
+  useSyncExternalStore(engine.subscribe, engine.snapshot, engine.snapshot);
   return (
     <Ctx.Provider value={engine}>
       <div className="flex flex-col gap-3">
-        {engine.config.layout.children?.map((n) => (
-          <Block key={n.id} node={n} />
-        ))}
+        <Kids nodes={engine.config.layout.children} />
       </div>
     </Ctx.Provider>
   );
@@ -51,23 +146,110 @@ function Field({ id, children, inline }: { id: number; children: React.ReactNode
   );
 }
 
+/**
+ * The children of a container. A run of `tabitem` siblings is one tab bar: under a `tabs` node that is all of its children,
+ * and a `gr.Tab` (Gradio calls it `tabitem`) that has no `gr.Tabs` around it (Gradio allows it) gets one made here.
+ */
+function Kids({ nodes, selected, inRow }: { nodes?: Node[]; selected?: unknown; inRow?: boolean }) {
+  const e = useEngine();
+  const out: React.ReactNode[] = [];
+  let run: Node[] = [];
+  const flush = () => {
+    if (run.length) out.push(<TabGroup key={`tabs${run[0].id}`} nodes={run} selected={selected} />);
+    run = [];
+  };
+  for (const n of nodes ?? []) {
+    if (e.comp(n.id)?.type === "tabitem") run.push(n);
+    else {
+      flush();
+      if (!shown(e, n)) continue; // nothing to draw, and no empty slot in a row
+      out.push(inRow ? <RowItem key={n.id} node={n} /> : <Block key={n.id} node={n} />);
+    }
+  }
+  flush();
+  return <>{out}</>;
+}
+
+const CONTAINERS = new Set(["row", "column", "group", "form", "accordion", "tabs", "tabitem"]);
+
+/** Is there anything to draw for this node? A container whose children are all hidden is hidden too, as in Gradio (a `form` of one hidden textbox is no column). */
+function shown(e: Engine, n: Node): boolean {
+  const c = e.comp(n.id);
+  if (!c || e.prop(c.id, "visible") === false) return false;
+  return CONTAINERS.has(c.type) ? (n.children ?? []).some((k) => shown(e, k)) : true;
+}
+
+/**
+ * One child of a row. Gradio shares a row's width by each child's `scale` (default 1) and wraps a child under the others when
+ * its `min_width` (default 160px) no longer fits: a seed box with scale 9 next to a checkbox with scale 1, two columns of 320px.
+ * An icon button keeps the width of its icon.
+ */
+function RowItem({ node }: { node: Node }) {
+  const e = useEngine();
+  const c = e.comp(node.id);
+  const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : d);
+  const style: React.CSSProperties =
+    c?.type === "iconbutton"
+      ? { flex: "none" }
+      : { flex: `${num(e.prop(node.id, "scale"), 1)} 1 0%`, minWidth: `min(${num(e.prop(node.id, "min_width"), 160)}px, 100%)` };
+  return (
+    <div className="flex min-w-0 flex-col" style={style}>
+      <Block node={node} />
+    </div>
+  );
+}
+
+/** Tab contents stay mounted (hidden when inactive): an audio player or a value is not reset by switching tabs. */
+function TabGroup({ nodes, selected }: { nodes: Node[]; selected?: unknown }) {
+  const e = useEngine();
+  const tabs = nodes.filter((n) => e.prop(n.id, "visible") !== false);
+  if (!tabs.length) return null;
+  const first =
+    tabs.find((n) => selected != null && String(e.prop(n.id, "id")) === String(selected)) ??
+    (typeof selected === "number" ? tabs[selected] : undefined) ??
+    tabs[0];
+  return (
+    <Tabs defaultValue={String(first.id)} className="w-full">
+      <TabsList className="h-auto flex-wrap justify-start">
+        {tabs.map((n) => (
+          <TabsTrigger key={n.id} value={String(n.id)} disabled={e.prop(n.id, "interactive") === false}>
+            {String(e.prop(n.id, "label") ?? "Tab")}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {tabs.map((n) => (
+        <TabsContent key={n.id} value={String(n.id)} forceMount className="data-[state=inactive]:hidden">
+          <div className="flex flex-col gap-3">
+            <Kids nodes={n.children} />
+          </div>
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
+
 function Block({ node }: { node: Node }) {
   const e = useEngine();
   const c = e.comp(node.id);
-  if (!c) return null;
-  if (e.prop(c.id, "visible") === false) return null;
-  const kids = node.children?.map((n) => <Block key={n.id} node={n} />);
+  if (!c || !shown(e, node)) return null;
+  const kids = <Kids nodes={node.children} />;
   const val = e.values.get(c.id);
   const interactive = e.prop(c.id, "interactive");
 
   switch (c.type) {
     case "row":
-      return <div className="flex flex-row flex-wrap gap-3 items-start [&>*]:flex-1 [&>*]:min-w-[8rem]">{kids}</div>;
+      return (
+        <div className="flex flex-row flex-wrap items-start gap-3">
+          <Kids nodes={node.children} inRow />
+        </div>
+      );
     case "column":
-      return <div className="flex flex-col gap-3 flex-1 min-w-[16rem]">{kids}</div>;
+      return <div className="flex flex-col gap-3">{kids}</div>;
     case "group":
     case "form":
       return <div className={c.type === "group" ? "flex flex-col gap-3 rounded-md border p-3" : "flex flex-col gap-3"}>{kids}</div>;
+    case "tabs":
+      return <Kids nodes={node.children} selected={e.prop(c.id, "selected")} />;
     case "accordion":
       return (
         <Accordion type="single" collapsible defaultValue={e.prop(c.id, "open") === false ? undefined : "a"} className="rounded-md border px-3">
@@ -79,6 +261,16 @@ function Block({ node }: { node: Node }) {
       );
     case "markdown":
       return <SimpleMarkdown text={String(val ?? "")} className="text-foreground" />;
+    case "html":
+      return (
+        <iframe
+          title={String(e.prop(c.id, "label") || "HTML")}
+          sandbox=""
+          srcDoc={htmlFrameDocument(String(val ?? ""))}
+          className="w-full resize-y rounded-md border bg-background"
+          style={{ height: htmlFrameHeight(String(val ?? "")) }}
+        />
+      );
     case "textbox": {
       const lines = Number(e.prop(c.id, "lines") ?? 1);
       const ro = interactive === false;
@@ -155,6 +347,25 @@ function Block({ node }: { node: Node }) {
         </Button>
       );
     }
+    case "iconbutton": {
+      const name = String(e.prop(c.id, "value") ?? "");
+      const known = ICON_BUTTONS[name];
+      const running = e.config.dependencies.some((d) => e.busy.has(d.id) && d.targets.some(([t]) => t === c.id));
+      return (
+        <Button
+          variant="outline"
+          size={known ? "icon" : "sm"}
+          title={known?.title ?? name}
+          aria-label={known?.title ?? name}
+          disabled={interactive === false || running}
+          onClick={() => e.fire(c.id, "click")}
+        >
+          {known ? React.createElement(known.icon, { className: `h-4 w-4${running ? " animate-spin" : ""}`, "aria-hidden": true }) : name}
+        </Button>
+      );
+    }
+    case "file":
+      return <FileField id={c.id} />;
     case "audio": {
       const url = e.fileUrl(val);
       return (
@@ -166,15 +377,17 @@ function Block({ node }: { node: Node }) {
     case "json":
       return val == null ? null : <pre className="text-xs overflow-auto max-h-40">{JSON.stringify(val, null, 1)}</pre>;
     default:
-      return <div className="rounded border border-amber-500 p-2 text-xs">unsupported component: {c.type}</div>;
+      return <div className="rounded-sm border border-amber-500 p-2 text-xs">unsupported component: {c.type}</div>;
   }
 }
 
-export function StatusBar({ engine }: { engine: Engine }) {
-  useSyncExternalStore(engine.subscribe, engine.snapshot);
+/** What is running, the last errors and the notices. Draws nothing while there is none of those, so a caller can float it over the page. */
+export function StatusBar({ engine, className }: { engine: Engine; className?: string }) {
+  useSyncExternalStore(engine.subscribe, engine.snapshot, engine.snapshot);
   const running = [...engine.busy].map((id) => engine.config.dependencies[id]);
+  if (!running.length && !engine.errors.length && !engine.toasts.length) return null;
   return (
-    <div className="flex flex-col gap-1 text-xs">
+    <div className={`flex flex-col gap-1 text-xs${className ? ` ${className}` : ""}`}>
       {running.map((d) => {
         const p = engine.progress.get(d.id);
         return (
@@ -192,7 +405,7 @@ export function StatusBar({ engine }: { engine: Engine }) {
         </div>
       ))}
       {engine.toasts.map((t) => (
-        <button key={t.id} className="text-left rounded bg-secondary px-2 py-1" onClick={() => engine.dismissToast(t.id)}>
+        <button key={t.id} className="text-left rounded-sm bg-secondary px-2 py-1" onClick={() => engine.dismissToast(t.id)}>
           {t.level}: {t.message}
         </button>
       ))}
@@ -203,7 +416,7 @@ export function StatusBar({ engine }: { engine: Engine }) {
 export function WireLog({ engine }: { engine: Engine }) {
   useSyncExternalStore(engine.subscribe, engine.snapshot);
   return (
-    <pre className="max-h-64 overflow-auto rounded bg-secondary p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">
+    <pre className="max-h-64 overflow-auto rounded-sm bg-secondary p-2 text-[11px] leading-snug whitespace-pre-wrap break-all">
       {engine.wire.map((w) => `${w.kind} ${w.api} ${w.text}`).join("\n") || "(nothing sent yet)"}
     </pre>
   );

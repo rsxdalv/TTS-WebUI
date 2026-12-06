@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/legacyenv"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/detect"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
 )
 
@@ -57,12 +57,12 @@ func TestNativeInstallAsksForTheGPUThenInstallsUVFirst(t *testing.T) {
 	if code != 409 || json.Unmarshal([]byte(body), &ask) != nil || ask.Needs != "gpu_choice" || ask.Proposed == "" || len(ask.Choices) < 2 {
 		t.Fatalf("no choice: %d %s", code, body)
 	}
-	// The older-NVIDIA choice is offered on torch cu126 beside the cu128 one.
+	// The older-NVIDIA choice is offered on torch cu126 beside the cu128 one (macOS offers no NVIDIA build).
 	rows := map[string]string{}
 	for _, c := range ask.Choices {
 		rows[c.Label] = c.Row
 	}
-	if rows["NVIDIA GPU"] != "cu128" || rows[string(gpu.NVIDIALegacy)] != "cu126" {
+	if runtime.GOOS != "darwin" && (rows["NVIDIA GPU"] != "cu128" || rows[string(gpu.NVIDIALegacy)] != "cu126") {
 		t.Errorf("NVIDIA choices: %v", rows)
 	}
 	if _, err := os.Stat(log); err == nil {
@@ -96,7 +96,7 @@ func TestNativeInstallAsksForTheGPUThenInstallsUVFirst(t *testing.T) {
 		"venv " + venv + " --python 3.10.11 --managed-python --no-python-downloads --allow-existing" + cache,
 		"pip install --python " + py + cache + " torch==2.11.0 torchvision torchaudio==2.11.0",
 		"pip install --python " + py + cache + " torchcodec --index-url=https://download.pytorch.org/whl/cpu",
-		"pip install --python " + py + cache + " git+https://example.com/ext.native@main gradio<=5.49.1 gradio-goodtabs>=0.0.5 gradio-goodtab>=0.0.5 gradio-iconbutton>=0.0.1 ffmpeg-python==0.2.0 matplotlib scipy pip",
+		"pip install --python " + py + cache + " git+https://example.com/ext.native@main gradio<=5.49.1 gradio-iconbutton>=0.0.1 ffmpeg-python==0.2.0 matplotlib scipy pip",
 	}
 	if len(l) != len(want) {
 		t.Fatalf("commands:\n%s", strings.Join(l, "\n"))
@@ -229,14 +229,14 @@ func TestUVPlatformEndpoint(t *testing.T) {
 func TestNativeInstallWithoutAUVPlatformIsRefused(t *testing.T) {
 	root := t.TempDir()
 	pr, _ := paths.New(root)
-	s := New(Options{Root: root, Token: "tok", Platform: legacyenv.New(legacyenv.Options{Root: pr})})
+	s := New(Options{Root: root, Token: "tok", Platform: detect.Detect(detect.Options{Root: pr})})
 	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng", "Eng", `"proxy":"native"`)+`,`+entry("tab", "Tab")+`]}`)
 	code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"eng"}`, "tok")
 	if code != 400 || !strings.Contains(body, "eng requires uv (the uv platform is not installed)") {
 		t.Fatalf("native: %d %s", code, body)
 	}
 	code, body = call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"tab"}`, "tok")
-	if code != 400 || !strings.Contains(body, "tab requires gradio-host") {
+	if code != 400 || !strings.Contains(body, "tab requires main-python") {
 		t.Fatalf("tab: %d %s", code, body)
 	}
 	if _, err := os.Stat(filepath.Join(root, ".venvs")); err == nil {
@@ -298,6 +298,9 @@ func TestNativeInstallWithoutGitIsRefusedBeforeAnyStep(t *testing.T) {
 
 // The older-NVIDIA label installs the cu126 row, with no xformers.
 func TestNativeInstallOnTheOlderNVIDIAChoiceUsesCu126(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("macOS has no NVIDIA torch build")
+	}
 	s, _, log := nativeStore(t)
 	_, got, _ := stream(t, s, `install {"package_name":"ext.native","gpu":"`+string(gpu.NVIDIALegacy)+`"}`)
 	if !got.ok {

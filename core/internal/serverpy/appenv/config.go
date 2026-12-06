@@ -11,15 +11,22 @@ import (
 	"strings"
 )
 
-// ConfigError means server.py would crash on this config.json (KeyError,
-// ValueError, ...) or the file is unusable.
+// ConfigError means config.json is unusable: gradio_interface_options, or its
+// auth, server_name or server_port, is missing; the port is not a number in
+// 1..65535; or server_name, auth or an ssl_* option has the wrong shape. The
+// removed server.py crashed on such a file.
 type ConfigError struct{ Msg string }
 
 func (e *ConfigError) Error() string { return "config.json: " + e.Msg }
 
 func cfgErr(f string, a ...any) error { return &ConfigError{fmt.Sprintf(f, a...)} }
 
-// Credential is one gradio login. Formatting it never prints the password.
+// Credential is one login stored in config.json. Formatting it never prints the
+// password.
+//
+// [Credential], [Auth], [SSL] and [PortPlan] redact passwords when printed. Read
+// a password field only where it is needed, and never put it in the environment
+// or a log.
 type Credential struct {
 	User     string
 	Password string
@@ -31,9 +38,8 @@ func (c Credential) Format(f fmt.State, _ rune) {
 	fmt.Fprint(f, c.String())
 }
 
-// SSL is the ssl_keyfile, ssl_certfile and ssl_keyfile_password options. Gradio
-// no longer serves TLS itself (it is private, behind the router); the router
-// does. Formatting it never prints the password.
+// SSL is the ssl_keyfile, ssl_certfile and ssl_keyfile_password options. The
+// router serves the TLS. Formatting it never prints the password.
 type SSL struct {
 	CertFile, KeyFile, KeyPassword string
 }
@@ -47,7 +53,9 @@ func (s SSL) String() string {
 func (s SSL) GoString() string           { return s.String() }
 func (s SSL) Format(f fmt.State, _ rune) { fmt.Fprint(f, s.String()) }
 
-// Auth is the parsed gradio `auth` option; empty means no authentication.
+// Auth is the parsed `auth` option; empty means none is stored. It is still
+// parsed but nothing checks a login: the app opens without asking. The Settings
+// page can only remove it.
 type Auth struct {
 	Credentials []Credential
 }
@@ -74,19 +82,22 @@ type Config struct {
 	Share       bool
 	Auth        Auth
 	SSL         SSL  // the router serves HTTPS when SSL.Enabled
-	FromDefault bool // no config.json: load_config.py defaults
+	FromDefault bool // no config.json: these are the defaults
 }
 
-// default_config in load_config.py, gradio_interface_options part.
+// defaultConfig is what a missing config.json means.
 func defaultConfig() Config {
 	return Config{Port: 7770, Host: "127.0.0.1", InBrowser: true, FromDefault: true}
 }
 
-// LoadConfig reads root/config.json like load_config.py: a present file is
-// used as is (there is no merge with the defaults), a missing one means the
-// defaults. Python also writes the default file then; this does not, Python
-// will when it starts. Keys server.py reads with [] (auth, server_name,
-// server_port) must exist, as in Python.
+// LoadConfig reads root/config.json. A present file is used as is (there is no
+// merge with the defaults); its auth, server_name and server_port keys must
+// exist. A missing file means port 7770, host 127.0.0.1 and open the browser.
+// This package never creates or writes config.json.
+//
+// A null or empty server_name means 127.0.0.1. Values are read the way Python
+// read them: server_port may be a string, and inbrowser and share follow
+// truthiness, so the string "false" is true.
 func LoadConfig(root string) (Config, error) {
 	data, err := os.ReadFile(filepath.Join(root, "config.json"))
 	if os.IsNotExist(err) {
@@ -215,10 +226,10 @@ func truthy(v any) bool {
 	return true
 }
 
-// parseAuth follows upgrade_gradio_options: a string is split on ":" (gradio
-// then uses the first two parts, so a ":" in the password truncates it); a
-// list is used as is; a list whose first element is itself a list is several
-// logins.
+// parseAuth reads the three forms of auth, as the removed Python did: a string
+// is split on ":" and only the first two parts are used, so a ":" in the
+// password truncates it; a list is one [user, password]; a list whose first
+// element is itself a list is several logins.
 func parseAuth(v any) (Auth, error) {
 	switch x := v.(type) {
 	case nil:

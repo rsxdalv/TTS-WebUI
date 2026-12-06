@@ -1,11 +1,14 @@
-// Package extcatalog is the Go side of the extension list tabs and the Custom
-// Extensions Installer: it reads and merges the extension files, validates and
-// records new entries, and runs the pip / uv installs, streaming their output.
-// Python reaches it through tts_webui/core_bridge (bridge.extcatalog).
+// Package extcatalog holds the extension lists, the installs and uninstalls, and the answer to "what loads". Every
+// install of an extension, platform or model goes through it.
 //
-// It also decides which extensions Python loads, in which order and in which
-// state (resolve.go). The merge is the one extensions_data_loader.py did (the file is
-// gone; the launcher's Extensions page uses this package with the app stopped).
+// It reads and merges the extension files (Store.Interface, Store.Decorators), checks and records pasted entries
+// (ParseInput, Store.Add), installs through the platforms while streaming their output, and resolves which extensions
+// load, in which order and state (Store.Resolve). Store.Handler is its HTTP API.
+//
+// It is mounted twice: on the app's control API and, for use with the app stopped, on the launcher, which builds its
+// own Store behind its own token guard and does not pass on parse, add or install-entry (they take pasted text; see
+// launcher/extensions.go). Python has bridge.extcatalog (tts_webui/core_bridge); its one user is the decorator loader
+// (see DecoratorsEnv).
 package extcatalog
 
 import (
@@ -17,13 +20,12 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/system"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/uv"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
-
-	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/gradiohost"
 )
 
 const (
@@ -31,12 +33,17 @@ const (
 	externalFile = "extensions.external.json"
 )
 
-var catalogFile = filepath.Join("data", "extensions-catalog", "lib", "extensions.json")
-
 // Options configures a Store.
 type Options struct {
 	Root  string // project root: holds extensions.json, .venvs/, installer_scripts/
 	Token string // required; requests without it get 403
+	// NoEmbeddedCatalog stops the catalog files embedded in the binary (catalogdata/) from standing in for the
+	// clone on disk: a missing file is then an empty list. For tests that count entries.
+	NoEmbeddedCatalog bool
+	// CatalogURL is the directory the catalog's files are fetched from; "" is DefaultCatalogURL.
+	CatalogURL string
+	// HTTPClient fetches them; nil is a client with a 20 s timeout.
+	HTTPClient *http.Client
 	// Platform is the runtime installs run on (the main env's python and uv).
 	Platform platform.Platform
 	// UV is the platform own-venv entries (proxy: native) run on. Nil means
@@ -48,13 +55,6 @@ type Options struct {
 	// AudioCpp is the platform audio.cpp models run on. Nil means there is none: a
 	// model cannot be installed.
 	AudioCpp *audiocpp.Platform
-	// Host makes and removes the Gradio host (detect.Host). It is set only while
-	// the install folder runs on it; nil when the main env is the existing one
-	// (legacy-env, system), which this app does not install.
-	Host *gradiohost.Platform
-	// AppRunning says whether the app is running now: the Gradio host's venv
-	// cannot be removed under its own process (Windows locks the python).
-	AppRunning func() bool
 	// StopEngine stops the running process of an own-venv engine before its venv
 	// is removed (Windows will not delete a running python.exe). It returns true
 	// when it stopped one. Nil means nothing runs engines in this process.
@@ -67,16 +67,28 @@ type Options struct {
 	Logf func(format string, args ...any)
 }
 
-// Store serves the extcatalog API for one project root.
+// noEmbeddedByDefault is set by this package's tests (TestMain), whose lists count entries and start from an empty
+// root; a test that wants the embedded files sets Options.NoEmbeddedCatalog false after clearing it.
+var noEmbeddedByDefault bool
+
+// Store serves the extcatalog API for one project root. One install, uninstall or dependency check runs at a time per
+// Store (409 otherwise).
+//
+// Known limit: the app and the launcher each have a Store, with separate install locks and config mutexes, so both can
+// install into the same files at the same time. An install made while the app runs takes effect at its next start.
 type Store struct {
 	opts    Options
 	mu      sync.Mutex // serialises writes to extensions.external.json
 	install sync.Mutex // one install at a time
+	fetch   sync.Mutex // one catalog fetch at a time
 }
 
 func New(o Options) *Store {
 	if o.Logf == nil {
 		o.Logf = func(string, ...any) {}
+	}
+	if noEmbeddedByDefault {
+		o.NoEmbeddedCatalog = true
 	}
 	if o.Platform == nil {
 		// Installs run the python and uv on PATH, like a store with no prefix did.
@@ -147,17 +159,27 @@ func flattenTabs(doc *Obj) []*Obj {
 	return dedupe(out)
 }
 
-// Interface is get_interface_extensions: external > catalog > base.
+// Interface is the merged interface list: extensions.external.json over the catalog layer (catalogLayer) over
+// extensions.json, then the audio.cpp models; the first entry per package_name wins. What the app decides about how an
+// entry runs ("proxy" and "ui_stage", appFields) is the base file's whenever it says one, whichever layer the entry
+// itself came from: the web catalog lists what exists, and it does not know which engines this app runs in their own
+// environment.
 func (s *Store) Interface() []*Obj {
-	base, cat, ext := s.load(baseFile), s.load(catalogFile), s.load(externalFile)
-	return dedupe(append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...))
+	base, cat, ext := s.load(baseFile), s.catalogLayer(), s.load(externalFile)
+	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)
+	out := dedupe(append(all, s.audioDerived()...))
+	over := newAppOverlay(base)
+	for _, e := range out {
+		over.apply(e)
+	}
+	return out
 }
 
-// Decorators is get_decorator_extensions: external > catalog > base.
+// Decorators is the merged decorator list: external over catalog over base, first entry per package_name.
 func (s *Store) Decorators() []*Obj {
 	var all []*Obj
-	for _, f := range []string{externalFile, catalogFile, baseFile} {
-		v, _ := s.load(f).Get("decorators")
+	for _, doc := range []*Obj{s.load(externalFile), s.catalogLayer(), s.load(baseFile)} {
+		v, _ := doc.Get("decorators")
 		all = append(all, entries(v)...)
 	}
 	return dedupe(all)

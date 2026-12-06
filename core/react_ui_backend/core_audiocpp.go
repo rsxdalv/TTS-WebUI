@@ -1,9 +1,9 @@
 package react_ui_backend
 
-// The audiocpp platform's routes (P7): what is installed, generate and cancel.
-// They forward to the control API (platform/audiocpp). Installing and removing
-// the platform and its models is not here: it is the Extensions page of the
-// launcher (D30). Cancel is open to whoever can generate (they can already tie
+// The audiocpp platform's routes (P7): what is installed, generate, cancel and remove a model.
+// They forward to the control API (platform/audiocpp). Installing the platform and its
+// models is not here: it is the Extensions page of the launcher (D30). Removing a model
+// is (Settings > Storage), on this computer only. Cancel is open to whoever can generate (they can already tie
 // the server up); stopping the server is not offered to the browser at all.
 
 import (
@@ -17,10 +17,21 @@ func init() {
 			"GET /api/go-data/audiocpp/status",
 			"POST /api/go-data/audiocpp/speech",
 			"POST /api/go-data/audiocpp/cancel",
+			"POST /api/go-data/audiocpp/uninstall",
+			"POST /api/go-data/audiocpp/uninstall-runtime",
+			"POST /api/go-data/audiocpp/restore-runtime",
 		},
-		Handler: func(d Deps) http.Handler { return newAudioCpp(d.Core) },
+		// Restoring downloads a program onto the machine, so it is done on the control port only, like an install.
+		Privileged: []string{"POST /api/go-data/audiocpp/restore-runtime"},
+		// Removing a model deletes files of this app's own folder (Settings > Storage), like the other
+		// local-only actions; installing is the Extensions page's job, on the control port.
+		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall", "POST /api/go-data/audiocpp/uninstall-runtime"},
+		Handler:   func(d Deps) http.Handler { return newAudioCpp(d.Core) },
 	})
 }
+
+// maxSpeechBody matches the control API's limit for a speech request with a reference clip.
+const maxSpeechBody = 8 << 20
 
 func newAudioCpp(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -30,6 +41,12 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/status"
 		case "/api/go-data/audiocpp/speech":
 			path = "/api/audiocpp/speech"
+		case "/api/go-data/audiocpp/uninstall":
+			path = "/api/audiocpp/uninstall"
+		case "/api/go-data/audiocpp/uninstall-runtime":
+			path = "/api/audiocpp/uninstall-runtime"
+		case "/api/go-data/audiocpp/restore-runtime":
+			path = "/api/audiocpp/restore-runtime"
 		default:
 			path = "/api/audiocpp/cancel"
 		}
@@ -39,7 +56,12 @@ func newAudioCpp(core *Core) http.Handler {
 			if !requireJSON(w, r) {
 				return
 			}
-			b, ok := readBody(w, r)
+			// A speech request may carry a reference clip (up to 5 MiB of WAV, as base64).
+			limit := int64(maxCoreBody)
+			if path == "/api/audiocpp/speech" {
+				limit = maxSpeechBody
+			}
+			b, ok := readBodyLimit(w, r, limit)
 			if !ok {
 				return
 			}

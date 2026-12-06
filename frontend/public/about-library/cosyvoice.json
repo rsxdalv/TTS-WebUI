@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "family": "cosyvoice",
+  "tagline": "Multilingual text-to-speech from Alibaba that clones a voice from a short reference recording.",
+  "summary": "CosyVoice is a line of text-to-speech models from Alibaba's Tongyi speech team (FunAudioLLM), built around a language model that predicts speech tokens. There are three generations: CosyVoice 1.0 (300M), CosyVoice 2.0 (0.5B) and Fun-CosyVoice 3.0 (0.5B). Version 3.0 covers Chinese, English, Japanese, Korean, German, Spanish, French, Italian and Russian, plus 18 or more Chinese dialects and accents, with zero-shot and cross-lingual voice cloning, spoken instructions and streaming. In this app the Python extension runs CosyVoice2-0.5B and the audio.cpp build runs Fun-CosyVoice 3.0. The code and the weights are under Apache-2.0.",
+  "facts": [
+    "300M and 0.5B models",
+    "9 languages in version 3.0",
+    "Zero-shot voice cloning",
+    "Streaming",
+    "Apache-2.0",
+    "by Alibaba"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Fun-CosyVoice 3.0 demo",
+      "href": "https://huggingface.co/spaces/FunAudioLLM/Fun-CosyVoice3-0.5B",
+      "note": "The team's own Hugging Face Space. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Samples: version 3.0",
+      "href": "https://qwenaudio.github.io/cosyvoice3/",
+      "note": "Audio samples on the team's demo page."
+    },
+    {
+      "kind": "demo",
+      "label": "Samples: version 2.0",
+      "href": "https://qwenaudio.github.io/cosyvoice2/",
+      "note": "Audio samples for CosyVoice 2.0."
+    },
+    {
+      "kind": "code",
+      "label": "CosyVoice on GitHub",
+      "href": "https://github.com/QwenAudio/CosyVoice",
+      "note": "Inference, training and deployment code. It moved here from the FunAudioLLM organisation."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Fun-CosyVoice 3.0",
+      "href": "https://huggingface.co/FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+      "note": "The 0.5B weights the README recommends, and the source of the audio.cpp build."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: CosyVoice 2.0",
+      "href": "https://huggingface.co/FunAudioLLM/CosyVoice2-0.5B",
+      "note": "The 0.5B model the Python extension runs (it downloads its copy from ModelScope)."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: CosyVoice 1.0",
+      "href": "https://huggingface.co/FunAudioLLM/CosyVoice-300M",
+      "note": "The first generation's 300M base model."
+    },
+    {
+      "kind": "paper",
+      "label": "CosyVoice 3",
+      "href": "https://arxiv.org/abs/2505.17589",
+      "note": "Towards in-the-wild speech generation via scaling-up and post-training, 2025."
+    },
+    {
+      "kind": "paper",
+      "label": "CosyVoice 2",
+      "href": "https://arxiv.org/abs/2412.10117",
+      "note": "Scalable streaming speech synthesis with large language models, 2024."
+    },
+    {
+      "kind": "paper",
+      "label": "CosyVoice",
+      "href": "https://arxiv.org/abs/2407.05407",
+      "note": "The first paper, on supervised semantic speech tokens, 2024."
+    }
+  ],
+  "caution": "The README and model cards end with a disclaimer saying their content is for academic purposes only and is meant to demonstrate technical capabilities, while the code and weights are labelled Apache-2.0 (as of December 2026)."
+}

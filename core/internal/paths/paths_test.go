@@ -24,9 +24,6 @@ func TestSubPaths(t *testing.T) {
 	if got, want := root.InstallerScripts(), filepath.Join(dir, "installer_scripts"); got != want {
 		t.Errorf("InstallerScripts() = %q, want %q", got, want)
 	}
-	if got, want := root.InstallerFiles(), filepath.Join(dir, "installer_files"); got != want {
-		t.Errorf("InstallerFiles() = %q, want %q", got, want)
-	}
 	if got, want := root.MarkerFile(".gpu"), filepath.Join(dir, "installer_scripts", ".gpu"); got != want {
 		t.Errorf("MarkerFile() = %q, want %q", got, want)
 	}

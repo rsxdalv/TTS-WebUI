@@ -1,0 +1,178 @@
+package audiocpp
+
+import (
+	_ "embed"
+	"encoding/json"
+	"net/url"
+	"strings"
+)
+
+// models.generated.json is written by core/cmd/audiocpp-models from audio.cpp's own model
+// specs and the Hugging Face file listings: every TTS family of audio.cpp's model_specs,
+// from audio-cpp/audio.cpp-gguf and from other repositories (community and vendor), each
+// package with its repository and commit and its files with URL, size and sha256, plus the
+// family's voices, languages, modes, upstream status, licence and commercial use. Every URL,
+// size and sha256 is a committed, reviewed line, nothing is resolved at run time, and the
+// output has no timestamps, so a rerun with the same arguments changes nothing.
+//
+// To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
+// and nothing is written if a request still failed):
+//
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//
+// -pin-file takes the commit of every other repository from an earlier output (here the
+// searcher's catalog, so both files agree). Without it each is read at its main branch of
+// that day and the commit is written into the file (-pin repo@commit also works). The same
+// tool with -all writes modelsearch/catalog.json. A new audio.cpp release means a new tag,
+// a new commit, a new pin in pin.go and a read of the diff.
+//
+//go:embed models.generated.json
+var generatedJSON []byte
+
+type genDoc struct {
+	Tag      string      `json:"audiocpp_tag"`
+	Repo     string      `json:"hf_repo"`
+	Revision string      `json:"hf_revision"`
+	Families []genFamily `json:"families"`
+}
+
+type genFamily struct {
+	Family      string       `json:"family"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	Status      string       `json:"status"`
+	Tasks       []string     `json:"tasks"`
+	Reference   bool         `json:"reference"`
+	RefText     string       `json:"reference_text"`
+	Modes       []string     `json:"modes"`
+	Languages   []string     `json:"languages"`
+	Voices      []string     `json:"voices"`
+	License     string       `json:"license"`
+	Commercial  string       `json:"commercial_use"`
+	Source      string       `json:"weights_source"`
+	Packages    []genPackage `json:"packages"`
+}
+
+type genPackage struct {
+	ID    string   `json:"id"`
+	Name  string   `json:"name"`
+	GGUF  string   `json:"gguf"`
+	GGUFs []string `json:"ggufs"`
+	// Repo and Revision are set when the package is not in the file's own repository:
+	// its files are read from that repository at that commit.
+	Repo     string    `json:"repo"`
+	Revision string    `json:"revision"`
+	Files    []genFile `json:"files"`
+	Offer    bool      `json:"offer"`
+}
+
+type genFile struct {
+	Rel    string `json:"rel"`
+	Path   string `json:"path"`
+	SHA256 string `json:"sha256"`
+	Size   int64  `json:"size"`
+}
+
+// generatedModels are the packages the generated list offers, except those a hand-written
+// model already stands for. At most one package per family is offered (the rule is in
+// core/cmd/audiocpp-models; the others stay in the file with why_not and tags), and offered
+// does not mean usable: nobody has run most of them. Unlike a hand-written model, a
+// generated one streams only if its spec lists that mode, has no pinned sample rate (it is
+// read from the audio), takes its voices from the spec and has no load options: a family
+// that needs one fails until a hand-written entry adds it.
+func generatedModels(hand []Model) []Model {
+	out, err := modelsFromJSON(generatedJSON, hand)
+	if err != nil {
+		panic("audiocpp: models.generated.json: " + err.Error())
+	}
+	return out
+}
+
+func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
+	var doc genDoc
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, err
+	}
+	taken := map[string]bool{}
+	for _, m := range hand {
+		taken[m.Source] = true
+	}
+	var out []Model
+	for _, f := range doc.Families {
+		for _, p := range f.Packages {
+			if !p.Offer || taken[p.ID] || p.GGUF == "" {
+				continue
+			}
+			repo, rev := doc.Repo, doc.Revision
+			if p.Repo != "" {
+				repo, rev = p.Repo, p.Revision
+			}
+			base := "https://huggingface.co/" + repo + "/resolve/" + rev + "/"
+			m := Model{
+				Package:       "audiocpp_" + p.ID,
+				ID:            strings.ReplaceAll(p.ID, "_", "-"),
+				Name:          p.Name + " (audio.cpp)",
+				Family:        f.Family,
+				FamilyName:    f.Name,
+				Dir:           p.ID,
+				GGUF:          p.GGUF,
+				GGUFs:         p.GGUFs,
+				Voices:        f.Voices,
+				License:       licenseLine(f),
+				Description:   f.Description,
+				Status:        f.Status,
+				Clone:         f.Reference || hasTask(f.Tasks, "clone"),
+				ReferenceText: f.RefText,
+				Languages:     f.Languages,
+				Commercial:    f.Commercial,
+				SampleRate:    0, // not in the spec: read from the first clip's header
+				Mode:          "offline",
+				Verified:      false,
+				DefaultVoice:  "",
+			}
+			if repo != doc.Repo {
+				m.Repo = repo
+			}
+			if len(f.Voices) > 0 {
+				m.DefaultVoice = f.Voices[0]
+			}
+			for _, md := range f.Modes {
+				if md == "streaming" {
+					m.Mode = "streaming"
+				}
+			}
+			for _, fl := range p.Files {
+				m.Files = append(m.Files, File{Rel: fl.Rel, URL: base + escapePath(fl.Path), SHA256: fl.SHA256, Size: fl.Size})
+			}
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
+
+func hasTask(tasks []string, t string) bool {
+	for _, x := range tasks {
+		if x == t {
+			return true
+		}
+	}
+	return false
+}
+
+func escapePath(p string) string {
+	parts := strings.Split(p, "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	return strings.Join(parts, "/")
+}
+
+func licenseLine(f genFamily) string {
+	if f.License == "" {
+		return "see audio.cpp's docs/model_licenses.md"
+	}
+	if f.Commercial == "" {
+		return f.License
+	}
+	return f.License + " (commercial use: " + f.Commercial + ")"
+}

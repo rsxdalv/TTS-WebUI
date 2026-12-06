@@ -33,22 +33,6 @@ var probeClient = &http.Client{
 	},
 }
 
-// httpProbe succeeds when GET / on 127.0.0.1:port answers with a status below
-// 500. The Python proxy tree accepts TCP connections long before Gradio is
-// up and answers 502 until then, so a plain connect would report ready far too
-// early for the public port.
-func httpProbe(ctx context.Context, port int) bool { return probeScheme(ctx, port, false, "/") }
-
-// httpsProbe is httpProbe for a public port the router serves over TLS.
-func httpsProbe(ctx context.Context, port int) bool { return probeScheme(ctx, port, true, "/") }
-
-// pathProbe is httpProbe/httpsProbe for Gradio living under a prefix of the
-// public port (the router's "/" is then another service, so "/" proves nothing).
-func pathProbe(useTLS bool, prefix string) probeFunc {
-	path := prefix + "/"
-	return func(ctx context.Context, port int) bool { return probeScheme(ctx, port, useTLS, path) }
-}
-
 // tlsProbeClient skips certificate verification: it only asks our own router,
 // on 127.0.0.1, whether it answers, and the certificate is usually issued for a
 // host name the probe does not use.
@@ -77,10 +61,7 @@ func probeScheme(ctx context.Context, port int, useTLS bool, path string) bool {
 	return resp.StatusCode < 500
 }
 
-// publicURL is the URL of the user-facing Gradio entry.
-func publicURL(port int) string { return publicURLScheme(port, false) }
-
-// publicURLScheme is publicURL, https when the router serves TLS.
+// publicURLScheme is the URL of the public port, https when the router serves TLS.
 func publicURLScheme(port int, useTLS bool) string {
 	if useTLS {
 		return fmt.Sprintf("https://127.0.0.1:%d", port)

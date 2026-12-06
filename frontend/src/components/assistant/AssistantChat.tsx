@@ -1,5 +1,4 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { ArrowUpIcon, PencilIcon, PlusIcon, SettingsIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { useAssistantChat, type ChatMessage } from "./chat";
@@ -37,14 +36,14 @@ const Message = ({
     const text = message.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
     return (
       <div className="flex justify-end">
-        <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground">
+        <div className="max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl bg-primary px-4 py-2 text-sm text-primary-foreground">
           {text}
         </div>
       </div>
     );
   }
   return (
-    <div className="max-w-[92%] break-words text-sm">
+    <div className="max-w-[92%] wrap-break-word text-sm">
       {message.parts.map((p, i) =>
         p.type === "text" ? (
           <Markdown key={i}>{p.text}</Markdown>
@@ -83,7 +82,7 @@ const PromptBox = ({
   };
   return (
     <form
-      className="flex items-end gap-2 rounded-xl border bg-background p-2 shadow-sm"
+      className="flex items-end gap-2 rounded-xl border bg-background p-2 shadow-xs"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -95,7 +94,7 @@ const PromptBox = ({
         rows={1}
         aria-label="Message"
         placeholder={disabled ? "Set up a model in Settings first" : "Ask the assistant to generate speech…"}
-        className="max-h-44 min-h-[2.25rem] flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted-foreground"
+        className="max-h-44 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-hidden placeholder:text-muted-foreground"
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -150,7 +149,7 @@ const ChatTitle = ({ title, onRename }: { title: string | undefined; onRename: (
           type="button"
           aria-label="Rename this chat"
           title="Rename this chat"
-          className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="shrink-0 rounded-sm p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           onClick={() => {
             setText(title);
             setEditing(true);
@@ -252,9 +251,9 @@ export const AssistantChat = ({
       {settings && ready && !settings.speech_running && (
         <div className="shrink-0 rounded-md border px-3 py-2 text-xs text-muted-foreground">
           The OpenAI-compatible TTS API is not running at {settings.speech_base_url}, so speech requests will fail. Start it on the{" "}
-          <Link to="/tools/openai_tts_api" className="underline underline-offset-2">
-            OpenAI TTS API page
-          </Link>
+          <button type="button" onClick={() => openSettings("openai-tts-api")} className="underline underline-offset-2">
+            OpenAI TTS API settings
+          </button>
           .
         </div>
       )}

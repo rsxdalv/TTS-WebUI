@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "family": "kimi-audio",
+  "tagline": "An open audio model from Moonshot AI that listens to speech and sound and answers in text or speech.",
+  "summary": "Kimi Audio is Moonshot AI's audio foundation model, built on a 7B language model based on Qwen2.5-7B. It handles speech recognition, questions about audio, audio captioning, speech emotion and sound classification, and spoken conversation. Moonshot AI says it was pre-trained on more than 13 million hours of speech, music, sound and text. The model cards list English and Chinese. There are two checkpoints: Kimi-Audio-7B, a base model meant for finetuning, and Kimi-Audio-7B-Instruct, which this app runs: you give it an audio file and get a transcript or a reply. It is not a plain text-to-speech model. The README puts the code derived from Qwen2.5-7B under Apache 2.0 and the other code under MIT; the model cards mark the weights MIT.",
+  "facts": ["7B model", "English and Chinese", "Speech in, text or speech out", "MIT weights, MIT and Apache 2.0 code", "by Moonshot AI"],
+  "links": [
+    {
+      "kind": "code",
+      "label": "Kimi-Audio on GitHub",
+      "href": "https://github.com/MoonshotAI/Kimi-Audio",
+      "note": "Moonshot AI's inference code, with usage examples, benchmark results, finetuning code and the license terms."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Kimi-Audio-7B-Instruct",
+      "href": "https://huggingface.co/moonshotai/Kimi-Audio-7B-Instruct",
+      "note": "The checkpoint for transcription and conversation, the one this app runs."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Kimi-Audio-7B",
+      "href": "https://huggingface.co/moonshotai/Kimi-Audio-7B",
+      "note": "The base model without instruction tuning. The card says it cannot be used directly: it is for finetuning."
+    },
+    {
+      "kind": "library",
+      "label": "Kimi-Audio-Evalkit",
+      "href": "https://github.com/MoonshotAI/Kimi-Audio-Evalkit",
+      "note": "Moonshot AI's toolkit for evaluating and comparing audio models."
+    },
+    {
+      "kind": "paper",
+      "label": "Kimi-Audio Technical Report",
+      "href": "https://arxiv.org/abs/2504.18425",
+      "note": "Kimi Team, April 2025: the architecture, training data, training recipe and evaluation."
+    }
+  ],
+  "caution": "It is a large model. The notes in this app's extension give more than 27 GB on disk and 22 GB or more of GPU memory for text output alone; speech output needs more of both."
+}

@@ -9,8 +9,8 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 import { BarkMetadataDisplay } from "../../components/BarkMetadataDisplay";
-import { errorText, goGetJson } from "../../functions/goData";
-import { launcherUrl, type HostStatus } from "../../functions/hostStatus";
+import { errorText } from "../../functions/goData";
+import { getLauncherInfo, launcherUrl } from "../../functions/launcher";
 
 const FFMPEGMetadataPage = () => {
   const [audioUrl, setAudioUrl] = useState<string | undefined>();
@@ -37,9 +37,8 @@ const FFMPEGMetadataPage = () => {
     if (response.status === 503) {
       // ffprobe is missing: the uv platform fetches ffmpeg; the launcher installs it.
       setMissing(true);
-      const status = await goGetJson<HostStatus>("/api/go-data/host-status", signal)
-        .catch(() => undefined);
-      if (!signal.aborted) setLauncher(launcherUrl(status));
+      const info = await getLauncherInfo(signal).catch(() => undefined);
+      if (!signal.aborted) setLauncher(launcherUrl(info));
     }
   };
 
@@ -85,7 +84,7 @@ const FFMPEGMetadataPage = () => {
               <p className="mb-2">
                 ffprobe is not installed. Installing any engine from the launcher installs uv first, which fetches ffmpeg:{" "}
                 {launcher ? (
-                  <a className="underline" href={launcher + "#extensions"}>
+                  <a className="underline" href={launcher}>
                     open the launcher's Extensions page
                   </a>
                 ) : (

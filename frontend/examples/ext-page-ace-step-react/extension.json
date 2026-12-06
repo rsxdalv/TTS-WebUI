@@ -1,0 +1,23 @@
+{
+  "id": "ace-step",
+  "name": "ACE-Step",
+  "pkg": "tts_webui_extension.ace_step",
+  "nav": {
+    "group": "Audio & music generation"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/ace_step_infer",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

@@ -7,7 +7,8 @@ package openai
 
 import "net/http"
 
-// Scrub removes the key from a message that is going to be shown or logged.
+// Scrub removes the key from a message that is going to be shown or logged (see
+// scrub for its limits).
 func Scrub(key, s string) string { return scrub(key, s) }
 
 // Snippet is the start of a response body when it is text, else "binary data".

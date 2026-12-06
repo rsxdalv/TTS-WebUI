@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "family": "pocket-tts",
+  "tagline": "A tiny text-to-speech model that runs in real time on a CPU.",
+  "summary": "Pocket TTS is Kyutai's lightweight TTS, built so that you do not need a GPU. The main model has 100 million parameters and there are English models down to 1.9 million. It streams audio with about 200 ms to the first chunk, runs about 6 times faster than real time on a MacBook Air M4 using two CPU cores, supports voice cloning, and can take very long texts. It speaks English, French, German, Portuguese, Italian, Spanish and Dutch.",
+  "facts": [
+    "100M parameters",
+    "Runs on CPU",
+    "~200 ms to first audio",
+    "Voice cloning",
+    "CC-BY-4.0",
+    "by Kyutai"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Try it in the browser",
+      "href": "https://kyutai.org/pocket-tts/",
+      "note": "Kyutai's own demo page: type text, pick a voice and generate, with nothing to install."
+    },
+    {
+      "kind": "code",
+      "label": "pocket-tts on GitHub",
+      "href": "https://github.com/kyutai-labs/pocket-tts",
+      "note": "A Python API and a command line, installed with pip install pocket-tts. No GPU build of PyTorch needed."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card",
+      "href": "https://huggingface.co/kyutai/pocket-tts",
+      "note": "The weights, under CC-BY-4.0. Gated: you need a Hugging Face account and must accept Kyutai's terms."
+    },
+    {
+      "kind": "paper",
+      "label": "Continuous Audio Language Models",
+      "href": "https://arxiv.org/abs/2509.06926",
+      "note": "The paper that the model card and the README list for Pocket TTS."
+    },
+    {
+      "kind": "article",
+      "label": "A high-quality TTS with voice cloning that runs on CPU",
+      "href": "https://kyutai.org/blog/2026-01-13-pocket-tts/",
+      "note": "Kyutai's announcement and first tech report, January 2026."
+    },
+    {
+      "kind": "article",
+      "label": "Building a Pocket TTS with a drifting objective",
+      "href": "https://kyutai.org/blog/2026-09-28-pocket-tts-drifting/",
+      "note": "Tech report, September 2026."
+    },
+    {
+      "kind": "article",
+      "label": "The tiny TTS was actually 10x too big",
+      "href": "https://kyutai.org/blog/2026-10-20-pocket-tts-small/",
+      "note": "Tech report on the small models, October 2026."
+    }
+  ],
+  "caution": "The weights on Hugging Face are gated. Kyutai's terms of use prohibit, among other things, cloning a voice without explicit and lawful consent and presenting generated audio as a real recording."
+}

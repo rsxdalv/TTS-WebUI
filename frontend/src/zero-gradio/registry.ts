@@ -1,18 +1,22 @@
+import { enginePageHref } from "../functions/enginePath";
+
 /**
  * Zero-Gradio: the tabs of Gradio extensions drawn by this frontend instead of
  * Gradio's own page. One entry per engine; adding an engine is one entry here
- * (and, optionally, a generated tab: scripts/zero-gradio/gen-tsx.mjs).
+ * (a hand-made UI is a Bundled page the extension carries; scripts/zero-gradio/gen-tsx.mjs ejects a starting point for one).
  *
  * The stages, from the least to the most change. Each one is a way to draw the
  * same tab; the Python function behind every button is the extension's own.
  */
-export type StageId = "classic" | "mirror" | "lite" | "custom";
+export type StageId = "classic" | "mirror" | "lite" | "bundled";
 
-export const STAGES: { id: StageId; letter: string; name: string; blurb: string }[] = [
-  { id: "classic", letter: "0", name: "Classic", blurb: "Gradio's own page, in a frame" },
-  { id: "mirror", letter: "A", name: "Mirror", blurb: "our renderer on the Gradio engine" },
-  { id: "lite", letter: "B", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
-  { id: "custom", letter: "C", name: "Custom", blurb: "generated code, hand-editable" },
+export type StageDef = { id: StageId; name: string; blurb: string };
+
+export const STAGES: StageDef[] = [
+  { id: "classic", name: "Classic", blurb: "Gradio's own page, in a frame" },
+  { id: "mirror", name: "Mirror", blurb: "our renderer on the Gradio engine" },
+  { id: "lite", name: "Lite", blurb: "our renderer on the Gradio-free shim" },
+  { id: "bundled", name: "React", blurb: "the page the extension brings (an extension page, drawn by this app)" },
 ];
 
 export type EngineDef = {
@@ -20,8 +24,6 @@ export type EngineDef = {
   title: string;
   /** The extension's package name: the engine route is /<pkg> on the public port. */
   pkg: string;
-  /** The pre-generated tab (stage Custom), when there is one. */
-  generated?: () => Promise<{ default: React.ComponentType<{ base: string }> }>;
 };
 
 export const ENGINES: Record<string, EngineDef> = {
@@ -29,14 +31,65 @@ export const ENGINES: Record<string, EngineDef> = {
     id: "kokoro",
     title: "Kokoro",
     pkg: "tts_webui_extension.kokoro",
-    generated: () => import("./generated/kokoro"),
   },
+  mms: {
+    id: "mms",
+    title: "MMS",
+    pkg: "tts_webui_extension.mms",
+  },
+};
+
+const own = (id: string) => Object.prototype.hasOwnProperty.call(ENGINES, id);
+
+/** An engine of the registry by its short id or its package name. */
+export const registered = (idOrPkg: string): EngineDef | undefined =>
+  own(idOrPkg) ? ENGINES[idOrPkg] : Object.values(ENGINES).find((e) => e.pkg === idOrPkg);
+
+/**
+ * The stage page an engine opens on, from the ui_stage Go resolved for it (catalog record, or the local override).
+ * An older core's "custom" (a generated tab on the shim, retired) is Lite. Anything else is Classic.
+ */
+export const landingStage = (uiStage: string | undefined): StageId => {
+  switch (uiStage) {
+    case "mirror":
+    case "lite":
+    case "bundled":
+      return uiStage;
+    case "custom":
+      return "lite";
+    default:
+      return "classic";
+  }
+};
+
+/**
+ * Which views an extension supports and which it prefers, in order (the extension's own ui/views.json, with the local override
+ * first in `preferred`; `declared` when the package says it). Names are stage ids. An extension that declares none, or an older
+ * core, has everything supported and `ui_stage` as the one preference, and shows every view.
+ */
+export type UIViews = { supported: string[]; preferred: string[]; declared?: boolean };
+
+const isStage = (s: string): s is StageId => STAGES.some((x) => x.id === s);
+
+/**
+ * The view an engine opens on: the first preferred one that can be shown at all, not that is running right now (a bundled
+ * page that is not installed, a shim that failed). `can` says undefined while that is not known yet, and
+ * then the answer is undefined too, so the page does not flash another view first. Classic ends the list: an engine always has it.
+ */
+export const firstPreferred = (preferred: readonly string[], can: (id: StageId) => boolean | undefined): StageId | undefined => {
+  for (const name of preferred) {
+    if (!isStage(name)) continue;
+    const ok = can(name);
+    if (ok === undefined) return undefined;
+    if (ok) return name;
+  }
+  return "classic";
 };
 
 /**
  * Where the two backends answer. Defaults are the router's: the Gradio engine at
  * /<pkg>, the shim (a second process of the same package, started with the
- * Gradio-free harness) at /zero-gradio/shim/<pkg>. Either can be pointed
+ * Gradio-free harness) at /zero-gradio/shim/<pkg> (a route of the Go router, not a page). Either can be pointed
  * elsewhere (the address field on the page, kept in this browser only).
  */
 export type Backend = "gradio" | "shim";
@@ -77,5 +130,11 @@ export const cleanBase = (value: string): string | null => {
   }
 };
 
-/** Each stage of an engine is a page of its own: /zero-gradio/<engine>/<stage>. */
-export const stageHref = (engine: string, stage: StageId) => `/zero-gradio/${engine}/${stage}`;
+/** The name a stage goes by in the menus and on the pages: Classic is the engine's own Gradio page, "Gradio"; Bundled is the extension's page, "React". */
+export const stageTitle = (s: StageDef) => (s.id === "classic" ? "Gradio" : s.name);
+
+/**
+ * The page of an engine, /python/<name>, shows its tab in one of the stages; `?stage=<id>` says which, and the engine's
+ * own choice (its ui_stage) is the stage when that is missing.
+ */
+export const stageHref = (pkg: string, stage: StageId) => `${enginePageHref(pkg)}?stage=${stage}`;

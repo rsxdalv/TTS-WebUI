@@ -1,13 +1,17 @@
 package appenv
 
-// Flags are the server.py command-line switches (matched by exact string, as
-// `"--x" in sys.argv` does). Unknown arguments are ignored.
+// Flags are the command-line switches of the removed server.py. [ParseFlags]
+// matches them by exact string and ignores unknown arguments.
+//
+// The launcher builds Flags itself, with NoReact set (it runs the React UI) and
+// Docker. The other fields, ParseFlags and Args are used only by this package's
+// tests.
 type Flags struct {
 	Share       bool
 	Docker      bool
 	NoTreeProxy bool
 	NoReact     bool
-	NoDatabase  bool // accepted, ignored (the database start is disabled in server.py)
+	NoDatabase  bool // accepted, ignored
 }
 
 // Args is the command line that ParseFlags turns back into f (--no-database

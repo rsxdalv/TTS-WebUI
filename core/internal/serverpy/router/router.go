@@ -1,25 +1,12 @@
-// Package router is the Go replacement for the Python "Gradio proxy tree"
-// (tts_webui/gradio_proxy_tree). It is a path-prefix reverse proxy: the public
-// port serves Gradio at "/" and every proxied extension at "/<pkg>", each one
-// forwarded to a local upstream with the prefix stripped.
+// Package router is the reverse proxy on the port users open. It routes by path
+// prefix: each proxied engine or extension is reached at "/<pkg>" and forwarded
+// to a local upstream, and "/" is the React UI, an in-process handler (see
+// [Router.AddHandler]). The forwarding rules are on [Router.ServeHTTP].
 //
-// Behaviour follows proxy_tree.py + handlers.py:
-//
-//   - longest-prefix match; a path matches a prefix when it equals the prefix
-//     or starts with prefix+"/"; the "/" route is the catch-all
-//   - the prefix is stripped before forwarding (extensions run with
-//     GRADIO_ROOT_PATH=/<pkg>); the raw (still escaped) path and the query
-//     string are preserved byte for byte
-//   - Host is passed through, X-Forwarded-Host and X-Forwarded-Proto are set,
-//     client supplied Forwarded / X-Forwarded-For pass through unchanged
-//     (nothing is added, as in Python), hop-by-hop headers are dropped
-//   - WebSocket upgrades are tunnelled, responses are never buffered (Gradio's
-//     queue is Server-Sent Events)
-//   - nothing routed -> JSON 404, upstream unreachable -> 502, any other
-//     upstream failure -> 500, with the same bodies as the Python proxy
-//
-// The control API ([Router.ControlHandler]) lets other processes (the Python
-// bridge, the extension supervisor) add and remove routes.
+// The launcher builds the router, the supervisor mounts the UI on "/" while it
+// runs, and extprocs adds and removes engine routes directly.
+// [Router.SetActivity] tells extprocs which engines are in use, for idle stop.
+// [Router.ControlHandler] offers route changes over HTTP.
 package router
 
 import (
@@ -39,12 +26,15 @@ import (
 // Options configures a Router.
 type Options struct {
 	// Token is the shared secret for the control API (header X-TTS-Core-Token).
-	// An empty token disables the control API: every request is refused.
+	// The launcher makes a new one each time the app starts. An empty token
+	// disables the control API: every request is refused.
 	Token string
 	// Logger receives route changes and proxy errors. Nil means slog.Default().
 	Logger *slog.Logger
-	// Home answers GET / when no route owns it (there is no "/" upstream, as
-	// while the Gradio host is not installed). Nil means the JSON 404.
+	// Home answers GET / while no route owns it. The launcher passes a 503 page
+	// saying the UI is not running or, when the UI is not mounted on the router
+	// (--no-react or TTS_FRONT_IN_ROUTER=0), a page linking to the React port.
+	// Nil means the JSON 404.
 	Home http.Handler
 }
 
@@ -104,8 +94,7 @@ func newTransport() *http.Transport {
 			Timeout:   30 * time.Second,
 			KeepAlive: 30 * time.Second,
 		}).DialContext,
-		// The Python proxy used httpx.Timeout(300): no response headers for
-		// five minutes means the upstream is stuck.
+		// No response headers for five minutes means the upstream is stuck.
 		ResponseHeaderTimeout: 300 * time.Second,
 		// Gradio's server (uvicorn) closes idle keep-alive connections after
 		// 5 s. Retiring ours earlier avoids reusing a connection the upstream
@@ -118,10 +107,10 @@ func newTransport() *http.Transport {
 	}
 }
 
-// NormalizePrefix canonicalises a route prefix the way proxy_tree.py does: a
-// leading "/" is added, trailing "/" are removed, so "/" (and "") become the
-// catch-all, returned as "". It rejects characters that cannot be part of a
-// literal URL path prefix.
+// NormalizePrefix canonicalises a route prefix: a leading "/" is added and
+// trailing "/" are removed, so "/" (and "") become the catch-all, returned as "".
+// It rejects what cannot be part of a literal URL path prefix: spaces, control
+// characters, any of ? # % \ and empty, "." or ".." segments.
 func NormalizePrefix(prefix string) (string, error) {
 	if !strings.HasPrefix(prefix, "/") {
 		prefix = "/" + prefix
@@ -251,7 +240,31 @@ func (rt *Router) match(path string) *route {
 	return best
 }
 
-// ServeHTTP is the reverse proxy.
+// ServeHTTP is the reverse proxy. The route with the longest prefix wins: a path
+// matches when it equals the prefix or starts with the prefix plus "/", and the
+// "/" route is the catch-all.
+//
+// A proxied request has the prefix stripped (a Gradio engine is started with
+// GRADIO_ROOT_PATH=/<pkg> to match); the rest of the escaped path and the query
+// string are kept byte for byte. Host is passed through, and X-Forwarded-Host and
+// X-Forwarded-Proto ("http" or "https", on WebSocket upgrades too) are set. A
+// client's Forwarded and X-Forwarded-For pass through unchanged and nothing is
+// added to them. Hop-by-hop headers are dropped. Bodies, Content-Encoding and
+// Content-Length pass unchanged, and responses are flushed as written (SSE).
+// WebSocket upgrades are tunnelled with the client's headers (cookies, Origin,
+// subprotocols); that has only been tested with a hand-written handshake and
+// frames.
+//
+// A request no route owns is a JSON 404:
+//
+//	{"detail":"Not Found (proxy server - no route matches /x)","proxy":true}
+//
+// An upstream that cannot be dialled is a 502 "Proxy error: upstream
+// unavailable". Other upstream failures, including no response headers within
+// 300 s, are a 500 "Proxy error: internal error".
+//
+// While nothing owns "/", GET /healthz and GET /routes answer on this port
+// without a token and list the route targets, and GET / is [Options.Home].
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rte := rt.match(r.URL.Path)
 	if rte == nil {
@@ -270,9 +283,9 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rte.proxy.ServeHTTP(w, r)
 }
 
-// serveUnmatched answers requests no route owns, like the FastAPI app behind
-// the Python dispatcher: GET /healthz, GET /routes, otherwise a JSON 404.
-// With a "/" route in place none of this is reachable, as in Python.
+// serveUnmatched answers requests no route owns: Home for GET /, then GET
+// /healthz and GET /routes, otherwise a JSON 404. With a "/" route in place none
+// of this is reachable.
 func (rt *Router) serveUnmatched(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		if rt.home != nil && r.URL.Path == "/" {
@@ -330,8 +343,8 @@ func rewriteRequest(pr *httputil.ProxyRequest, prefix string, target *url.URL) {
 	out.URL.Scheme = target.Scheme
 	out.URL.Host = target.Host
 	out.URL.Path, out.URL.RawPath = stripPrefix(in.URL.Path, in.URL.RawPath, prefix)
-	// ReverseProxy drops query parameters it cannot parse (";"); the Python
-	// proxy forwarded the query verbatim, so do the same.
+	// ReverseProxy drops query parameters it cannot parse (";"); forward the
+	// query verbatim instead.
 	out.URL.RawQuery = in.URL.RawQuery
 
 	// Like nginx's proxy_set_header Host $host: the upstream sees the Host the
@@ -342,9 +355,9 @@ func rewriteRequest(pr *httputil.ProxyRequest, prefix string, target *url.URL) {
 	}
 	out.Host = host
 
-	// ReverseProxy strips every forwarding header before calling Rewrite.
-	// Python forwarded the client's own Forwarded / X-Forwarded-For untouched
-	// and only overwrote the two below.
+	// ReverseProxy strips every forwarding header before calling Rewrite. The
+	// client's own Forwarded / X-Forwarded-For go on untouched; only the two
+	// below are overwritten.
 	for _, k := range []string{"Forwarded", "X-Forwarded-For"} {
 		if v, ok := in.Header[k]; ok {
 			out.Header[k] = append([]string(nil), v...)
@@ -383,8 +396,8 @@ func stripPrefix(path, rawPath, prefix string) (string, string) {
 	return p, rest
 }
 
-// proxyError mirrors handlers.py: an unreachable upstream is a 502 "upstream
-// unavailable", anything else a 500 "internal error".
+// proxyError answers a failed upstream request: 502 when the upstream cannot be
+// dialled, otherwise 500. The error is logged and never sent to the client.
 func (rt *Router) proxyError(w http.ResponseWriter, r *http.Request, err error) {
 	if r.Context().Err() != nil {
 		// The browser went away (or we are shutting down); nobody to answer.

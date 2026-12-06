@@ -1,0 +1,4 @@
+/* The add-on's own utilities: Tailwind only knows the classes the host build saw, so a class the host never used comes from here. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@source "./";

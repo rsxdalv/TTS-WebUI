@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "family": "f5",
+  "tagline": "A flow-matching text-to-speech model that clones a voice from a short reference clip.",
+  "summary": "F5-TTS comes from Yushen Chen and co-authors, with the X-LANCE lab among the research groups behind it. It is a diffusion transformer trained with flow matching: it speaks your text in the voice of a reference clip, using that clip's transcript, without a separate duration model or phoneme alignment. The main model, F5-TTS v1 Base, speaks Chinese and English; one generation covers up to 30 seconds including the reference, and the project's own tools split longer text into chunks. The Python engine here runs F5-TTS v1 Base, and can also load E2-TTS, OpenF5-TTS (a separate English model by mrfakename) or a checkpoint you point it at; the audio.cpp builds run Habibi-TTS, Arabic dialect finetunes by Yushen Chen and others, several of them F5-TTS authors. The code is MIT licensed, while the F5-TTS and E2-TTS weights are CC BY-NC 4.0 because of their training data.",
+  "facts": [
+    "Zero-shot voice cloning",
+    "Chinese and English",
+    "Flow matching",
+    "Code: MIT",
+    "Weights: CC BY-NC 4.0",
+    "by Yushen Chen et al."
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://swivid.github.io/F5-TTS/",
+      "note": "The authors' page of audio samples: zero-shot cloning, speed control, emotion and difficult texts."
+    },
+    {
+      "kind": "demo",
+      "label": "Community demo by mrfakename",
+      "href": "https://huggingface.co/spaces/mrfakename/E2-F5-TTS",
+      "note": "A Hugging Face Space for F5-TTS and E2-TTS that the project's README links to. It calls itself unofficial and opens on huggingface.co."
+    },
+    {
+      "kind": "code",
+      "label": "F5-TTS on GitHub",
+      "href": "https://github.com/SWivid/F5-TTS",
+      "note": "The authors' code: installation, command line and web interface, training and finetuning."
+    },
+    {
+      "kind": "code",
+      "label": "Habibi-TTS on GitHub",
+      "href": "https://github.com/SWivid/Habibi-TTS",
+      "note": "The Arabic dialect finetunes of F5-TTS, with its dialect IDs, usage and licenses."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: F5-TTS",
+      "href": "https://huggingface.co/SWivid/F5-TTS",
+      "note": "The Chinese and English checkpoints. CC BY-NC 4.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Habibi-TTS",
+      "href": "https://huggingface.co/SWivid/Habibi-TTS",
+      "note": "The unified Arabic model and the single-dialect ones. The license differs between them."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: OpenF5-TTS",
+      "href": "https://huggingface.co/mrfakename/OpenF5-TTS-Base",
+      "note": "mrfakename's English model, trained on permissively licensed data. Apache 2.0, and called an alpha by its author."
+    },
+    {
+      "kind": "weights",
+      "label": "Community checkpoints",
+      "href": "https://github.com/SWivid/F5-TTS/blob/main/src/f5_tts/infer/SHARED.md",
+      "note": "The project's list of finetunes for other languages, contributed by others. Check each one's license."
+    },
+    {
+      "kind": "library",
+      "label": "Vocos on GitHub",
+      "href": "https://github.com/gemelo-ai/vocos",
+      "note": "The vocoder that turns F5-TTS output into audio."
+    },
+    {
+      "kind": "paper",
+      "label": "F5-TTS",
+      "href": "https://arxiv.org/abs/2410.06885",
+      "note": "Chen et al., 2024: A Fairytaler that Fakes Fluent and Faithful Speech with Flow Matching."
+    },
+    {
+      "kind": "paper",
+      "label": "E2 TTS",
+      "href": "https://arxiv.org/abs/2406.18009",
+      "note": "The earlier design that F5-TTS builds on, and that its authors reproduced as the E2-TTS checkpoint."
+    },
+    {
+      "kind": "paper",
+      "label": "Habibi",
+      "href": "https://arxiv.org/abs/2601.13802",
+      "note": "The paper on unified-dialectal Arabic speech synthesis behind Habibi-TTS."
+    }
+  ],
+  "caution": "The authors' F5-TTS and E2-TTS weights are for non-commercial use only (CC BY-NC 4.0), even though the code is MIT. Habibi's unified, SAU and UAE models are CC BY-NC-SA 4.0; its authors release the ALG, EGY, IRQ, MAR and MSA models under Apache 2.0."
+}

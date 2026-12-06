@@ -21,13 +21,3 @@ func makeRoot(t *testing.T) paths.Root {
 	}
 	return root
 }
-
-func TestFreePort(t *testing.T) {
-	port, err := freePort()
-	if err != nil {
-		t.Fatalf("freePort: %v", err)
-	}
-	if port <= 0 || port > 65535 {
-		t.Fatalf("unexpected port %d", port)
-	}
-}

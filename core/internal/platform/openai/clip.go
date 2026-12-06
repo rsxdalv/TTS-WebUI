@@ -10,8 +10,12 @@ type Saved = saved
 
 // SaveClip saves a WAV that another platform generated, in the layout the History
 // page reads (outputs/<date>__<label>__<title>/<same>.{wav,json,png}). label
-// names the generator in the folder name and in the metadata's "endpoint".
-// It returns where the clip went and its length in seconds.
+// names the generator in the folder name and in the metadata's "endpoint". The
+// metadata's "speed" is always 1. It returns where the clip went and its length
+// in seconds.
+//
+// audiocpp and onnx save through it, cloud/minimax and the assistant through
+// SaveClipFields, so a change to the saved layout changes all of them.
 func SaveClip(root string, now time.Time, label, text, model, voice string, wav []byte) (Saved, float64, error) {
 	w, err := parseWav(wav)
 	if err != nil {

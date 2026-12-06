@@ -8,10 +8,10 @@ package react_ui_backend
 // then makes the same Gradio call against the engine's address at the router
 // (http://127.0.0.1:<public port>/<pkg>/).
 //
-// A name that no engine owns, and a package that is not an own-venv engine
-// (not "proxy": "native" in extensions.json), is served by the Gradio host as
-// before. An engine that is native but not installed is an error: the host no
-// longer has its tab either.
+// A package that is not an own-venv engine (not "proxy": "native" in
+// extensions.json) is not served by anything: the Gradio host is gone, so the
+// call fails like a call to a backend that is down. An engine that is native but
+// not installed is an error of its own.
 
 import (
 	"context"
@@ -30,14 +30,53 @@ import (
 var engineOwners = map[string]string{
 	"kokoro_generate": "tts_webui_extension.kokoro",
 
-	"mms": "tts_webui_extension.mms",
+	"mms":              "tts_webui_extension.mms",
+	"mms_unload_model": "tts_webui_extension.mms",
 
-	"chatterbox_tts":        "tts_webui_extension.chatterbox",
-	"get_chatterbox_voices": "tts_webui_extension.chatterbox",
+	"chatterbox_tts":          "tts_webui_extension.chatterbox",
+	"get_chatterbox_voices":   "tts_webui_extension.chatterbox",
+	"chatterbox_unload_model": "tts_webui_extension.chatterbox",
 
 	"vall_e_x_generate":                  "tts_webui_extension.vall_e_x",
 	"vall_e_x_split_text_into_sentences": "tts_webui_extension.vall_e_x",
 	"vall_e_x_tokenize":                  "tts_webui_extension.vall_e_x",
+
+	"musicgen": "tts_webui_extension.musicgen",
+	"magnet":   "tts_webui_extension.magnet",
+
+	"stable_audio_generate": "tts_webui_extension.stable_audio",
+
+	"ace_step_infer": "tts_webui_extension.ace_step",
+
+	"bark":                           "tts_webui_extension.bark",
+	"bark_voice_tokenizer_load":      "tts_webui_extension.bark",
+	"bark_voice_generate":            "tts_webui_extension.bark",
+	"reload_old_generation_dropdown": "tts_webui_extension.bark",
+	"bark_favorite":                  "tts_webui_extension.bark",
+	"save_config_bark":               "tts_webui_extension.bark",
+	"get_config_bark":                "tts_webui_extension.bark",
+	"encodec_decode":                 "tts_webui_extension.bark",
+
+	"tortoise":                "tts_webui_extension.tortoise_tts",
+	"tortoise_refresh_models": "tts_webui_extension.tortoise_tts",
+	"tortoise_refresh_voices": "tts_webui_extension.tortoise_tts",
+	"tortoise_unload_model":   "tts_webui_extension.tortoise_tts",
+
+	"maha":                    "tts_webui_extension.maha_tts",
+	"maha_tts_refresh_voices": "tts_webui_extension.maha_tts",
+	"maha_tts_unload_model":   "tts_webui_extension.maha_tts",
+
+	"rvc":              "tts_webui_extension.rvc",
+	"rvc_model_reload": "tts_webui_extension.rvc",
+	"rvc_index_reload": "tts_webui_extension.rvc",
+	"rvc_model_open":   "tts_webui_extension.rvc",
+	"rvc_index_open":   "tts_webui_extension.rvc",
+
+	"demucs":       "tts_webui_extension.demucs",
+	"demucs_stems": "tts_webui_extension.demucs",
+
+	"vocos_wav": "tts_webui_extension.vocos",
+	"vocos_npz": "tts_webui_extension.vocos",
 }
 
 var (

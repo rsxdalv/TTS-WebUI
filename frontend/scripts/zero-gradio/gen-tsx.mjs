@@ -1,6 +1,10 @@
-// node scripts/zero-gradio/gen-tsx.mjs <config.json> <ComponentName> > src/zero-gradio/generated/<name>.tsx
-// Build-time conversion: a Gradio-style /config in, a plain React component out.
-// What it drops compared with the runtime renderer: the schema, the interpreter and the
+// EJECT: turn the UI an engine serves (Mirror and Lite draw it live from its /config) into plain React code you own and edit.
+//   node scripts/zero-gradio/gen-tsx.mjs <config.json> <ComponentName> > <your file>.tsx
+// A developer's tool, not a view of the app (the Custom view that used to show these files is retired: it was Lite with a
+// frozen copy of the UI). What the result is for is the starting point of a hand-made UI that you ship as the extension's
+// Bundled page (documentation/core-rewrite/EXT-PAGES.md) or as an extension of its own.
+// Build-time conversion: a Gradio-style /config in, a plain React component out. It imports ../runtime (src/zero-gradio/runtime.tsx:
+// the call protocol and a few widgets). What it drops compared with the runtime renderer: the schema, the interpreter and the
 // state map. What it keeps: exactly the wiring (inputs, outputs, then-chains) as code you can edit.
 import { readFileSync } from "node:fs";
 
@@ -10,7 +14,7 @@ const comp = new Map(cfg.components.map((c) => [c.id, c]));
 const deps = cfg.dependencies;
 const J = JSON.stringify;
 const hidden = (c) => c.props.visible === false;
-const container = new Set(["row", "column", "group", "form", "accordion", "tab", "tabs"]);
+const container = new Set(["row", "column", "group", "form", "accordion", "tabitem", "tabs"]);
 const isButton = (c) => c.type === "button";
 const stateful = (c) =>
   !container.has(c.type) && !isButton(c) && !hidden(c) && c.type !== "markdown" && c.type !== "json";
@@ -52,6 +56,29 @@ function jsx(node, d) {
         `${pad}  </AccordionItem>`,
         `${pad}</Accordion>`,
       ].join("\n");
+    case "tabs": {
+      const tabs = (node.children ?? []).filter((n) => comp.get(n.id)?.type === "tabitem" && !hidden(comp.get(n.id)));
+      if (!tabs.length) return "";
+      const key = (n) => J(String(n.id));
+      return [
+        `${pad}<Tabs defaultValue={${key(tabs[0])}}>`,
+        `${pad}  <TabsList className="h-auto flex-wrap justify-start">`,
+        ...tabs.map((n) => `${pad}    <TabsTrigger value={${key(n)}}>{${J(comp.get(n.id).props.label ?? "Tab")}}</TabsTrigger>`),
+        `${pad}  </TabsList>`,
+        ...tabs.map((n) =>
+          [
+            `${pad}  <TabsContent value={${key(n)}} forceMount className="data-[state=inactive]:hidden">`,
+            `${pad}    <div className="flex flex-col gap-3">`,
+            (n.children ?? []).map((x) => jsx(x, d + 3)).filter(Boolean).join("\n"),
+            `${pad}    </div>`,
+            `${pad}  </TabsContent>`,
+          ].join("\n")
+        ),
+        `${pad}</Tabs>`,
+      ].join("\n");
+    }
+    case "tabitem": // only reached outside a gr.Tabs: shown in line
+      return kids;
     case "markdown":
       return `${pad}<SimpleMarkdown text={${J(p.value ?? "")}} />`;
     case "textbox": {
@@ -139,6 +166,7 @@ for (const [n, f] of [
 ])
   w(`import { ${n} } from "@/components/ui/${f}";`);
 w(`import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";`);
+if (cfg.components.some((c) => c.type === "tabs")) w(`import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";`);
 w(`import { SimpleMarkdown } from "@/components/SimpleMarkdown";`);
 w(`import { callApi, fileUrl, Field, Choice, type Progress as P } from "../runtime";`);
 w();

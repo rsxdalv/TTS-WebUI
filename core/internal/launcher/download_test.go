@@ -38,12 +38,12 @@ func exists(p string) bool { _, err := os.Stat(p); return err == nil }
 func TestExtractZip_NoWrapper_RealAssetLayout(t *testing.T) {
 	dir := t.TempDir()
 	zp := filepath.Join(dir, "a.zip")
-	writeZip(t, zp, []string{".git/", ".git/HEAD", ".git/config", "installer_scripts/", "installer_scripts/init_app.js", "README.md"})
+	writeZip(t, zp, []string{".git/", ".git/HEAD", ".git/config", "installer_scripts/", "installer_scripts/.gitignore", "README.md"})
 	dest := filepath.Join(dir, "out")
 	if err := extractZip(context.Background(), zp, dest, newLog()); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{".git/HEAD", ".git/config", "installer_scripts/init_app.js", "README.md"} {
+	for _, p := range []string{".git/HEAD", ".git/config", "installer_scripts/.gitignore", "README.md"} {
 		if !exists(filepath.Join(dest, filepath.FromSlash(p))) {
 			t.Errorf("missing %s", p)
 		}

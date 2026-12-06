@@ -10,70 +10,34 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
     pages: [
       {
         title: "Engines",
-        description: "The installed engines. Open one to start, stop or manage it.",
-        href: "/tools/engines",
+        description: "What runs the models: Python engines, OpenAI, ONNX and audio.cpp.",
+        href: "/engines",
         tags: ["Extensions"],
       },
       {
-        title: "Extension Catalog",
-        description: "Browse the online catalog and press Install on an entry.",
+        title: "Installed",
+        description: "Install, update and uninstall extensions by what they run on (Python, ONNX, audio.cpp), and the add-ons.",
+        href: "/tools/installed",
+        tags: ["Extensions"],
+      },
+      {
+        title: "Platforms",
+        description: "What they run on: the main Python environment, uv, ONNX and audio.cpp, the system checks and their disk.",
+        href: "/tools/platforms",
+        tags: ["Extensions"],
+      },
+      {
+        title: "Catalog",
+        description:
+          "Browse the online catalog and press Install on an entry, or paste extension JSON under Add from JSON.",
         href: "/tools/extension-catalog",
         tags: ["Extensions", "Online"],
-      },
-      {
-        title: "Extension Lists",
-        description: "Every extension and decorator, with install and uninstall.",
-        href: "/tools/extensions",
-        tags: ["Extensions"],
-      },
-      {
-        title: "Custom Extensions Installer",
-        description:
-          "Paste extension JSON to check it, add it to extensions.external.json and install it.",
-        href: "/tools/custom-extensions",
-        tags: ["Extensions"],
-      },
-    ],
-  },
-  {
-    title: "API",
-    pages: [
-      {
-        title: "OpenAI TTS API",
-        description:
-          "Start an OpenAI-style text-to-speech API on this computer or your network, and try it.",
-        href: "/tools/openai_tts_api",
-        tags: ["API"],
-      },
-      {
-        title: "API Config",
-        description: "Voice config generator: presets with a model type, voice, device and data type.",
-        href: "/tools/api_config",
-        tags: ["API"],
       },
     ],
   },
   {
     title: "System",
     pages: [
-      {
-        title: "Huggingface Cache Manager",
-        description: "See the models in the Hugging Face cache and delete the ones you do not need.",
-        href: "/extensions/huggingface_cache_manager",
-        tags: ["Models", "Disk"],
-      },
-      {
-        title: "Installed Packages",
-        description: "The Python packages installed for the app, with a filter.",
-        href: "/tools/pip_list",
-        tags: ["Python"],
-      },
-      {
-        title: "Log Viewer",
-        description: "The app's logs: all logs, pip installs and pip uninstalls.",
-        href: "/tools/log_viewer",
-        tags: ["Logs"],
-      },
       {
         title: "YouTube Tutorials",
         description: "Tutorial videos for Chatterbox, ACE-Step, Bark and the extensions.",

@@ -10,12 +10,13 @@ import (
 	"sync"
 )
 
-// envWrite serialises every write of root/.env in this process. writeEnvFile
-// is the only function that writes it: EnsureEnv (create when missing) and
-// SaveModelLocations (replace) both go through it.
+// envWrite serialises every write of root/.env, in this process only.
+// writeEnvFile is the only function that writes it: EnsureEnv (create when
+// missing) and SaveModelLocations (replace) both go through it. Nothing writes
+// .env.user.
 var envWrite sync.Mutex
 
-// ModelLocations are the four cache variables the Model Location Settings tab
+// ModelLocations are the four cache variables the Model Location Settings page
 // saves into .env. An empty value is written commented out ("# NAME=").
 type ModelLocations struct {
 	HuggingFaceHubCache string
@@ -34,9 +35,10 @@ func (m ModelLocations) env() []string {
 	}
 }
 
-// Validate refuses what would not stay one value on one line of .env. The old
+// Validate refuses a value that is over 4096 bytes or holds a control
+// character, because it would not stay one value on one line of .env. The old
 // Python wrote the text as given, so a value with a line break added a variable
-// to the file that every child process then loaded.
+// to a file that every engine loads.
 func (m ModelLocations) Validate() error {
 	for _, f := range []struct{ name, value string }{
 		{"huggingface_hub_cache", m.HuggingFaceHubCache},
@@ -66,8 +68,12 @@ func invalidf(format string, a ...any) error {
 }
 
 // SaveModelLocations rewrites root/.env with the default text and these four
-// values, as write_env(generate_env(...)) did: the file is replaced as a whole,
-// so what a user added by hand to .env is not kept (it belongs in .env.user).
+// values. The file is replaced as a whole, so what a user added to .env by hand
+// is lost: hand edits belong in .env.user.
+//
+// It has two callers: the [API], and extcatalog when the uv platform is
+// installed with a self-contained or custom model cache. The Model Location
+// page keeps writing .env, not .env.user (decided, LAB-27).
 func SaveModelLocations(root string, m ModelLocations) error {
 	return saveModelLocations(root, m, runtime.GOOS == "windows")
 }

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "family": "mimo-audio",
+  "tagline": "Xiaomi's open audio language model for understanding sound, spoken dialogue and speech generation.",
+  "summary": "MiMo-Audio is Xiaomi's audio language model: it takes text and audio as input and predicts text or audio. It comes as a 7B Base model and a 7B Instruct model, with a 1.2B-parameter audio tokenizer of its own. The Instruct model answers questions about audio, holds spoken or written conversations, recognizes speech and reads text aloud, with an optional style description; Xiaomi evaluates it in English and Chinese. This app's extension loads the Instruct model by default. The technical report names limits in spoken dialogue: changes of timbre, uneven audio quality, mispronunciations and system prompts that are not always followed. The code on GitHub is Apache-2.0; the model cards on Hugging Face say MIT.",
+  "facts": [
+    "7B Base and Instruct",
+    "Audio understanding",
+    "Spoken dialogue",
+    "Instruct text-to-speech",
+    "Apache-2.0 code, MIT weights",
+    "by Xiaomi"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Listen to samples",
+      "href": "https://xiaomimimo.github.io/MiMo-Audio-Demo/",
+      "note": "Xiaomi's blog page for MiMo-Audio, with audio samples of what the model does."
+    },
+    {
+      "kind": "code",
+      "label": "MiMo-Audio on GitHub",
+      "href": "https://github.com/XiaomiMiMo/MiMo-Audio",
+      "note": "Xiaomi's inference code, with a Gradio demo you run yourself and example scripts. Its setup notes ask for Linux and CUDA."
+    },
+    {
+      "kind": "code",
+      "label": "MiMo-Audio-Training on GitHub",
+      "href": "https://github.com/XiaomiMiMo/MiMo-Audio-Training",
+      "note": "Xiaomi's toolkit for fine-tuning the Instruct model."
+    },
+    {
+      "kind": "code",
+      "label": "MiMo-Audio-Eval on GitHub",
+      "href": "https://github.com/XiaomiMiMo/MiMo-Audio-Eval",
+      "note": "The evaluation suite for the benchmarks in the technical report."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MiMo-Audio-7B-Instruct",
+      "href": "https://huggingface.co/XiaomiMiMo/MiMo-Audio-7B-Instruct",
+      "note": "The instruction-tuned model, the one this app loads by default. MIT, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MiMo-Audio-7B-Base",
+      "href": "https://huggingface.co/XiaomiMiMo/MiMo-Audio-7B-Base",
+      "note": "The pretrained model, for in-context learning and speech continuation. MIT, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MiMo-Audio-Tokenizer",
+      "href": "https://huggingface.co/XiaomiMiMo/MiMo-Audio-Tokenizer",
+      "note": "The audio tokenizer that both 7B models need. MIT, not gated."
+    },
+    {
+      "kind": "paper",
+      "label": "Audio Language Models are Few-Shot Learners",
+      "href": "https://arxiv.org/abs/2512.23808",
+      "note": "The MiMo-Audio technical report by Xiaomi's LLM-Core Team, December 2025."
+    }
+  ],
+  "caution": "MiMo-Audio can speak with the timbre of a voice sample you give it. Xiaomi's README lists uses it asks you to avoid, among them unlawful or fraudulent use, infringing privacy or publicity rights and military use, and says this notice does not change the license."
+}

@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "family": "parler",
+  "tagline": "An open text-to-speech model whose voice you describe in words.",
+  "summary": "Parler-TTS is a text-to-speech library and model family released by Hugging Face. It takes two texts: what to say, and a description of how to say it, such as the speaker's gender, pitch, speaking rate, background noise and reverberation. It reproduces research by Dan Lyth (Stability AI) and Simon King (University of Edinburgh). Mini v1 (about 880 million parameters) and Large v1 (about 2.3 billion) speak English and were trained on 45,000 hours of audiobook data; naming one of 34 speakers, such as Jon or Laura, keeps a voice consistent. Separate checkpoints cover eight European languages (Mini Multilingual v1.1) and emotions (Mini Expresso). This app's extension offers Mini v1 and Large v1, and warns that Large v1 has many issues. The code and these checkpoints are under the Apache-2.0 license.",
+  "facts": [
+    "880M and 2.3B parameter models",
+    "Voice described in plain text",
+    "34 named speakers",
+    "English; 8 languages in one checkpoint",
+    "Apache-2.0 license",
+    "by Hugging Face"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Official demo",
+      "href": "https://huggingface.co/spaces/parler-tts/parler_tts",
+      "note": "The Parler-TTS team's own Hugging Face Space: type a text and describe the voice. It opens on huggingface.co."
+    },
+    {
+      "kind": "demo",
+      "label": "Listen to the paper's samples",
+      "href": "https://www.text-description-to-speech.com/",
+      "note": "Audio samples from Lyth and King's research model, which Parler-TTS reproduces."
+    },
+    {
+      "kind": "code",
+      "label": "parler-tts on GitHub",
+      "href": "https://github.com/huggingface/parler-tts",
+      "note": "The inference and training code, with the speaker list and prompting tips. Last commit December 2024, as seen in December 2026."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Mini v1",
+      "href": "https://huggingface.co/parler-tts/parler-tts-mini-v1",
+      "note": "The 880M English model, with usage."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Large v1",
+      "href": "https://huggingface.co/parler-tts/parler-tts-large-v1",
+      "note": "The 2.3B English model."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Mini Multilingual v1.1",
+      "href": "https://huggingface.co/parler-tts/parler-tts-mini-multilingual-v1.1",
+      "note": "English, French, Spanish, Portuguese, Polish, German, Italian and Dutch."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Mini Expresso",
+      "href": "https://huggingface.co/parler-tts/parler-tts-mini-expresso",
+      "note": "A fine-tune with control over emotions and four consistent voices, built on an earlier Mini."
+    },
+    {
+      "kind": "library",
+      "label": "Data-Speech on GitHub",
+      "href": "https://github.com/huggingface/dataspeech",
+      "note": "The companion tool that annotates speech datasets with the descriptions Parler-TTS learns from."
+    },
+    {
+      "kind": "paper",
+      "label": "Natural language guidance of high-fidelity text-to-speech",
+      "href": "https://arxiv.org/abs/2402.01912",
+      "note": "Lyth and King, 2024. The method Parler-TTS reproduces."
+    }
+  ]
+}

@@ -34,7 +34,7 @@ export function RadioWithLabel({
       )}
     >
       {label && (
-        <Label htmlFor={name} className="flex-shrink-0">
+        <Label htmlFor={name} className="shrink-0">
           {label}:
         </Label>
       )}

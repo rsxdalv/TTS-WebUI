@@ -38,8 +38,8 @@ async function main() {
     await page.route("**/api/upload", (route) =>
       route.fulfill({ json: { name: current } })
     );
-    await page.route("**/api/go-data/host-status", (route) =>
-      route.fulfill({ json: { installed: false, installable: false } })
+    await page.route("**/api/go-data/launcher", (route) =>
+      route.fulfill({ json: {} })
     );
     await page.route("**/file-input-cache/**", (route) => route.fulfill({ status: 404 }));
     await page.goto(base + "/outputs/ffmpeg-metadata-page", { waitUntil: "domcontentloaded" });

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"mime"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
@@ -29,13 +31,20 @@ const (
 	maxText = 20000
 )
 
-// Handler is the control API of the platform (loopback, token). The browser
-// reaches it only through port 3000's routes.
+// Handler is the control API of the platform: loopback and the X-TTS-Core-Token header,
+// otherwise 403. A POST body that is read must be application/json without unknown fields.
 //
-//	GET  /api/audiocpp/status   the platform, its models (installed or not) and the server
-//	POST /api/audiocpp/speech   {model, input, voice?}: generate and save to outputs/
-//	POST /api/audiocpp/cancel   stop the running generation
-//	POST /api/audiocpp/stop     stop the server (it starts again with the next generation)
+//	GET  /api/audiocpp/status    the platform, its models (installed or not) and the server
+//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?}: generate and
+//	                             save to outputs/; 409 when busy or cancelled ("cancelled": true),
+//	                             502 when generation fails
+//	POST /api/audiocpp/cancel    stop the running generation; says whether the server had to be stopped
+//	POST /api/audiocpp/stop      stop the server (it starts again with the next generation)
+//	POST /api/audiocpp/uninstall {id}: delete a model's files (the server is stopped first); 404 for
+//	                             an unknown or not installed model
+//	POST /api/audiocpp/uninstall-runtime  delete the runtime (the server and its files), keep the models
+//	POST /api/audiocpp/restore-runtime    install the removed runtime again (the same build);
+//	                             streams progress as NDJSON
 type Handler struct {
 	root  paths.Root
 	token string
@@ -86,6 +95,30 @@ type ModelInfo struct {
 	DefaultVoice string   `json:"default_voice"`
 	SizeMB       int      `json:"size_mb"`
 	License      string   `json:"license"`
+	// Verified is true for a model somebody ran in this app; a generated one is
+	// installed with its checksums checked and nothing more is known.
+	Verified bool   `json:"verified"`
+	Family   string `json:"family"`
+	// BuildOf is the extension package of the Python model this is another build of; Group and GroupTitle
+	// fold the models of a family with no Python build into one entry (see build.go).
+	BuildOf    string `json:"build_of,omitempty"`
+	Group      string `json:"group,omitempty"`
+	GroupTitle string `json:"group_title,omitempty"`
+	// VariantLabel is a short name for the menu when the catalog name is long ("English q8").
+	VariantLabel string   `json:"variant_label,omitempty"`
+	Mode         string   `json:"mode"`
+	Languages    []string `json:"languages,omitempty"`
+	Commercial   string   `json:"commercial_use,omitempty"`
+	// Repo is the Hugging Face repository when it is not audio-cpp/audio.cpp-gguf.
+	Repo string `json:"repo,omitempty"`
+	// Clone is true when the model takes a reference clip (with no voices it needs one).
+	Clone bool `json:"clone,omitempty"`
+	// ReferenceText is "optional" or "required" when the model takes the reference clip's transcript.
+	ReferenceText string `json:"reference_text,omitempty"`
+	// Files is how many model (GGUF) files it has.
+	Files int `json:"model_files,omitempty"`
+	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
+	Dir string `json:"dir"`
 }
 
 // StatusAnswer is GET status.
@@ -118,9 +151,51 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 	for _, m := range p.models {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
+			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir,
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
+}
+
+// restoring is held while a runtime is being restored: one download at a time.
+var restoring sync.Mutex
+
+// restoreRuntime streams one JSON object per line: {"line": "..."} for the progress and a last
+// {"done": true, "ok": bool}. With nothing to restore it answers 404, and while another restore
+// runs 409, before anything streams; a request that is cancelled (the browser went away) stops
+// the download.
+func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
+	p := New(Options{Root: h.root})
+	if _, ok := p.RemovedRuntime(); !ok {
+		writeErr(w, http.StatusNotFound, ErrNothingToRestore.Error())
+		return
+	}
+	if !restoring.TryLock() {
+		writeErr(w, http.StatusConflict, "the runtime is being restored: wait for it")
+		return
+	}
+	defer restoring.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	err := p.RestoreRuntime(r.Context(), func(line string) {
+		h.logf("audiocpp restore: %s", line)
+		send(map[string]string{"line": line})
+	})
+	if err != nil {
+		h.logf("audiocpp restore: %v", err)
+		send(map[string]string{"line": "Failed: " + err.Error()})
+	}
+	send(map[string]any{"done": true, "ok": err == nil})
 }
 
 // SpeechRequest is POST speech.
@@ -128,6 +203,10 @@ type SpeechRequest struct {
 	Model string `json:"model"`
 	Input string `json:"input"`
 	Voice string `json:"voice"`
+	// Reference is a WAV of the voice to clone, base64 (a data: URI is fine); it replaces
+	// Voice. ReferenceText is its transcript.
+	Reference     string `json:"reference,omitempty"`
+	ReferenceText string `json:"reference_text,omitempty"`
 }
 
 // Result is the answer of POST speech: where the clip went.
@@ -142,10 +221,17 @@ type Result struct {
 }
 
 func decode(w http.ResponseWriter, r *http.Request, v any) error {
+	return decodeLimit(w, r, v, maxBody)
+}
+
+// maxSpeechBody is a speech request with a reference clip: 5 MiB of WAV as base64.
+const maxSpeechBody = 8 << 20
+
+func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) error {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
 		return errors.New("Content-Type must be application/json")
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return errors.New("bad JSON body")
@@ -189,12 +275,54 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			srv.Stop()
 			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 		}
+	case "uninstall":
+		if !method(http.MethodPost) {
+			return
+		}
+		var in struct {
+			ID string `json:"id"`
+		}
+		if err := decodeLimit(w, r, &in, maxBody); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		m, err := New(Options{Root: h.root}).RemoveModel(r.Context(), in.ID)
+		switch {
+		case errors.Is(err, ErrUnknownModel), errors.Is(err, ErrNotInstalled):
+			writeErr(w, http.StatusNotFound, err.Error())
+		case err != nil:
+			h.logf("audiocpp: removing %s: %v", in.ID, err)
+			writeErr(w, http.StatusInternalServerError, err.Error())
+		default:
+			h.logf("audiocpp: removed %s", m.ID)
+			writeJSON(w, http.StatusOK, map[string]any{"id": m.ID, "removed": true})
+		}
+	case "uninstall-runtime":
+		if !method(http.MethodPost) {
+			return
+		}
+		var last string
+		err := New(Options{Root: h.root}).RemoveRuntime(r.Context(), func(l string) { last = l })
+		switch {
+		case errors.Is(err, ErrNoRuntime):
+			writeErr(w, http.StatusNotFound, err.Error())
+		case err != nil:
+			h.logf("audiocpp: removing the runtime: %v", err)
+			writeErr(w, http.StatusInternalServerError, err.Error())
+		default:
+			h.logf("audiocpp: %s", last)
+			writeJSON(w, http.StatusOK, map[string]any{"removed": true})
+		}
+	case "restore-runtime":
+		if method(http.MethodPost) {
+			h.restoreRuntime(w, r)
+		}
 	case "speech":
 		if !method(http.MethodPost) {
 			return
 		}
 		var in SpeechRequest
-		if err := decode(w, r, &in); err != nil {
+		if err := decodeLimit(w, r, &in, maxSpeechBody); err != nil {
 			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
@@ -202,7 +330,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusBadRequest, "the text is longer than 20000 characters")
 			return
 		}
-		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice})
+		var ref []byte
+		if in.Reference != "" {
+			b64 := in.Reference
+			if i := strings.Index(b64, ","); strings.HasPrefix(b64, "data:") && i > 0 {
+				b64 = b64[i+1:]
+			}
+			var err error
+			if ref, err = base64.StdEncoding.DecodeString(b64); err != nil {
+				writeErr(w, http.StatusBadRequest, "the reference is not base64")
+				return
+			}
+		}
+		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText})
 		switch {
 		case errors.Is(err, ErrCancelled):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "cancelled": true})

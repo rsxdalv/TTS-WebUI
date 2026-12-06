@@ -1,20 +1,11 @@
 import React from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
-
-/** An engine of the onnx platform as the Go core lists it. */
-type Engine = {
-  package: string;
-  name: string;
-  installed: boolean;
-  voices: number;
-  language: string;
-  license: string;
-  platform_ready: boolean;
-  detail?: string;
-};
+import type { OnnxEngine as Engine } from "../functions/onnxEngines";
+import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
+import OnnxOverview from "./onnxOverview";
 
 type Clip = {
   folder: string;
@@ -23,19 +14,25 @@ type Clip = {
   seconds: number;
 };
 
-const field = "border rounded px-2 py-1 w-full";
+/** What the Go side accepts (core/internal/platform/onnx/generate.go); checked here so the page says it before a 400 does. */
+const MAX_TEXT = 4000;
+const MIN_SPEED = 0.25;
+const MAX_SPEED = 4;
+
+const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
 const button =
-  "border rounded px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
+  "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
 const primary =
-  "rounded px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
+  "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
 
 /**
  * The onnx platform: engines run by a native ONNX runtime that TTS WebUI
  * downloads on demand (no Python). Installing one is done on the launcher's
- * Extensions page; generating is here. The clip is saved by Go in
+ * Extensions page; generating is here, on the page of one model (/onnx/<package>).
+ * /onnx itself is the listing (onnxOverview.tsx). The clip is saved by Go in
  * outputs/ and appears in History. Cancel stops the program.
  */
-const OnnxPage = () => {
+const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
   const [engines, setEngines] = React.useState<Engine[] | null>(null);
   const [error, setError] = React.useState("");
   React.useEffect(() => {
@@ -44,36 +41,49 @@ const OnnxPage = () => {
       .catch((e) => setError(errorText(e)));
   }, []);
   const ready = (engines ?? []).filter((e) => e.installed);
+  const chosen = (engines ?? []).find((e) => e.package === pkg);
+  const launcher = <LauncherExtensionsLink text="launcher's Extensions page" />;
 
   return (
-    <Template title="ONNX engines">
-      <div className="flex flex-col gap-6 p-4 w-full max-w-3xl">
-        <h1 className="text-2xl font-bold">ONNX engines (no Python)</h1>
-        <p className="text-sm text-gray-600">
-          These engines run on a native ONNX runtime that TTS WebUI downloads
-          once (checked against a pinned checksum). Install one on the
-          <LauncherExtensionsLink text="launcher's Extensions page" />; then
-          generate here. CPU only.
-        </p>
+    <Template title={chosen?.name ?? "ONNX"}>
+      <div className="flex flex-col gap-5 p-4 w-full max-w-3xl">
+        <header className="flex flex-col gap-1">
+          <Link className="text-xs text-gray-500 underline" to="/onnx">
+            ONNX models
+          </Link>
+          <h1 className="text-2xl font-bold">{chosen?.name ?? "ONNX"}</h1>
+          <p className="text-sm text-gray-600">
+            Speech models run by a native ONNX runtime on the CPU, with no
+            Python. The pinned model is installed on the {launcher}; any other from the sherpa-onnx
+            catalog on the <Link className="underline" to="/onnx-search">Onnx searcher</Link>.
+          </p>
+        </header>
         {error && <div className="text-red-600">{error}</div>}
-        {engines && engines.length === 0 && <p>No ONNX engine is known.</p>}
-        {engines && ready.length === 0 && engines.length > 0 && (
+        {engines && !chosen && (
           <p>
-            No ONNX engine is installed
-            {engines[0].detail ? ` (${engines[0].detail})` : ""}. Open the{" "}
-            <LauncherExtensionsLink text="launcher's Extensions page" /> and
-            install{" "}
-            <b>{engines[0].name}</b>.
+            No ONNX engine is called <code>{pkg}</code>.{" "}
+            <Link className="underline" to="/onnx">
+              List the models
+            </Link>
+            .
           </p>
         )}
-        {ready.length > 0 && <Generate engines={ready} />}
+        {chosen && !chosen.installed && (
+          <p className="border rounded-sm p-3">
+            <b>{chosen.name}</b> is not installed
+            {chosen.detail ? ` (${chosen.detail})` : ""}. Install it on the{" "}
+            {launcher}.
+          </p>
+        )}
+        {chosen?.installed && <Generate key={pkg} engines={ready} initial={chosen.package} locked />}
       </div>
     </Template>
   );
 };
 
-const Generate = ({ engines }: { engines: Engine[] }) => {
-  const [pkg, setPkg] = React.useState(engines[0].package);
+/** `locked`: the page of one engine (/onnx/<package>): no other engine to pick (a family still has its pickers). */
+const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; initial?: string; locked?: boolean }) => {
+  const [pkg, setPkg] = React.useState(initial ?? engines[0].package);
   const [text, setText] = React.useState("");
   const [voice, setVoice] = React.useState(0);
   const [speed, setSpeed] = React.useState("");
@@ -82,8 +92,38 @@ const Generate = ({ engines }: { engines: Engine[] }) => {
   const [clip, setClip] = React.useState<Clip | null>(null);
   const abort = React.useRef<AbortController | null>(null);
   const engine = engines.find((e) => e.package === pkg) ?? engines[0];
+  // A family of catalog voices (Piper) is one choice in Engine and has pickers of its own, not a long list.
+  const family = familyEngines(engines, engine);
+  const pick = pickers(family, engine);
+  const options = engines.filter((e, i) => {
+    const f = folderOf(e);
+    if (!f) return true;
+    if (f === folderOf(engine)) return e.package === engine.package; // the chosen one stands for its family
+    return engines.findIndex((x) => folderOf(x) === f) === i; // the first one does for another
+  });
+  const choose = (e?: Engine) => {
+    if (!e) return;
+    setPkg(e.package);
+    setVoice(0); // each engine has its own voices
+  };
+
+  const trimmed = text.trim();
+  const length = [...trimmed].length;
+  const speedValue = speed === "" ? 0 : Number(speed);
+  const speedBad = speed !== "" && !(speedValue >= MIN_SPEED && speedValue <= MAX_SPEED);
+  // Why Generate is off (an empty box needs no explanation).
+  const problem =
+    length > MAX_TEXT
+      ? `The text is ${length - MAX_TEXT} characters too long.`
+      : trimmed.startsWith("-")
+        ? "The text may not start with a dash."
+        : speedBad
+          ? `Speed is between ${MIN_SPEED} and ${MAX_SPEED}.`
+          : "";
+  const canGenerate = !busy && trimmed !== "" && !problem;
 
   const generate = async () => {
+    if (!canGenerate) return;
     const ctl = new AbortController();
     abort.current = ctl;
     setBusy(true);
@@ -98,7 +138,7 @@ const Generate = ({ engines }: { engines: Engine[] }) => {
           package: engine.package,
           input: text,
           voice,
-          speed: speed === "" ? 0 : Number(speed),
+          speed: speedValue,
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -114,81 +154,151 @@ const Generate = ({ engines }: { engines: Engine[] }) => {
   };
 
   return (
-    <section className="flex flex-col gap-3 border rounded p-4">
-      <h2 className="text-lg font-semibold">Generate</h2>
-      <label className="flex flex-col gap-1">
-        Engine
-        <select
-          className={field}
-          value={engine.package}
-          onChange={(e) => setPkg(e.target.value)}
-        >
-          {engines.map((e) => (
-            <option key={e.package} value={e.package}>
-              {e.name} ({e.license})
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        Text
-        <textarea
-          className={field}
-          rows={4}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </label>
-      <div className="grid grid-cols-2 gap-2">
+    <section className="flex flex-col gap-4 border rounded-sm p-4">
+      {!locked && options.length > 1 && (
         <label className="flex flex-col gap-1">
-          Voice
-          <select
-            className={field}
-            value={voice}
-            onChange={(e) => setVoice(Number(e.target.value))}
-          >
-            {Array.from({ length: engine.voices }, (_, i) => (
-              <option key={i} value={i}>
-                Voice {i}
+          Engine
+          <select className={field} value={engine.package} onChange={(e) => choose(engines.find((x) => x.package === e.target.value))}>
+            {options.map((e) => (
+              <option key={e.package} value={e.package}>
+                {folderOf(e) ? `${folderOf(e)![0].toUpperCase()}${folderOf(e)!.slice(1)} (${familyEngines(engines, e).length})` : e.name}
               </option>
             ))}
           </select>
         </label>
+      )}
+      {family.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {/* a picker with one choice (Kitten has one language) says nothing: it is not shown */}
+          {pick.languages.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              Language
+              <select className={field} value={engine.language || "other"} onChange={(e) => choose(pick.pick(e.target.value))}>
+                {pick.languages.map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pick.voices.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              {pick.voiceLabel}
+              <select
+                className={field}
+                value={choiceOf(engine)}
+                onChange={(e) => choose(pick.pick(engine.language || "other", e.target.value, engine.precision || "default"))}
+              >
+                {pick.voices.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          {pick.precisions.length > 1 && (
+            <label className="flex min-w-[8rem] flex-1 flex-col gap-1">
+              Precision
+              <select
+                className={field}
+                value={engine.precision || "default"}
+                onChange={(e) => choose(pick.pick(engine.language || "other", choiceOf(engine), e.target.value))}
+              >
+                {pick.precisions.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      <label className="flex flex-col gap-1">
+        <span className="flex items-baseline justify-between">
+          Text
+          <span
+            className={`text-xs ${length > MAX_TEXT ? "text-red-600" : "text-gray-500"}`}
+          >
+            {length} / {MAX_TEXT}
+          </span>
+        </span>
+        <textarea
+          className={field}
+          rows={6}
+          value={text}
+          placeholder="Type or paste the text to speak"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              void generate();
+            }
+          }}
+        />
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1">
+          Voice
+          {engine.voices > 0 ? (
+            <select
+              className={field}
+              value={voice}
+              onChange={(e) => setVoice(Number(e.target.value))}
+            >
+              {Array.from({ length: engine.voices }, (_, i) => (
+                <option key={i} value={i}>
+                  Voice {i}
+                </option>
+              ))}
+            </select>
+          ) : (
+            // A model installed from the catalog does not say how many voices it has: most are one.
+            <input
+              className={field}
+              type="number"
+              min={0}
+              step={1}
+              value={voice}
+              title="The number of voices of this model is not known: 0 is the first one"
+              onChange={(e) => setVoice(Math.max(0, Math.floor(Number(e.target.value)) || 0))}
+            />
+          )}
+        </label>
         <label className="flex flex-col gap-1">
           Speed
           <input
-            className={field}
+            className={`${field} ${speedBad ? "border-red-500" : ""}`}
             type="number"
-            min="0.25"
-            max="4"
+            min={MIN_SPEED}
+            max={MAX_SPEED}
             step="0.05"
             value={speed}
-            placeholder="1"
+            placeholder="1 (normal)"
             onChange={(e) => setSpeed(e.target.value)}
           />
         </label>
       </div>
-      <div className="flex gap-2">
-        <button
-          className={primary}
-          disabled={busy || text.trim() === ""}
-          onClick={generate}
-        >
+      <div className="flex items-center gap-2">
+        <button className={primary} disabled={!canGenerate} onClick={generate}>
           {busy ? "Generating..." : "Generate"}
         </button>
-        {busy && (
+        {busy ? (
           <button className={button} onClick={() => abort.current?.abort()}>
             Cancel
           </button>
+        ) : (
+          <span className="text-xs text-gray-500">Ctrl+Enter</span>
         )}
+        {problem && <span className="text-sm text-amber-700">{problem}</span>}
       </div>
-      {error && <div className="text-red-600 break-words">{error}</div>}
+      {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 border-t pt-4">
           <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
           <img src={`/api/webui-generations/${clip.png}`} alt="waveform" className="w-full" />
           <div className="text-sm text-gray-600">
             {clip.seconds.toFixed(1)} s, saved as <code>{clip.folder}</code>.{" "}
+            <a className="underline" href={`/api/webui-generations/${clip.wav}`} download>
+              Download
+            </a>
+            {" · "}
             <Link className="underline" to="/outputs/outputs">
               Open History
             </Link>
@@ -197,6 +307,12 @@ const Generate = ({ engines }: { engines: Engine[] }) => {
       )}
     </section>
   );
+};
+
+/** /onnx is the listing of the models; /onnx/<package> is the page of one, where it is run. */
+const OnnxPage = () => {
+  const { pkg } = useParams();
+  return pkg ? <OnnxEnginePage pkg={pkg} /> : <OnnxOverview />;
 };
 
 export default OnnxPage;

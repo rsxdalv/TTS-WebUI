@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -201,7 +202,7 @@ func TestOnlyThePinnedRowsAndPlatformsInstall(t *testing.T) {
 		}
 	}
 	for _, m := range Models {
-		if m.Package == "" || m.ID == "" || m.Dir == "" || !m.HasVoice(m.DefaultVoice) {
+		if m.Package == "" || m.ID == "" || m.Dir == "" || (len(m.Voices) > 0 && !m.HasVoice(m.DefaultVoice)) {
 			t.Errorf("model %+v is incomplete", m)
 		}
 		var hasGGUF bool
@@ -298,5 +299,116 @@ func TestAModelNeedsThePlatform(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(lines, "\n"), "requires audiocpp") {
 		t.Errorf("lines = %v", lines)
+	}
+}
+
+func TestRemoveModelByID(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	if _, err := p.RemoveModel(ctx, "nope"); !errors.Is(err, ErrUnknownModel) {
+		t.Errorf("unknown id: %v", err)
+	}
+	if _, err := p.RemoveModel(ctx, "fake"); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("not installed: %v", err)
+	}
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	m, err := p.RemoveModel(ctx, "fake")
+	if err != nil || m.ID != "fake" {
+		t.Fatalf("RemoveModel: %v %v", m.ID, err)
+	}
+	if _, err := os.Stat(p.ModelDir(m)); !os.IsNotExist(err) {
+		t.Error("the model's folder is still there")
+	}
+	if _, err := p.RemoveModel(ctx, "fake"); !errors.Is(err, ErrNotInstalled) {
+		t.Errorf("removed twice: %v", err)
+	}
+}
+
+func TestRemoveRuntimeKeepsTheModelsAndInstallRepairsIt(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	if !p.Status(ctx).Ready {
+		t.Fatal("the runtime is installed")
+	}
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if p.Status(ctx).Ready {
+		t.Error("still ready after the runtime was removed")
+	}
+	for _, gone := range []string{p.BinDir(), p.ServerDir(), p.stateFile()} {
+		if _, err := os.Stat(gone); !os.IsNotExist(err) {
+			t.Errorf("%s is still there", gone)
+		}
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model was removed with the runtime")
+	}
+	if err := p.RemoveRuntime(ctx, func(string) {}); !errors.Is(err, ErrNoRuntime) {
+		t.Errorf("removed twice: %v", err)
+	}
+	if err := p.Install(ctx, func(string) {}); err != nil || !p.Status(ctx).Ready {
+		t.Fatalf("install again: %v", err)
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model works again with the runtime")
+	}
+}
+
+// A removed runtime leaves a record of what it was; RestoreRuntime installs it again, keeps the models, and
+// forgets the record. Installing it by any other way forgets the record too.
+func TestRestoreRuntimeInstallsTheRemovedBuildAgain(t *testing.T) {
+	p, _ := modelFixture(t, false)
+	ctx := context.Background()
+	e := platform.Entry{Package: "audiocpp_fake"}
+	if err := p.RestoreRuntime(ctx, func(string) {}); !errors.Is(err, ErrNothingToRestore) {
+		t.Fatalf("nothing removed yet: %v", err)
+	}
+	if !p.Create(ctx, e, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	was, _ := p.Info()
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	rec, ok := p.RemovedRuntime()
+	if !ok || rec.Row != was.Row || rec.Version != was.Version || rec.Bytes <= 0 || rec.RemovedAt == "" || !strings.Contains(rec.Label, was.Row) {
+		t.Fatalf("record: %+v %v (was %+v)", rec, ok, was)
+	}
+	var lines []string
+	if err := p.RestoreRuntime(ctx, func(l string) { lines = append(lines, l) }); err != nil {
+		t.Fatal(err, lines)
+	}
+	if !p.Status(ctx).Ready {
+		t.Error("not ready after the restore")
+	}
+	if now, _ := p.Info(); now.Row != was.Row {
+		t.Errorf("a different build came back: %q, was %q", now.Row, was.Row)
+	}
+	if _, ok := p.RemovedRuntime(); ok {
+		t.Error("the record is still there")
+	}
+	if !p.EntryStatus(ctx, e).Installed {
+		t.Error("the model is gone")
+	}
+	if err := p.RestoreRuntime(ctx, func(string) {}); !errors.Is(err, ErrNothingToRestore) {
+		t.Errorf("restored twice: %v", err)
+	}
+	// an install by any other way (the Extensions page) clears the record as well
+	if err := p.RemoveRuntime(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Install(ctx, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := p.RemovedRuntime(); ok {
+		t.Error("installed again, and the record is still there")
 	}
 }

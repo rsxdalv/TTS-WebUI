@@ -1,7 +1,7 @@
 # The OpenAI-compatible speech API: how it works now
 
-State of 2026-11-28 on `epic/ui-fusion`. The plan that got here, and what is still to do, is in
-[OPENAI-API-OUT-OF-GRADIO.md](OPENAI-API-OUT-OF-GRADIO.md); the engine patches are in
+State of 2026-11-28 on `epic/ui-fusion`. What is still to do is in
+[OPEN-ITEMS.md](OPEN-ITEMS.md); the engine patches are in
 [engine-patches/](engine-patches/README.md).
 
 ## The parts
@@ -12,14 +12,13 @@ State of 2026-11-28 on `epic/ui-fusion`. The plan that got here, and what is sti
 | Control API | `/api/openai-api/{status,start,stop,restart}` (loopback, token) | Starts and stops the listener. The React routes `/api/go-data/openai-api/*` call it. |
 | The page | `/tools/openai_tts_api`, routes in `core/react_ui_backend/core_openai_api.go` | Settings, start, stop, try it, what the API offers. Presets are on `/tools/api_config`. |
 | Engines | an own-venv process per extension (`proxy: native`) | Run the model. Started by the core, registered with the listener. |
-| Python server (legacy) | inside Gradio, on an internal loopback port (`TTS_OPENAI_API_LEGACY_PORT`) | Answers every model no engine claims, with the old in-process adapters. Needs Gradio. |
 
 ## Routes of the listener
 
-`GET /` (public, the page's probe) · `GET /docs`, `/openapi.json` (public, the Python server's) ·
+`GET /` (public, the page's probe) ·
 `POST /v1/audio/speech` · `GET /v1/audio/models` · `GET /v1/models`, `/v1/models/{id}` ·
 `GET /v1/audio/voices/{model}` · `POST|GET|DELETE /tts_webui/proxy/register[/{model}]`.
-Every other path goes to the Python server (502 with an explanation when Gradio is not running).
+Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 
 ## A request, with Kokoro as the example
 
@@ -38,8 +37,10 @@ Every other path goes to the Python server (502 with an explanation when Gradio 
      `"openai_model": "kokoro"` (see below). The core starts the engine with `OPENAI_PROXY_HOST` set to the
      listener, waits until the process is ready, then waits up to 90 seconds for the model to register,
      and forwards as above.
-   - **Anything else:** the Python server behind the listener, which imports the engine into the Gradio
-     process (it cannot, for an engine that lives in its own venv).
+   - **Anything else:** a 404 (`The model "x" does not exist`), and 400 when the request names no model. There is no
+     Python server behind the listener any more (it was removed on 2026-11-29 with the Gradio tabs).
+   An engine whose `ui_stage` is `lite` or `custom` (ZERO-GRADIO.md, "Default stage") is started as its shim process,
+   which serves the API the same way; if the shim fails to start the Gradio process serves it instead.
 3. **Reply.** The engine answers WAV. If `response_format` is not `wav` and the client did not ask for a
    stream, the core converts: flac, opus and pcm in Go, mp3 and aac through ffmpeg when there is one
    (otherwise the WAV is returned).
@@ -48,7 +49,29 @@ Every other path goes to the Python server (502 with an explanation when Gradio 
 |---|---|
 | 401 | no or wrong key |
 | 503 | the engine is not installed, did not start, or did not register in time (the message says which) |
-| 502 | the engine did not answer (its registration is dropped, the next request starts it again), or the Python server is not running |
+| 502 | the engine did not answer (its registration is dropped, the next request starts it again; a client that gives up first drops nothing), or a stream failed before any audio (the registration stays) |
+| 404 / 400 | no engine serves the model / the request names no model |
+
+## When a stream fails
+
+For `"stream": true` (`openaiapi/stream.go`) the listener sends no status until the engine's first audio, and holds
+nothing back after it. A bare 44-byte WAV header does not count as audio. Requests without `stream` pass the
+engine's answer on as before.
+
+- **Before any audio:** an engine's 5xx, or a 200 that ends or breaks with no audio, is a 502 in the usual shape,
+  `{"error": {"message": "the engine of the model \"x\" failed: ...", "type": "server_error"}}`. The message holds the
+  engine's own error when it sent one (the harness's `{"detail": ...}`). A 200 with no audio carries no error text, so
+  the message points to the engine's log. A 4xx is passed on as it came.
+- **Midway:** the status is already 200. When the engine's connection breaks, the listener breaks the client's too:
+  the chunked body has no last chunk, so the client gets a read error (an HTTP/1.0 client cannot tell). The WAV header
+  of a stream has open sizes, so the audio itself never shows that it is short.
+- **The harness hides a midway failure** (`openai_tts_api` 1.5.2, run with a faked `stream_fn`, not a real engine): an
+  exception after the first chunk ends the response normally, so neither the listener nor the client can tell. The
+  traceback is only in the engine's log. The cause is the auth middleware, `@app.middleware("http")` in
+  `harness/app.py`: Starlette's `BaseHTTPMiddleware` sends the last chunk before it re-raises. The fix belongs in the
+  `openai_tts_api` repository: write the auth as a plain ASGI middleware (or a route dependency), then release it.
+  With the middleware removed from a scratch copy, the cut reached the client through the listener. Engine venvs get
+  the fix only by a new install or an update.
 
 ## Three things that decide which engine serves a model
 
@@ -79,8 +102,27 @@ They are easy to confuse:
    cannot register would be started on request and the request would wait 90 seconds and fail.
 
 Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`1ad5f35`) but its catalog
-entry has no `openai_model` yet, so a stopped Kokoro falls through to the Python server. The other engines
+entry has no `openai_model` yet, so a stopped Kokoro is a 404 until it is started. The other engines
 have no adapter.
+
+## Transcriptions (`POST /v1/audio/transcriptions`)
+
+Served by Go when an installed catalog entry has `"openai_stt"` (today: Whisper, `tts_webui_extension.whisper`, own venv).
+Unlike speech, the engine is not a harness server: the listener calls the engine's own Gradio API.
+
+1. `Engine()` / `Backend()` of `launcher/openai_api.go` find the entry, start the engine (the default process of its
+   `ui_stage`) and return its loopback address; the request marks the engine busy (`extprocs.Activity`) so it is not stopped as idle.
+2. `openaiapi/transcriptions.go`: upload the file (`/gradio_api/upload`), call the endpoint named by `openai_stt`
+   (`whisper_transcribe_detailed`: file, model, language in; `{text, chunks, error}` out), read the event stream.
+3. The answer is built here: `json`, `text`, `verbose_json`, `srt`, `vtt`. `whisper-1` or no model means
+   `openai_stt_default` (`openai/whisper-tiny.en`); `whisper-small.en` means `openai/whisper-small.en`. A refusal of the
+   engine (unknown model, a language for an English-only model) comes back as `{"error": ...}` data and becomes a 400:
+   Gradio's call API sends a raised `gr.Error` as `event: error` with no text.
+4. No such engine (not in the catalog, not installed) or no `STT` option: 503 "no transcription engine is installed". The
+   in-process Whisper of the old Python server (`extensions/builtin/extension_whisper`) is gone.
+
+Limits: no translations route, no `timestamp_granularities=word`, no streaming; segments are Whisper's chunks (about 30 s,
+the last end is estimated when the model gives none); audio at most 25 MB.
 
 ## Settings and exposure
 

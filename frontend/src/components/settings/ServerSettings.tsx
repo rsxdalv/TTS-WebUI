@@ -6,39 +6,19 @@ import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
+import { controlUrl, usePrivileges } from "../../functions/privileges";
+import {
+  accessOf,
+  badLine,
+  parseHosts,
+  securityBody,
+  securityProblems,
+  type Access,
+  type SecurityForm,
+  type Settings,
+} from "./serverSettingsModel";
 
-type Settings = {
-  server_name: string;
-  server_port: number | null;
-  ssl_keyfile: string;
-  ssl_certfile: string;
-  ssl_verify: boolean | null;
-  auth_users: string[];
-  ssl_keyfile_password_set: boolean;
-  allowed_hosts: string[];
-  env_locked: boolean;
-};
-
-/** Who may open the app: the choice behind server_name. */
-type Access = "local" | "network" | "custom";
-
-const accessOf = (name: string): Access =>
-  ["", "127.0.0.1", "localhost"].includes(name.trim())
-    ? "local"
-    : name.trim() === "0.0.0.0"
-      ? "network"
-      : "custom";
-
-const badLine = (s: string) => s.length > 1024 || /[\r\n\0]/.test(s);
-
-/** "a.local, b.local" or one per line, to the list the server wants. */
-const parseHosts = (text: string): string[] =>
-  text
-    .split(/[\s,]+/)
-    .map((h) => h.trim())
-    .filter(Boolean);
-
-const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+// The shape, the access choice and the checks are shared with the first-start setup splash.
 
 /**
  * Where the app listens, who may open it and over what: the options the Go
@@ -59,10 +39,15 @@ export const ServerSettings = () => {
   const [verify, setVerify] = React.useState(false);
   const [hosts, setHosts] = React.useState("");
   const [keyPassword, setKeyPassword] = React.useState("");
-  const [authUser, setAuthUser] = React.useState("");
-  const [authPassword, setAuthPassword] = React.useState("");
   const [removeAuth, setRemoveAuth] = React.useState(false);
   const [removeKeyPassword, setRemoveKeyPassword] = React.useState(false);
+  const [controlPort, setControlPort] = React.useState("");
+  const [controlLocal, setControlLocal] = React.useState(true);
+  const [blockMain, setBlockMain] = React.useState(true);
+  const [blockAddOns, setBlockAddOns] = React.useState(true);
+  const privileges = usePrivileges();
+  // The normal port refuses changes to these settings (they decide who can reach the app).
+  const onlyOnControl = privileges?.mode === "blocked";
   const [busy, setBusy] = React.useState(false);
   const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -77,9 +62,11 @@ export const ServerSettings = () => {
     setCertfile(s.ssl_certfile);
     setVerify(s.ssl_verify ?? false);
     setHosts(s.allowed_hosts.join(", "));
+    setControlPort(String(s.control_port));
+    setControlLocal(s.control_loopback_only);
+    setBlockMain(s.block_privileged_on_main);
+    setBlockAddOns(s.block_add_ons_on_control ?? true);
     setKeyPassword("");
-    setAuthUser("");
-    setAuthPassword("");
     setRemoveAuth(false);
     setRemoveKeyPassword(false);
   }, []);
@@ -97,41 +84,25 @@ export const ServerSettings = () => {
     else if (accessOf(name) !== "custom") setName("");
   };
 
-  const hostList = parseHosts(hosts);
-
   // What is wrong with the form, in the words the server uses; Go checks again.
-  const problems: string[] = [];
-  const portNumber = port.trim() === "" ? null : Number(port);
-  if (portNumber !== null && (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535)) {
-    problems.push("The port must be a whole number from 1 to 65535.");
-  }
-  if ([name, keyfile, certfile, keyPassword, authUser, authPassword].some(badLine)) {
+  const form: SecurityForm = { access, name, port, hosts, controlPort, controlLocal, blockMain, blockAddOns };
+  const problems: string[] = securityProblems(form, saved);
+  if ([keyfile, certfile, keyPassword].some(badLine) && !problems.some((p) => p.startsWith("Values must be"))) {
     problems.push("Values must be single lines of at most 1024 characters.");
   }
-  if (access === "custom" && !name.trim()) problems.push("Enter the address to listen on.");
   if (!!keyfile.trim() !== !!certfile.trim()) {
     problems.push("HTTPS needs both the key file and the certificate file, or neither.");
   }
-  if (!!authUser !== !!authPassword) {
-    problems.push("A login needs both a user name and a password.");
-  }
-  if (hostList.some((h) => /[/:*\\]/.test(h) || h.length > 253)) {
-    problems.push("Allowed hosts are names or addresses only: no port, no slash, no wildcard.");
-  }
 
   // Only what differs from what is stored.
-  const body: Record<string, unknown> = {};
+  const body: Record<string, unknown> = saved ? securityBody(form, saved) : {};
   if (saved) {
-    if (name !== saved.server_name) body.server_name = name.trim();
-    if (portNumber !== null && portNumber !== saved.server_port) body.server_port = portNumber;
     if (keyfile !== saved.ssl_keyfile) body.ssl_keyfile = keyfile.trim();
     if (certfile !== saved.ssl_certfile) body.ssl_certfile = certfile.trim();
     if (verify !== (saved.ssl_verify ?? false)) body.ssl_verify = verify;
-    if (!sameList(hostList, saved.allowed_hosts)) body.allowed_hosts = hostList;
     if (removeKeyPassword) body.ssl_keyfile_password = null;
     else if (keyPassword) body.ssl_keyfile_password = keyPassword;
     if (removeAuth) body.auth = null;
-    else if (authUser && authPassword) body.auth = { user: authUser, password: authPassword };
   }
   const changed = Object.keys(body).length > 0;
   useReportDirty(changed);
@@ -162,8 +133,94 @@ export const ServerSettings = () => {
           takes effect when the app is restarted.
         </p>
 
+        {onlyOnControl && privileges && (
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            These settings are changed on the control port, not here:{" "}
+            <a className="underline" href={controlUrl(privileges, "/settings/server")}>
+              open Server settings there
+            </a>
+            .
+          </p>
+        )}
+
         {saved && (
           <>
+            <Card>
+              <CardHeader>
+                <CardTitle>Control port</CardTitle>
+                <CardDescription>
+                  A second port for what changes this computer: the Launcher and Installed pages, starting
+                  and stopping extensions, these settings. It serves the same pages. Because it is another address,
+                  a script in an extension page on the normal port cannot reach it.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                <Field
+                  id="control-port"
+                  label="Control port"
+                  configKey="proxy.control_port"
+                  hint="7999 when empty. This is where the launcher is: the pages that install, update and launch are here."
+                >
+                  <Input
+                    id="control-port"
+                    className="w-32"
+                    inputMode="numeric"
+                    placeholder="7999"
+                    value={controlPort}
+                    onChange={(e) => setControlPort(e.target.value.replace(/[^0-9]/g, ""))}
+                  />
+                </Field>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="control-local"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={controlLocal}
+                    onChange={(e) => setControlLocal(e.target.checked)}
+                  />
+                  <Label htmlFor="control-local" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The control port listens on this computer only</span>
+                    <span className="text-xs text-muted-foreground">
+                      Turn this off and every device that can reach the port can install software here.
+                    </span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="block-main"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={blockMain}
+                    onChange={(e) => setBlockMain(e.target.checked)}
+                  />
+                  <Label htmlFor="block-main" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The normal port does not allow installing extensions</span>
+                    <span className="text-xs text-muted-foreground">
+                      Also blocks starting and stopping extensions and changing these settings there. Turn
+                      this off to do it all on the normal port (still from this computer only).
+                    </span>
+                  </Label>
+                </div>
+                <div className="flex items-start gap-2">
+                  <input
+                    id="block-add-ons"
+                    type="checkbox"
+                    className="mt-1"
+                    checked={blockAddOns}
+                    onChange={(e) => setBlockAddOns(e.target.checked)}
+                  />
+                  <Label htmlFor="block-add-ons" className="flex flex-col gap-0.5 font-normal">
+                    <span className="font-medium">The control port does not load add-ons</span>
+                    <span className="text-xs text-muted-foreground">
+                      Add-on modules are code that runs with the page's own rights. On the control port that
+                      would be next to the installer, so they only load on the normal port. Turn this off to
+                      load them here too.
+                    </span>
+                  </Label>
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Network</CardTitle>
@@ -213,8 +270,7 @@ export const ServerSettings = () => {
                     <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
                       The app&rsquo;s own pages have no password. Anyone who can reach this computer on the
                       network can generate audio and use the app; installing extensions and the launcher
-                      stay on this computer only. The login below is Gradio&rsquo;s: it protects the Gradio
-                      pages. Turn this on only on a network you trust.
+                      stay on this computer only. There is no login. Turn this on only on a network you trust.
                     </p>
                     <Field
                       id="allowed-hosts"
@@ -249,56 +305,26 @@ export const ServerSettings = () => {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Login</CardTitle>
-                <CardDescription>
-                  {saved.auth_users.length
-                    ? `A login is set for ${saved.auth_users.join(", ")}.`
-                    : "No login: the app opens without asking."}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-4">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field id="auth-user" label="User name" configKey="auth">
-                    <Input
-                      id="auth-user"
-                      value={authUser}
-                      disabled={removeAuth}
-                      onChange={(e) => setAuthUser(e.target.value)}
-                      autoComplete="off"
-                    />
-                  </Field>
-                  <Field id="auth-password" label="Password">
-                    <Input
-                      id="auth-password"
-                      type="password"
-                      value={authPassword}
-                      disabled={removeAuth}
-                      placeholder={saved.auth_users.length ? "Unchanged" : ""}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      autoComplete="new-password"
-                    />
-                  </Field>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {saved.auth_users.length
-                    ? "Fill in both to replace the login."
-                    : "Fill in both to turn the login on."}
-                </p>
-                {saved.auth_users.length > 0 && (
-                  <div>
-                    <Button
-                      variant={removeAuth ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setRemoveAuth(!removeAuth)}
-                    >
-                      {removeAuth ? "Keep the login" : "Turn the login off"}
-                    </Button>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {saved.auth_users.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>An old login</CardTitle>
+                  <CardDescription>
+                    A login for {saved.auth_users.join(", ")} is still stored in <code>config.json</code>. It was
+                    Gradio&rsquo;s, and nothing checks it any more: the app opens without asking.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    variant={removeAuth ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setRemoveAuth(!removeAuth)}
+                  >
+                    {removeAuth ? "Keep it" : "Remove it"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             <Card>
               <CardHeader>
@@ -359,7 +385,7 @@ export const ServerSettings = () => {
         <SettingsSaveBar
           dirty={changed}
           busy={busy}
-          canSave={!!saved && problems.length === 0}
+          canSave={!!saved && problems.length === 0 && !onlyOnControl}
           onSave={save}
           onDiscard={() => saved && load(saved)}
           problems={problems}

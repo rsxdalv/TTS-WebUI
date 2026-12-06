@@ -55,7 +55,7 @@ export const sendToMaha = (melody?: string) => {
     (mahaParams: MahaParams = initialMahaParams) =>
       ({ ...mahaParams, melody } as MahaParams)
   );
-  router.push("/maha");
+  router.push("/python/maha_tts?stage=bundled");
 };
 
 export const useMahaParams = () =>

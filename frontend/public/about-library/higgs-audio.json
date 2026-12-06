@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "higgs-audio",
+  "tagline": "Boson AI's expressive text-to-speech models with zero-shot voice cloning.",
+  "summary": "Higgs Audio is Boson AI's line of speech models, and the maker now calls its text-to-speech releases Higgs TTS. Higgs TTS 2 (July 2025), built on Llama 3.2 3B with an added audio part for about 5.8 billion parameters in total, can clone a voice, make dialogues with several speakers, hum, and add background music; this app's Python extension runs its 3B base checkpoint. Higgs TTS 3 (June 2026) is a model of about 4 billion parameters for conversational speech in 100+ languages, with inline tags for emotion, style, speed, pitch, pauses and sound effects; this app runs it on audio.cpp. The two have different licenses: Higgs TTS 2 allows commercial use up to a limit, while Higgs TTS 3 is for research and non-commercial use, with an exception for creators who credit Boson AI. The code in Boson AI's GitHub repository is under Apache-2.0.",
+  "facts": [
+    "Higgs TTS 2 and Higgs TTS 3",
+    "100+ languages (TTS 3)",
+    "Zero-shot voice cloning",
+    "24 kHz audio",
+    "TTS 3 weights: non-commercial",
+    "by Boson AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Boson AI's web demo",
+      "href": "https://www.boson.ai/higgs-audio",
+      "note": "Type text and pick a preset voice on Boson AI's own page. The page does not say which model version answers."
+    },
+    {
+      "kind": "demo",
+      "label": "Higgs TTS 2 Space (by smola)",
+      "href": "https://huggingface.co/spaces/smola/higgs_audio_v2",
+      "note": "A Hugging Face Space run by the user smola, not by Boson AI. The Higgs TTS 2 model card links to it."
+    },
+    {
+      "kind": "code",
+      "label": "higgs-audio on GitHub",
+      "href": "https://github.com/boson-ai/higgs-audio",
+      "note": "The Python code for Higgs TTS 2. As of December 2026 its README says Higgs TTS 3 does not need this repository."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Higgs TTS 3",
+      "href": "https://huggingface.co/bosonai/higgs-tts-3-4b",
+      "note": "The 4B weights, language list, control tags and license."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Higgs TTS 2",
+      "href": "https://huggingface.co/bosonai/higgs-tts-2-3b-base",
+      "note": "The 3B base weights (formerly higgs-audio-v2-generation-3B-base), with samples, evaluation and license."
+    },
+    {
+      "kind": "article",
+      "label": "Higgs TTS 3 announcement",
+      "href": "https://www.boson.ai/blog/higgs-tts-3",
+      "note": "Boson AI's blog post of June 2026, with its own benchmarks."
+    },
+    {
+      "kind": "article",
+      "label": "Prompting guide for Higgs TTS 3",
+      "href": "https://huggingface.co/bosonai/higgs-tts-3-4b/blob/main/PROMPTING.md",
+      "note": "Where to put the emotion, style, prosody and sound effect tags in the text."
+    },
+    {
+      "kind": "article",
+      "label": "Introducing Higgs TTS 2",
+      "href": "https://www.boson.ai/blog/higgs-tts-2",
+      "note": "Boson AI's announcement of July 2025, with audio examples."
+    },
+    {
+      "kind": "article",
+      "label": "Architecture of Higgs TTS 2",
+      "href": "https://github.com/boson-ai/higgs-audio/blob/main/tech_blogs/ARCHITECTURE_BLOG.md",
+      "note": "A technical write-up in the GitHub repository."
+    }
+  ],
+  "caution": "Check the license of the version you use. Higgs TTS 3 is free for research and non-commercial use; creators may also publish and monetize audio made with it if they credit Boson AI's Higgs Audio, but hosting it or building it into a product needs a commercial license, and cloning a voice without consent is prohibited. Higgs TTS 2 uses the Boson Higgs Audio 2 Community License, based on Meta's Llama 3 license: above 100,000 annual active users you need Boson AI's permission, and its output may not be used to improve other large language models."
+}

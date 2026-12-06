@@ -227,7 +227,7 @@ const ModelDownloaderPage = () => {
               )}
               <pre
                 ref={log}
-                className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-gray-100 p-2 text-xs dark:bg-gray-900"
+                className="max-h-64 overflow-auto whitespace-pre-wrap rounded-sm bg-gray-100 p-2 text-xs dark:bg-gray-900"
               >
                 {lines.join("\n")}
               </pre>

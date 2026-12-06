@@ -1,22 +1,19 @@
 import React from "react";
+import { DownloadIcon, LockIcon, PowerIcon, PowerOffIcon, RefreshCwIcon, RocketIcon, Trash2Icon } from "lucide-react";
 import { Button } from "./ui/button";
+import { Switch } from "./ui/switch";
 
 /**
- * The management panel of an extension that runs in its own venv: the buttons
- * of the Gradio tab's "Manage <name> Extension" box (Install / Update,
- * Uninstall, Disable / Enable, Start with WebUI) and its Start / Shutdown row,
- * with a console under them.
+ * The settings of an extension that runs in its own venv: Install / Update, Uninstall, Disable / Enable and Start
+ * with WebUI (the buttons of the Gradio tab's "Manage <name> Extension" box), with a console under them for what an
+ * action says. Starting and stopping the engine is not here: the engine page has Start / Stop in its header.
  *
- * The panel only holds the buttons for now: each action is an optional
- * handler, and one that is not given writes "not connected" to the console.
- * Wiring an action means passing its handler (it may append to the console
- * through the `log` it is given).
+ * Each action is an optional handler, and one that is not given writes "not connected" to the console. A handler
+ * may append to the console through the `log` it is given.
  */
 export type ExtensionActions = {
   install?: (log: (line: string) => void) => Promise<void> | void;
   uninstall?: (log: (line: string) => void) => Promise<void> | void;
-  start?: (log: (line: string) => void) => Promise<void> | void;
-  shutdown?: (log: (line: string) => void) => Promise<void> | void;
   setEnabled?: (enabled: boolean, log: (line: string) => void) => Promise<void> | void;
   setAutostart?: (autostart: boolean, log: (line: string) => void) => Promise<void> | void;
 };
@@ -24,31 +21,19 @@ export type ExtensionActions = {
 export const ExtensionManager = ({
   name,
   installed,
-  running,
-  starting = false,
   enabled = true,
   autostart = false,
   actions = {},
-  defaultOpen,
-  trailing,
+  blocked = "",
 }: {
   name: string;
   installed: boolean;
-  running: boolean;
-  starting?: boolean;
   enabled?: boolean;
   autostart?: boolean;
   actions?: ExtensionActions;
-  /** Open at first; when not given, open unless the extension is installed and running. */
-  defaultOpen?: boolean;
-  /** Shown at the right of the header (the page's Fullscreen button). */
-  trailing?: React.ReactNode;
+  /** Why none of these can be done from this page (the control port does them); "" when they can. Shown on hover, the buttons disabled. */
+  blocked?: string;
 }) => {
-  const [toggled, setToggled] = React.useState<boolean | null>(null);
-  const open = toggled ?? defaultOpen ?? !(installed && (running || starting));
-  const setOpen = (v: boolean) => setToggled(v);
-  const status = running ? "Running" : starting ? "Starting…" : installed ? "Stopped" : "Not installed";
-  const dot = running ? "bg-green-500" : starting ? "bg-amber-500" : "bg-gray-400";
   const [busy, setBusy] = React.useState("");
   const [lines, setLines] = React.useState<string[]>([]);
   const [enabledNow, setEnabledNow] = React.useState(enabled);
@@ -76,98 +61,82 @@ export const ExtensionManager = ({
     }
   };
 
-  const disabled = !!busy;
+  const busyNow = !!busy;
+  // Every action here changes the machine: the control port only (react_ui_backend/privileged.go). Said on hover, with a lock.
+  const locked = !!blocked;
+  const disabled = busyNow || locked;
+  const tip = (what: string) => (locked ? blocked : what);
 
   return (
-    <div className="w-full rounded-md border bg-card text-card-foreground p-3 flex flex-col gap-3">
-      <div className="flex w-full items-center gap-3">
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-center gap-3 text-left font-medium"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
+    <div className="flex w-full flex-col gap-3 rounded-md border bg-card p-3 text-card-foreground">
+      <div className="flex flex-wrap items-center gap-2">
+        <span title={tip(installed ? `Update ${name} to the newest version` : `Install ${name}`)} data-testid="ext-install">
+          <Button size="sm" variant={installed ? "outline" : "default"} className="gap-1.5" disabled={disabled} onClick={() => run(installed ? "Update" : "Install", actions.install)}>
+            {locked ? <LockIcon className="h-4 w-4" aria-hidden /> : installed ? <RefreshCwIcon className="h-4 w-4" aria-hidden /> : <DownloadIcon className="h-4 w-4" aria-hidden />}
+            {busy === "Install" || busy === "Update" ? "Working…" : installed ? "Update" : "Install"}
+          </Button>
+        </span>
+        <label
+          className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${disabled ? "opacity-60" : ""}`}
+          title={tip("Start this engine whenever the app starts")}
+          data-testid="ext-autostart"
         >
-          <span aria-hidden>{open ? "▼" : "▶"}</span>
-          <span className="truncate">Manage {name} Extension</span>
-          <span className="flex items-center gap-1.5 text-sm font-normal text-muted-foreground">
-            <span aria-hidden className={`inline-block h-2 w-2 rounded-full ${dot}`} />
-            {status}
-          </span>
-        </button>
-        {trailing}
+          {locked ? <LockIcon className="h-4 w-4 text-muted-foreground" aria-hidden /> : <RocketIcon className="h-4 w-4 text-muted-foreground" aria-hidden />}
+          Start with WebUI
+          <Switch
+            className="h-5 w-9"
+            checked={autostartNow}
+            disabled={disabled}
+            onCheckedChange={(v) => {
+              setAutostartNow(v);
+              run("Start with WebUI", actions.setAutostart && ((l) => actions.setAutostart!(v, l)));
+            }}
+          />
+        </label>
+        <label
+          className={`flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${disabled ? "opacity-60" : ""}`}
+          title={tip(enabledNow ? "Turn this extension off (applies the next time the app starts)" : "Turn this extension on (applies the next time the app starts)")}
+          data-testid="ext-enabled"
+        >
+          {locked ? (
+            <LockIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          ) : enabledNow ? (
+            <PowerIcon className="h-4 w-4 text-green-600" aria-hidden />
+          ) : (
+            <PowerOffIcon className="h-4 w-4 text-muted-foreground" aria-hidden />
+          )}
+          {enabledNow ? "Enabled" : "Disabled"}
+          <Switch
+            className="h-5 w-9"
+            checked={enabledNow}
+            disabled={disabled}
+            onCheckedChange={(v) => {
+              setEnabledNow(v);
+              run(v ? "Enable" : "Disable", actions.setEnabled && ((l) => actions.setEnabled!(v, l)));
+            }}
+          />
+        </label>
+        <span className="ml-auto" title={tip(installed ? `Remove ${name} and its Python environment` : `${name} is not installed`)} data-testid="ext-uninstall">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            disabled={disabled || !installed}
+            onClick={() => window.confirm(`Uninstall ${name}?`) && run("Uninstall", actions.uninstall)}
+          >
+            {locked ? <LockIcon className="h-4 w-4" aria-hidden /> : <Trash2Icon className="h-4 w-4" aria-hidden />}
+            Uninstall
+          </Button>
+        </span>
       </div>
 
-      {open && (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              disabled={disabled}
-              onClick={() => run(installed ? "Update" : "Install", actions.install)}
-            >
-              {busy === "Install" || busy === "Update"
-                ? "Working…"
-                : installed
-                  ? "Update (uv venv)"
-                  : "Install (uv venv)"}
-            </Button>
-            <label className="flex h-10 items-center gap-2 rounded-md border px-3 text-sm">
-              <input
-                type="checkbox"
-                checked={autostartNow}
-                disabled={disabled}
-                onChange={(e) => {
-                  const v = e.target.checked;
-                  setAutostartNow(v);
-                  run("Start with WebUI", actions.setAutostart && ((l) => actions.setAutostart!(v, l)));
-                }}
-              />
-              Start with WebUI
-            </label>
-            <Button
-              variant="secondary"
-              disabled={disabled}
-              onClick={() => {
-                const v = !enabledNow;
-                setEnabledNow(v);
-                run(v ? "Enable" : "Disable", actions.setEnabled && ((l) => actions.setEnabled!(v, l)));
-              }}
-            >
-              {enabledNow ? "Disable" : "Enable"}
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={disabled || !installed}
-              onClick={() => window.confirm(`Uninstall ${name}?`) && run("Uninstall", actions.uninstall)}
-            >
-              Uninstall
-            </Button>
-            <Button
-              variant="outline"
-              disabled={disabled || !running}
-              onClick={() => run("Shutdown", actions.shutdown)}
-            >
-              Shutdown Extension
-            </Button>
-            <Button
-              disabled={disabled || running || starting || !installed}
-              onClick={() => run("Start", actions.start)}
-            >
-              Start Extension
-            </Button>
-          </div>
-
-          {lines.length > 0 && (
-            <div>
-              <div className="mb-1 text-sm font-medium">Console</div>
-              <pre
-                ref={consoleRef}
-                className="h-32 overflow-auto rounded-md border bg-muted text-foreground p-2 text-xs"
-              >
-                {lines.join("\n")}
-              </pre>
-            </div>
-          )}
-        </>
+      {lines.length > 0 && (
+        <div>
+          <div className="mb-1 text-sm font-medium">Console</div>
+          <pre ref={consoleRef} className="h-32 overflow-auto rounded-md border bg-muted p-2 text-xs text-foreground">
+            {lines.join("\n")}
+          </pre>
+        </div>
       )}
     </div>
   );

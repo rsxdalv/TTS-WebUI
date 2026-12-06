@@ -105,7 +105,12 @@ func requireJSON(w http.ResponseWriter, r *http.Request) bool {
 
 // readBody reads a capped request body.
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
-	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxCoreBody))
+	return readBodyLimit(w, r, maxCoreBody)
+}
+
+// readBodyLimit reads a request body of at most limit bytes.
+func readBodyLimit(w http.ResponseWriter, r *http.Request, limit int64) ([]byte, bool) {
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		writeAPIError(w, http.StatusRequestEntityTooLarge, "request body too large")
 		return nil, false

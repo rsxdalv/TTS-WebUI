@@ -94,9 +94,9 @@ func (f *fakeEngines) Ensure(ctx context.Context, pkg, host string) error {
 	return nil
 }
 
-func startWith(t *testing.T, c *cfg, legacyAddr string, eng Engines, wait time.Duration) (*Server, string) {
+func startWith(t *testing.T, c *cfg, eng Engines, wait time.Duration) (*Server, string) {
 	t.Helper()
-	s := New(Options{Config: c, LegacyAddr: legacyAddr, Engines: eng, RegisterWait: wait, Lookup: func(string) string { return "" }})
+	s := New(Options{Config: c, Engines: eng, RegisterWait: wait, Lookup: func(string) string { return "" }})
 	st, err := s.Start()
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +118,7 @@ func register(t *testing.T, base, model, url, key string) {
 
 func TestRegisterRoutesKeepTheHarnessShapes(t *testing.T) {
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	eng := newEngine(t, "", nil)
 	code, body := do(t, "POST", base+RegisterPath, `{"model":"mms","url":"`+eng.srv.URL+`/","api_key":"k"}`, nil)
 	if code != 201 || !strings.Contains(body, `"registered":"mms"`) || !strings.Contains(body, `"url":"`+eng.srv.URL+`"`) {
@@ -143,7 +143,7 @@ func TestRegisterRoutesKeepTheHarnessShapes(t *testing.T) {
 
 func TestRegisteringNeedsTheKeyUnlessItComesFromThisMachine(t *testing.T) {
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "sk-secret")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	body := `{"model":"m","url":"http://127.0.0.1:9"}`
 	if code, _ := do(t, "POST", base+RegisterPath, body, nil); code != 201 {
 		t.Errorf("an engine on this machine sends no key: %d", code)
@@ -165,7 +165,7 @@ func TestARegisteredModelGoesToItsEngineWithTheEnginesKeyAndStreams(t *testing.T
 	hold := make(chan struct{})
 	eng := newEngine(t, "eng-key", hold)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "client-key")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "eng-key")
 
 	req, _ := http.NewRequest("POST", base+"/v1/audio/speech", strings.NewReader(`{"model":"mms","input":"hi"}`))
@@ -202,7 +202,7 @@ func TestARegisteredModelGoesToItsEngineWithTheEnginesKeyAndStreams(t *testing.T
 func TestVoicesOfARegisteredModel(t *testing.T) {
 	eng := newEngine(t, "", nil)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 	if code, body := do(t, "GET", base+"/v1/audio/voices/mms", "", nil); code != 200 || !strings.Contains(body, `"Eng"`) {
 		t.Errorf("%d %s", code, body)
@@ -214,7 +214,7 @@ func TestAStoppedEngineIsStartedOnDemandWithTheListenersAddress(t *testing.T) {
 	var proxyHost string
 	fe := &fakeEngines{pkgs: map[string]string{"mms": "pkg.mms"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	s, base := startWith(t, c, "", fe, 5*time.Second)
+	s, base := startWith(t, c, fe, 5*time.Second)
 	fe.ensure = func(ctx context.Context, pkg, host string) error {
 		proxyHost = host
 		// The engine process registers itself some time after it starts.
@@ -239,7 +239,7 @@ func TestAStoppedEngineIsStartedOnDemandWithTheListenersAddress(t *testing.T) {
 func TestStartingAnEngineCanFailOrNotRegister(t *testing.T) {
 	fe := &fakeEngines{pkgs: map[string]string{"mms": "pkg.mms"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", fe, 300*time.Millisecond)
+	_, base := startWith(t, c, fe, 300*time.Millisecond)
 
 	fe.ensure = func(context.Context, string, string) error { return errors.New("engine pkg.mms is not installed") }
 	code, body := do(t, "POST", base+"/v1/audio/speech", `{"model":"mms","input":"hi"}`, nil)
@@ -256,7 +256,7 @@ func TestStartingAnEngineCanFailOrNotRegister(t *testing.T) {
 func TestAnEngineThatStoppedIsForgottenAndReported(t *testing.T) {
 	eng := newEngine(t, "", nil)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "mms", eng.srv.URL, "")
 	eng.srv.Close()
 	code, body := do(t, "POST", base+"/v1/audio/speech", `{"model":"mms","input":"hi"}`, nil)
@@ -271,7 +271,7 @@ func TestAnEngineThatStoppedIsForgottenAndReported(t *testing.T) {
 func TestModelsAreTheUnionOnceEach(t *testing.T) {
 	fe := &fakeEngines{models: []string{"mms", "kokoro"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, legacy(t, nil), fe, 0)
+	_, base := startWith(t, c, fe, 0)
 	live := newEngine(t, "", nil)
 	register(t, base, "extra", live.srv.URL, "")
 	_, body := do(t, "GET", base+"/v1/audio/models", "", nil)
@@ -283,20 +283,20 @@ func TestModelsAreTheUnionOnceEach(t *testing.T) {
 	for _, m := range doc.Models {
 		ids = append(ids, m.ID)
 	}
-	if strings.Join(ids, ",") != "kokoro,mms,extra" {
+	if strings.Join(ids, ",") != "mms,kokoro,extra" {
 		t.Errorf("models: %v", ids)
 	}
 }
 
-func TestAModelNoEngineServesGoesToThePythonServer(t *testing.T) {
+func TestAModelNoEngineServesIsNotFound(t *testing.T) {
 	fe := &fakeEngines{pkgs: map[string]string{"mms": "pkg.mms"}}
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, legacy(t, nil), fe, 0)
-	if code, body := do(t, "POST", base+"/v1/audio/speech", `{"model":"kokoro","input":"hi"}`, nil); code != 200 || body != "RIFF-rest" {
+	_, base := startWith(t, c, fe, 0)
+	if code, body := do(t, "POST", base+"/v1/audio/speech", `{"model":"kokoro","input":"hi"}`, nil); code != 404 || !strings.Contains(body, "does not exist") {
 		t.Errorf("an unknown model: %d %q", code, body)
 	}
-	if code, body := do(t, "POST", base+"/v1/audio/speech", `not json at all`, nil); code != 200 || body != "RIFF-rest" {
-		t.Errorf("a body that is not JSON is the Python server's to refuse: %d %q", code, body)
+	if code, body := do(t, "POST", base+"/v1/audio/speech", `not json at all`, nil); code != 400 || !strings.Contains(body, "model is required") {
+		t.Errorf("a body that is not JSON has no model: %d %q", code, body)
 	}
 	if fe.calls.Load() != 0 {
 		t.Errorf("no engine should have been started: %d", fe.calls.Load())
@@ -305,7 +305,7 @@ func TestAModelNoEngineServesGoesToThePythonServer(t *testing.T) {
 
 func TestEnginesRegisterOnTheLoopbackAddressEvenWhenItListensOnEveryInterface(t *testing.T) {
 	c := &cfg{doc: section("0.0.0.0", freePort(t), "sk-x")}
-	s, _ := startWith(t, c, "", nil, 0)
+	s, _ := startWith(t, c, nil, 0)
 	if h := s.ProxyHost(); !strings.HasPrefix(h, "http://127.0.0.1:") {
 		t.Errorf("proxy host %q", h)
 	}
@@ -319,7 +319,7 @@ func TestAnEngineThatIsGoneIsNotListed(t *testing.T) {
 	gone := newEngine(t, "", nil)
 	live := newEngine(t, "", nil)
 	c := &cfg{doc: section("127.0.0.1", freePort(t), "")}
-	_, base := startWith(t, c, "", nil, 0)
+	_, base := startWith(t, c, nil, 0)
 	register(t, base, "gone", gone.srv.URL, "")
 	register(t, base, "live", live.srv.URL, "")
 	gone.srv.Close() // killed: it could not unregister

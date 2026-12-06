@@ -15,6 +15,6 @@ func frontStoppedPage() http.Handler {
 <title>TTS WebUI</title>
 <style>body{font:16px system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5}</style>
 <h1>The TTS WebUI frontend is not running</h1>
-<p>Start it from the launcher page (Launch frontend). The Gradio pages, when installed, are under <a href="` + gradioLegacyPrefix + `/">` + gradioLegacyPrefix + `/</a>.</p>`))
+<p>Start it from the launcher page (Launch frontend).</p>`))
 	})
 }

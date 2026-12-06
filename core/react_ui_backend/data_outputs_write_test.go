@@ -133,21 +133,16 @@ func TestOutputsWrite(t *testing.T) {
 	}
 }
 
-// Open folder opens a window on the machine the app runs on, so a page opened
-// over the network does not get it.
-func TestOutputsOpenOnlyOnThisComputer(t *testing.T) {
+// Open folder opens a window on the machine the app runs on. Who may ask is the
+// route's LocalOnly tier (TestPrivilegedTiersByMode walks it), not this handler.
+func TestOutputsOpenForwardsTheFolder(t *testing.T) {
 	var seen []string
 	h := newOutputsWrite(fakeHistoryCore(t, &seen))
-	for host, want := range map[string]int{"127.0.0.1:7770": 200, "localhost:7770": 200, "[::1]:7770": 200, "192.168.1.5:7770": 403, "myhost.lan:7770": 403} {
-		r := httptest.NewRequest("POST", "http://"+host+"/api/go-data/outputs-open", strings.NewReader(`{"directory":"outputs/a"}`))
-		r.Header.Set("Content-Type", "application/json")
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
-		if w.Code != want {
-			t.Errorf("%s: %d, want %d", host, w.Code, want)
-		}
-	}
-	if len(seen) != 3 {
-		t.Errorf("%d requests reached the service, want 3: %v", len(seen), seen)
+	r := httptest.NewRequest("POST", "http://127.0.0.1:7770/api/go-data/outputs-open", strings.NewReader(`{"directory":"outputs/a"}`))
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	if w.Code != 200 || len(seen) != 1 {
+		t.Errorf("status %d, %d requests reached the service: %v", w.Code, len(seen), seen)
 	}
 }

@@ -1,6 +1,5 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { Template } from "../../components/Template";
+import { openSettings } from "../../components/settings/SettingsDialog";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -22,8 +21,6 @@ type Status = {
   /** It listens (or, started now, would) on this computer only, because no key is set. */
   limited: boolean;
   bound: string;
-  /** The Python server behind the API answers: the models that run in Gradio need it. */
-  legacy_up: boolean;
 };
 
 type Backend = {
@@ -54,7 +51,7 @@ const toVoice = (v: unknown): Voice | null => {
 
 const Snippet = ({ text }: { text: string }) => (
   <div className="relative">
-    <pre className="overflow-x-auto rounded border bg-muted p-3 text-xs">{text}</pre>
+    <pre className="overflow-x-auto rounded-sm border bg-muted p-3 text-xs">{text}</pre>
     <Button
       size="sm"
       variant="outline"
@@ -68,9 +65,8 @@ const Snippet = ({ text }: { text: string }) => (
 
 /**
  * The OpenAI TTS API: its settings, whether it runs, start, stop and restart, a
- * try-it form and what it offers. The API is served by the TTS WebUI core, so
- * none of this needs Gradio; only the models that still run in the Gradio host
- * need Gradio, which the page says. The key is write-only: it never comes back
+ * try-it form and what it offers. The API is served by the TTS WebUI core; each
+ * model is answered by its engine. The key is write-only: it never comes back
  * from the app, an empty field keeps the saved one.
  */
 const OpenAITTSApiPage = () => {
@@ -197,7 +193,7 @@ const OpenAITTSApiPage = () => {
       if (blob.size === 0) {
         // A streaming model whose engine failed answers 200 with nothing.
         throw new Error(
-          "The API answered with no audio. The model's engine may not be installed or may have failed; the Gradio log says which."
+          "The API answered with no audio. The model's engine may not be installed or may have failed; the engine's log says which."
         );
       }
       setAudioUrl((old) => {
@@ -232,8 +228,8 @@ with client.audio.speech.with_streaming_response.create(
   --output speech.${format}`;
 
   return (
-    <Template title="OpenAI TTS API">
-      <div className="flex w-full max-w-4xl flex-col gap-4 p-4">
+    <>
+      <div className="flex w-full flex-col gap-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-3">
@@ -247,31 +243,25 @@ with client.audio.speech.with_streaming_response.create(
             <CardDescription>
               An OpenAI-compatible text-to-speech endpoint for TTS WebUI's models, for other apps (SillyTavern, Open WebUI,
               scripts). Presets for voices are edited in{" "}
-              <Link className="underline" to="/tools/api_config">
+              <button type="button" className="underline" onClick={() => openSettings("openai-tts-api", "api-config")}>
                 API Config
-              </Link>
+              </button>
               .
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {error && <Problem>{error}</Problem>}
             {status?.limited && status.exposed && (
-              <p className="rounded border border-yellow-300 bg-yellow-50 p-2 text-sm text-yellow-900">
+              <p className="rounded-sm border border-yellow-300 bg-yellow-50 p-2 text-sm text-yellow-900">
                 {status.running ? "It listens on this computer only" : "It will listen on this computer only"} (127.0.0.1)
                 {status.api_key_set || status.api_key_from_env
                   ? `. A key is set now: restart it to listen on ${status.host}.`
                   : `, because no key is set. Set a key to listen on ${status.host}, then restart it.`}
               </p>
             )}
-            {status?.running && !status.legacy_up && (
-              <p className="text-sm text-muted-foreground">
-                The models that run inside Gradio answer only while Gradio runs. Models that run in their own engine do not
-                need it.
-              </p>
-            )}
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span>Base URL</span>
-              <code className="rounded bg-muted px-2 py-1">{base}</code>
+              <code className="rounded-sm bg-muted px-2 py-1">{base}</code>
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(base)}>
                 Copy
               </Button>
@@ -435,7 +425,7 @@ with client.audio.speech.with_streaming_response.create(
                 ))}
                 <details>
                   <summary className="cursor-pointer text-sm">Raw answers</summary>
-                  <pre className="mt-2 max-h-80 overflow-auto rounded border bg-muted p-3 text-xs">
+                  <pre className="mt-2 max-h-80 overflow-auto rounded-sm border bg-muted p-3 text-xs">
                     {JSON.stringify({ models: backend.models, voices: backend.voices, proxies: backend.proxies }, null, 2)}
                   </pre>
                 </details>
@@ -458,7 +448,7 @@ with client.audio.speech.with_streaming_response.create(
           </CardContent>
         </Card>
       </div>
-    </Template>
+    </>
   );
 };
 

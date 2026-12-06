@@ -19,21 +19,18 @@ var stampRe = regexp.MustCompile(`[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[
 // isoLayout is datetime.isoformat() for a value without microseconds.
 const isoLayout = "2006-01-02T15:04:05"
 
-// Rows lists the generation folders of a collection for the History tab
-// (Outputs > History and its Favorites and Collections siblings). Every row is
-// [date, name, when, path]:
+// Rows lists the generation folders directly in a collection, each as a row of
+// four strings, [date, name, when, path]:
 //
-//   - date: the timestamp of the folder name, ISO 8601; 1970-01-01T00:00:00
-//     when the name has no parsable timestamp;
+//   - date: the first YYYY-MM-DD_HH-MM-SS in "<collection>/<folder>", as ISO
+//     8601 (2023-06-02T10:54:24); 1970-01-01T00:00:00 when there is no valid one;
 //   - name: the pretty name (see prettyName);
-//   - when: "3 days ago" (see relativeDate) or "Unknown";
-//   - path: the .wav file of the folder, relative to the project root.
+//   - when: how long ago that was, such as "3 days ago" (see relativeDate), or
+//     "Unknown" without a timestamp;
+//   - path: <collection>/<folder>/<folder>.wav, relative to the project root,
+//     whether or not the file exists.
 //
 // Newest first; folders with the same timestamp keep the path order.
-//
-// The rows are the table of the tab: the Python side only hands them to
-// gr.Dataframe. The date is an ISO string, which is what Gradio sends to the
-// browser for a datetime object anyway.
 func (s *Store) Rows(collection string) ([][]string, error) {
 	abs, canon, err := s.resolveCollection(collection)
 	if err != nil {

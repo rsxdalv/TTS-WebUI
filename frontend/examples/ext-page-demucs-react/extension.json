@@ -1,0 +1,20 @@
+{
+  "id": "demucs-tts",
+  "name": "Demucs",
+  "pkg": "tts_webui_extension.demucs",
+  "nav": {
+    "group": "Audio conversion"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/demucs_stems",
+      "method": "POST"
+    }
+  },
+  "permissions": {
+    "host": [
+      "history.add"
+    ],
+    "logic": []
+  }
+}

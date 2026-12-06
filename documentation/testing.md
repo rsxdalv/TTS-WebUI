@@ -36,7 +36,7 @@ The TTS WebUI test suite ensures the reliability and stability of the applicatio
   - `tests/test_config.py`: Configuration management tests.
   - `tests/test_utils.py`: Utility function tests.
   - `tests/test_decorators.py`: Decorator functionality tests.
-  - `tests/integration/`: Integration tests for modules and CLI commands.
+  - `tests/test_cli_integration.py`: Integration tests for the CLI commands.
 
 ---
 

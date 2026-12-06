@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// GradioPin is installed with every in-process extension so pip cannot move
-// Gradio. The pin moves to the gradio-host entry in P3.
+// GradioPin is the Gradio version an entry that runs in the main Python env keeps
+// (the gradio-host entry that was to carry it is gone).
 const GradioPin = "gradio==5.49.1"
 
 var nonAlnum = regexp.MustCompile(`[-_.]+`)
@@ -20,10 +20,10 @@ func NormalizeDist(s string) string {
 	return nonAlnum.ReplaceAllString(strings.ToLower(s), "_")
 }
 
-// InstalledIn answers for one entry: an own-venv entry is installed when its
-// venv directory exists (it has no version here), a built-in one always is,
-// any other when the main env has the distribution. dists maps normalised
-// distribution names to versions.
+// InstalledIn answers for one entry: an own-venv entry is what OwnVenvStatus
+// says (it has no version), a built-in one is always installed, any other is
+// when the main env has the distribution. dists maps normalised distribution
+// names to versions.
 func InstalledIn(root string, e Entry, dists map[string]string) EntryStatus {
 	switch {
 	case e.Own:
@@ -46,7 +46,7 @@ type Entries struct {
 	// version). nil means none are known.
 	Packages func(ctx context.Context) (map[string]string, error)
 	// Constraints is a pip constraints file passed to every install when it
-	// exists (the Gradio host holds torch with it).
+	// exists.
 	Constraints string
 }
 
@@ -95,8 +95,12 @@ func (x Entries) Remove(ctx context.Context, e Entry, emit Emit) bool {
 	return ok
 }
 
-// PipInstall is pip_install_wrapper: pip install <requirements> gradio==5.49.1
-// in the main env. With dryRun it is the dependency check (--dry-run).
+// PipInstall runs pip install <requirements> GradioPin in the main env, with the
+// Constraints file when it exists. With dryRun it is the dependency check
+// (--dry-run).
+//
+// Not verified: no real pip install of an in-process entry; the tests read the
+// command that would run.
 func (x Entries) PipInstall(ctx context.Context, e Entry, dryRun bool, emit Emit) bool {
 	args := []string{"python", "-m", "pip", "install"}
 	if dryRun {

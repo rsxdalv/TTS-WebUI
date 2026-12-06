@@ -11,22 +11,32 @@ import (
 	"strings"
 )
 
-// mk builds a Gradio object marker; the Python bridge turns it into the
-// component (tts_webui/core_bridge/gradio_resolve.py).
+// mk builds a Gradio object marker, such as
+// {"__gradio__": "Button", "props": {"value": "Saved"}}. Go cannot build a
+// Gradio component, so the Python bridge does
+// (tts_webui/core_bridge/gradio_resolve.py). That file accepts only the
+// components and props it lists, so a new one has to be added there too.
 func mk(kind string, props map[string]any) map[string]any {
 	return map[string]any{"__gradio__": kind, "props": props}
 }
 
-// Select describes what the History and Gallery History tabs show when the
-// user picks an item: one marker per output component, and "folder_root" as a
-// plain value. p is the item's .png or .wav path.
+// Select describes what a history view shows when the user picks an item: one
+// marker (see mk) per output component, and "folder_root" as a plain value. p is
+// the item's .png or .wav path. The keys are:
 //
-// A generation that is not complete is still answered: a folder without a .wav
-// gets the controls (the audio keeps the path it would have), a folder
-// without a .json gets an empty JSON component, and a folder without a .png
-// gets no image. The old Python tab showed the same, so a broken folder can
-// still be selected and deleted. A path that leaves the collection is an
-// error, like everywhere else.
+//   - bundle_name: Markdown, the generation folder;
+//   - folder_root: the generation folder, which feeds delete and copy;
+//   - audio: Audio, with the .wav path as value and label;
+//   - image: Image, the .png, or no value;
+//   - json: JSON, the item's .json (see Store.ItemJSON);
+//   - npz: Textbox, the .npz path, not checked here (it feeds save-to-voices);
+//   - delete, save_to_voices, open_folder: Button, visible;
+//   - save_to_favorites: Button, hidden when the item is already in favorites/.
+//
+// An incomplete generation is still answered, so that a broken folder can be
+// selected and deleted: a missing .wav (the audio keeps the path it would
+// have), .json or .png is not an error. A .wav or .json that links elsewhere is
+// an error; such a .png is just not shown.
 func (s *Store) Select(p string) (map[string]any, error) {
 	p = strings.ReplaceAll(p, "\\", "/")
 	i := strings.LastIndexByte(p, '.')
@@ -61,8 +71,8 @@ func (s *Store) Select(p string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The image is only shown when there is one: the History tab lists every
-	// generation folder, not only the ones with a picture.
+	// The image is only shown when there is one: Rows lists every generation
+	// folder, not only the ones with a picture.
 	image := mk("Image", map[string]any{"value": nil})
 	if _, _, _, err := s.resolve(item + ".png"); err == nil {
 		image = mk("Image", map[string]any{"value": item + ".png"})
@@ -81,9 +91,10 @@ func (s *Store) Select(p string) (map[string]any, error) {
 	}, nil
 }
 
-// SaveToVoices copies an item's .npz into voices/, replacing a file of the
-// same name (shutil.copy did). The source must be a regular .npz inside a
-// generation directory.
+// SaveToVoices copies an item's .npz into voices/, replacing a file of the same
+// name. The source must be a regular .npz inside a generation directory. A
+// voices/ that is a link is refused, and the file is written through a temporary
+// one.
 func (s *Store) SaveToVoices(npz string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

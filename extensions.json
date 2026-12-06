@@ -458,6 +458,21 @@
                 "proxy": "native"
             },
             {
+                "package_name": "tts_webui_extension.mmaudio",
+                "name": "MMAudio",
+                "requirements": "engine-repos/tts_webui_extension.mmaudio",
+                "description": "MMAudio makes sound effects from a text description (a video input is not built yet). The weights are CC BY-NC 4.0: non-commercial use only.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Cheng, Ishii, Hayakawa et al.",
+                "extension_author": "rsxdalv",
+                "license": "MIT code, CC BY-NC 4.0 weights",
+                "website": "https://github.com/hkchengrex/MMAudio",
+                "extension_website": "https://github.com/hkchengrex/MMAudio",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
+            },
+            {
                 "package_name": "tts_webui_extension.musicgen",
                 "recommended": true,
                 "name": "Musicgen",

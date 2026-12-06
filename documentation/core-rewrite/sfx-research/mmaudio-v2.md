@@ -98,6 +98,26 @@ The README gives no timing and no GPU; it only says that with a video, encoding/
 
 Estimate for a GTX 1070 (mine, not measured; the order of magnitude matters, not the digits): the flow network does 25 steps, each a forward pass over about 700 tokens (my assumption from memory of the model config, not read here: roughly 345 audio, 64 CLIP, 192 Synchformer and some text tokens) in a doubled classifier-free-guidance batch, so about 11 TFLOP for a small model, about 43 TFLOP for medium and about 72 TFLOP for large, per 8 s clip. At a realistic 3 to 5 TFLOPS fp32 on a 1070 that is a few seconds for a small model (**RTF about 0.3 to 1**), about 10 to 15 s for medium (**RTF about 1.5**, fp32 does not fit anyway) and about 15 to 25 s for large (**RTF about 2 to 3**, only if bf16 or fp16 works at all on Pascal, which would likely make it slower, not faster). Add the vocoder and VAE decode, and the one-time CLIP and Synchformer feature pass if a video is given. Treat all of this as a guess to be replaced by one timed run.
 
+### Verified: `small_16k` on the GTX 1070 8 GB (2026-12-06)
+
+Measured with the new extension's `generate_cli` (text only, 25 Euler steps, CFG 4.5, torch 2.11.0+cu126, Windows, Python 3.10, one process per row). The GPU was shared with other sessions' work (a lock kept two heavy runs from overlapping, but idle processes held about 0.7 GB), so treat the times as typical, not best case. First clip of each process includes warm-up.
+
+| Check | Result |
+|---|---|
+| Downloaded (once) | checkpoint 629,395,261 B, VAE 686,652,758 B, vocoder 449,217,313 B, Synchformer 950,058,171 B: **2.72 GB, matches the HF byte counts**; plus the Apple CLIP model into the Hugging Face cache (size not measured). The first load took about an hour with these downloads at roughly 1 to 3 MB/s |
+| Load time, files cached | **about 30 s** (fp32 29.5 s, fp16 30.4 s) |
+| Output | 16 kHz mono float, 4.0 s = 64,000 samples (a 3 s request gave 3.008 s); finite; not silent: abs peak 0.34 to 0.83, RMS 0.045 to 0.091 for fp32 |
+| **fp32 RTF** (real-time factor, compute seconds per audio second) | 4 s clips: 0.70 (first, warm-up), 0.51, 0.49; second process, 3 s clips: 0.88 (first), 0.62. **Warm: about 0.5 to 0.6** (about 2 s per 4 s clip). The H100 figure from the paper is 0.15, so this card is about 3 to 4 times slower, inside my estimate of 0.3 to 1 |
+| **fp16 RTF** | 4 s clips: 0.79 (first), 0.61. **Not faster than fp32** on this card, as expected for Pascal |
+| **GPU memory, fp32** | peak allocated **5.8 GB** (reserved 6.0 to 6.1 GB). My estimate was 6.6 GB of weights plus activations; the real peak is lower, so part of the load is not resident at once |
+| **GPU memory, fp16** | peak allocated **2.9 GB** (reserved 3.1 GB): half, as derived |
+| **Host RAM peak** | about **9.0 GB** working set in both precisions (my estimate was 6 to 8 GB; the checkpoint, the CLIP file and the helper files are read to the CPU first) |
+
+What this settles:
+- `small_16k` runs on a GTX 1070 in **fp32 and fp16 with no error**, so Pascal is not a blocker for the small model, and the "no bf16" worry is avoided by the extension choosing float32 when the card is older than Ampere (compute capability below 8).
+- fp16 halves GPU memory but gives no speed-up here. **An fp16 option needs nothing more than `dtype=torch.float16` in `generate.py`**: the extension already offers it (`precision`), the upstream code only has bf16 or fp32, and the model ran. What is not verified is audio quality: the second fp16 clip is much quieter (RMS 0.017) than the fp32 clips; one prompt and seed each is no evidence either way, so it is offered and labeled untested.
+- Not measured: `small_44k`, `medium_44k` and `large_44k_v2` (the extra downloads were not approved), bf16 (no hardware here), CPU, video input.
+
 ## 3. Engines and backends
 
 | Backend | MMAudio | Evidence |
@@ -125,7 +145,7 @@ So audio.cpp can in principle give a video-to-sound or text-to-sound-effect mode
 1. **The audio.cpp platform runs only `tts`.** `AUDIOCPP-ROOT.md` (line 119) says `modelConf.Task` is fixed and the other task kinds are "searchable but not installable"; package C of that file (non-TTS tasks) is the open item. `models.generated.json` has 62 TTS families and no `controlfoley` (its one `sfx` entry is `minimax_h3`, a multi-task TTS-listed family). So ControlFoley shows in search only.
 2. **No video request path in the audio.cpp handler.** `grep video_file` over `core/internal/platform/audiocpp/*.go` finds nothing; the handler has `reference` and `reference_text` for clips (commit `14ad01de`) but nothing for a video path or upload.
 3. **No video input or track in the UI.** `frontend/src` has no video player, upload or track outside tutorial embeds (`pages/tools/youtube_tutorials.tsx`) and the zero-gradio renderer, which will render a Gradio file input with `video` in `file_types` (`zero-gradio/Renderer.tsx`). The DAW plan and DAW notes (`DAW-PLAN.md`, `DAW.md`) never mention video; the waveform-playlist library is audio only. So "sync foley to a video" has no home in the DAW, and text-only MMAudio would work as an ordinary text-to-sound page.
-4. **No MMAudio extension repo or catalog entry** (`extensions.json`, `extensions.external.json`, `frontend/public/about-library/` has no `mmaudio.json`). Searching for an `rsxdalv` MMAudio extension found none (not confirmed against the GitHub org itself).
+4. **Extension: built locally (2026-12-06), not published.** It lives in `engine-repos/tts_webui_extension.mmaudio/` (the same place as the Whisper extension): `generate.py` (Gradio-free text to audio, the four sizes, `precision` auto/float32/bfloat16/float16), `main.py` (Gradio tab, api names `mmaudio_generate` and `mmaudio_unload_model`, with the non-commercial notice, wavs to `outputs/mmaudio/`), `generate_cli.py` (timing and memory), `pyproject.toml` (MMAudio pinned to commit `974010a0`, gradio 5.49.1). Its venv is `.venvs/tts_webui_extension.mmaudio`, weights go to `data/models/mmaudio/`. It has a catalog entry in the root `extensions.json` (`proxy: native`, `requirements` is the local folder) and the Go api names in `core/react_ui_backend/gradio_engines.go`; the About row names the package. **Not done:** the `ui/page.json` React page (the engine runs on its Gradio page), the shim stage, video input, the embedded `core/internal/serverpy/extcatalog/catalogdata/extensions.json` (an older upstream snapshot without `proxy`), a run through the app's launcher (only the Gradio UI build and the CLI were exercised), and the other three sizes.
 5. **Python extension weights download** is outside the app's sha256 installer (section 2).
 6. **No Windows evidence** for MMAudio (README: Ubuntu only).
 

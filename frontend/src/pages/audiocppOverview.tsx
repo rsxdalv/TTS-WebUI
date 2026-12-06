@@ -75,7 +75,7 @@ const AudioCppOverview = () => {
             <ul className="divide-y">
               {models.map((m) => (
                 <li key={m.id} className="flex flex-col gap-0.5 py-1.5">
-                  <Link className="font-medium underline-offset-2 hover:underline" to={audioCppModelHref(m.id)}>
+                  <Link className="font-medium underline-offset-2 hover:underline" to={audioCppModelHref(m.id, m.task)}>
                     {m.name}
                   </Link>
                   <div className="text-xs text-gray-500">{facts(m)}</div>

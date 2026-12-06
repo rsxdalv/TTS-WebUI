@@ -96,7 +96,7 @@ export const audioCppBuilds = (models: AudioCppModel[]): PlatformBuild[] =>
   models.map((m) => ({
     platform: "audiocpp",
     ids: [m.id],
-    variant: { id: `audiocpp-${m.id}`, label: `audio.cpp · ${m.variant_label ?? audioCppName(m)}`, href: audioCppModelHref(m.id) },
+    variant: { id: `audiocpp-${m.id}`, label: `audio.cpp · ${m.variant_label ?? audioCppName(m)}`, href: audioCppModelHref(m.id, m.task) },
     buildOf: m.build_of,
     group: m.group,
     groupTitle: m.group_title,

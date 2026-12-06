@@ -52,6 +52,7 @@ const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
+const AudioCppProcess = lazy(() => import("./pages/audiocppProcess"));
 const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
@@ -145,6 +146,7 @@ export const AppRoutes = () => (
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
+      <Route path="/audiocpp-process" element={<AudioCppProcess />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/about/:family" element={<ModelAbout />} />

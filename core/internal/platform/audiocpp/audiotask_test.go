@@ -359,3 +359,31 @@ func TestTheProcessRouteConvertsAVoiceAndSaysPlainlyWhatIsWrong(t *testing.T) {
 		t.Errorf("GET process: %d", rec.Code)
 	}
 }
+
+// BS-RoFormer's Q8 weights gave noise on a Vulkan GPU with no fp16 (see Model.sessionOptions):
+// its server entry asks for f32 weights on Vulkan only; no other family gets a session option.
+func TestBSRoformerGetsFloatWeightsOnVulkanOnly(t *testing.T) {
+	m := Model{ID: "bs", Family: "bs_roformer", Task: "sep"}
+	if got := m.sessionOptions("vulkan"); got["weight_type"] != "f32" {
+		t.Errorf("vulkan: %v", got)
+	}
+	if got := m.sessionOptions("cpu"); got != nil {
+		t.Errorf("cpu: %v", got)
+	}
+	if got := (Model{Family: "mel_band_roformer", Task: "sep"}).sessionOptions("vulkan"); got != nil {
+		t.Errorf("mel_band_roformer: %v", got)
+	}
+	s, _ := serverFixtureFor(t, "", m)
+	p := s.platform()
+	st, _ := json.Marshal(State{Name: Name, Version: Version, Row: RowVulkan})
+	if err := os.WriteFile(p.stateFile(), st, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	conf, err := p.config([]Model{m}, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(conf), `"weight_type": "f32"`) {
+		t.Errorf("server.json has no session option: %s", conf)
+	}
+}

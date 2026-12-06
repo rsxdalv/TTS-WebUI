@@ -124,6 +124,19 @@ func (m Model) serverTask() string {
 	return "gen"
 }
 
+// sessionOptions are the session options audio.cpp's server gets for this model on a backend.
+// BS-RoFormer's Q8_0 weights give full-scale noise on the Vulkan backend of a GPU with no fp16
+// (GTX 1070, run on 2026-12-07: both the server and `audiocpp_cli --backend vulkan` answered
+// vocals and instrumental with every sample at plus or minus 1.0); `weight_type=f32` (spec:
+// "RoFormer weight storage type") gives the same stems as HTDemucs. The CPU backend was not
+// checked, and MelBand-RoFormer needs nothing, so only this family gets it, on Vulkan only.
+func (m Model) sessionOptions(backend string) map[string]any {
+	if backend == "vulkan" && m.Family == "bs_roformer" {
+		return map[string]any{"weight_type": "f32"}
+	}
+	return nil
+}
+
 func (m Model) mode() string {
 	// vc and sep run through the plain request route as whole files: always offline.
 	if m.Mode == "offline" || m.audioTask() {

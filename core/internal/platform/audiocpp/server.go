@@ -153,7 +153,9 @@ type modelConf struct {
 	Task        string         `json:"task"`
 	Mode        string         `json:"mode"`
 	LoadOptions map[string]any `json:"load_options,omitempty"`
-	Preset      map[string]any `json:"default_voice_preset,omitempty"`
+	// SessionOptions are the options of the reusable session (audio.cpp: models[].session_options).
+	SessionOptions map[string]any `json:"session_options,omitempty"`
+	Preset         map[string]any `json:"default_voice_preset,omitempty"`
 }
 
 // config is the server.json for these models: loopback only, one model loaded at a time (a
@@ -182,7 +184,7 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	var ms []modelConf
 	for _, m := range models {
 		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
-			Task: m.serverTask(), Mode: m.mode(), LoadOptions: m.LoadOptions}
+			Task: m.serverTask(), Mode: m.mode(), LoadOptions: m.LoadOptions, SessionOptions: m.sessionOptions(backend)}
 		if m.DefaultVoice != "" {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}

@@ -18,7 +18,7 @@ Plainly: **commercial use is not allowed.** The model card and the repo's `LICEN
 
 The code repo (`declare-lab/TangoFlux`) has no separate code license: `LICENSE` and `pyproject.toml` return 404 and `LICENSE.md` is the only file. There is no MIT/Apache code grant to rely on.
 
-Why Stability's license applies: the weights repo ships its own `vae.safetensors` (624 MB) next to `tangoflux.safetensors` (3.44 GB), and the card ties the checkpoints to "the Stable Audio Open's license". I could not read the code that loads the VAE (see gaps), so that the VAE is the Stable Audio Open autoencoder is the card's implication, not something I confirmed in code. The good news: the VAE ships inside the TangoFlux repo, so the user does **not** need to accept the gated `stabilityai/stable-audio-open-1.0` terms to download it (the TangoFlux page shows no gating).
+Why Stability's license applies: the weights repo ships its own `vae.safetensors` (624 MB) next to `tangoflux.safetensors` (3.44 GB), and the card ties the checkpoints to "the Stable Audio Open's license". The paper says "We use the VAE from Stable Audio Open" (Sec. 2.1), and `tangoflux.py` loads it as a diffusers `AutoencoderOobleck` from `vae.safetensors` in the TangoFlux repo itself (read in code). Whether that file is byte-identical to Stability's is not verifiable from the files. So the user does **not** need to accept the gated `stabilityai/stable-audio-open-1.0` terms to download it (the TangoFlux page shows no gating).
 
 Open question from the wild: GitHub issue #33 (Feb 2026, open) asks for a commercial license and has no maintainer answer. So there is no known commercial path.
 
@@ -46,6 +46,54 @@ What this means for this app: a user running it locally for their own research o
 
 The exact pins are old (`torch==2.4.0`, `transformers==4.44.0`). Each extension gets its own venv here (`.venvs/tts_webui_extension.<name>`), so that does not clash with other engines, but it will not share torch with them.
 
+## Footprint (added 2026-12-06; no downloads, sizes are the HF listings)
+
+"Published" means a number in the model card, README, paper or HF file list. "Estimate" is my arithmetic from those numbers. "Not stated" means I found nothing.
+
+### Size on disk
+
+| File | Size | Source | Note |
+|---|---|---|---|
+| `declare-lab/TangoFlux` `tangoflux.safetensors` | 3.44 GB | published (HF listing) | No fp16 or other precision variant is listed. 515M params x 4 bytes is only 2.06 GB, and the extra ~1.4 GB matches a FLAN-T5-large encoder in fp32 (about 340M params). `model.py` loads with `strict=False` and the code comment expects only `text_encoder.encoder.embed_tokens.weight` missing, so the checkpoint very likely carries the T5 encoder. Estimate. |
+| `declare-lab/TangoFlux` `vae.safetensors` | 624 MB | published | The diffusers `AutoencoderOobleck`, loaded from this file; no gated download (read in `tangoflux.py`). |
+| `google/flan-t5-large` `model.safetensors` | 3.13 GB | published (HF listing, fp32) | Fetched at run time by `T5EncoderModel.from_pretrained("google/flan-t5-large")` into the HF cache. It is the whole seq2seq file though only the encoder is used, so about 1.8 GB of it (the decoder) is never used. Tokenizer files are a few MB. |
+| Total after first run | **about 7.2 GB** (3.44 + 0.62 + 3.13) | estimate from the above | The weights repo alone is 4.06 GB. Nothing else is fetched that I found. |
+
+fp32 vs fp16: everything is stored and loaded as fp32 (HF shows F32 for FLAN-T5; the TangoFlux code sets no dtype anywhere in `model.py`, `__init__.py` or `tangoflux.py`). A half-precision copy would be about half the size, but none is published and the repo's code does not offer it.
+
+Possible saving (not verified, needs a test): if the checkpoint really contains the encoder, a custom extension could skip the 3.13 GB FLAN-T5 download by building the encoder from its config and loading the weights from `tangoflux.safetensors`; `T5EncoderModel.from_pretrained(text_encoder_dir)` shows the code already has a local-directory path.
+
+### RAM and VRAM
+
+| Item | Value | Status |
+|---|---|---|
+| VRAM, RAM, peak memory | none | **Not stated** in the model card, README, paper or the two HF discussion threads (the threads are about evaluation and training time) |
+| Weights on the GPU, fp32 | DiT 2.06 GB + T5 encoder ~1.36 GB + VAE 0.62 GB = **about 4.0 GB** | Estimate (from file sizes and 515M params) |
+| Activations at 30 s | 645 latent frames, 64 channels, a 2x batch for guidance (`guidance_scale` > 1) | Small next to the weights; the VAE decode of 30 s of 44.1 kHz stereo is the likely transient peak (I guess 1 to 2 GB). Estimate, unmeasured |
+| Peak VRAM, 30 s clip, fp32 | **about 5 to 6 GB** | Estimate |
+| System RAM during loading | about 6 to 8 GB peak (the 3.44 GB state dict and the T5 file are read on the CPU first), about 2 to 3 GB steady after the move to the GPU | Estimate |
+| Precision the authors ran | Not stated in the paper. The code has no half-precision path, so it runs fp32 unless a caller converts | Code read |
+| Batch size at inference | Not stated; the docstring says "Only tested for single inference" | Code read |
+| Steps | default 25 in `TangoFluxInference.generate`, README recommends 50; the paper uses 50 and a guidance scale of 4.5 | Published |
+| Clip length | 1 to 30 s; `config.json` has `max_duration: 30` and `audio_seq_len: 645` | Published. Whether compute scales with the requested duration I did not verify (the latent length logic is in `model.py`, which I did not read for this) |
+
+### Does it fit Rob's GTX 1070 (8 GB, Pascal)?
+
+Probably yes, in **fp32**, for clips up to 30 s (estimated 5 to 6 GB peak of 8 GB). Not in fp16: Pascal GP104 has fp16 at a tiny fraction of its fp32 rate and no bf16, so halving the weights would save memory but not time, and the repo has no fp16 path anyway. If memory gets tight, the cheap fix is to run the T5 encoder once per prompt and then move it to the CPU, which frees about 1.4 GB (extension code, not in the upstream package). `platforms/uv/platform.json` records this machine's class as "NVIDIA GPU, older than Turing", and the pinned `torch==2.4.0` wheels still ship sm_61 kernels (from memory, check at install). The 4 GB-card case (a GTX 1050 Ti or a laptop GPU) would not fit in fp32.
+
+### Speed (RTF = compute seconds per second of audio)
+
+| Number | Value | Status |
+|---|---|---|
+| A40, 30 s of audio, 50 steps | 3.7 s, so **RTF 0.12** | Published: paper abstract and Table 1, README table (the README prose says "~3 seconds"). Batch size and precision are not stated |
+| A40, 10 steps | 1.1 s (RTF 0.04) | Published in the paper's appendix, but I read it only through a summary of the page, not verbatim |
+| A40, 25 steps | about 1.9 s (RTF 0.06) | Estimate (half of 50 steps, assuming time is linear in steps) |
+| GTX 1070, 30 s, 50 steps | **about 11 to 22 s, RTF about 0.4 to 0.75** | Estimate: I took the A40 as 3 to 6 times faster from the cards' fp32 compute (about 37 vs 6.5 TFLOPS) and memory bandwidth (about 700 vs 256 GB/s) from memory of the spec sheets; not measured. If the A40 numbers used faster math than fp32 the gap is larger |
+| GTX 1070, 25 steps | about 6 to 11 s per 30 s clip | Estimate |
+| Model load (first call) | tens of seconds from disk, 7 GB to read | Estimate |
+
+So even on the 1070 it should stay faster than real time, but a 10 s SFX is a seconds-scale wait, not instant. Measure it on the machine (needs the 7 GB download, so ask first) before putting a number on the page.
+
 ## 3. Engine and backend fit
 
 | Backend | Fit | Evidence |
@@ -67,18 +115,18 @@ How a `tts_webui_extension.tangoflux` would slot in (read from the repo):
 
 1. No extension repo, catalog entry, Go handler, page or about card exist for TangoFlux. Nothing in this checkout mentions it (grep over `extensions*.json`, the audio.cpp and ONNX catalogs, `frontend/public/about-library` found no hit).
 2. License gating in the UI: the app has no mechanism I found for a "non-commercial, show notice" tag on an extension. The catalog's `license` string is free text. A visible notice has to be added in the page or the catalog entry. Check whether the extension manager can show a license warning on install before relying on it.
-3. Unverified: whether `TangoFluxInference` downloads anything from a gated repo. The weights repo contains `vae.safetensors`, so it should not, but I read `model.py` only, not `tangoflux/__init__.py`, `inference.py` or `cli.py`. Read these before writing the extension.
-4. VRAM is unknown. The only evidence of a size is the 4 GB of weights plus FLAN-T5-large (about 3 GB).
+3. Resolved: `TangoFluxInference` (in `tangoflux/__init__.py` and `tangoflux.py` on the HF repo) takes the VAE and the main weights from the TangoFlux repo via `snapshot_download` and downloads only `google/flan-t5-large` besides, which is not gated. `tangoflux/inference.py` does not exist (404). The CLI (`cli.py`) was not read.
+4. VRAM is not published. See the Footprint section: about 5 to 6 GB fp32 peak is my estimate and has not been measured.
 5. The pinned `torch 2.4.0` / `transformers 4.44.0` / `diffusers 0.30.0` may conflict with newer dependencies the extension template pulls in (the Musicgen venv runs torch 2.11, for example). A fresh venv with the pins should isolate it, but it is untested.
 
 ## 5. Next steps
 
 1. Decide whether a non-commercial-only model should be offered at all (an app-level policy call for Rob). If yes, proceed; if the goal is commercially usable SFX, skip TangoFlux and use MOSS-SoundEffect v2 (Apache 2.0, already in the audio.cpp catalog).
-2. Read `tangoflux/inference.py` and `__init__.py` upstream to confirm no gated download; note the VAE source.
+2. (Done: no gated download, see gap 3.) The About page is written: `frontend/public/about-library/tangoflux.json`, registered as a library family in `frontend/src/data/families.ts` with no Python package yet.
 3. Create `rsxdalv/tts_webui_extension.tangoflux` from the Stable Audio extension layout, pinned deps in a fresh venv, one `tangoflux_generate` Gradio route.
 4. Wire Go: `core/react_ui_backend/gradio_engines.go`, `gradio.go`, `ext_pages.go`, `ext_pages_test.go`.
 5. Add catalog entries to `extensions.json` and `extensions.external.json` with the real license text, the page under `frontend/examples/ext-page-tangoflux-react/`, and `frontend/public/about-library/tangoflux.json`, with the "Powered by Stability AI" and non-commercial notice on the page.
-6. Test one 10 s generation on Rob's GPU to measure VRAM and time (this needs a 4 GB download, so ask first).
+6. Test one 10 s and one 30 s generation on Rob's GTX 1070 to measure VRAM and time (this needs the 7.2 GB download, so ask first).
 
 ## Sources
 
@@ -89,4 +137,5 @@ How a `tts_webui_extension.tangoflux` would slot in (read from the repo):
 - FLAN-T5 large: https://huggingface.co/google/flan-t5-large
 - AudioCaps: https://github.com/cdjkim/audiocaps
 - audio.cpp: https://github.com/0xShug0/audio.cpp (`model_specs`, `docs/model_licenses.md`)
-- Community ComfyUI node (not read): https://github.com/LucipherDev/ComfyUI-TangoFlux
+- Community ComfyUI node (link checked only): https://github.com/LucipherDev/ComfyUI-TangoFlux
+- Footprint: HF file listings of `declare-lab/TangoFlux` and `google/flan-t5-large`; `tangoflux.py` and `config.json` at https://huggingface.co/declare-lab/TangoFlux/raw/main/ ; paper https://arxiv.org/html/2412.21037 (Table 1, Sec. 2.1, 3.3; appendix A.2 via summary only)

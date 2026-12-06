@@ -127,6 +127,8 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/pipeline", text: "Pipeline" },
       { href: "/chains", text: "Chains" },
+      // Lightweight multitrack editor: edit, record, mix, save to History.
+      { href: "/tools/daw", text: "DAW" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
       // the one engine of the catalog that is in none of the model groups

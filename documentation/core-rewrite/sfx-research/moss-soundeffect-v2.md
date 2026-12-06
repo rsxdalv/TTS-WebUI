@@ -5,7 +5,7 @@ downloadable. What is missing is in our own code: the audio.cpp platform only ru
 That is the generic "non-TTS tasks" package (C in `AUDIOCPP-ROOT.md`), not anything specific to this model. A Python-extension route is possible
 but worse (Python 3.12, torch 2.9, CUDA-oriented, `torch.compile`/Triton) and not needed. No ONNX route exists.
 
-Checked 2026-12-06 (footprint added the same day). Nothing was built, installed or downloaded; only HTTP reads of public pages and APIs.
+Checked 2026-12-06 (footprint added the same day; real run added 2026-12-07, see Verified). Nothing was built, installed or downloaded; only HTTP reads of public pages and APIs.
 
 ## What it is
 
@@ -108,11 +108,43 @@ estimates from the published figure, not measured. `num_steps` is the main lever
 | Q8_0 fully on the GPU (CUDA) | **No, marginal.** | Published peak 8,853 MiB is above the card's 8,192 MiB; that figure is from a 5090 with a larger CUDA context and may shrink a little on a smaller card, but there is no margin, and Windows reserves VRAM for the desktop. Estimate: it would fail or spill. Also, our platform has no CUDA row (see `server.go` `config()`: `cpu` or `vulkan`). |
 | BF16 on the GPU | **No.** | 11,347 MiB peak, plus the file is 6.17 GiB. |
 | Q8_0 on Vulkan | **No for the same reason**; and Pascal has no tensor-core or BF16 path, which the model doc says the fast Vulkan BF16 projections rely on | not measured |
-| Q8_0 on CPU | **Fits in RAM** (24 GB; weights 3.73 GiB; working set is probably a few GiB more: estimate, "not stated") | **Slow:** my estimate is minutes per 10 s clip (RTF well above 10), since the 5090 needs 8.5 s and a 4-core Haswell CPU (AVX2, no AVX-512) has about two orders of magnitude less throughput. Not measured, low confidence. |
+| Q8_0 on CPU | **Runs** (24 GB RAM; see Verified below) | **Verified: very slow.** 4 steps for a 3 s clip took 3 min 50 s end to end. At the default 100 steps this is roughly an hour or more per clip (extrapolation, not measured). |
 | BF16 on CPU | Fits in RAM (6.17 GiB weights) | Slower than Q8_0 on this CPU (no BF16 instructions); estimate only. Do not offer it here. |
 
 So on this machine MOSS-SoundEffect v2 is a "runs, but slowly" model: use Q8_0, few steps (say 20 to 30, quality not checked) and `guidance_scale=1` for drafts. It is a poor
 fit for the "low-end hardware" use case; Stable Audio 3 small-sfx (433M, the table says CPU capable) is the better pick for that box. A real measurement is step 6 of the list below.
+
+## Verified on Rob's box (2026-12-06/07, real run)
+
+What ran: the app's own platform code on branch `epic/sfx` (commit `85672c96`), package `audiocpp_moss_soundeffect_q8_0`, in a scratch install root (a copy of the
+installed audio.cpp v0.9.6 runtime with `platform.json` row set to `cpu`, so `server.json` says `backend: cpu`; Rob's own `platforms/audiocpp/models` untouched). The server
+route was `POST /v1/tasks/run` with task `gen`, called through `ServerFor(root).Speak` from a throwaway test (not committed). Run under the shared lock (`sfx-run.lock`), nothing else
+of mine running.
+
+| Measure | Value | Status |
+|---|---|---|
+| Install | 3,815 MB file, sha256 matched the pin (`99feab80...63a1`) | **verified** |
+| Server `task` name for sfx | `gen` (the platform writes it; the server loaded the model and answered) | **verified** |
+| `/v1/tasks/run` answer | the platform's parser accepted it and returned a WAV | **verified** |
+| Output format | **48,000 Hz, mono, 16-bit PCM**, 3.00 s, 288,044 bytes | **verified** |
+| Audio level | peak 0.0157 (-36 dBFS), RMS 0.0011: not silent, but very quiet | **verified**; whether it is a dog bark or noise was not judged (4 steps is far below the default 100) |
+| Time, 4 steps, guidance 1, 3 s clip, CPU, first call (includes model load) | **230 s** (3 m 50 s) | **verified** |
+| RTF of that run | 230 / 3 = **76.8** (total, including load, not a steady-state figure) | **verified**, but load time is not separated |
+| Per-step cost | not measured; if load were 30 s, about 50 s per step | estimate |
+| 100 steps, guidance 4 (the defaults) | estimate: a bit over an hour with guidance 1 and about twice that with guidance 4 (the DiT always runs on the 30 s window, so clip length hardly matters) | **extrapolation, not run** |
+| Peak RAM, GPU use | not measured | not stated |
+
+Notes on the run:
+- The runtime is the Vulkan build, and its log still lists the GTX 1070 as a Vulkan device even with `backend: cpu` ("audio.cpp is optimized for CUDA. The cpu server backend is intended
+  for portability and testing"). I did not verify that no work went to the GPU; the time (about 1 min per step) points to CPU.
+- The platform's own downloader ran at about 0.6 MB/s twice (35 % and 45 % in 40 min, my test's cap) while a plain `curl` to the same URL did about 2.9 MB/s; other sessions were
+  downloading at the same time, so I do not call it a bug. The file was finished with resumable `curl` and then accepted by the platform's checksum check ("already there, checksum matches").
+- Only the 4-step run was done; a 12-step run could not get the lock (held by another session's long download phase) and was dropped.
+- No platform or page fix was needed: the sfx path of `85672c96` worked on the first real run.
+
+**Verdict on hardware:** on a 4-core Haswell CPU (and a GTX 1070 not used) MOSS-SoundEffect v2 is unusable at its defaults and only a curiosity at a few steps (minutes for a 3 s clip of
+unknown quality). The minimum for a good experience is a CUDA card with **at least 10 to 12 GB VRAM** (the published Q8_0 peak is 8.65 GiB on CUDA; a 12 GB card has margin), where the published RTF is about
+0.85 at 10 s. For Rob's machine, use Stable Audio 3 small-sfx instead; keep this model for a bigger GPU.
 
 ## What is in the repo today (verified by reading code)
 

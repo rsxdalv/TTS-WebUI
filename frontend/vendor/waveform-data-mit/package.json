@@ -1,0 +1,14 @@
+{
+  "name": "waveform-data",
+  "version": "4.99.0",
+  "description": "MIT replacement for the waveform-data package (LGPL-3.0) that @waveform-playlist/browser imports. Own code, own peaks format. The version number only has to satisfy the library's ^4.5.2.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" },
+    "./format": { "types": "./format.d.ts", "default": "./format.js" }
+  },
+  "sideEffects": false
+}

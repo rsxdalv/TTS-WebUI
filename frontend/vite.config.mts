@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { ttsHostShared } from "./vite-host-shared.mjs";
+import { dawPeaksSwap } from "./vite-daw-peaks.mjs";
 
 const src = path.resolve(__dirname, "src");
 
@@ -40,7 +41,9 @@ const absolute = (...parts: string[]) =>
   path.resolve(src, ...parts).split(path.sep).join("/");
 
 export default defineConfig({
-  plugins: [svgAsAsset(), react(), tailwindcss(), ttsHostShared()],
+  plugins: [svgAsAsset(), react(), tailwindcss(), ttsHostShared(), dawPeaksSwap()],
+  // Not pre-bundled, so dawPeaksSwap() can rewrite it in dev too (unit 7 checks this).
+  optimizeDeps: { exclude: ["@waveform-playlist/browser"] },
   resolve: {
     alias: [
       // The shared sources import `path`; Vite has no browser build of it.

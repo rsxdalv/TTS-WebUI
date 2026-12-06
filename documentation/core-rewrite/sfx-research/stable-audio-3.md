@@ -1,0 +1,119 @@
+# Stable Audio 3 (small-sfx, small-music, medium): can we integrate it?
+
+**Verdict: integrate with work, through audio.cpp (CPU or Vulkan, GGUF, no Hugging Face login).** The model family is already in the
+audio.cpp catalog we ship and its GGUF files are on an ungated repo. What is missing is on our side: the platform, the generated list and the
+pages only know the `tts` task. The Python route is possible but second best (gated weights, new dependency set). ONNX is not possible with the
+runtime we have. License: **conditional commercial use** (free under USD 1M yearly revenue, registration and a visible "Powered by Stability AI"),
+not the plain "Yes" of the pasted table.
+
+Researched 2026-12-06. Nothing was installed, built or downloaded (only READMEs, JSON listings and license pages were read).
+
+## 1. License (as of today)
+
+| Part | License | Source |
+|---|---|---|
+| Code `Stability-AI/stable-audio-3` | MIT (file `LICENSE`, "Copyright (c) 2026 Stability AI") | [LICENSE](https://raw.githubusercontent.com/Stability-AI/stable-audio-3/main/LICENSE) |
+| Weights (small-sfx, small-music, medium) | Stability AI Community License. The Hugging Face API reports `license: other`, `license_name: stable-audio-community`, `license_link: LICENSE.md` | [HF API, small-sfx](https://huggingface.co/api/models/stabilityai/stable-audio-3-small-sfx) |
+| Text encoder inside the repo (`t5gemma-b-b-ul2/`, file `LICENSE_GEMMA.md`) | Google Gemma Terms of Use, on top of the above | HF file list (same API call); audio.cpp's note below |
+| Large (2.7B) | not downloadable: API or enterprise license only | [GitHub README](https://github.com/Stability-AI/stable-audio-3) |
+
+What the Community License says (read from the 2024-07-05 text; the SA3 repo's own `LICENSE.md` is behind the gate and returned 401 to us, so
+the SA3 copy may be a newer revision: confirm it when someone accepts the gate):
+
+- Free for research and non-commercial use at any revenue; commercial use free **while you and your affiliates generate under USD 1,000,000 yearly
+  revenue**, counted "regardless of whether that revenue is generated directly or indirectly from the Stability AI Materials".
+- Commercial use requires registering at https://stability.ai/community-license. Above the threshold the license ends and an enterprise license
+  (https://stability.ai/enterprise) must be requested, at Stability's sole discretion.
+- When you give the model (or a product that uses it) to a third party: give them the license, keep the notice "This Stability AI Model is licensed
+  under the Stability AI Community License, Copyright Stability AI Ltd. All Rights Reserved" in a `Notice` file, and **prominently display "Powered by
+  Stability AI"** on a related website, UI, about page or docs.
+- Outputs belong to you "to the extent permitted by applicable law"; use must follow Stability's Acceptable Use Policy. Fine-tunes and LoRAs are Derivative Works under the same license.
+
+Source of the license text: [Wind River copy of the 2024 text](https://open.windriver.com/info/uni-license-list/licenses/stability-ai-community-2024.html);
+Stability's summary page [stability.ai/license](https://stability.ai/license). The audio.cpp project's own summary for this family (its `docs/model_licenses.md`,
+dated 2026-09-21): "Free while the yearly revenue of you and your affiliates stays under USD 1M; above that an enterprise license is needed. Register commercial use
+with Stability AI, and display 'Powered by Stability AI'. The Gemma text encoder falls under the Gemma Terms of Use."
+([file](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/model_licenses.md)). Our catalog already carries this as
+`license: Stability AI Community License`, `commercial_use: Conditional`, tag `commercial-conditional`.
+
+Reading for this app (not legal advice): a user who downloads the weights and runs them is the licensee; they carry the registration and revenue
+conditions. If the app ever **bundles or redistributes** the weights, or presents the model as part of the product, it must ship the license and
+Notice and show "Powered by Stability AI". Cheap, safe default: show the license link, the tag and that line on the model card and on the page that
+generates with it.
+
+## 2. Weights: availability, size, gating
+
+| Package (audio.cpp id) | Files | Size | Where | Gated? |
+|---|---|---|---|---|
+| `stable_audio_3_small_sfx_q8_0` | 1 GGUF | 1605 MB | `audio-cpp/audio.cpp-gguf`, folder `Stable-Audio-3-Small-SFX-GGUF/` | **no** (API: `gated: false`) |
+| `stable_audio_3_small_sfx_f16` | 1 GGUF | 2249 MB | same | no |
+| `stable_audio_3_small_music_q8_0` / `_f16` | 1 GGUF | 1605 / 2249 MB | same repo, `Stable-Audio-3-Small-Music-GGUF/` | no |
+| `stable_audio_3_medium_q8_0` (family default) / `_f16` | 1 GGUF | 3416 / 5564 MB | same repo, `Stable-Audio-3-Medium-GGUF/` | no |
+| `stable_audio_3_*_safetensors` (3 variants) | `model.safetensors` + `model_config.json` (+ T5Gemma folder upstream) | 2.2 GB small; 9.2 GB medium | `stabilityai/stable-audio-3-small-sfx` etc. | **yes, `gated: auto`** (HF login and clicking accept) |
+
+(Sizes and ids: `core/internal/platform/audiocpp/modelsearch/catalog.json`, family `stable_audio`, line ~15126; ungated check: HF API call for
+`audio-cpp/audio.cpp-gguf`, which lists the six GGUF files above.) The official repos are `gated: auto`, `license: other`, created 2026-05-17. One
+GGUF holds everything for a package in audio.cpp's layout (the platform needs only `GGUF`); that the text encoder is inside it is **inferred from the
+size, not checked**.
+
+Hardware, from the upstream README (H200 and Mac numbers, so **not** a Windows CPU figure): small 433M parameters, up to 120 s, "CPU, no GPU required",
+peak VRAM 1.7-2.4 GB; medium 1.4B, up to 380 s, **CUDA only, needs Flash Attention 2** upstream. Output is stereo 44.1 kHz. (A press report says 459M for small; the
+README says 433M.) Small SFX is **text to audio only** in audio.cpp (`capabilities.sfx = prompt_generation`); init-audio and inpainting are listed for Small Music
+and Medium (`audio_input_kind`, `inpaint_mask_*`), not for the SFX package.
+
+## 3. Fit per engine in this app
+
+| Engine / backend | Fit | Why (verified) |
+|---|---|---|
+| **audio.cpp** (platform `audiocpp`, v0.9.6, GGML, `cpu` or `vulkan` row) | **Best. Works after wiring.** Small SFX Q8 1.6 GB runs without a GPU by design; Medium may use Vulkan | `stable_audio` is a supported family (`status: supported`, tasks `music`, `sfx`, `edit`, `runtime.tags: gguf`). Its docs: `--task gen --family stable_audio`, small-sfx example with `--duration-seconds 8`. Our code cannot run it yet (section 4) |
+| **ONNX platform** (`platforms/onnx`) | **No** | `core/internal/platform/onnx/doc.go`: the platform runs `sherpa-onnx-offline-tts`, one child per clip, CPU, TTS models only. `modelcatalog/tasks.go` has an `audio-gen` label, but that is only a filter name for the list. An SA3 ONNX bundle exists ([SeasonEngine/stable-audio-3-onnx](https://huggingface.co/SeasonEngine/stable-audio-3-onnx)) but it is for the .NET library SeasonAudio (T5Gemma tokenizer, DiT, sampler and decoder in their code), which sherpa cannot run |
+| **Python extension via uv** | **Possible, not recommended first** | `Stability-AI/stable-audio-3` is MIT, `python>=3.10`, `torch==2.7.1`, `transformers>=5.8.0`, installs with `uv sync`; small runs on CPU, medium needs CUDA + flash-attn (not in its lockfile). The existing `tts_webui_extension.stable_audio` (0.2.0) pins a fork of `stable-audio-tools` 0.0.23, `protobuf==4.25.3`, `setuptools<70`: it is an Open 1.0 package and its dependency set very likely clashes with `transformers>=5.8` (clash not tested). SA3 needs a **new** extension (`tts_webui_extension.stable_audio_3`) and a new Gradio endpoint; today's `stableAudioGenerate` in `core/react_ui_backend/gradio.go:835` calls `/stable_audio_generate` with stable-audio-tools' arguments (`init_audio`, `prompt`, ...). Weights need an HF token and accepting the gate; no stable-audio venv exists under `.venvs/` today |
+| sa3.cpp (third party GGML port, [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp)) | Not needed | Same job as audio.cpp with a second runtime and a multi-file layout (DiT, SAME, conditioner, plus a shared T5Gemma GGUF). Mentioned only because [thepatch/stable-audio-3-small-sfx-GGUF](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) shows smaller quants (Q4_K_M 374 MB total) |
+| MLX / CoreML | n/a | Mac-only; this app is Windows x64 |
+
+## 4. What is missing in the repo (checked by reading the code)
+
+1. **The generated list has no SA3.** `core/internal/platform/audiocpp/models.generated.json` has 62 TTS families and no `stable_audio` (searched the JSON: no "stable"); it is generated with `-tasks tts`
+   (`core/internal/platform/audiocpp/generated.go:21`). The searcher catalog (`modelsearch/catalog.json`) has SA3 but is read-only for the searcher page.
+2. **Small SFX is never "offered".** The generator offers one default package per family; the family default is **Medium Q8 (3.4 GB)**, so
+   `stable_audio_3_small_sfx_q8_0` has `offer: false, why_not: "a variant of the family's default package"`. For SFX the default should be Small SFX
+   (it is what runs without a GPU); the one-per-family rule hides the model Rob asked about. (Rule in `core/cmd/audiocpp-models/main.go`; audio.cpp's own
+   `ui.recommended_package` for the family is also Medium Q8.)
+3. **The platform hardcodes the speech task.** `core/internal/platform/audiocpp/server.go:185` writes `Task: "tts"` for every model into `server.json`; `modelConf`
+   has a `Task` field but `Model` (`models.go`) has none to feed it. audio.cpp's CLI task for SA3 is `gen`; the server config `task` field takes the same
+   names as the CLI (examples show `tts`, `asr`; the docs name `s2s`, `align`, `diar`), so `gen` is the **inferred** value, not run.
+4. **No client for non-speech routes.** `Speak` and friends call `POST /v1/audio/speech` only (`server.go` ~489, 587, 695). Generation goes through
+   `POST /v1/tasks/run` with `{"model": id, "request": {...}}` where `request` uses the CLI's field names: `text`/`prompt`, `negative_prompt`, `duration_sec`,
+   `num_inference_steps` (default 8), `guidance_scale`, `seed`, `sampler_mode` (`pingpong`, `euler`), and for edits `audio_base64` + `audio_input_kind` +
+   `init_noise_level` + `inpaint_mask_start_sec`/`_end_sec`
+   ([api.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/app/server/api.md), [spec](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/stable_audio.json)).
+   The shape of the `/v1/tasks/run` response for `gen` (audio as Base64 WAV in `result`?) was **not verified**: read it from api.md's result section or one real run.
+5. **No page.** `frontend/src/pages/audiocpp.tsx` is a speech page (voice, text, reference clip). SFX needs prompt, negative prompt, duration (default in spec is 120 s: set 3-8 s for SFX),
+   steps, seed, a player and download. This is work package C of `documentation/core-rewrite/AUDIOCPP-ROOT.md` ("Non-TTS tasks"), not yet started.
+6. **Request size.** `max_request_body_bytes` is `1 << 20` (`server.go`): enough for text-to-audio; too small for init/inpaint audio (Base64 WAV), if the music/edit packages are wired later.
+7. **Licence surface.** Nothing in the app shows "Powered by Stability AI" or the Gemma terms. Add to the card and the page when the model is installable.
+
+## 5. Next steps (in order, smallest useful slice first)
+
+1. `core/cmd/audiocpp-models/main.go`: let a run include `sfx` and `music` families and offer **more than one package per family when the variants are different products** (Small SFX vs Medium are separate models, not quantisations); at least add an override/pin list so `stable_audio_3_small_sfx_q8_0` is offered. Regenerate `models.generated.json` (command in `generated.go:21`, with `-tasks tts,sfx` or similar: check the flag's syntax in `main.go` first).
+2. `core/internal/platform/audiocpp/models.go` + `generated.go`: add `Task` to `Model` (from the family's task, `gen` for sfx/music), use it at `server.go:185`; keep "tts" as default so Kokoro/Pocket do not change.
+3. `core/internal/platform/audiocpp/server.go` + `handler.go`: a `Generate` method posting to `/v1/tasks/run`, returning WAV bytes; `core/react_ui_backend/core_audiocpp.go`: a `POST generate` route next to `speech` (same 8 MiB limit, same switch).
+4. `frontend/src/pages/audiocpp.tsx` (or a new `audiocppSfx.tsx`): the SFX form, only for models whose task is `sfx`/`music`; license line and "Powered by Stability AI" on the card (`core/internal/serverpy/extcatalog/audiocpp.go`, `audioDerived`).
+5. One real smoke run with the 1.6 GB `stable_audio_3_small_sfx_q8_0` ("footsteps on gravel, close perspective", 4 s): confirm the `gen` task value, the response shape, the sample rate (expected 44.1 kHz stereo) and the CPU time on this machine. Keep Rob's installed models (`AUDIOCPP_REAL_KEEP=1`), do not loop downloads.
+6. Later, only if wanted: Small Music + init/inpaint (raise `max_request_body_bytes`, send `audio_base64`); a Python `stable_audio_3` extension for people who prefer the reference code (needs HF token UI, work package E in `AUDIOCPP-ROOT.md`).
+
+## 6. What was not verified
+
+- The SA3 repo's own `LICENSE.md`, `NOTICE`, `LICENSE_GEMMA.md` and the official model cards (gated, 401). The license summary comes from the 2024 Community License text plus audio.cpp's and the GGUF mirrors' statements.
+- That one audio.cpp GGUF bundles the text encoder; that `task: "gen"` is accepted in `server.json`; the `/v1/tasks/run` response; real speed on this CPU or Vulkan; output quality.
+- The dependency clash between the old extension and `transformers>=5.8` (inferred from pins).
+
+## Sources
+
+- [Stability-AI/stable-audio-3 README](https://github.com/Stability-AI/stable-audio-3) (models, hardware table, MIT) and [pyproject.toml](https://raw.githubusercontent.com/Stability-AI/stable-audio-3/main/pyproject.toml), [LICENSE](https://raw.githubusercontent.com/Stability-AI/stable-audio-3/main/LICENSE)
+- [Stability AI announcement](https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models); [technical report](https://arxiv.org/abs/2605.17991)
+- Hugging Face API: [stabilityai/stable-audio-3-small-sfx](https://huggingface.co/api/models/stabilityai/stable-audio-3-small-sfx) (gated auto, license other, file list), [small-music](https://huggingface.co/api/models/stabilityai/stable-audio-3-small-music), [medium](https://huggingface.co/api/models/stabilityai/stable-audio-3-medium), [audio-cpp/audio.cpp-gguf](https://huggingface.co/api/models/audio-cpp/audio.cpp-gguf)
+- [Stability AI Community License text (2024-07-05)](https://open.windriver.com/info/uni-license-list/licenses/stability-ai-community-2024.html), [stability.ai/license](https://stability.ai/license)
+- audio.cpp v0.9.6: [stable_audio spec](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/stable_audio.json), [docs/models/stable_audio.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/models/stable_audio.md), [docs/music_generation.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/music_generation.md), [server api.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/app/server/api.md), [docs/model_licenses.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/model_licenses.md)
+- Other runtimes: [thepatch/stable-audio-3-small-sfx-GGUF](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) (sa3.cpp), [SeasonEngine/stable-audio-3-onnx](https://huggingface.co/SeasonEngine/stable-audio-3-onnx); extension: [tts_webui_extension.stable_audio pyproject](https://raw.githubusercontent.com/rsxdalv/tts_webui_extension.stable_audio/main/pyproject.toml)
+- Repo: `core/internal/platform/audiocpp/{server.go,generated.go,models.go,modelsearch/catalog.json,models.generated.json}`, `core/internal/platform/onnx/doc.go`, `core/internal/platform/onnx/modelcatalog/tasks.go`, `core/react_ui_backend/gradio.go`, `extensions.json`, `documentation/core-rewrite/AUDIOCPP-ROOT.md`

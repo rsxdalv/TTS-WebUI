@@ -10,11 +10,13 @@ import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
 import AudioCppOverview from "./audiocppOverview";
 
-/** A request option of a sound-effect or music model, as audio.cpp's spec lists it. */
+/** A request option of a model, as audio.cpp's spec lists it. */
 export type ModelOption = {
   name: string;
   type: "int" | "float" | "bool" | "string" | "enum";
   description?: string;
+  /** The request fails without it (Maya1's instruct), unless the spec gives a default. */
+  required?: boolean;
   default?: number | boolean | string;
   min?: number;
   max?: number;
@@ -36,7 +38,7 @@ export type Model = {
   reference_text?: string;
   /** "streaming" or not, as the platform says. */
   mode?: string;
-  /** "tts" (or absent), "sfx" (sound effects) or "music": the last two take a prompt and options, no voice. */
+  /** "tts" (or absent), "sfx" (sound effects) or "music": the last two take a prompt and options, no voice. A speech model may list options too (instruct, guidance_scale ...). */
   task?: string;
   options?: ModelOption[];
 };
@@ -52,6 +54,22 @@ export const optionValue = (o: ModelOption, v: string | boolean | undefined): nu
   }
   return v;
 };
+
+/** Options that have a field of their own on the page (the reference clip's transcript), so no generic one. */
+const OWN_FIELD = new Set(["reference_text"]);
+
+/** The options shown as generic fields. */
+export const shownOptions = (model: Pick<Model, "options">): ModelOption[] =>
+  (model.options ?? []).filter((o) => !OWN_FIELD.has(o.name));
+
+/** True when the option has to be filled in before the model can run: required and no default to fall back on. */
+export const mustFill = (o: ModelOption): boolean => !!o.required && (o.default === undefined || o.default === "");
+
+/** The required options (without a default) the user has not filled in yet. */
+export const missingOptions = (
+  model: Pick<Model, "options">,
+  values: Record<string, string | boolean | undefined>
+): ModelOption[] => shownOptions(model).filter((o) => mustFill(o) && optionValue(o, values[o.name]) === undefined);
 
 export type Status = {
   supported: boolean;
@@ -211,9 +229,11 @@ const Generate = ({
   const [clip, setClip] = React.useState<Clip | null>(null);
   const [refFile, setRefFile] = React.useState<File | null>(null);
   const [refText, setRefText] = React.useState("");
-  // Sound-effect and music models: the options the user changed (the server has the defaults).
+  // The options the user changed (the server has the defaults).
   const [opts, setOpts] = React.useState<Record<string, string | boolean>>({});
   const prompted = model.task === "sfx" || model.task === "music";
+  const fields = shownOptions(model);
+  const missing = missingOptions(model, opts);
   // A cloning model with no built-in voices usually cannot speak without a reference clip.
   const needsRef = !!model.clone && model.voices.length === 0;
 
@@ -229,18 +249,16 @@ const Generate = ({
     try {
       const ref = !prompted && model.clone && refFile ? await referenceClip(refFile) : null;
       const options: Record<string, number | boolean | string> = {};
-      if (prompted) {
-        for (const o of model.options ?? []) {
-          const v = optionValue(o, opts[o.name]);
-          if (v !== undefined) options[o.name] = v;
-        }
+      for (const o of shownOptions(model)) {
+        const v = optionValue(o, opts[o.name]);
+        if (v !== undefined) options[o.name] = v;
       }
       setClip(
         await goSendJson<Clip>("POST", "/api/go-data/audiocpp/speech", {
           model: model.id,
           input: text,
           voice: prompted || ref ? "" : voice || model.default_voice,
-          ...(prompted ? { options } : {}),
+          ...(Object.keys(options).length > 0 ? { options } : {}),
           ...(ref
             ? { reference: ref.base64, reference_text: model.reference_text ? refText.trim() : "" }
             : {}),
@@ -360,11 +378,11 @@ const Generate = ({
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      {prompted && (model.options?.length ?? 0) > 0 && (
-        <details className="rounded-md border p-3 text-sm" open>
+      {fields.length > 0 && (
+        <details className="rounded-md border p-3 text-sm" open={prompted || fields.some(mustFill)}>
           <summary className="cursor-pointer font-medium">Options</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {model.options!.map((o) => (
+            {fields.map((o) => (
               <OptionField
                 key={o.name}
                 option={o}
@@ -376,9 +394,14 @@ const Generate = ({
         </details>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button disabled={busy || text.trim() === ""} onClick={generate}>
+        <Button disabled={busy || text.trim() === "" || missing.length > 0} onClick={generate}>
           {busy ? "Generating..." : "Generate"}
         </Button>
+        {missing.length > 0 && !busy && (
+          <span className="text-sm text-muted-foreground">
+            Fill in {missing.map((o) => o.name).join(", ")} (required).
+          </span>
+        )}
         {busy && (
           <Button variant="outline" disabled={cancelling} onClick={cancel}>
             {cancelling ? "Cancelling..." : "Cancel"}
@@ -419,6 +442,7 @@ const OptionField = ({
 }) => {
   const id = `audiocpp-opt-${o.name}`;
   const hint = [
+    o.description && o.description.length <= 90 ? o.description : "",
     o.default !== undefined && o.default !== "" ? `default ${String(o.default)}` : "",
     o.min !== undefined ? `min ${o.min}` : "",
     o.max !== undefined ? `max ${o.max}` : "",
@@ -429,6 +453,7 @@ const OptionField = ({
     <div className="flex flex-col gap-1">
       <Label htmlFor={id} title={o.description}>
         {o.name}
+        {mustFill(o) && <span className="text-red-600"> *</span>}
       </Label>
       {o.type === "bool" ? (
         <input

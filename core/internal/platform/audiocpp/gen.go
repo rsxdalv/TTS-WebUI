@@ -33,15 +33,20 @@ func refuse(format string, a ...any) error { return RequestError(fmt.Sprintf(for
 // checkOptions is the request options a caller sent, checked against what the model's spec
 // lists: an unknown name, a value of the wrong type or one outside min and max is refused here
 // with a message that names the option, instead of reaching the server (which answers a bare
-// HTTP 500 for some of them). A model with no Options (every text-to-speech one) takes none.
+// HTTP 500 for some of them). A model with no Options takes none. An option the spec marks
+// required and gives no default (Maya1's instruct) must be there and not blank: a request
+// without it is refused here, naming the option, instead of failing in the server.
 // JSON numbers arrive as float64; an int option must be whole. The result has the values the
 // server gets: numbers stay numbers (the API takes `12` and `true` in request.options).
 func (m Model) checkOptions(in map[string]any) (map[string]any, error) {
+	if len(in) > 0 && len(m.Options) == 0 {
+		return nil, refuse("%q takes no request options", m.ID)
+	}
+	if err := m.checkRequired(in); err != nil {
+		return nil, err
+	}
 	if len(in) == 0 {
 		return nil, nil
-	}
-	if len(m.Options) == 0 {
-		return nil, refuse("%q takes no request options", m.ID)
 	}
 	spec := map[string]Option{}
 	var names []string
@@ -94,6 +99,28 @@ func (m Model) checkOptions(in map[string]any) (map[string]any, error) {
 		}
 	}
 	return out, nil
+}
+
+// checkRequired refuses a request that leaves out a required option which has no default (a
+// blank text counts as left out).
+func (m Model) checkRequired(in map[string]any) error {
+	for _, o := range m.Options {
+		if !o.Required || o.Default != nil {
+			continue
+		}
+		v, ok := in[o.Name]
+		if s, isText := v.(string); ok && isText && strings.TrimSpace(s) == "" {
+			ok = false
+		}
+		if !ok || v == nil {
+			what := ""
+			if o.Description != "" {
+				what = ": " + o.Description
+			}
+			return refuse("%q needs the option %q%s", m.ID, o.Name, what)
+		}
+	}
+	return nil
 }
 
 func contains(l []string, s string) bool {

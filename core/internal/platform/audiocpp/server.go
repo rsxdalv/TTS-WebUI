@@ -341,24 +341,64 @@ type SpeakRequest struct {
 	// model that takes it (Model.ReferenceText), because the others refuse the request.
 	Reference     []byte
 	ReferenceText string
-	// Options are the request options of a non-TTS model (Model.Options): duration_sec, seed ...
-	// A text-to-speech model takes none.
+	// Options are the request options of the model (Model.Options): duration_sec, seed ... for
+	// a sound or music model, instruct, guidance_scale ... for a speech model. A model whose
+	// spec lists none takes none; a required one must be here (checkOptions).
 	Options map[string]any
 }
 
 // MaxReference is what the audio.cpp server takes as an inline reference clip.
 const MaxReference = 5 << 20
 
-// extra are the request fields the reference clip adds to /v1/audio/speech.
-func (r SpeakRequest) extra(m Model) map[string]any {
-	if len(r.Reference) == 0 {
-		return nil
+// extra are the request fields a speech request adds to /v1/audio/speech beyond model, input
+// and voice: the reference clip and its transcript, and the model's request options, which
+// the server's speech route takes as the `options` object (api.md: "Model-specific controls
+// belong in options"). opts are the options checkOptions let through.
+func (r SpeakRequest) extra(m Model, opts map[string]any) map[string]any {
+	var x map[string]any
+	if len(r.Reference) > 0 {
+		x = map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
+		if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
+			x["reference_text"] = t
+		}
 	}
-	x := map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
-	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
-		x["reference_text"] = t
+	if len(opts) > 0 {
+		if x == nil {
+			x = map[string]any{}
+		}
+		x["options"] = opts
 	}
 	return x
+}
+
+// hasOption says whether the model's spec lists the request option.
+func (m Model) hasOption(name string) bool {
+	for _, o := range m.Options {
+		if o.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// foldReferenceText moves an option named reference_text out of the request options: it is
+// the transcript of the reference clip, which has its own field (the server takes it at the
+// top of the request, not in options). An explicit ReferenceText wins.
+func (r *SpeakRequest) foldReferenceText(opts map[string]any) map[string]any {
+	v, ok := opts["reference_text"]
+	if !ok {
+		return opts
+	}
+	if t, isText := v.(string); isText && strings.TrimSpace(r.ReferenceText) == "" {
+		r.ReferenceText = t
+	}
+	out := make(map[string]any, len(opts))
+	for k, o := range opts {
+		if k != "reference_text" {
+			out[k] = o
+		}
+	}
+	return out
 }
 
 // Clip is the audio of a finished generation.
@@ -383,10 +423,16 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")
 	}
-	opts, err := m.checkOptions(r.Options)
+	in := r.Options
+	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.hasOption("reference_text") && in["reference_text"] == nil {
+		// The transcript has its own field; the spec lists it as an option, which may be required.
+		in = withFields(in, map[string]any{"reference_text": t})
+	}
+	opts, err := m.checkOptions(in)
 	if err != nil {
 		return Clip{}, err
 	}
+	opts = r.foldReferenceText(opts)
 	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
 		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
@@ -454,12 +500,13 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	}
 	var pcm []byte
 	rate := m.rate()
+	x := r.extra(m, opts)
 	if m.mode() == "offline" {
-		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, r.extra(m))
+		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, x)
 	} else {
-		pcm, err = s.stream(gctx, base, m, voice, r.Input, r.extra(m))
+		pcm, err = s.stream(gctx, base, m, voice, r.Input, x)
 		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
-			rate = s.rateOf(gctx, base, m, voice, r.extra(m))
+			rate = s.rateOf(gctx, base, m, voice, x)
 		}
 	}
 	if gctx.Err() != nil {

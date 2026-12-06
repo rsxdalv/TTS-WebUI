@@ -104,9 +104,20 @@ func fakeServer() {
 			VoiceRef            struct {
 				Type, Data string
 			} `json:"voice_ref"`
-			ReferenceText string `json:"reference_text"`
+			ReferenceText string         `json:"reference_text"`
+			Options       map[string]any `json:"options"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		// AUDIOCPP_FAKE_WANTOPT=name=value: the request must carry options.name == value (the
+		// options object of api.md), else HTTP 400 naming what arrived.
+		if want := os.Getenv("AUDIOCPP_FAKE_WANTOPT"); want != "" {
+			k, v, _ := strings.Cut(want, "=")
+			if got := fmt.Sprint(req.Options[k]); got != v {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprintf(w, `{"error":{"message":"fake: options = %v"}}`, req.Options)
+				return
+			}
+		}
 		// AUDIOCPP_FAKE_NEEDREF=1: a cloning-only model, like XTTS v2.
 		if os.Getenv("AUDIOCPP_FAKE_NEEDREF") == "1" && req.VoiceRef.Data == "" {
 			w.WriteHeader(http.StatusInternalServerError)
@@ -468,7 +479,7 @@ func TestAReferenceClipReplacesTheVoice(t *testing.T) {
 	if _, err := s.Speak(ctx, SpeakRequest{Model: "fake", Input: "hello", Reference: big}); err == nil || !strings.Contains(err.Error(), "at most 5 MB") {
 		t.Errorf("a reference over 5 MB: %v", err)
 	}
-	if x := (SpeakRequest{}).extra(m); x != nil {
+	if x := (SpeakRequest{}).extra(m, nil); x != nil {
 		t.Errorf("no reference, extra = %v", x)
 	}
 }
@@ -482,5 +493,54 @@ func TestTheTranscriptGoesOnlyToAModelThatTakesIt(t *testing.T) {
 	s, _ := serverFixtureFor(t, "", m)
 	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fake", Input: "hello", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: "what was said"}); err != nil {
 		t.Errorf("a model without the option was sent the transcript: %v", err)
+	}
+}
+
+func TestASpeechModelsOptionsGoInTheOptionsObject(t *testing.T) {
+	t.Setenv("AUDIOCPP_FAKE_WANTOPT", "instruct=a calm narrator")
+	m := Model{Package: "audiocpp_fakeopt", ID: "fakeopt", Dir: "fakeopt", GGUF: "m.gguf", Family: "maya1", SampleRate: 24000, Mode: "offline",
+		Files: []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}},
+		Options: []Option{
+			{Name: "instruct", Type: "string", Required: true, Description: "voice description"},
+			{Name: "temperature", Type: "float", Min: ptr(0), Max: ptr(2)},
+		}}
+	s, _ := serverFixtureFor(t, "", m)
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fakeopt", Input: "hello", Options: map[string]any{"instruct": "a calm narrator", "temperature": 0.7}}); err != nil {
+		t.Fatalf("with the option: %v", err)
+	}
+	// A request without the required option never reaches the server.
+	_, err := s.Speak(context.Background(), SpeakRequest{Model: "fakeopt", Input: "hello"})
+	var re RequestError
+	if !errors.As(err, &re) || !strings.Contains(err.Error(), `needs the option "instruct"`) || !strings.Contains(err.Error(), "voice description") {
+		t.Errorf("no options: err = %v", err)
+	}
+	_, err = s.Speak(context.Background(), SpeakRequest{Model: "fakeopt", Input: "hello", Options: map[string]any{"instruct": "  "}})
+	if !errors.As(err, &re) {
+		t.Errorf("blank option: err = %v", err)
+	}
+	// A streaming model without a rate is probed with the same options.
+	m.Mode, m.SampleRate = "streaming", 0
+	s2, _ := serverFixtureFor(t, "", m)
+	if _, err := s2.Speak(context.Background(), SpeakRequest{Model: "fakeopt", Input: "hello", Options: map[string]any{"instruct": "a calm narrator"}}); err != nil {
+		t.Fatalf("streaming with the option: %v", err)
+	}
+}
+
+func TestAnOptionNamedReferenceTextIsTheTranscript(t *testing.T) {
+	m := Model{Package: "audiocpp_fakerefopt", ID: "fakerefopt", Dir: "fakerefopt", GGUF: "m.gguf", Family: "f5_tts", SampleRate: 24000, Mode: "offline", Clone: true, ReferenceText: "required",
+		Files:   []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}},
+		Options: []Option{{Name: "reference_text", Type: "string", Required: true}}}
+	s, _ := serverFixtureFor(t, "", m)
+	// The fake wants the transcript "what was said" at the top of the request; sent as an option it is moved there.
+	_, err := s.Speak(context.Background(), SpeakRequest{Model: "fakerefopt", Input: "hello", Reference: []byte("RIFFxxxxWAVEref"), Options: map[string]any{"reference_text": "what was said"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The page sends it in the field of its own: that satisfies the required option.
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fakerefopt", Input: "hello", Reference: []byte("RIFFxxxxWAVEref"), ReferenceText: "what was said"}); err != nil {
+		t.Fatalf("field: %v", err)
+	}
+	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fakerefopt", Input: "hello", Reference: []byte("RIFFxxxxWAVEref")}); err == nil || !strings.Contains(err.Error(), `needs the option "reference_text"`) {
+		t.Errorf("missing transcript: err = %v", err)
 	}
 }

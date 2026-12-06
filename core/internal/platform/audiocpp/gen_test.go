@@ -163,10 +163,27 @@ func TestGeneratedListOffersTheSoundModels(t *testing.T) {
 	if !strings.HasPrefix(m.License, "Apache-2.0") || m.Commercial != "Yes" {
 		t.Errorf("MOSS license = %q commercial %q", m.License, m.Commercial)
 	}
-	// Text-to-speech models are untouched: no task, no options.
-	for _, m := range Models {
-		if m.Task == "" && len(m.Options) > 0 {
-			t.Errorf("%s: a speech model with options", m.Package)
+}
+
+func TestARequiredOptionIsEnforcedUnlessItHasADefault(t *testing.T) {
+	m := Model{ID: "maya", Options: []Option{
+		{Name: "instruct", Type: "string", Required: true, Description: "voice description"},
+		{Name: "lang", Type: "enum", Values: []string{"en", "de"}, Required: true, Default: "en"},
+		{Name: "temperature", Type: "float"},
+	}}
+	for _, in := range []map[string]any{nil, {}, {"temperature": 1.0}, {"instruct": ""}, {"instruct": "   "}, {"instruct": nil}} {
+		_, err := m.checkOptions(in)
+		var re RequestError
+		if !errors.As(err, &re) || !strings.Contains(err.Error(), `needs the option "instruct": voice description`) {
+			t.Errorf("%v: err = %v", in, err)
 		}
+	}
+	got, err := m.checkOptions(map[string]any{"instruct": "calm"})
+	if err != nil || got["instruct"] != "calm" || len(got) != 1 {
+		t.Errorf("got %v, %v", got, err)
+	}
+	// A model whose options are all optional takes an empty request.
+	if got, err := (Model{ID: "x", Options: []Option{{Name: "seed", Type: "int"}}}).checkOptions(nil); err != nil || got != nil {
+		t.Errorf("optional only: %v, %v", got, err)
 	}
 }

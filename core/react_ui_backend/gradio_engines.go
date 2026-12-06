@@ -52,6 +52,7 @@ var engineOwners = map[string]string{
 	"mmaudio_generate":     "tts_webui_extension.mmaudio",
 	"mmaudio_unload_model": "tts_webui_extension.mmaudio",
 
+	"tangoflux_generate": "tts_webui_extension.tangoflux",
 
 	"ace_step_infer": "tts_webui_extension.ace_step",
 

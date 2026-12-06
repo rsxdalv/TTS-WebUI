@@ -1188,6 +1188,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"stable_audio_load_model":   stableAudioLoadModel,
 	"stable_audio_unload_model": noInputFirst("/stable_audio_unload_model"),
 
+	"tangoflux_generate": simpleEndpoint("/tangoflux_generate"),
 
 	"ace_step_infer": aceStepInfer,
 

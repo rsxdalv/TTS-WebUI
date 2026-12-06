@@ -211,15 +211,16 @@ describe("createSandbox", () => {
     await expect(box.call("f")).rejects.toThrow(/dead/);
   });
 
-  // The watchdog only waits while a capability is pending, and the guest's "cap" message has to reach the host before
-  // it first looks. So the slow half has a roomier timeout than the others: with 30 ms a busy machine lost that race.
+  // The watchdog looks every callTimeoutMs and lets a call live while a capability is pending. So the guest's "cap" message
+  // has to arrive before the first look, and the capability must not end just as a later one is due (as 900 ms did with
+  // 300): the answer needs the rest of that window. 400 and 1000 leave about 200 ms.
   it("does not kill a call that is waiting for a slow capability, and still kills one that goes quiet after it", async () => {
-    // the capability takes 3 times the call timeout: waiting for the host is not the code running away
+    // the capability takes 2.5 times the call timeout: waiting for the host is not the code running away
     const slow = await createSandbox({
       code: "",
-      limits: { callTimeoutMs: 300 },
+      limits: { callTimeoutMs: 400 },
       permissions: ["slow"],
-      capabilities: { slow: () => new Promise((r) => setTimeout(() => r("done"), 900)) },
+      capabilities: { slow: () => new Promise((r) => setTimeout(() => r("done"), 1000)) },
       spawn: guest((port, post) => {
         ready(post);
         port.on("message", (m: any) => {

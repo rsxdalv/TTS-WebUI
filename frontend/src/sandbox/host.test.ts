@@ -211,19 +211,15 @@ describe("createSandbox", () => {
     await expect(box.call("f")).rejects.toThrow(/dead/);
   });
 
-  // Flaky by construction (fails about 2 runs in 3, alone or in the full run): the watchdog (callTimeoutMs, 30 ms here)
-  // only waits while a capability is pending (pendingCaps > 0), and the guest's "cap" message has to cross to the
-  // host first. When that message takes longer than 30 ms (the worker's first turn, a busy machine) the timer fires
-  // while pendingCaps is still 0 and the sandbox dies with "f did not answer within 30 ms". That is a property of
-  // a 30 ms watchdog, not of the host's logic: a larger callTimeoutMs here (the capability takes 120 ms) makes it
-  // steady, at the price of a slower "still kills one that goes quiet" half.
+  // The watchdog only waits while a capability is pending, and the guest's "cap" message has to reach the host before
+  // it first looks. So the slow half has a roomier timeout than the others: with 30 ms a busy machine lost that race.
   it("does not kill a call that is waiting for a slow capability, and still kills one that goes quiet after it", async () => {
-    // the capability takes 4 times the call timeout: waiting for the host is not the code running away
+    // the capability takes 3 times the call timeout: waiting for the host is not the code running away
     const slow = await createSandbox({
       code: "",
-      limits: { callTimeoutMs: 30 },
+      limits: { callTimeoutMs: 300 },
       permissions: ["slow"],
-      capabilities: { slow: () => new Promise((r) => setTimeout(() => r("done"), 120)) },
+      capabilities: { slow: () => new Promise((r) => setTimeout(() => r("done"), 900)) },
       spawn: guest((port, post) => {
         ready(post);
         port.on("message", (m: any) => {

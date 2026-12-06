@@ -14,7 +14,7 @@ Plainly: **the code is MIT, the weights are non-commercial. Commercial use of th
 | Checkpoints (HF `hkchengrex/MMAudio`) | README: released "under the CC-BY-NC 4.0 license". HF card metadata `license: cc-by-nc-4.0`; the card says they can be used for non-commercial purposes only | Non-commercial; attribution |
 | README on commercial use | "We do not guarantee that the pre-trained models are suitable for commercial use." | The authors say so themselves |
 | Training data | AudioSet, Freesound, VGGSound, AudioCaps, WavCaps; the README says each is "subject to specific licenses" | Not checked one by one here; WavCaps and AudioCaps are academic-use data (see [tangoflux.md](tangoflux.md)), so no commercial route through the data either |
-| Other weights it pulls in | Make-An-Audio 2's BigVGAN vocoder (16k), the 16k/44.1k VAEs and Synchformer from the repo's GitHub release v0.1, an OpenCLIP model fetched automatically | **No per-component license is stated** in the README or `docs/MODELS.md`. I did not check the upstream licenses; treat each as unknown until read |
+| Other weights it pulls in | Make-An-Audio 2's BigVGAN vocoder (16k), the 16k/44.1k VAEs and Synchformer from the repo's GitHub release v0.1 (mirrored on HF in `ext_weights/`); `nvidia/bigvgan_v2_44khz_128band_512x` (44.1 kHz vocoder) and `apple/DFN5B-CLIP-ViT-H-14-384` (OpenCLIP), both fetched from Hugging Face on first use | **MMAudio states no per-component license.** Upstream, as seen on 2026-12-06: Synchformer MIT (`LICENSE` read); BigVGAN v2 HF tag `mit` (text not shown); Make-An-Audio 2 repo sidebar "MIT" (file not read); **DFN5B CLIP HF tag `apple-amlr`, text not read** (that is Apple's own model license; read it before shipping, because it may carry its own research-only terms). The two VAEs are MMAudio's own and fall under the checkpoint terms |
 
 Notes:
 - `extensions.json` and `extensions.external.json` have no MMAudio entry today, so there is no wrong "MIT" label to fix. When one is added, the license field must say weights CC BY-NC 4.0, not MIT (the same slip [ABOUT-FINDINGS.md](../ABOUT-FINDINGS.md) lists for musicgen and others).
@@ -23,13 +23,80 @@ Notes:
 ## 2. What it is and what it needs
 
 - A Python/PyTorch video-to-audio model (paper arXiv 2412.15322). The README says text-only works too: omit `--video` to get text-to-audio.
-- Variants (`docs/MODELS.md`): `small_16k` 601M file, `small_44k` 601M, `medium_44k` 2.4G, `large_44k` 3.9G, `large_44k_v2` 3.9G (marked recommended, the demo default; the doc says it benchmarks lower but generalises better). Parameter counts are not stated.
-- Extra files: 16 kHz VAE 655M, 16 kHz BigVGAN 429M, 44.1 kHz VAE 1.2G, Synchformer 907M. A full set is therefore about 5 to 6 GB for the large 44k path (my sum of the stated file sizes; the CLIP and 44.1 kHz vocoder downloads are not sized). The HF repo as a whole is 54.7 GB with examples, so a download must pick files, not the repo.
+- Variants (`docs/MODELS.md`): `small_16k`, `small_44k`, `medium_44k`, `large_44k`, `large_44k_v2` (marked recommended, the demo default; the doc says it benchmarks lower but generalises better). Parameters, from the paper's Table 1 (excluding CLIP, VAEs and vocoders): 157M, 157M, 621M, 1.03B (the paper does not list `large_44k_v2` separately; it has the same shape as large). Exact file sizes are in section 2a; `MODELS.md` labels them in rounded and in places lower figures (it says 3.9G for the 4.12 GB large files), so use the byte counts.
+- Extra files: two VAEs, the 16 kHz BigVGAN vocoder, Synchformer, plus two Hugging Face downloads (44.1 kHz vocoder, OpenCLIP); see section 2a. The HF repo as a whole is 54.7 GB with examples, so a download must pick files, not the repo.
 - Duration: default and training length 8 s; other lengths "could also work" with quality loss as they deviate.
 - Output: 16 kHz or 44.1 kHz (from the variant names). Output file type of the demo is .flac, and an .mp4 with the sound muxed in.
-- Hardware: "around 6GB of GPU memory (in 16-bit mode)". Speed is not stated. Torch >= 2.5.1, Python 3.9+. **README says tested on Ubuntu only**; Windows is not claimed, and nothing here shows it works.
+- Hardware: "around 6GB of GPU memory (in 16-bit mode)" (README, for the default `large_44k_v2`). Speed: the paper gives 1.23 to 1.96 s per 8 s clip on an H100 (section 2a); the README gives none. Torch >= 2.5.1, Python 3.9+. **README says tested on Ubuntu only**; Windows is not claimed, and nothing here shows it works.
 - Packaging: `pyproject.toml` (hatchling, name `mmaudio`, 1.0.0) with torch>=2.5.1, torchcodec, open_clip_torch>=2.29, timm, torchdiffeq, hydra-core, av>=14, numpy<2.1 and gradio<6. Install is `pip install -e .` from a clone; PyPI is not documented (not checked). A `git+https://github.com/hkchengrex/MMAudio` requirement is likely to work with uv but is unverified.
 - Weights download themselves on first use (GitHub release and Hugging Face). That is a Python-side download the app's sha256-checked installer does not see.
+
+## 2a. Footprint
+
+Rob's box for reference: GTX 1070, 8 GB (Pascal, sm_61: no bf16 hardware, fp16 arithmetic at a small fraction of fp32 speed). Labels: **published** = in a source in section 8; **derived** = arithmetic from published numbers; **estimate** = mine, unmeasured; **not stated** = nobody published it. Nothing was downloaded or run.
+
+**Disk** (exact bytes from the Hugging Face API for `hkchengrex/MMAudio`, `weights/` and `ext_weights/`; published)
+
+| File | Bytes | GB |
+|---|---|---|
+| `mmaudio_small_16k.pth` | 629,395,261 | 0.63 |
+| `mmaudio_small_44k.pth` | 629,946,624 | 0.63 |
+| `mmaudio_medium_44k.pth` | 2,487,535,109 | 2.49 |
+| `mmaudio_large_44k.pth` | 4,120,388,840 | 4.12 |
+| `mmaudio_large_44k_v2.pth` (default) | 4,122,474,715 | 4.12 |
+| `v1-16.pth` (16 kHz VAE) | 686,652,758 | 0.69 |
+| `best_netG.pt` (16 kHz BigVGAN, from Make-An-Audio 2) | 449,217,313 | 0.45 |
+| `v1-44.pth` (44.1 kHz VAE) | 1,221,942,998 | 1.22 |
+| `synchformer_state_dict.pth` | 950,058,171 | 0.95 |
+| OpenCLIP `apple/DFN5B-CLIP-ViT-H-14-384` (`features_utils.py`), fetched by open_clip | **not stated** (the model page shows no size) | **about 3.9 GB: estimate** (a ViT-H/14 CLIP, about 1B parameters, in fp32) |
+| `nvidia/bigvgan_v2_44khz_128band_512x` (44.1 kHz vocoder, `BigVGANv2.from_pretrained`) | **not stated**; the model page lists 122M parameters | **about 0.5 GB: estimate** (122M x 4 B; the generator file only) |
+
+The five checkpoints sum to 12.0 GB (HF page: 12 GB); the four extra files to 3.31 GB (HF page: 3.31 GB). Checkpoint size / parameters is 4 bytes per parameter (629 MB / 157M; 4.12 GB / 1.03B), so **the files are fp32**.
+
+Download per variant (checkpoint + the VAE and vocoder of its rate + Synchformer + CLIP):
+
+| Variant | Published parts only | With the two estimates (CLIP, 44k vocoder) |
+|---|---|---|
+| `small_16k` | 2.72 GB (ckpt + `v1-16` + `best_netG` + Synchformer) | **about 6.6 GB** |
+| `small_44k` | 2.80 GB (ckpt + `v1-44` + Synchformer) | **about 7.2 GB** |
+| `medium_44k` | 4.66 GB | **about 9.1 GB** |
+| `large_44k` / `large_44k_v2` | 6.29 GB | **about 10.7 GB** |
+| everything (all five checkpoints + all extras) | 15.3 GB | about 19.7 GB |
+
+The CLIP model is the biggest single item and is shared by every variant; the first run pulls it silently (and the 44.1 kHz vocoder) into the Hugging Face cache, outside the app's sha256-checked installer. The CLIP and the 44.1 kHz vocoder come from Hugging Face; the VAEs and Synchformer are GitHub release assets that `mmaudio/utils/download_utils.py` fetches with an MD5 check (the HF `ext_weights/` mirror has the same four files). The v0.1 release page's own asset list did not render when read, so the GitHub sizes were not checked; the HF byte counts above are what I used.
+
+**Memory**
+
+- Published: README, for the default `large_44k_v2`: "around 6GB of GPU memory (in 16-bit mode)". Nothing else. No VRAM figure for the other variants, none for fp32, no host RAM figure (**not stated**).
+- What "16-bit" means in the code: `demo.py` uses `torch.bfloat16` unless `--full_precision` is passed (then float32); `gradio_demo.py` hard-codes `bfloat16` with no option. The default device chain is CUDA, then MPS, then CPU with a logged warning; on CPU it also runs in bfloat16 unless `--full_precision`. The README mentions no CPU or fp32 fallback. There is no fp16 option in the code.
+- Derived: all weights loaded, fp32 is about the disk sum (large about 10.7 GB, medium 9.1, small_44k 7.2, small_16k 6.6); in 16-bit the weights are half of that (large 5.3 GB, medium 4.5, small_44k 3.6, small_16k 3.3). Large at 5.3 GB plus activations fits the published "around 6 GB", so the derivation is consistent with the README (it assumes the whole CLIP is loaded and the VAE encoder is not dropped; both unverified).
+- Estimate, host RAM: checkpoints load to CPU first, so a peak of roughly the biggest file plus the CLIP file during load (about 6 to 8 GB for large; less for small). Not measured.
+
+**Which variant fits a GTX 1070 8 GB** (all estimates except the 6 GB figure)
+
+| Variant | 16-bit (README setting) | fp32 (`--full_precision`) |
+|---|---|---|
+| `small_16k` | fits (about 3.3 GB + activations) | borderline fits (about 6.6 GB + activations) |
+| `small_44k` | fits (about 3.6 GB) | borderline, probably too tight (about 7.2 GB + activations) |
+| `medium_44k` | fits (about 4.5 GB) | does not fit (about 9.1 GB) |
+| `large_44k_v2` | fits by the published "around 6 GB" | does not fit (about 10.7 GB) |
+
+**The Pascal problem (unverified; nobody published a run on a 1070):** the published 6 GB figure is for bfloat16, and a GTX 1070 has no bf16 hardware and runs fp16 arithmetic at a small fraction of its fp32 rate. The code offers only bf16 or fp32. So on that card the fits-by-memory variants in the "16-bit" column may be slow or may fall back to emulation, and an fp16 run would need an extension-side `dtype` change that the authors did not test (the model was not shown to be stable in fp16; the paper's training precision was not read). The safe plan on the 1070 is the **small models in fp32**, and `medium`/`large` only if a bf16 run is confirmed to work and be tolerable. Also unconfirmed: that torch 2.5.1+ builds with CUDA wheels still ship sm_61 kernels (recent CUDA toolchains are dropping Pascal; check the wheel's supported architectures before promising it).
+
+**Speed (real-time factor RTF = seconds of compute per second of audio)**
+
+Published, paper Table 1 (arXiv 2412.15322; VGGSound test set; "total running time using the official code" for one sample, batch size one, after warm-up, no disk I/O, **on an H100**; 25 Euler steps are the default in Section 3.5.2; precision of the timing run not found):
+
+| Variant | Params | Time per 8 s clip | RTF (derived: time / 8) |
+|---|---|---|---|
+| S-16kHz | 157M | 1.23 s | 0.15 |
+| S-44.1kHz | 157M | 1.30 s | 0.16 |
+| M-44.1kHz | 621M | 1.35 s | 0.17 |
+| L-44.1kHz | 1.03B | 1.96 s | 0.25 |
+
+The README gives no timing and no GPU; it only says that with a video, encoding/decoding of high-resolution frames "can be >95% of the processing time". Text-only (no video) skips that, so the table is the closest published match for the text-only case.
+
+Estimate for a GTX 1070 (mine, not measured; the order of magnitude matters, not the digits): the flow network does 25 steps, each a forward pass over about 700 tokens (my assumption from memory of the model config, not read here: roughly 345 audio, 64 CLIP, 192 Synchformer and some text tokens) in a doubled classifier-free-guidance batch, so about 11 TFLOP for a small model, about 43 TFLOP for medium and about 72 TFLOP for large, per 8 s clip. At a realistic 3 to 5 TFLOPS fp32 on a 1070 that is a few seconds for a small model (**RTF about 0.3 to 1**), about 10 to 15 s for medium (**RTF about 1.5**, fp32 does not fit anyway) and about 15 to 25 s for large (**RTF about 2 to 3**, only if bf16 or fp16 works at all on Pascal, which would likely make it slower, not faster). Add the vocoder and VAE decode, and the one-time CLIP and Synchformer feature pass if a video is given. Treat all of this as a guess to be replaced by one timed run.
 
 ## 3. Engines and backends
 
@@ -74,9 +141,9 @@ Order by effort; none is commercial-safe.
 
 ## 7. Open facts to confirm before building
 
-- Parameter counts, speed, and exact size of the CLIP and 44.1 kHz vocoder downloads (not stated).
-- Licenses of Synchformer, Make-An-Audio 2 BigVGAN, the VAEs and the OpenCLIP model.
-- Whether MMAudio runs on Windows (and on CPU: not documented).
+- Exact size of the CLIP and 44.1 kHz vocoder downloads (estimates in section 2a), the VRAM of every variant but the default, host RAM, and the precision of the paper's timing run (not stated).
+- The text of the Apple DFN5B CLIP license (`apple-amlr` tag) and of the Make-An-Audio 2 and BigVGAN v2 licenses (tags only); the training-data licenses.
+- Whether MMAudio runs on Windows, on CPU, and in bf16 or fp16 on a Pascal card (not documented, not tested).
 - Whether ControlFoley reuses MMAudio weights (read arXiv 2604.15086), and its output sample rate.
 - PyPI packaging of `mmaudio` (not checked).
 
@@ -87,7 +154,11 @@ Order by effort; none is commercial-safe.
 - MMAudio model list and component files: https://raw.githubusercontent.com/hkchengrex/MMAudio/main/docs/MODELS.md
 - MMAudio pyproject: https://raw.githubusercontent.com/hkchengrex/MMAudio/main/pyproject.toml
 - HF model card: https://huggingface.co/hkchengrex/MMAudio (raw card: https://huggingface.co/hkchengrex/MMAudio/raw/main/README.md); file tree: https://huggingface.co/hkchengrex/MMAudio/tree/main
-- Paper: https://arxiv.org/abs/2412.15322
+- Paper (parameters and H100 timing, Table 1): https://arxiv.org/abs/2412.15322 (HTML: https://arxiv.org/html/2412.15322)
+- Exact file sizes (HF API): https://huggingface.co/api/models/hkchengrex/MMAudio/tree/main/weights and https://huggingface.co/api/models/hkchengrex/MMAudio/tree/main/ext_weights
+- Download paths and MD5s: https://raw.githubusercontent.com/hkchengrex/MMAudio/main/mmaudio/utils/download_utils.py
+- CLIP and dtype in code: https://raw.githubusercontent.com/hkchengrex/MMAudio/main/mmaudio/model/utils/features_utils.py, https://raw.githubusercontent.com/hkchengrex/MMAudio/main/demo.py, https://raw.githubusercontent.com/hkchengrex/MMAudio/main/gradio_demo.py, https://raw.githubusercontent.com/hkchengrex/MMAudio/main/mmaudio/ext/autoencoder/autoencoder.py (44.1 kHz vocoder)
+- Component licenses seen: https://huggingface.co/apple/DFN5B-CLIP-ViT-H-14-384, https://huggingface.co/nvidia/bigvgan_v2_44khz_128band_512x, https://github.com/v-iashin/Synchformer/blob/main/LICENSE, https://github.com/bytedance/Make-An-Audio-2
 - ControlFoley weights card: https://huggingface.co/YJX-Xiaomi/ControlFoley
 - ControlFoley code and LICENSE (Apache 2.0): https://github.com/xiaomi-research/controlfoley
 - ControlFoley project page: https://yjx-research.github.io/ControlFoley/

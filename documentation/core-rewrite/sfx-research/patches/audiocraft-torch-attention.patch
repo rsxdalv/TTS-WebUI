@@ -14,10 +14,10 @@ index d1adc12..5997ecd 100644
          return AudioGen.get_pretrained(version)
 diff --git a/tts_webui_extension/musicgen/torch_attention.py b/tts_webui_extension/musicgen/torch_attention.py
 new file mode 100644
-index 0000000..8236de2
+index 0000000..d30fbda
 --- /dev/null
 +++ b/tts_webui_extension/musicgen/torch_attention.py
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,45 @@
 +"""Run audiocraft on PyTorch's own attention when xformers cannot be used.
 +
 +audiocraft's `StreamingMultiheadAttention` calls `_verify_xformers_memory_efficient_compat()` whenever a checkpoint says
@@ -46,6 +46,20 @@ index 0000000..8236de2
 +        transformer, "_efficient_attention_backend", "torch"
 +    )
 +    transformer._efficient_attention_backend = "torch"
++
++    # `_get_mask` still does `from xformers.ops import LowerTriangularMask` and only needs a non-None marker: the torch backend
++    # turns "mask is not None" into `is_causal=True`. Give it one when xformers.ops lacks the class.
++    try:
++        import xformers.ops as xops
++
++        if not hasattr(xops, "LowerTriangularMask"):
++
++            class LowerTriangularMask:  # marker only, never applied as a bias
++                pass
++
++            xops.LowerTriangularMask = LowerTriangularMask
++    except Exception:
++        pass
 +    transformer._tts_webui_torch_attention = True
 +    print("NOTICE: xformers is not usable here; audiocraft uses PyTorch attention (scaled_dot_product_attention).")
 +    return True
@@ -65,10 +79,10 @@ index 61e368b..cd58785 100644
  
 diff --git a/tts_webui_extension/magnet/torch_attention.py b/tts_webui_extension/magnet/torch_attention.py
 new file mode 100644
-index 0000000..8236de2
+index 0000000..d30fbda
 --- /dev/null
 +++ b/tts_webui_extension/magnet/torch_attention.py
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,45 @@
 +"""Run audiocraft on PyTorch's own attention when xformers cannot be used.
 +
 +audiocraft's `StreamingMultiheadAttention` calls `_verify_xformers_memory_efficient_compat()` whenever a checkpoint says
@@ -97,6 +111,20 @@ index 0000000..8236de2
 +        transformer, "_efficient_attention_backend", "torch"
 +    )
 +    transformer._efficient_attention_backend = "torch"
++
++    # `_get_mask` still does `from xformers.ops import LowerTriangularMask` and only needs a non-None marker: the torch backend
++    # turns "mask is not None" into `is_causal=True`. Give it one when xformers.ops lacks the class.
++    try:
++        import xformers.ops as xops
++
++        if not hasattr(xops, "LowerTriangularMask"):
++
++            class LowerTriangularMask:  # marker only, never applied as a bias
++                pass
++
++            xops.LowerTriangularMask = LowerTriangularMask
++    except Exception:
++        pass
 +    transformer._tts_webui_torch_attention = True
 +    print("NOTICE: xformers is not usable here; audiocraft uses PyTorch attention (scaled_dot_product_attention).")
 +    return True

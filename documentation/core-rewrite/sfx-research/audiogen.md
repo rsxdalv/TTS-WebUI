@@ -94,15 +94,25 @@ Hugging Face search by author `facebook` returns only that one. Other "AudioGen"
 - Derived: 10 s of audio is 500 AR steps, each a forward pass of the 1.5B LM over a batch of 2 (CFG, `cfg_coef` 3). Decoding is memory-bound, so the floor is weights read per step: about 3 GB at 256 GB/s on a 1070 is roughly 12 ms per step.
 - **Estimate, not measured:** with PyTorch overhead, about **0.5 to 1 RTF on a modern GPU** (5 to 10 s for a 10 s effect) and **about 1.5 to 4 RTF on the 1070** if fp16 behaves (15 to 40 s for 10 s); CPU much slower (more than 5 RTF). Treat these as guesses to be replaced by one timed run after the xformers fix. For sound effects of 2 to 5 s the wait is seconds to a minute, not an obstacle by itself.
 
-## Test status (2026-12-06, epic/sfx)
+## Test status and verified numbers (2026-12-06, epic/sfx, GTX 1070 8 GB, torch 2.11+cu126)
 
-- **Fix written, not yet proven on real weights.** `patches/audiocraft-torch-attention.patch` (two repos: `tts_webui_extension.musicgen`, `.magnet`, local only, not pushed) adds
-  `torch_attention.py`: only when `xformers.ops` fails to import, it makes `_verify_xformers_memory_efficient_compat` a no-op and pins audiocraft's existing `"torch"`
-  backend (`F.scaled_dot_product_attention`, same weights layout), and calls it before `get_pretrained` in `musicgen_tab.py::load_model` and `magnet_tab.py::get_model`.
-  The musicgen copy is also copied into `.venvs/tts_webui_extension.musicgen` for testing. A 1-model `debug` build runs with and without it, which proves nothing (the debug LM does not take the xformers path).
-- **The cached `facebook/musicgen-small` is not complete:** the HF cache holds `state_dict.bin` only; `compression_state_dict.bin` (EnCodec) is missing, so any real generation, even with the small model, needs a download. Offline runs fail with `LocalEntryNotFoundError`. The prompt's "already downloaded" is wrong.
-- Not done: real generation, RTF/VRAM/RAM numbers (the Footprint numbers above are still estimates), the page showing the real error instead of a bare 500. Waiting on a go for the downloads (about 0.24 GB for small, then 3.9 GB + 2.95 GB for AudioGen).
-- Side effect seen: importing `audiocraft` in the venv pip-installs the spaCy model `en_core_web_sm` (about 12 MB) the first time.
+**Verified by a real run** (Musicgen venv, patched; `facebook/audiogen-medium`, 3 clips of 3 s, CFG 3):
+
+| What | Result |
+|---|---|
+| Does it generate? | **Yes**, with `patches/audiocraft-torch-attention.patch`. The first run died on a second xformers import (`LowerTriangularMask` in `_get_mask`), so the patch also stubs that marker class; with it, `musicgen-small` (2 clips, 2 s) and AudioGen both generate |
+| Output | 16 kHz **mono**, 48,000 samples per 3 s clip, not silent. Peaks 0.019 ("dog barking in the distance", quiet: rms 0.0023), 0.085 ("footsteps on gravel"), 0.45 ("glass breaking") |
+| **RTF on the 1070** | **4.4 to 4.7** (13.2 to 14.2 s for 3 s of audio); `musicgen-small`: 2.0 to 2.4. Slower than the 1.5 to 4 estimate; a 3 s effect takes about 14 s |
+| **VRAM** | **5.06 GB after load, 5.23 GB peak allocated (5.49 GB reserved)**. Fits the 8 GB card with about 2.5 GB spare. The LM loads as **float32 on CUDA** (not fp16 as assumed above), so Pascal's slow fp16 does not matter here |
+| Load time | 3,755 s, almost all of it the first-time download (audiogen state dict + t5-large); a warm load was not timed |
+| Disk | cache now holds `models--facebook--audiogen-medium`, `models--t5-large`, as predicted (about 6.9 GB) |
+| RAM peak | **not measured** (psutil missing in the venv) |
+
+So the "Footprint" estimates above are superseded by this table where they differ (LM dtype, VRAM, RTF).
+
+- **Patch:** `patches/audiocraft-torch-attention.patch` (repos `tts_webui_extension.musicgen` and `.magnet`, local only, not pushed): `torch_attention.py` forces audiocraft's `"torch"` backend only when `xformers.ops` fails to import and is called before `get_pretrained` in `musicgen_tab.py::load_model` and `magnet_tab.py::get_model`. The musicgen copy is installed in `.venvs/tts_webui_extension.musicgen`. MAGNeT's copy is **untested** (its models are not cached).
+- Corrections: the cached `musicgen-small` lacked `compression_state_dict.bin` (downloaded now); importing `audiocraft` pip-installs the spaCy model `en_core_web_sm` (about 12 MB) on first use.
+- **Not done:** the page still shows a bare 500 instead of the engine's error text; the fix is not pushed or installed through the app's control port; generation was run directly, not through the app route. The non-commercial notice (CC BY-NC 4.0) is in the About page and above; the picker label is unchanged.
 
 ## Does it run today? (what is known, what is not)
 

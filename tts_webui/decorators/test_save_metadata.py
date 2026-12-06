@@ -23,10 +23,16 @@ def _load():
             "tts_webui.utils.audio_array_to_sha256"
         ),
         "tts_webui.utils.outputs": types.ModuleType("tts_webui.utils.outputs"),
-        "tts_webui.utils.outputs.path": types.ModuleType("tts_webui.utils.outputs.path"),
+        "tts_webui.utils.outputs.path": types.ModuleType(
+            "tts_webui.utils.outputs.path"
+        ),
     }
-    stubs["tts_webui.utils.audio_array_to_sha256"].audio_array_to_sha256 = lambda a: "hash"
-    stubs["tts_webui.utils.outputs.path"].get_relative_output_path_ext = lambda r, e: "x" + e
+    stubs["tts_webui.utils.audio_array_to_sha256"].audio_array_to_sha256 = lambda a: (
+        "hash"
+    )
+    stubs["tts_webui.utils.outputs.path"].get_relative_output_path_ext = lambda r, e: (
+        "x" + e
+    )
     for name, mod in stubs.items():
         saved[name] = sys.modules.get(name)
         sys.modules[name] = mod
@@ -64,7 +70,11 @@ class SourceTest(unittest.TestCase):
         self.m._save_metadata_to_result = lambda result, kwargs: result
 
     def test_an_extension_function_names_its_package(self):
-        tts = _decorate_in("tts_webui_extension.kokoro.main", self.m.decorator_save_metadata, self.written)
+        tts = _decorate_in(
+            "tts_webui_extension.kokoro.main",
+            self.m.decorator_save_metadata,
+            self.written,
+        )
         meta = tts(text="hi")["metadata"]
         self.assertEqual(meta["_source"], {"package": "tts_webui_extension.kokoro"})
         # The legacy fields are all still there, in the legacy order around it.
@@ -79,7 +89,8 @@ class SourceTest(unittest.TestCase):
         mod.inner = lambda **kw: {"date": "d", "audio_out": (24000, [0.0])}
         exec("tts = decorator(inner)", mod.__dict__)
         self.assertEqual(
-            mod.tts(text="hi")["metadata"]["_source"], {"package": "tts_webui_extension.chatterbox"}
+            mod.tts(text="hi")["metadata"]["_source"],
+            {"package": "tts_webui_extension.chatterbox"},
         )
 
     def test_other_code_gets_no_source(self):
@@ -96,7 +107,9 @@ class SourceTest(unittest.TestCase):
             mod.__dict__,
         )
         out = list(mod.tts(text="hi"))
-        self.assertEqual(out[0]["metadata"]["_source"], {"package": "tts_webui_extension.mms"})
+        self.assertEqual(
+            out[0]["metadata"]["_source"], {"package": "tts_webui_extension.mms"}
+        )
 
 
 if __name__ == "__main__":

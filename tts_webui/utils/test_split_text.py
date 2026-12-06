@@ -1,6 +1,6 @@
 """The fallback splitter used where tortoise is not installed (own-venv engines).
 
-    python -m unittest tts_webui.utils.test_split_text
+python -m unittest tts_webui.utils.test_split_text
 """
 
 import unittest
@@ -34,7 +34,10 @@ class SplitBySentencesTest(unittest.TestCase):
             self.assertTrue(set(chunk.split()) <= words)
 
     def test_short_text_is_one_chunk(self):
-        self.assertEqual(split_by_sentences("Hello there. How are you?"), ["Hello there. How are you?"])
+        self.assertEqual(
+            split_by_sentences("Hello there. How are you?"),
+            ["Hello there. How are you?"],
+        )
 
     def test_empty_text_is_no_chunks(self):
         self.assertEqual(split_by_sentences(""), [])
@@ -53,7 +56,10 @@ class SplitBySentencesTest(unittest.TestCase):
         self.assertTrue(all(len(c) <= 300 for c in chunks))
 
     def test_newlines_end_a_sentence(self):
-        self.assertEqual(split_by_sentences("one line\nsecond line", 10, 20), ["one line", "second line"])
+        self.assertEqual(
+            split_by_sentences("one line\nsecond line", 10, 20),
+            ["one line", "second line"],
+        )
 
     def test_other_sentence_marks(self):
         chunks = split_by_sentences("Wait! Really? Yes… Fine.", 8, 20)

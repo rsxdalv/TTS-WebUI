@@ -61,7 +61,10 @@ def _is_upload(path: str) -> bool:
 def _store_upload(name: str, chunks) -> str:
     """Write one uploaded file under a folder of its own and return its path; over the size limit it is removed and refused."""
     base = os.path.basename((name or "").replace("\\", "/")) or "file"
-    base = "".join(ch if ch.isalnum() or ch in "._- " else "_" for ch in base).strip(" .") or "file"
+    base = (
+        "".join(ch if ch.isalnum() or ch in "._- " else "_" for ch in base).strip(" .")
+        or "file"
+    )
     folder = UPLOAD_DIR / uuid.uuid4().hex
     folder.mkdir(parents=True)
     path = folder / base[:120]
@@ -72,7 +75,9 @@ def _store_upload(name: str, chunks) -> str:
             if size > UPLOAD_MAX_BYTES:
                 out.close()
                 shutil.rmtree(folder, ignore_errors=True)
-                raise HTTPException(413, f"a file over {UPLOAD_MAX_BYTES // (1024 * 1024)} MB")
+                raise HTTPException(
+                    413, f"a file over {UPLOAD_MAX_BYTES // (1024 * 1024)} MB"
+                )
             out.write(chunk)
     resolved = str(path.resolve())
     _uploads.add(resolved)
@@ -111,7 +116,9 @@ def _chunks(item, size: int = 1 << 20):
 
 
 def make_app(blocks) -> FastAPI:
-    gr.upload_check = _is_upload  # calls may name only what this app's upload route stored
+    gr.upload_check = (
+        _is_upload  # calls may name only what this app's upload route stored
+    )
     app = FastAPI()
     if CORS_ORIGINS:
         from fastapi.middleware.cors import CORSMiddleware
@@ -185,7 +192,9 @@ def make_app(blocks) -> FastAPI:
     @app.post("/gradio_api/upload")
     async def upload(request: Request):
         try:
-            form = await request.form()  # needs python-multipart, which Gradio's own install brings
+            form = (
+                await request.form()
+            )  # needs python-multipart, which Gradio's own install brings
         except AssertionError as e:
             raise HTTPException(501, f"uploads need python-multipart: {e}")
         paths = []

@@ -191,11 +191,15 @@ class ShimConfig(unittest.TestCase):
             print(json.dumps({"plain": comps[plain._id], "stop": comps[stop._id], "both": comps[both._id], "update": both.as_update()}))
             """
         )
-        self.assertEqual(out["plain"], {"value": "Plain", "variant": "secondary", "size": "lg"})
+        self.assertEqual(
+            out["plain"], {"value": "Plain", "variant": "secondary", "size": "lg"}
+        )
         self.assertEqual(out["stop"]["variant"], "stop")
         self.assertEqual(out["both"]["value"], "Interrupt next chunk")
         # a component a handler returns changes only what it passed
-        self.assertEqual(out["update"], {"__type__": "update", "value": "Interrupt next chunk"})
+        self.assertEqual(
+            out["update"], {"__type__": "update", "value": "Interrupt next chunk"}
+        )
 
     def test_an_icon_button_is_an_iconbutton_like_gradios_config(self):
         out = run_shim(
@@ -325,10 +329,15 @@ class ShimFiles(unittest.TestCase):
         self.assertIn("not uploaded", out["errs"]["foreign"])
         self.assertIn("FileData", out["errs"]["nopath"])
         self.assertIn("not uploaded", out["errs"]["list"])
-        self.assertIn("not uploaded", out["errs"]["nocheck"])  # no upload store: nothing is let through
+        self.assertIn(
+            "not uploaded", out["errs"]["nocheck"]
+        )  # no upload store: nothing is let through
 
 
-@unittest.skipUnless(has_http_stack(), "fastapi, httpx and python-multipart are needed for the upload route")
+@unittest.skipUnless(
+    has_http_stack(),
+    "fastapi, httpx and python-multipart are needed for the upload route",
+)
 class ShimUploadRoute(unittest.TestCase):
     def test_upload_then_call_through_the_harness(self):
         out = run_shim(
@@ -355,7 +364,9 @@ class ShimUploadRoute(unittest.TestCase):
             FILE_EXTENSION,
         )
         self.assertEqual(out["status"], 200)
-        self.assertEqual(out["name"], "evil name.json")  # the folders of the name are dropped
+        self.assertEqual(
+            out["name"], "evil name.json"
+        )  # the folders of the name are dropped
         self.assertTrue(out["inside"])
         self.assertEqual(out["good"], ["complete", ['{"a": 1}|0']])
         self.assertEqual(out["bad"][0], "error")

@@ -418,7 +418,9 @@ def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     if fn is None:
         return [None] * len(dep["outputs"])
     # what a file component sent (FileData) becomes the path the function takes; the others pass through
-    data = [_from_wire(blocks.components.get(i), v) for i, v in zip(dep["inputs"], data)] + list(data[len(dep["inputs"]) :])
+    data = [
+        _from_wire(blocks.components.get(i), v) for i, v in zip(dep["inputs"], data)
+    ] + list(data[len(dep["inputs"]) :])
     if blocks.dict_inputs.get(dep_id):
         comps = {c: v for c, v in zip(dep["inputs"], data)}
         result = fn({blocks.components[i]: v for i, v in comps.items()})
@@ -459,7 +461,9 @@ def _from_wire(comp: "_Block | None", v: Any):
     items = v if isinstance(v, list) else [v]
     paths = []
     for f in items:
-        path = f.get("path") if isinstance(f, dict) else f if isinstance(f, str) else None
+        path = (
+            f.get("path") if isinstance(f, dict) else f if isinstance(f, str) else None
+        )
         if not isinstance(path, str) or not path:
             raise ValueError("a file input must be the FileData an upload returned")
         if upload_check is None or not upload_check(path):

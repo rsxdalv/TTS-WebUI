@@ -186,7 +186,8 @@ func TestAudioPlatformHasNoCheckAndAnUnsupportedOSIsNotOffered(t *testing.T) {
 func TestGeneratedAudioModelsGetCardsWithoutAnExtensionsJSONEntry(t *testing.T) {
 	s, root, _ := audioStore(t, false)
 	pr, _ := paths.New(root)
-	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, Models: []audiocpp.Model{
+	// Windows x64 on every OS: the only pinned archive, so the card is installable.
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64", Models: []audiocpp.Model{
 		{Package: "audiocpp_fake", ID: "fake", Dir: "fake", GGUF: "m.gguf", Name: "Fake (audio.cpp)", Status: "supported", License: "MIT (commercial use: Yes)",
 			Description: "A fake model. It does fake things", Languages: []string{"en"},
 			Files: []audiocpp.File{{Rel: "m.gguf", URL: "https://x/m.gguf", SHA256: strings.Repeat("a", 64), Size: 3 << 20}}},

@@ -18,9 +18,12 @@ import (
 // To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
 // and nothing is written if a request still failed):
 //
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -add-family moss_soundeffect,stable_audio -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 //
-// -pin-file takes the commit of every other repository from an earlier output (here the
+// -add-family adds the families the platform runs as sound effects or music (task sfx or
+// music, run through audio.cpp's gen route): each gets its spec's request options and a
+// task per package. -also-offer offers those small Stable Audio 3 packages besides the
+// family's one default. -pin-file takes the commit of every other repository from an earlier output (here the
 // searcher's catalog, so both files agree). Without it each is read at its main branch of
 // that day and the commit is written into the file (-pin repo@commit also works). The same
 // tool with -all writes modelsearch/catalog.json. A new audio.cpp release means a new tag,
@@ -50,6 +53,7 @@ type genFamily struct {
 	License     string       `json:"license"`
 	Commercial  string       `json:"commercial_use"`
 	Source      string       `json:"weights_source"`
+	Options     []Option     `json:"options"`
 	Packages    []genPackage `json:"packages"`
 }
 
@@ -58,6 +62,9 @@ type genPackage struct {
 	Name  string   `json:"name"`
 	GGUF  string   `json:"gguf"`
 	GGUFs []string `json:"ggufs"`
+	// Task is "sfx" or "music" for a package the generator was told to add with -add-family;
+	// empty for text to speech.
+	Task string `json:"task"`
 	// Repo and Revision are set when the package is not in the file's own repository:
 	// its files are read from that repository at that commit.
 	Repo     string    `json:"repo"`
@@ -132,6 +139,9 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 			}
 			if repo != doc.Repo {
 				m.Repo = repo
+			}
+			if p.Task == "sfx" || p.Task == "music" {
+				m.Task, m.Options = p.Task, f.Options
 			}
 			if len(f.Voices) > 0 {
 				m.DefaultVoice = f.Voices[0]

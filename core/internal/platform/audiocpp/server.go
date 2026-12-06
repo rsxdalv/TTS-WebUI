@@ -22,6 +22,7 @@ import (
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
 
@@ -182,7 +183,7 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	var ms []modelConf
 	for _, m := range models {
 		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
-			Task: "tts", Mode: m.mode(), LoadOptions: m.LoadOptions}
+			Task: m.serverTask(), Mode: m.mode(), LoadOptions: m.LoadOptions}
 		if m.DefaultVoice != "" {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}
@@ -340,6 +341,9 @@ type SpeakRequest struct {
 	// model that takes it (Model.ReferenceText), because the others refuse the request.
 	Reference     []byte
 	ReferenceText string
+	// Options are the request options of a non-TTS model (Model.Options): duration_sec, seed ...
+	// A text-to-speech model takes none.
+	Options map[string]any
 }
 
 // MaxReference is what the audio.cpp server takes as an inline reference clip.
@@ -378,6 +382,13 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	}
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")
+	}
+	opts, err := m.checkOptions(r.Options)
+	if err != nil {
+		return Clip{}, err
+	}
+	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
+		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
 	voice := r.Voice
 	if voice == "" {
@@ -422,6 +433,24 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 			return Clip{}, ErrCancelled
 		}
 		return Clip{}, err
+	}
+	if m.task() != "tts" {
+		wav, err := s.generate(gctx, base, m, r.Input, opts)
+		if gctx.Err() != nil {
+			// An offline run is not cancelled by closing the request: stop the server (the
+			// next generation starts it again) rather than wait for the run to finish.
+			s.Stop()
+			g.killed = true
+			return Clip{}, ErrCancelled
+		}
+		if err != nil {
+			return Clip{}, err
+		}
+		secs, err := openai.CheckWav(wav)
+		if err != nil {
+			return Clip{}, fmt.Errorf("the audio.cpp server's WAV: %w", err)
+		}
+		return Clip{WAV: wav, Seconds: secs, Model: m}, nil
 	}
 	var pcm []byte
 	rate := m.rate()
@@ -676,13 +705,22 @@ func (s *Server) settle(base string) (killed bool) {
 // other failure, counts as still busy.
 func (s *Server) idle(base string) bool {
 	s.mu.Lock()
-	model := ""
+	var served []string
 	if s.models != "" {
-		model = strings.Split(s.models, ",")[0]
+		served = strings.Split(s.models, ",")
 	}
 	s.mu.Unlock()
-	m, ok := s.modelByID(model)
-	if !ok {
+	// The probe is a speech request, so it needs a text-to-speech model; a gen model is
+	// stopped by Speak itself and never settles here.
+	var m Model
+	found := false
+	for _, id := range served {
+		if c, ok := s.modelByID(id); ok && c.task() == "tts" {
+			m, found = c, true
+			break
+		}
+	}
+	if !found {
 		return true
 	}
 	extra := map[string]any{"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000}

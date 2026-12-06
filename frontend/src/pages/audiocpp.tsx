@@ -10,6 +10,17 @@ import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
 import AudioCppOverview from "./audiocppOverview";
 
+/** A request option of a sound-effect or music model, as audio.cpp's spec lists it. */
+export type ModelOption = {
+  name: string;
+  type: "int" | "float" | "bool" | "string" | "enum";
+  description?: string;
+  default?: number | boolean | string;
+  min?: number;
+  max?: number;
+  values?: string[];
+};
+
 export type Model = {
   id: string;
   package: string;
@@ -25,6 +36,21 @@ export type Model = {
   reference_text?: string;
   /** "streaming" or not, as the platform says. */
   mode?: string;
+  /** "tts" (or absent), "sfx" (sound effects) or "music": the last two take a prompt and options, no voice. */
+  task?: string;
+  options?: ModelOption[];
+};
+
+/** The value of an option as it goes to the server, or undefined when the field was left alone. */
+export const optionValue = (o: ModelOption, v: string | boolean | undefined): number | boolean | string | undefined => {
+  if (v === undefined) return undefined;
+  if (o.type === "bool") return typeof v === "boolean" ? v : undefined;
+  if (typeof v !== "string" || v.trim() === "") return undefined;
+  if (o.type === "int" || o.type === "float") {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return v;
 };
 
 export type Status = {
@@ -129,7 +155,7 @@ const AudioCppModelPage = ({ wantedId }: { wantedId: string }) => {
           </Link>
           <h1 className="text-2xl font-bold">{wanted ? wanted.name : "audio.cpp"}</h1>
           <p className="text-sm text-muted-foreground">
-            Speech models run from GGUF files, with no Python.
+            Speech, sound-effect and music models run from GGUF files, with no Python.
           </p>
         </header>
         {error && <div className={`${notice} border-red-300 text-red-600`}>{error}</div>}
@@ -185,6 +211,9 @@ const Generate = ({
   const [clip, setClip] = React.useState<Clip | null>(null);
   const [refFile, setRefFile] = React.useState<File | null>(null);
   const [refText, setRefText] = React.useState("");
+  // Sound-effect and music models: the options the user changed (the server has the defaults).
+  const [opts, setOpts] = React.useState<Record<string, string | boolean>>({});
+  const prompted = model.task === "sfx" || model.task === "music";
   // A cloning model with no built-in voices usually cannot speak without a reference clip.
   const needsRef = !!model.clone && model.voices.length === 0;
 
@@ -198,12 +227,20 @@ const Generate = ({
     );
     setClip(null);
     try {
-      const ref = model.clone && refFile ? await referenceClip(refFile) : null;
+      const ref = !prompted && model.clone && refFile ? await referenceClip(refFile) : null;
+      const options: Record<string, number | boolean | string> = {};
+      if (prompted) {
+        for (const o of model.options ?? []) {
+          const v = optionValue(o, opts[o.name]);
+          if (v !== undefined) options[o.name] = v;
+        }
+      }
       setClip(
         await goSendJson<Clip>("POST", "/api/go-data/audiocpp/speech", {
           model: model.id,
           input: text,
-          voice: ref ? "" : voice || model.default_voice,
+          voice: prompted || ref ? "" : voice || model.default_voice,
+          ...(prompted ? { options } : {}),
           ...(ref
             ? { reference: ref.base64, reference_text: model.reference_text ? refText.trim() : "" }
             : {}),
@@ -274,7 +311,7 @@ const Generate = ({
         </div>
         )}
       </div>
-      {model.clone && (
+      {!prompted && model.clone && (
         <div className="flex flex-col gap-1.5 rounded-md border p-3">
           <Label htmlFor="audiocpp-ref">
             {needsRef
@@ -308,15 +345,36 @@ const Generate = ({
         </div>
       )}
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="audiocpp-text">Text</Label>
+        <Label htmlFor="audiocpp-text">{prompted ? "Prompt" : "Text"}</Label>
         <Textarea
           id="audiocpp-text"
           rows={5}
-          placeholder="What should it say?"
+          placeholder={
+            prompted
+              ? model.task === "music"
+                ? "Describe the music: genre, instruments, mood, tempo"
+                : "Describe the sound: what happens, where, how it sounds"
+              : "What should it say?"
+          }
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
       </div>
+      {prompted && (model.options?.length ?? 0) > 0 && (
+        <details className="rounded-md border p-3 text-sm" open>
+          <summary className="cursor-pointer font-medium">Options</summary>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {model.options!.map((o) => (
+              <OptionField
+                key={o.name}
+                option={o}
+                value={opts[o.name]}
+                onChange={(v) => setOpts((p) => ({ ...p, [o.name]: v }))}
+              />
+            ))}
+          </div>
+        </details>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button disabled={busy || text.trim() === ""} onClick={generate}>
           {busy ? "Generating..." : "Generate"}
@@ -346,6 +404,69 @@ const Generate = ({
         </div>
       )}
     </section>
+  );
+};
+
+/** One request option as a field: a number, a switch, a choice or text, with the spec's default and range as hints. */
+const OptionField = ({
+  option: o,
+  value,
+  onChange,
+}: {
+  option: ModelOption;
+  value: string | boolean | undefined;
+  onChange: (v: string | boolean) => void;
+}) => {
+  const id = `audiocpp-opt-${o.name}`;
+  const hint = [
+    o.default !== undefined && o.default !== "" ? `default ${String(o.default)}` : "",
+    o.min !== undefined ? `min ${o.min}` : "",
+    o.max !== undefined ? `max ${o.max}` : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} title={o.description}>
+        {o.name}
+      </Label>
+      {o.type === "bool" ? (
+        <input
+          id={id}
+          type="checkbox"
+          className="h-5 w-5"
+          checked={typeof value === "boolean" ? value : o.default === true}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+      ) : o.type === "enum" && o.values ? (
+        <select
+          id={id}
+          className={select}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">{typeof o.default === "string" && o.default ? `default (${o.default})` : "default"}</option>
+          {o.values.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input
+          id={id}
+          className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+          type={o.type === "int" || o.type === "float" ? "number" : "text"}
+          step={o.type === "int" ? 1 : "any"}
+          min={o.min}
+          max={o.max}
+          placeholder={o.default !== undefined && o.default !== "" ? String(o.default) : ""}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      )}
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </div>
   );
 };
 

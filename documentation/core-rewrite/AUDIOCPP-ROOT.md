@@ -56,7 +56,7 @@ cd core
 # the searcher's catalog: everything
 go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/modelsearch/catalog.json
 # the platform's list: TTS families, GGUF, other repos included
-go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family moss_soundeffect,stable_audio -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 ```
 
 (When `-out` is the same file as `-pin-file` it is fine: the pin file is read first; diff the result.) `-rev` is the commit of `audio-cpp/audio.cpp-gguf`; every other repo's commit is
@@ -85,7 +85,8 @@ Numbers worth knowing: of the 62 offered TTS defaults, 19 are 1 GB or less, 39 a
 - **Offline vs streaming:** about half the families have no stream; `Server.whole` asks for a WAV and reads the sample rate from the header; streaming models with an unknown rate get a one-word probe once. (Piper is 22050 Hz: a fixed 24000 would have played it too fast.)
 - **Voices:** a model with no `builtin_voices` takes none (a voice is refused). `Model.Clone` (from `reference`) is what the page uses to show the file input.
 - **Cards:** every generated model gets a catalog card saying plainly it is "Not checked in this app" with its upstream status, licence and commercial use; hand-written entries (Pocket, Kokoro: `Verified: true`, `Source` names the generated package they replace) win.
-- **Not done on purpose:** no load options for generated models (`load_options` empty; Pocket needs `language`), no eSpeak data (hand Kokoro only), the platform runs only the `tts` task.
+- **Sound effects and music (added by the non-TTS fork, package C, sfx first):** `Model.Task` is `sfx` or `music` for the families named by the generator's `-add-family` (MOSS-SoundEffect v2, Stable Audio 3; `-also-offer` adds the small SFX and Small Music packages, so four are offered: MOSS q8, SA3 small-sfx q8, small-music q8, medium q8). `server.json` gets `"task": "gen"` for them (docs/models: "Task `sfx` (`gen` route)"); `Server.Speak` posts `{"model", "request": {"text": <prompt>, "options": {...}}}` to `/v1/tasks/run` and takes the answer's `audio` (Base64 WAV) as it is (any rate, mono or stereo). The request options come from the spec (`Model.Options`, written into the generated file); `POST speech` takes `options`, refuses unknown names and out-of-range values with HTTP 400 (`RequestError`), refuses a voice or reference clip, and `GET status` lists `task` and `options` per model, from which the page builds its fields. A cancelled run stops the server (an offline run is not cancelled by closing the request). **Not verified against a real server:** the exact shape of the run route's answer (read from the stream route's docs: `audio` Base64 WAV, `sample_rate`) and whether the Vulkan build runs these models at a usable speed on the GTX 1070; nothing was downloaded (smallest model is 1.6 GB). MOSS's licence line comes from a generator override (docs/model_licenses.md has no row for it).
+- **Not done on purpose:** no load options for generated models (`load_options` empty; Pocket needs `language`), no eSpeak data (hand Kokoro only), only `tts`, `sfx` and `music` are run (the other 13 task kinds are searchable, not installable).
 
 ## 6. Verified, and not
 

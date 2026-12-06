@@ -52,3 +52,23 @@ func TestTheSpeechRouteTakesAReferenceClip(t *testing.T) {
 		t.Errorf("no reference: HTTP %d %s", w.Code, w.Body.String())
 	}
 }
+
+// A sound-effect model takes its prompt as `input` and its options as `options`; a bad option
+// is the caller's mistake (400), and the clip is saved like any other.
+func TestTheSpeechRouteRunsASoundModelWithOptions(t *testing.T) {
+	s, _ := serverFixtureFor(t, "", sfxModel())
+	h := NewHandler(s.root, "tok", nil)
+	w := speechPost(t, h, map[string]any{"model": "fakesfx", "input": "a door slams", "options": map[string]any{"duration_sec": 1.5}})
+	var res Result
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &res) != nil || res.Seconds < 1.49 || res.Seconds > 1.51 || res.Wav == "" || res.Model != "fakesfx" {
+		t.Fatalf("HTTP %d %s", w.Code, w.Body.String())
+	}
+	for _, o := range []map[string]any{{"duration_sec": 99}, {"volume": 3}, {"num_steps": 1.5}} {
+		if w := speechPost(t, h, map[string]any{"model": "fakesfx", "input": "x", "options": o}); w.Code != 400 {
+			t.Errorf("%v: HTTP %d %s", o, w.Code, w.Body.String())
+		}
+	}
+	if w := speechPost(t, h, map[string]any{"model": "fakesfx", "input": "x", "voice": "alba"}); w.Code != 400 {
+		t.Errorf("a voice for a sound model: HTTP %d %s", w.Code, w.Body.String())
+	}
+}

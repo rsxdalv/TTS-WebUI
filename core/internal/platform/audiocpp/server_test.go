@@ -37,7 +37,7 @@ func fakeServer() {
 	var conf struct {
 		Port   int `json:"port"`
 		Models []struct {
-			ID, Path, Mode string
+			ID, Path, Mode, Task string
 		} `json:"models"`
 	}
 	for i, a := range os.Args {
@@ -49,6 +49,53 @@ func fakeServer() {
 	var busy atomic.Bool
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"status":"ok"}`) })
+	// POST /v1/tasks/run, as audio.cpp's sfx and music models take it: the configured task must
+	// be "gen", the prompt is request.text, the options are request.options. The clip is
+	// duration_sec seconds long (so a test sees the option arrive), 48 kHz mono, or 44.1 kHz
+	// stereo when the prompt says "stereo"; a prompt with "slow" never finishes.
+	mux.HandleFunc("/v1/tasks/run", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Model   string `json:"model"`
+			Request struct {
+				Text    string         `json:"text"`
+				Options map[string]any `json:"options"`
+			} `json:"request"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		task := ""
+		for _, m := range conf.Models {
+			if m.ID == req.Model {
+				task = m.Task
+			}
+		}
+		if task != "gen" || req.Request.Text == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprintf(w, `{"error":{"message":"fake: model %q task %q text %q"}}`, req.Model, task, req.Request.Text)
+			return
+		}
+		if strings.Contains(req.Request.Text, "slow") {
+			select {
+			case <-time.After(30 * time.Second):
+			case <-r.Context().Done():
+			}
+			return
+		}
+		secs, _ := req.Request.Options["duration_sec"].(float64)
+		if secs == 0 {
+			secs = 1
+		}
+		rate, ch := 48000, 1
+		if strings.Contains(req.Request.Text, "stereo") {
+			rate, ch = 44100, 2
+		}
+		pcm := make([]byte, int(secs*float64(rate))*2*ch)
+		wav := pcmWAV(pcm, rate)
+		binary.LittleEndian.PutUint16(wav[22:24], uint16(ch))
+		binary.LittleEndian.PutUint32(wav[28:32], uint32(rate*2*ch))
+		binary.LittleEndian.PutUint16(wav[32:34], uint16(2*ch))
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprintf(w, `{"audio":%q,"sample_rate":%d,"channels":%d}`, base64.StdEncoding.EncodeToString(wav), rate, ch)
+	})
 	mux.HandleFunc("/v1/audio/speech", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Model, Input, Voice string

@@ -79,6 +79,45 @@ type Model struct {
 	Status        string
 	Languages     []string
 	Commercial    string
+	// Task is what the model does: "" or "tts" (text to speech: the speech route), "sfx"
+	// (sound effects) or "music". The last two are run through audio.cpp's gen route
+	// (Server.Generate), take a prompt and Options instead of a voice, and answer a WAV of
+	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono).
+	Task string
+	// Options are the request options of a non-TTS model, from its spec: a request may
+	// carry only these, with the type and range they say.
+	Options []Option
+}
+
+// Option is one request option of a non-TTS model (duration_sec, seed, num_steps ...),
+// as audio.cpp's model spec lists it. Type is "int", "float", "bool", "string" or "enum".
+type Option struct {
+	Name        string   `json:"name"`
+	Type        string   `json:"type"`
+	Description string   `json:"description,omitempty"`
+	Required    bool     `json:"required,omitempty"`
+	Default     any      `json:"default,omitempty"`
+	Min         *float64 `json:"min,omitempty"`
+	Max         *float64 `json:"max,omitempty"`
+	Values      []string `json:"values,omitempty"`
+}
+
+// task is the model's task, tts when none is set.
+func (m Model) task() string {
+	if m.Task == "" {
+		return "tts"
+	}
+	return m.Task
+}
+
+// serverTask is the task name audio.cpp's server.json wants: sound effects and music are
+// both its "gen" route (docs/models/moss_soundeffect.md: "Task sfx (gen route)",
+// stable_audio.md: "--task gen"); speech is "tts".
+func (m Model) serverTask() string {
+	if m.task() == "tts" {
+		return "tts"
+	}
+	return "gen"
 }
 
 func (m Model) mode() string {

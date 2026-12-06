@@ -4276,6 +4276,118 @@
       ]
     },
     {
+      "family": "moss_soundeffect",
+      "name": "MOSS-SoundEffect v2",
+      "description": "English and Chinese text-to-sound-effects generation with a Qwen3 text encoder, Wan audio DiT and continuous DAC decoder.",
+      "status": "supported",
+      "tasks": [
+        "sfx"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "zh"
+      ],
+      "options": [
+        {
+          "name": "duration_sec",
+          "type": "float",
+          "description": "Output duration in seconds, rounded to one decimal; generation uses the full trained window.",
+          "default": 10,
+          "min": 0.1,
+          "max": 30
+        },
+        {
+          "name": "num_steps",
+          "type": "int",
+          "description": "Flow-matching Euler solver steps.",
+          "default": 100,
+          "min": 1
+        },
+        {
+          "name": "guidance_scale",
+          "type": "float",
+          "description": "Classifier-free guidance scale; one disables the negative branch.",
+          "default": 4
+        },
+        {
+          "name": "sigma_shift",
+          "type": "float",
+          "description": "Flow-matching schedule shift.",
+          "default": 5,
+          "min": 0.000001
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Noise seed.",
+          "default": 0,
+          "min": 0,
+          "max": 4294967295
+        },
+        {
+          "name": "negative_prompt",
+          "type": "string",
+          "description": "Negative text conditioning.",
+          "default": ""
+        },
+        {
+          "name": "append_duration_suffix",
+          "type": "bool",
+          "description": "Append the training-time duration tag to the positive prompt.",
+          "default": true
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "moss_soundeffect_q8_0",
+          "name": "MOSS-SoundEffect v2 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "sfx",
+          "gguf": "moss-soundeffect-v2-q8_0.gguf",
+          "files": [
+            {
+              "rel": "moss-soundeffect-v2-q8_0.gguf",
+              "path": "MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-q8_0.gguf",
+              "sha256": "99feab80176e5fdd178aa005fa5e4079f8f6a8c45e576b8c4b48f26981ce63a1",
+              "size": 4001175520
+            }
+          ],
+          "size_mb": 3815,
+          "offer": true
+        },
+        {
+          "id": "moss_soundeffect_bf16",
+          "name": "MOSS-SoundEffect v2 BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "sfx",
+          "gguf": "moss-soundeffect-v2-bf16.gguf",
+          "files": [
+            {
+              "rel": "moss-soundeffect-v2-bf16.gguf",
+              "path": "MOSS-SoundEffect-v2-GGUF/moss-soundeffect-v2-bf16.gguf",
+              "sha256": "28804478da9867f70ba85385580e597d2279ee4550aff0624d0032dd28dfa706",
+              "size": 6627551200
+            }
+          ],
+          "size_mb": 6320,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "moss_tts_local",
       "name": "MOSS-TTS-Local",
       "description": "Flagship MOSS-TTS model for high-fidelity 31-language and code-switched speech, zero-shot voice cloning, long-form generation, and fine-grained Pinyin, phoneme, and duration control.",
@@ -6350,6 +6462,250 @@
             "third-party"
           ],
           "offer": true
+        }
+      ]
+    },
+    {
+      "family": "stable_audio",
+      "name": "Stable Audio 3",
+      "description": "Stability AI generative audio model family for text-to-music, sound effects, audio-to-audio editing, inpainting, continuation, variable-length generation, and LoRA personalization.",
+      "status": "supported",
+      "tasks": [
+        "music",
+        "sfx",
+        "edit"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "prompt",
+          "type": "string",
+          "description": "Fallback text prompt when text_input is absent; pipe separates batch prompts."
+        },
+        {
+          "name": "negative_prompt",
+          "type": "string",
+          "description": "Negative prompt; pipe separates batch prompts."
+        },
+        {
+          "name": "duration_sec",
+          "type": "float",
+          "description": "Positive duration in seconds; batch requests also accept a comma-separated string matching the prompt count, not a JSON array.",
+          "default": 120
+        },
+        {
+          "name": "batch_size",
+          "type": "int",
+          "description": "Prompt batch size.",
+          "default": 1,
+          "min": 1
+        },
+        {
+          "name": "num_inference_steps",
+          "type": "int",
+          "description": "Diffusion steps.",
+          "default": 8,
+          "min": 1
+        },
+        {
+          "name": "guidance_scale",
+          "type": "float",
+          "description": "Classifier-free guidance scale.",
+          "default": 1
+        },
+        {
+          "name": "apg_scale",
+          "type": "float",
+          "description": "Adaptive projected guidance scale.",
+          "default": 1
+        },
+        {
+          "name": "sampler_mode",
+          "type": "enum",
+          "description": "Stable Audio 3 diffusion sampler.",
+          "values": [
+            "pingpong",
+            "euler"
+          ]
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed; omitted chooses a random seed.",
+          "min": 0
+        },
+        {
+          "name": "duration_padding_sec",
+          "type": "float",
+          "description": "Generated padding before truncation.",
+          "default": 6,
+          "min": 0
+        },
+        {
+          "name": "truncate_output_to_duration",
+          "type": "bool",
+          "description": "Trim decoded audio to requested duration.",
+          "default": true
+        },
+        {
+          "name": "chunked_decode",
+          "type": "bool",
+          "description": "Decode audio in chunks.",
+          "default": true
+        },
+        {
+          "name": "init_noise_level",
+          "type": "float",
+          "description": "Audio-conditioned generation strength in [0, 1].",
+          "default": 1,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "audio_input_kind",
+          "type": "enum",
+          "description": "How to use audio_input.",
+          "default": "init_audio",
+          "values": [
+            "init_audio",
+            "inpaint_audio"
+          ]
+        },
+        {
+          "name": "inpaint_mask_start_sec",
+          "type": "string",
+          "description": "Comma-separated inpaint region starts in seconds."
+        },
+        {
+          "name": "inpaint_mask_end_sec",
+          "type": "string",
+          "description": "Comma-separated inpaint region ends in seconds."
+        }
+      ],
+      "license": "Stability AI Community License",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/stabilityai/stable-audio-3-small-sfx",
+      "tags": [
+        "commercial-conditional",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "stable_audio_3_medium_q8_0",
+          "name": "Stable Audio 3 Medium Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "music",
+          "gguf": "stable-audio-3-medium-q8_0.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-medium-q8_0.gguf",
+              "path": "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-q8_0.gguf",
+              "sha256": "d239eba564bd049b6fc0b103ee51cf179dc1a836ac7904c0d50088c6d45018a3",
+              "size": 3582601408
+            }
+          ],
+          "size_mb": 3416,
+          "offer": true
+        },
+        {
+          "id": "stable_audio_3_medium_f16",
+          "name": "Stable Audio 3 Medium F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "stable-audio-3-medium-f16.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-medium-f16.gguf",
+              "path": "Stable-Audio-3-Medium-GGUF/stable-audio-3-medium-f16.gguf",
+              "sha256": "539df1f5794242c01152894f00e3454182f8974e07952f72417786c08ff33dcc",
+              "size": 5834365856
+            }
+          ],
+          "size_mb": 5564,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "stable_audio_3_small_music_q8_0",
+          "name": "Stable Audio 3 Small Music Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "stable-audio-3-small-music-q8_0.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-small-music-q8_0.gguf",
+              "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-q8_0.gguf",
+              "sha256": "a6d9176e11b857409b28cf5a69f4fefd8f3e61907b3b10d867f1f4c0a7eb9418",
+              "size": 1683576608
+            }
+          ],
+          "size_mb": 1605,
+          "offer": true
+        },
+        {
+          "id": "stable_audio_3_small_music_f16",
+          "name": "Stable Audio 3 Small Music F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "stable-audio-3-small-music-f16.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-small-music-f16.gguf",
+              "path": "Stable-Audio-3-Small-Music-GGUF/stable-audio-3-small-music-f16.gguf",
+              "sha256": "560ea1505deadf6c37689b672bda13be6cfbc6e996eaf574cac7f546347e3754",
+              "size": 2358473088
+            }
+          ],
+          "size_mb": 2249,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "stable_audio_3_small_sfx_q8_0",
+          "name": "Stable Audio 3 Small SFX Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "sfx",
+          "gguf": "stable-audio-3-small-sfx-q8_0.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-small-sfx-q8_0.gguf",
+              "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf",
+              "sha256": "bfe435d2c5841868a7025433929ee250e51e491be369a279f341221539c71841",
+              "size": 1683576512
+            }
+          ],
+          "size_mb": 1605,
+          "offer": true
+        },
+        {
+          "id": "stable_audio_3_small_sfx_f16",
+          "name": "Stable Audio 3 Small SFX F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "sfx",
+          "gguf": "stable-audio-3-small-sfx-f16.gguf",
+          "files": [
+            {
+              "rel": "stable-audio-3-small-sfx-f16.gguf",
+              "path": "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-f16.gguf",
+              "sha256": "0ecda5dbf3b4107eb63678535b387e6e53289b622db2164f17ff13f9d0eb19a9",
+              "size": 2358472992
+            }
+          ],
+          "size_mb": 2249,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },

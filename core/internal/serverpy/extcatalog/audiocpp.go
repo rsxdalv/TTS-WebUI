@@ -194,9 +194,16 @@ func (s *Store) audioDerived() []*Obj {
 		if len(m.Languages) > 0 {
 			desc += " Languages: " + strings.Join(m.Languages, ", ") + "."
 		}
-		if len(m.Voices) > 0 {
+		switch {
+		case m.Task == "sfx" || m.Task == "music":
+			what := "sound effects"
+			if m.Task == "music" {
+				what = "music"
+			}
+			desc += " Makes " + what + " from a text prompt: no voices, a duration and a few other options."
+		case len(m.Voices) > 0:
 			desc += fmt.Sprintf(" %d built-in voices.", len(m.Voices))
-		} else {
+		default:
 			desc += " It lists no built-in voices."
 		}
 		desc += " License: " + m.License + "."

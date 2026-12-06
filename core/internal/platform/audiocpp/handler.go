@@ -119,6 +119,10 @@ type ModelInfo struct {
 	Files int `json:"model_files,omitempty"`
 	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
 	Dir string `json:"dir"`
+	// Task is "tts", "sfx" (sound effects) or "music". For the last two Input of POST speech is
+	// a prompt, there are no voices, and Options lists what a request may carry.
+	Task    string   `json:"task"`
+	Options []Option `json:"options,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -152,7 +156,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir,
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options,
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -207,6 +211,9 @@ type SpeechRequest struct {
 	// Voice. ReferenceText is its transcript.
 	Reference     string `json:"reference,omitempty"`
 	ReferenceText string `json:"reference_text,omitempty"`
+	// Options are the request options of a sound-effect or music model (duration_sec, seed,
+	// num_steps ...); Input is its prompt. The model's own list says which exist.
+	Options map[string]any `json:"options,omitempty"`
 }
 
 // Result is the answer of POST speech: where the clip went.
@@ -342,13 +349,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText})
+		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText, Options: in.Options})
 		switch {
 		case errors.Is(err, ErrCancelled):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "cancelled": true})
 			return
 		case errors.Is(err, ErrBusy):
 			writeErr(w, http.StatusConflict, err.Error())
+			return
+		case errors.As(err, new(RequestError)):
+			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		case err != nil:
 			h.logf("audiocpp: generate failed: %v", err)

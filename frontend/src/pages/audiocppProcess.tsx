@@ -12,6 +12,7 @@ import {
   fileUrl,
   inputNote,
   missingRequired,
+  shownOptions,
   processModels,
   resultSummary,
   runProcess,
@@ -263,11 +264,11 @@ const Process = ({
         </div>
       )}
 
-      {(model.options?.length ?? 0) > 0 && (
+      {shownOptions(model).length > 0 && (
         <details className="rounded-md border p-3 text-sm" open={absent.length > 0}>
           <summary className="cursor-pointer font-medium">Options</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {model.options!.map((o) => (
+            {shownOptions(model).map((o) => (
               <OptionField
                 key={o.name}
                 option={o}

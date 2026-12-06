@@ -125,7 +125,8 @@ type ModelInfo struct {
 	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
 	Dir string `json:"dir"`
 	// Task is "tts", "sfx" (sound effects) or "music". For the last two Input of POST speech is
-	// a prompt, there are no voices, and Options lists what a request may carry. "vc" (voice
+	// a prompt and there are no voices; a speech model may list Options too (instruct, guidance_scale ...).
+	// Options lists what a request may carry. "vc" (voice
 	// conversion) and "sep" (stem separation) take audio, not text: they run through POST process.
 	Task    string   `json:"task"`
 	Options []Option `json:"options,omitempty"`
@@ -223,7 +224,7 @@ type SpeechRequest struct {
 	// Voice. ReferenceText is its transcript.
 	Reference     string `json:"reference,omitempty"`
 	ReferenceText string `json:"reference_text,omitempty"`
-	// Options are the request options of a sound-effect or music model (duration_sec, seed,
+	// Options are the request options of the model (duration_sec, seed, instruct, guidance_scale,
 	// num_steps ...); Input is its prompt. The model's own list says which exist.
 	Options map[string]any `json:"options,omitempty"`
 }

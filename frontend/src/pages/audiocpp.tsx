@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -157,6 +157,10 @@ const AudioCppModelPage = ({ wantedId }: { wantedId: string }) => {
 
   const installed = status?.models.filter((m) => m.installed) ?? [];
   const wanted = status?.models.find((m) => m.id === wantedId);
+  // A model that takes audio in (voice conversion, stem separation) is run on its own page.
+  if (wanted && (wanted.task === "vc" || wanted.task === "sep")) {
+    return <Navigate to={`/audiocpp-process?model=${encodeURIComponent(wanted.id)}`} replace />;
+  }
   const extensions = (text: string) =>
     launcher ? (
       <a className="underline" href={launcher}>

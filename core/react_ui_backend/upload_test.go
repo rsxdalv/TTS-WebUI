@@ -118,6 +118,10 @@ func TestUploadOverLimitIsStreamed(t *testing.T) {
 		t.Skip("streams 256 MiB")
 	}
 	cache, srv := uploadFixture(t)
+	// The heap is the whole test binary's: an earlier test that held a big body (a song for the audio.cpp
+	// process route) leaves HeapSys high, so only the growth during this upload counts.
+	var before runtime.MemStats
+	runtime.ReadMemStats(&before)
 	pr, pw := io.Pipe()
 	mw := multipart.NewWriter(pw)
 	go func() {
@@ -142,8 +146,8 @@ func TestUploadOverLimitIsStreamed(t *testing.T) {
 	}
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
-	if m.HeapSys > 128<<20 {
-		t.Fatalf("heap grew to %d MiB while streaming 257 MiB", m.HeapSys>>20)
+	if m.HeapSys > before.HeapSys+128<<20 {
+		t.Fatalf("heap grew from %d to %d MiB while streaming 257 MiB", before.HeapSys>>20, m.HeapSys>>20)
 	}
 	if entries, _ := os.ReadDir(cache); len(entries) != 0 {
 		t.Fatalf("left files: %v", entries)

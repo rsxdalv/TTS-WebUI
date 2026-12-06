@@ -468,7 +468,7 @@ func SaveProcess(root string, now time.Time, out ProcessOutput) (ProcessResult, 
 		}
 		fields = append(fields, openai.Field{Key: "options", Value: opts})
 	}
-	saved, _, err := openai.SaveClipFields(root, now, "audiocpp_"+out.Model.ID, text, "", fields, out.Files[main].WAV)
+	saved, _, err := openai.SaveClipFields(root, now, "audiocpp_proc_"+out.Model.ID, text, "", fields, out.Files[main].WAV)
 	if err != nil {
 		return ProcessResult{}, err
 	}

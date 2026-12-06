@@ -8,6 +8,7 @@ import {
   fileUrl,
   inputNote,
   missingRequired,
+  shownOptions,
   normalizeResult,
   processModels,
   resultSummary,
@@ -73,6 +74,10 @@ describe("options", () => {
     expect(missingRequired(sep, {})).toEqual([]);
     const withDefault: ProcessModel = { ...vc, options: [{ name: "style", type: "enum", values: ["a"], required: true, default: "a" }] };
     expect(missingRequired(withDefault, {})).toEqual([]);
+  });
+  it("hides options a browser cannot fill (a path on the server's disk)", () => {
+    const m = { ...vc, options: [{ name: "voice_model_path", type: "path" }, { name: "abc_file", type: "string" }, { name: "seed", type: "int" }] } as unknown as ProcessModel;
+    expect(shownOptions(m).map((o) => o.name)).toEqual(["seed"]);
   });
 });
 

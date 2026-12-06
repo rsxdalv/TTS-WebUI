@@ -98,9 +98,14 @@ export const changedOptions = (
   return out;
 };
 
+/** Options of a kind a browser cannot fill (a path on the server's disk): the server refuses them, so the page does not show them. */
+const SERVER_SIDE_TYPES = ["path", "audio_path", "path_list", "string_list"];
+export const shownOptions = (model: ProcessModel) =>
+  (model.options ?? []).filter((o) => !SERVER_SIDE_TYPES.includes(o.type as string) && !o.name.endsWith("_file"));
+
 /** Required options with neither a value nor a default of the spec: the request would be refused. */
 export const missingRequired = (model: ProcessModel, values: Record<string, string | boolean>): string[] =>
-  (model.options ?? [])
+  shownOptions(model)
     .filter((o) => o.required && optionValue(o, values[o.name]) === undefined && (o.default === undefined || o.default === ""))
     .map((o) => o.name);
 

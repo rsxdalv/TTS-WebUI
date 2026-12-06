@@ -91,7 +91,7 @@ type Model struct {
 	Options []Option
 }
 
-// Option is one request option of a non-TTS model (duration_sec, seed, num_steps ...),
+// Option is one request option of a model (duration_sec, seed, num_steps, instruct ...),
 // as audio.cpp's model spec lists it. Type is "int", "float", "bool", "string" or "enum".
 type Option struct {
 	Name        string   `json:"name"`

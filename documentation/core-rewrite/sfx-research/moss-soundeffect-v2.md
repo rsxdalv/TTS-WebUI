@@ -5,7 +5,7 @@ downloadable. What is missing is in our own code: the audio.cpp platform only ru
 That is the generic "non-TTS tasks" package (C in `AUDIOCPP-ROOT.md`), not anything specific to this model. A Python-extension route is possible
 but worse (Python 3.12, torch 2.9, CUDA-oriented, `torch.compile`/Triton) and not needed. No ONNX route exists.
 
-Checked 2026-12-06. Nothing was built, installed or downloaded; only HTTP reads of public pages and APIs.
+Checked 2026-12-06 (footprint added the same day). Nothing was built, installed or downloaded; only HTTP reads of public pages and APIs.
 
 ## What it is
 
@@ -41,7 +41,7 @@ override in the generator (or wait for audio.cpp to add the row) so the UI does 
 |---|---|---|---|
 | `moss_soundeffect_q8_0` (`moss-soundeffect-v2-q8_0.gguf`) | 3,815 MB (4,001,175,520 B), sha256 present | yes | **yes** (default) |
 | `moss_soundeffect_bf16` | 6,320 MB, sha256 present | yes | no ("variant of the family's default") |
-| Upstream safetensors (diffusers layout: `text_encoder` 2 shards, `transformer`, `vae`) | several GB (not summed) | n/a | n/a |
+| Upstream repo (diffusers layout: `text_encoder` 2 shards, `transformer`, `vae`) | 10,710 MiB (10.46 GiB), see Footprint | n/a | n/a |
 
 Single GGUF holds text encoder, DiT, DAC decoder, tokenizer and config. Repo `audio-cpp/audio.cpp-gguf`, not gated, so no token needed. Also community
 conversions exist (MLX `mlx-community/MOSS-SoundEffect-v2.0-bf16`/`-4bit`, `ilintar/moss-soundeffect-gguf`), irrelevant to us.
@@ -67,6 +67,52 @@ The dev box has an NVIDIA GTX 1070 (Pascal, no tensor cores) and our platform co
 1.3B DiT is slow on CPU; Vulkan on Pascal has no BF16 matrix-core path. No timing was measured (research only), so expect "works, slow" and lower `num_steps`
 (the option exists) for previews. Do not promise the "CPU or low-end GPU" line from the table for this model: that line fits Stable Audio 3 small-sfx, not this
 1.3B DiT.
+
+## Footprint
+
+Sizes are the sums of the Hugging Face file listings (`/api/models/<repo>/tree/main?recursive=true`, LFS sizes), read 2026-12-06, nothing downloaded.
+GiB = 2^30 bytes. The catalog's `size_mb` is MiB (3815 = 3.73 GiB).
+
+### Disk
+
+| What | Bytes | GiB | Note |
+|---|---:|---:|---|
+| GGUF `moss-soundeffect-v2-q8_0.gguf` (offered default) | 4,001,175,520 | 3.73 | Q8_0 matrices, F16 embeddings, F32 DAC decoder. One file: text encoder + DiT + decoder + tokenizer |
+| GGUF `moss-soundeffect-v2-bf16.gguf` | 6,627,551,200 | 6.17 | BF16 matrices, F32 decoder |
+| Upstream `OpenMOSS-Team/MOSS-SoundEffect-v2.0` (all files) | 11,230,170,555 | 10.46 | `transformer` 5,664,274,560 (about 1.4B params at fp32), `text_encoder` 4,063,515,592 (two shards), `vae/vae_128d_48k.pth` 1,486,465,965 (encoder too; the GGUF keeps only the decoder), tokenizer 15,881,072, small configs |
+| The whole GGUF repo `audio-cpp/audio.cpp-gguf` | not summed | n/a | one repo for about 100 models; the installer fetches only the one file, so ignore it |
+
+Disk for the app is the GGUF only: **3.73 GiB (Q8_0)**. The upstream repo is only needed to convert or to run the Python pipeline.
+
+### Memory and speed
+
+| Item | Value | Status |
+|---|---|---|
+| Peak VRAM, audio.cpp Q8_0, CUDA, 10 s, 100 steps | **8,853 MiB** (8.65 GiB) | **published** (GGUF repo README, RTX 5090, observed process memory, so it includes the CUDA context) |
+| Peak VRAM, audio.cpp BF16 | **11,347 MiB** (11.08 GiB) | published (same test) |
+| Peak VRAM, official Python BF16 eager | 18,586 MiB (18.15 GiB) | published (same test) |
+| RTF (seconds of compute per second of audio; lower is faster), 10 s clip, 100 steps, guidance 4 | audio.cpp **Q8_0 0.849**, BF16 0.999, Python BF16 0.692 | published (same test: RTX 5090, CUDA, 8 CPU threads, mean of two clips, after a short warmup) |
+| System RAM needed | not stated | audio.cpp doc and card give no number |
+| RTF on other hardware (CPU, Vulkan, older GPUs, Metal) | not stated | no published number |
+
+How the 30 s window matters (from `docs/models/moss_soundeffect.md`): the DiT always denoises the trained **30 s latent window** and the result is cropped; only the
+DAC decoder work shrinks for shorter clips. So cost is nearly flat in the requested duration. My arithmetic from the published point: a 10 s clip took about
+8.5 s on the 5090, so the same denoising for a 30 s clip is about 0.28 RTF, and a 2 s clip still costs most of those 8.5 s (RTF of roughly 3 to 4). These are my
+estimates from the published figure, not measured. `num_steps` is the main lever (compute is about linear in steps; 100 is the default, guidance above 1 runs a negative branch, so
+`guidance_scale=1` should roughly halve the work: estimate, from the option's description "one disables the negative branch").
+
+### Does it fit Rob's box (GTX 1070 8 GB, i5-4690K 4 cores, 23.9 GB RAM, read from the machine)
+
+| Case | Fits? | Reasoning |
+|---|---|---|
+| Q8_0 fully on the GPU (CUDA) | **No, marginal.** | Published peak 8,853 MiB is above the card's 8,192 MiB; that figure is from a 5090 with a larger CUDA context and may shrink a little on a smaller card, but there is no margin, and Windows reserves VRAM for the desktop. Estimate: it would fail or spill. Also, our platform has no CUDA row (see `server.go` `config()`: `cpu` or `vulkan`). |
+| BF16 on the GPU | **No.** | 11,347 MiB peak, plus the file is 6.17 GiB. |
+| Q8_0 on Vulkan | **No for the same reason**; and Pascal has no tensor-core or BF16 path, which the model doc says the fast Vulkan BF16 projections rely on | not measured |
+| Q8_0 on CPU | **Fits in RAM** (24 GB; weights 3.73 GiB; working set is probably a few GiB more: estimate, "not stated") | **Slow:** my estimate is minutes per 10 s clip (RTF well above 10), since the 5090 needs 8.5 s and a 4-core Haswell CPU (AVX2, no AVX-512) has about two orders of magnitude less throughput. Not measured, low confidence. |
+| BF16 on CPU | Fits in RAM (6.17 GiB weights) | Slower than Q8_0 on this CPU (no BF16 instructions); estimate only. Do not offer it here. |
+
+So on this machine MOSS-SoundEffect v2 is a "runs, but slowly" model: use Q8_0, few steps (say 20 to 30, quality not checked) and `guidance_scale=1` for drafts. It is a poor
+fit for the "low-end hardware" use case; Stable Audio 3 small-sfx (433M, the table says CPU capable) is the better pick for that box. A real measurement is step 6 of the list below.
 
 ## What is in the repo today (verified by reading code)
 

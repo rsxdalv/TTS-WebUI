@@ -81,6 +81,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["musicgen", "MusicGen", "audio-music-generation", ["musicgen", "audiocraft_mac"]],
   ["magnet", "MAGNeT", "audio-music-generation", ["magnet"]],
   ["stable-audio", "Stable Audio", "audio-music-generation", ["stable_audio"]],
+  ["moss-soundeffect", "MOSS-SoundEffect", "audio-music-generation", []],
   ["ace-step", "ACE-Step", "audio-music-generation", ["ace_step"]],
   ["riffusion", "Riffusion", "audio-music-generation", ["riffusion"]],
   ["songbloom", "SongBloom", "audio-music-generation", ["songbloom"]],

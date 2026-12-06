@@ -468,9 +468,11 @@ export const CardVoiceNpz = ({ generation }: { generation: NPZ }) => {
     if (!isFullNPZ(generation)) return <></>;
     return (
       <div className="flex flex-col gap-y-2 w-full h-full justify-between">
-        <div className="flex w-full justify-between">
-          <p className="text-gray-500">{prettifyDate(date!)}</p>
-        </div>
+        {typeof date === "string" && date.trim() && (
+          <div className="flex w-full justify-between">
+            <p className="text-gray-500">{prettifyDate(date)}</p>
+          </div>
+        )}
         <details>
           <summary>Metadata</summary>
           <Metadata {...generation} />

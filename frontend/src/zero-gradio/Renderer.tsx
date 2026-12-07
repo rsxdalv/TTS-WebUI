@@ -18,8 +18,31 @@ import type { Engine, FileData, Node } from "./engine";
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
   "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
-  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html",
+  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html", "gallery",
 ]);
+
+/** One thing a `gallery` shows: the file, what kind it is, and its caption. */
+export type GalleryItem = { file: FileData; kind: "image" | "video"; caption: string };
+
+const isFileData = (v: unknown): v is FileData => !!v && typeof v === "object" && typeof (v as FileData).path === "string";
+
+/**
+ * The items of a Gradio `gallery` value. Gradio 5 sends `[{ image: FileData, caption }]` (`video` instead of `image` for a clip);
+ * a bare FileData and the older `[FileData, caption]` pair are read too. Anything else (a string, a null) is left out: this page
+ * only draws files the backend itself holds.
+ */
+export const galleryItems = (val: unknown): GalleryItem[] =>
+  (Array.isArray(val) ? val : []).flatMap((it): GalleryItem[] => {
+    const text = (c: unknown) => (typeof c === "string" ? c : "");
+    if (Array.isArray(it) && isFileData(it[0])) return [{ file: it[0], kind: "image", caption: text(it[1]) }];
+    if (isFileData(it)) return [{ file: it, kind: /^video\//.test(it.mime_type ?? "") ? "video" : "image", caption: "" }];
+    if (it && typeof it === "object") {
+      const o = it as { image?: unknown; video?: unknown; caption?: unknown };
+      if (isFileData(o.image)) return [{ file: o.image, kind: "image", caption: text(o.caption) }];
+      if (isFileData(o.video)) return [{ file: o.video, kind: "video", caption: text(o.caption) }];
+    }
+    return [];
+  });
 
 /**
  * `gradio_iconbutton`'s value is the name of its icon (the extensions use "refresh" and "folder_open"), not a label: the
@@ -371,6 +394,38 @@ function Block({ node }: { node: Node }) {
       return (
         <Field id={c.id}>
           {url ? <audio controls autoPlay src={url} className="w-full" /> : <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>}
+        </Field>
+      );
+    }
+    case "gallery": {
+      // Read-only: a gallery that takes uploads is drawn as the pictures it holds; each one opens at full size in a new tab.
+      const items = galleryItems(val);
+      const cols = e.prop(c.id, "columns");
+      const n = Math.max(1, Math.min(6, Math.floor(Number(Array.isArray(cols) ? cols[0] : cols)) || 2));
+      return (
+        <Field id={c.id}>
+          {items.length ? (
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} data-testid="gallery">
+              {items.map((g, i) => {
+                const url = e.fileUrl(g.file);
+                if (!url) return null;
+                return (
+                  <figure key={`${g.file.path}-${i}`} className="m-0 flex flex-col gap-1">
+                    {g.kind === "video" ? (
+                      <video controls src={url} className="w-full rounded-md border" />
+                    ) : (
+                      <a href={url} target="_blank" rel="noreferrer noopener">
+                        <img src={url} alt={g.caption || `item ${i + 1}`} loading="lazy" className="w-full rounded-md border object-cover" />
+                      </a>
+                    )}
+                    {g.caption ? <figcaption className="text-xs text-muted-foreground">{g.caption}</figcaption> : null}
+                  </figure>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no images yet</div>
+          )}
         </Field>
       );
     }

@@ -17,10 +17,12 @@ package audiocpp
 //     "reference clip" of speech), and the model's own options as request.options.
 //   - The WAV "must meet the model's input sample-rate and channel requirements": HTDemucs,
 //     HTDemucs 6 stems, BS-RoFormer and Mel-Band RoFormer take 44.1 kHz (BS-RoFormer mono or
-//     stereo), so Process resamples the input to Model.inputRate. Voice conversion models
-//     resample inside (Tone Color VC mixes down to mono and resamples to 22.05 kHz, MeanVC2
-//     to 16 kHz; Seed-VC and RVC were not checked), and the other separation families
-//     (MossFormer2, TF-GridNet) list no rate, so those get the file as it is.
+//     stereo), so Process resamples the input to Model.inputRate. Tone Color VC takes 22.05 kHz
+//     only (its server refuses other rates when the build has no libsoxr; found on a real run):
+//     Process resamples the clip and the reference to that. MiocCodec resampled inside on a real
+//     run (24 kHz in, 44.1 kHz out); MeanVC2 resamples to 16 kHz per its doc; Seed-VC and RVC
+//     were not checked. The other separation families (MossFormer2, TF-GridNet) list no rate,
+//     so those get the file as it is.
 //   - The answer is the generic task result: "audio" (Base64 WAV, with "sample_rate" and
 //     "channels") for a model with one output, "named_audio_outputs": [{"id", "audio",
 //     "sample_rate", "channels"}] for a model with several (stems: vocals, drums, bass ...;
@@ -87,6 +89,11 @@ func (m Model) inputRate() int {
 	switch m.Family {
 	case "htdemucs", "htdemucs_6stems", "bs_roformer", "mel_band_roformer":
 		return 44100
+	case "tone_color_vc":
+		// Its server answers HTTP 500 "Tone Color VC resampling requires libsoxr or 22050 Hz
+		// input" for any other rate (the pinned Windows build has no libsoxr; checked on a real
+		// run, 2026-12-07), for the clip to convert and for the reference alike.
+		return 22050
 	}
 	return 0
 }
@@ -136,6 +143,9 @@ func (s *Server) Process(ctx context.Context, r ProcessRequest) (ProcessOutput, 
 		return ProcessOutput{}, err
 	}
 	if err := m.checkReference(r.Reference); err != nil {
+		return ProcessOutput{}, err
+	}
+	if r.Reference, err = m.prepareReference(r.Reference); err != nil {
 		return ProcessOutput{}, err
 	}
 	opts, err := m.processOptions(r.Options)
@@ -227,6 +237,27 @@ func (m Model) checkReference(ref []byte) error {
 		return refuse("the reference clip is not a WAV file")
 	}
 	return nil
+}
+
+// prepareReference converts a reference clip to the rate the model wants its input at, when it
+// wants one (Tone Color VC takes 22.05 kHz clips only). A clip that is not 16-bit PCM is refused
+// then; every other model gets the clip as it is.
+func (m Model) prepareReference(ref []byte) ([]byte, error) {
+	rate := m.inputRate()
+	if len(ref) == 0 || rate == 0 || m.task() != "vc" {
+		return ref, nil
+	}
+	w, err := readPCM16(ref)
+	if err != nil {
+		return nil, refuse("the reference clip: %v", err)
+	}
+	if w.frames() == 0 {
+		return nil, refuse("the reference clip has no samples")
+	}
+	if w.Rate != rate {
+		return w.resampled(rate).bytes(), nil
+	}
+	return ref, nil
 }
 
 // processOptions checks the options like any other and refuses one that names a file on the

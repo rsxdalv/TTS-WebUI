@@ -387,3 +387,20 @@ func TestBSRoformerGetsFloatWeightsOnVulkanOnly(t *testing.T) {
 		t.Errorf("server.json has no session option: %s", conf)
 	}
 }
+
+// Tone Color VC's server refuses any rate but 22.05 kHz when the build has no libsoxr (real run
+// on the pinned Windows build): the clip to convert and the reference are both resampled to it.
+func TestToneColorVCGetsItsAudioAndItsReferenceAt22050(t *testing.T) {
+	m := Model{ID: "tc", Family: "tone_color_vc", Task: "vc"}
+	in, err := m.prepareInput(tone(16000, 1, 0.5).bytes())
+	if err != nil || rateOf(t, in) != 22050 {
+		t.Fatalf("input: %v %d", err, len(in))
+	}
+	ref, err := m.prepareReference(tone(44100, 2, 0.5).bytes())
+	if err != nil || rateOf(t, ref) != 22050 {
+		t.Fatalf("reference: %v", err)
+	}
+	if got, err := (Model{Family: "seed_vc", Task: "vc"}).prepareReference(refWAV); err != nil || string(got) != string(refWAV) {
+		t.Errorf("another family's reference changed: %v", err)
+	}
+}

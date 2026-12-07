@@ -21,6 +21,9 @@
 - **Python:** the `supertonic` PyPI package (onnxruntime only, no torch). No extension for it exists in this repo, in `extensions.json`, or on rsxdalv's GitHub (`gh search repos supertonic --owner rsxdalv` is empty).
 
 ## 4. Served today?
+
+> **Update 2026-12-07 (wave 2): SERVED, run through the app's routes.** Both gaps below are closed or moot: the voices are the `voice_id` option (F1 183 Hz vs M1 121 Hz measured on the clips), `seed`, `speed` and `num_inference_steps` are page options; there is no language option in the spec, the language follows the text (Spanish, Russian and Japanese text produced clips; pronunciation not judged). 433 MB, 5.7 s clip in 0.7 s warm. See `README.md`.
+
 **INSTALLABLE (audio.cpp, Supertonic 3), with two small gaps.** It is a card in the Extensions page (`audiocpp_supertonic_3_orig`, from `core/internal/serverpy/extcatalog/audiocpp.go`) and runs on the audio.cpp page. Gaps: (a) the page cannot pick a voice, (b) language is not sent (see section 5). Supertonic v1/v2 are not served; v3 supersedes them (same architecture family, more languages), so there is no reason to add them.
 
 ## 5. Solution

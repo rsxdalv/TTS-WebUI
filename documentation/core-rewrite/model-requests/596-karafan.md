@@ -24,6 +24,8 @@ Researched 2026-12-07 (wave 1). Sibling note, with the combined stem-separation 
 
 ## 4. Served today? **NOT SERVED**
 
+> **Update 2026-12-07 (wave 2):** KaraFan itself is still not served; the recommended replacement (audio.cpp Roformer/Demucs stems) is now installable and was run (see 398).
+
 Nothing in the catalog or code names KaraFan. Equivalent capability today: Demucs (4 stems, working Bundled page) and, in theory, the Audio Separator extension (broken stub, see #398 section 4).
 
 ## 5. Solution

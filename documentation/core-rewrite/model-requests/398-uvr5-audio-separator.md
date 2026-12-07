@@ -22,6 +22,8 @@ UVR5 is not one model but a model zoo (Ultimate Vocal Remover by Anjok07 / aufr3
 
 ## 4. Served today? **INSTALLABLE, NOT USABLE** (Demucs alone: SERVED)
 
+> **Update 2026-12-07 (wave 2): audio.cpp `sep` is SERVED and was run** (HTDemucs Q8, 6-stem, BS-RoFormer with a `weight_type=f32` fix on Vulkan, Mel-Band RoFormer, TF-GridNet) through `POST process` and the page `/audiocpp-process`. The Python `audio_separator` extension below is unchanged (still a stub); exact UVR MDX/VR models still need it.
+
 Evidence (read from the extension repo, not run):
 - `tts_webui_extension.audio_separator/main.py` is a Parler-TTS copy: imports `transformers.AutoFeatureExtractor` and calls `AutoFeatureExtractor.from_pretrained("parler-tts/parler-tts-mini-v1")` at import (a Hugging Face download and a `transformers` dependency the package does not declare), then `main_ui()` just prints "This extension is not yet available as an UI, it can only be used with command line ... run it inside of tts-generation-webui/installer_scripts/conda_env_cmd.bat: `audio-separator file.mp3 --model_filename UVR-MDX-NET-Inst_HQ_3.onnx`" and returns. That conda helper no longer exists in this app.
 - The package has no `ui/` folder (no `extension.json`/`page.json`), so no page in the flat UI. Demucs, in contrast, has `ui/{extension,page,views}.json` and a `ui-src/page.tsx`.

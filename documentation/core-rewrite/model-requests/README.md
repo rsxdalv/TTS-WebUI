@@ -8,20 +8,20 @@ Order of preference: audio.cpp, then ONNX, then Python.
 
 | Issue | Model | Verdict | Route | Gap to close |
 |---|---|---|---|---|
-| [#627](627-supertonic.md) | Supertonic | INSTALLABLE (audio.cpp, 433 MB, real run) | audio.cpp | `voice_id` voices not generated (only `M1`); no language field on `POST speech` |
+| [#627](627-supertonic.md) | Supertonic | **SERVED, run through the app's route** (433 MB, 2026-12-07) | audio.cpp | none: `voice_id` is an option (F1 vs M1: 183 vs 121 Hz), `seed`/`speed` work; there is no language option (31 languages, chosen from the text; Spanish, Russian, Japanese text gave clips, pronunciation not judged) |
 | [#451](451-zonos.md) | Zonos | ZONOS3-Mini / ZONOS2 INSTALLABLE; v0.1 NOT SERVED | audio.cpp (new models); Python for v0.1 | v0.1 needs a Python extension (own venv, tangoflux shape) |
-| [#615](615-maya1.md) | Maya1 | INSTALLABLE but likely fails: `instruct` is required | audio.cpp | request options for TTS families (60-100 lines); offer the Q8 package |
+| [#615](615-maya1.md) | Maya1 | INSTALLABLE; options now flow; **not run** (3.8 GB Q8 now offered) | audio.cpp | none known: a missing `instruct` is refused with HTTP 400 naming it (checked on the real route); a real Maya1 run is still to do |
 | [#590](590-vibevoice-1.5b-api.md) | VibeVoice 1.5B via API | UI served (Python ext), API not | Python ext + OpenAI adapter | adapter (~80 lines); #559 default `sdpa`; #562 is a slow download, not a hang |
 | [#626](626-vibevoice-realtime-0.5b.md) | VibeVoice-Realtime 0.5B | NOT SERVED | new Python ext (own venv) | ~150 lines + page JSON |
 | [#647](647-step-audio-editx-fish-s2-soulx-singer-audiox.md) | Step-Audio-EditX / Fish S2 / SoulX-Singer / "StableAudioX" | Fish S2 INSTALLABLE; SoulX SEARCHABLE ONLY; the others NOT SERVED | audio.cpp / Python | unload button; `svc` route; two Python extensions. "StableAudioX" is HKUST AudioX (non-commercial), not Stable Audio 3 |
 | [#541](541-kyutai-tts.md) | Kyutai TTS 1.6B | NOT SERVED (Pocket TTS, same lab, is) | Python (`moshi`) | extension; the request for cloning cannot be met, the model has none |
 | [#486](486-orpheus-tts.md) | Orpheus | NOT SERVED | Python (`llama-cpp-python` + SNAC) | extension; Windows CUDA build is the risk |
-| [#593](593-seed-vc.md) | Seed-VC | SEARCHABLE ONLY | audio.cpp | `vc` task in the platform (150-250 lines) |
+| [#593](593-seed-vc.md) | Seed-VC | **INSTALLABLE** (3 GB Q8 offered, `vc` task, page); **not run** | audio.cpp | the `vc` path is real-run for MiocCodec and Tone Color VC; Seed-VC's own route (`v2_vc`?) and Vulkan speed are open |
 | [#515](515-playdiffusion.md) | PlayDiffusion | NOT SERVED | Python (hard: py3.11, fairseq2, 10 GB) | settle whether fairseq2 can be dropped first |
-| [#398](398-uvr5-audio-separator.md) | UVR5 | extension installs, UNUSABLE (stub) | audio.cpp `sep`; fallback rewrite of the Python ext | `sep` task + route + page (1-2 days) or ext rewrite (half a day) |
-| [#596](596-karafan.md) | KaraFan | NOT SERVED | do not port; use `sep` | same as #398 |
-| [#498](498-yue.md) | YuE | SEARCHABLE ONLY (`yue2`) | audio.cpp | add family, companion VAE package rule, hide server-path options |
-| [#554](554-music-ai-studio.md) | Music AI Studio | not a model request | n/a | ask for the repo; DAW and music models already exist |
+| [#398](398-uvr5-audio-separator.md) | UVR5 | audio.cpp `sep` **SERVED, run** (HTDemucs, BS-RoFormer, Mel-Band, TF-GridNet); the Python `audio_separator` extension is still a stub | audio.cpp | exact UVR MDX/VR models stay Python (ext rewrite, half a day) |
+| [#596](596-karafan.md) | KaraFan | NOT SERVED as such; the same stems come from `sep` (run) | do not port; use `sep` | none beyond #398 |
+| [#498](498-yue.md) | YuE | SEARCHABLE ONLY (`yue2`; wave 2 did not add it) | audio.cpp | add family, companion VAE package rule, hide server-path options |
+| [#554](554-music-ai-studio.md) | Music AI Studio | not a model request; ACE-Step (audio.cpp) now offered, Q8 5.9 GB, **not run** | n/a | ask for the repo; DAW and music models already exist; ACE-Step's edit routes (`cover`, `repaint`) need audio input the music path cannot send |
 | [#500](500-ultrasinger.md) | UltraSinger | NOT SERVED | upstream install/Docker | needs torch 2.8 vs our pinned 2.11; low priority |
 | [#499](499-basic-pitch.md) | basic-pitch | NOT SERVED | small Python ext on the ONNX model | no torch-free install row exists |
 | [#422](422-silero.md) | Silero v3 TTS | NOT SERVED, non-commercial | Piper ru voices (ONNX) meanwhile | optional Python ext |
@@ -30,8 +30,8 @@ Order of preference: audio.cpp, then ONNX, then Python.
 
 ## Cross-cutting gaps (each unlocks several issues)
 
-1. **Audio-in tasks in the audio.cpp platform** (`sep`, `vc`, also `svc`, `s2s`, `midi`): today only tts, sfx and music run. One `vc` + one `sep` path moves #593, #398, #596, #434, parts of #647 and #515 (vevo2) to audio.cpp-first.
-2. **Request options for TTS families** (generator, `Speak`, page): blocks Maya1 (`instruct`), VibeVoice (`guidance_scale`, voice samples), Supertonic language, Fish reference transcript.
+1. **Audio-in tasks in the audio.cpp platform: DONE for `vc` and `sep`** (wave 2, committed 2026-12-07, real-run on small models). Still open: `svc`, `s2s` (voice_isolator, vevo2), `midi`, `asr`. SoulX-Singer's conversion and Chatterbox's `vc` are not offered yet.
+2. **Request options for TTS families: DONE** (generator, `Speak`, page, required options refused with HTTP 400). Still open: options that name a file on the server (VibeVoice `voice_samples`, ACE-Step `reference_audio`, Fish `multi_reference_cond`) are dropped from the page, so those features need an upload route.
 3. **audio.cpp models are not reachable from the OpenAI listener** (7778): the audio.cpp server uses a random loopback port. Any "via API" request hits this.
 4. **Torch-free / alternative-torch install rows** for Python extensions: blocks #499 (no torch) and #500 (torch 2.8).
 5. **Catalog is on audio.cpp v0.9.6**; v0.9.7 (2026-11-30) adds six families, none relevant here.

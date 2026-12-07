@@ -42,6 +42,9 @@ Checked 2026-12-07. Research only; nothing was downloaded or run for this note.
 
 ## 4. Served today?
 
+> **Update 2026-12-07 (wave 2): INSTALLABLE, not run.** The `vc` task exists end to end (`POST process`, page `/audiocpp-process`, `seed_vc_mlx_q8_0` 3 GB offered) and was run for real with MiocCodec and Tone Color VC (pitch moved to the reference's). Seed-VC itself was not downloaded: its route (`v2_vc`?) and Vulkan speed are open. See `README.md`.
+
+
 **SEARCHABLE ONLY** (audio.cpp searcher shows `seed_vc`, packages are not installable) **for Seed-VC itself.** Evidence: `rg seed.?vc` finds nothing outside `catalog.json`; `models.generated.json` has 62 TTS families and no `seed_vc`; the platform runs only `tts`, `sfx`, `music` (`Model.Task`, `server.go:437`, AUDIOCPP-ROOT section 8).
 
 What users get **today** instead of Seed-VC (the "RVC alternative" they asked for):

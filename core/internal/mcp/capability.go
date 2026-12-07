@@ -35,6 +35,7 @@ const (
 	maxSummary     = 90
 	maxParamDesc   = 160
 	maxIDLen       = 120
+	maxChoiceChars = 900
 )
 
 // Capability is one line of the catalog.
@@ -136,7 +137,7 @@ func (r *registry) split(full string) (Provider, string, error) {
 }
 
 type listArgs struct {
-	Kind            string `json:"kind,omitempty" jsonschema:"only this kind: tts, sfx (sound effects) or music"`
+	Kind            string `json:"kind,omitempty" jsonschema:"only this kind: tts, sfx (sound effects) or music; Python engines that make either of the last two show as audio"`
 	Query           string `json:"query,omitempty" jsonschema:"words to find in the id, name, family or summary"`
 	IncludeNotReady bool   `json:"include_not_installed,omitempty" jsonschema:"also list models that are not installed (they cannot run until the user installs them in the app)"`
 	Limit           int    `json:"limit,omitempty" jsonschema:"how many lines, default 20, at most 50"`
@@ -242,7 +243,7 @@ func (r *registry) list(ctx context.Context, a listArgs) string {
 	notReady := 0
 	var shown []row
 	for _, x := range rows {
-		if kind != "" && x.c.Kind != kind {
+		if kind != "" && x.c.Kind != kind && !(x.c.Kind == "audio" && (kind == "sfx" || kind == "music")) {
 			continue
 		}
 		hay := strings.ToLower(x.full + " " + x.c.Name + " " + x.c.Family + " " + x.c.Summary + " " + x.c.Kind)
@@ -389,7 +390,7 @@ func formatParam(p Param) string {
 		b.WriteString(", " + lo + ".." + hi)
 	}
 	if len(p.Values) > 0 {
-		b.WriteString(", one of " + strings.Join(p.Values, "|"))
+		b.WriteString(", one of " + choiceList(p.Values, "|"))
 	}
 	if p.Default != nil {
 		b.WriteString(fmt.Sprintf(", default %v", p.Default))
@@ -500,10 +501,20 @@ func checkValue(p Param, v any) error {
 					return nil
 				}
 			}
-			return fmt.Errorf("param %q is one of %s", p.Name, strings.Join(p.Values, ", "))
+			return fmt.Errorf("param %q is one of %s", p.Name, choiceList(p.Values, ", "))
 		}
 	}
 	return nil
+}
+
+// choiceList joins the choices of a parameter, cut for the long ones (a language list can have a
+// thousand entries) with the number there are.
+func choiceList(values []string, sep string) string {
+	joined := strings.Join(values, sep)
+	if utf8.RuneCountInString(joined) <= maxChoiceChars {
+		return joined
+	}
+	return fmt.Sprintf("%s (%d choices in all)", clip(joined, maxChoiceChars), len(values))
 }
 
 // oneLine makes text a single printable line.

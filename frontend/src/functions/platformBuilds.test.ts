@@ -65,6 +65,34 @@ describe("addBuilds", () => {
     expect(g.map((x) => x.id)).toEqual(["text-to-speech"]);
   });
 
+  it("puts a new sound-effect or music entry in Audio/Music Generation, and folds a group of both into one entry", () => {
+    const g: MergedGroup[] = [...groups(), { id: "audio-music-generation", title: "Audio/Music Generation", entries: [entry("MusicGen", "p.musicgen")] }];
+    addBuilds(g, [
+      build("sfx", { task: "sfx", group: "sa3", groupTitle: "Stable Audio 3" }),
+      build("music", { task: "music", group: "sa3", groupTitle: "Stable Audio 3" }),
+      build("moss", { task: "sfx" }),
+    ]);
+    expect(g[0].entries.map((e) => e.title)).toEqual(["Kokoro"]);
+    expect(g[1].entries.map((e) => e.title)).toEqual(["MusicGen", "Stable Audio 3", "moss"]);
+    expect(g[1].entries[1]).toMatchObject({ audiocpp: ["sfx", "music"], href: "/audiocpp/sfx" });
+  });
+
+  it("puts voice conversion and separation in Audio Conversion, speech and unknown tasks in Text-to-Speech", () => {
+    const g = groups();
+    addBuilds(g, [build("vc", { task: "vc" }), build("sep", { task: "sep" }), build("t", { task: "tts" }), build("odd", { task: "asr" }), build("none")]);
+    expect(g.map((x) => x.id)).toEqual(["text-to-speech", "audio-conversion"]);
+    expect(g[0].entries.map((e) => e.title)).toEqual(["Kokoro", "t", "odd", "none"]);
+    expect(g[1]).toMatchObject({ title: "Audio Conversion" });
+    expect(g[1].entries.map((e) => e.title)).toEqual(["vc", "sep"]);
+  });
+
+  it("still joins the entry it is a build of, whatever its task", () => {
+    const g = groups();
+    addBuilds(g, [build("k", { task: "sfx", buildOf: "p.kokoro" })]);
+    expect(g).toHaveLength(1);
+    expect(g[0].entries[0].audiocpp).toEqual(["k"]);
+  });
+
   it("keeps the state lists of the platforms apart", () => {
     const g = groups();
     addBuilds(g, [build("k", { buildOf: "p.kokoro" }), build("o", { platform: "onnx", buildOf: "p.kokoro" })]);
@@ -81,5 +109,13 @@ describe("audioCppBuilds", () => {
       title: "Pocket TTS (English)",
       variant: { label: "audio.cpp · Pocket TTS (English)", href: "/audiocpp/p" },
     });
+  });
+
+  it("passes the task on, so a sound-effect model is not filed as speech", () => {
+    const m: AudioCppModel = { id: "sa3", name: "Stable Audio 3 Small SFX Q8_0 GGUF (audio.cpp)", installed: true, group: "stable-audio-3", task: "sfx" };
+    expect(audioCppBuilds([m])[0].task).toBe("sfx");
+    const g = groups();
+    addBuilds(g, audioCppBuilds([m]));
+    expect(g.map((x) => x.id)).toEqual(["text-to-speech", "audio-music-generation"]);
   });
 });

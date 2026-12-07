@@ -24,19 +24,34 @@ export type PlatformBuild = {
   description?: string;
   /** Badges of the entry when it is new (the runtime, "onnx"), not part of its title. */
   tags?: string[];
+  /** What the model does ("sfx", "music", "vc", "sep"; absent or "tts" = speech): picks the menu group of a new entry. */
+  task?: string;
 };
 
-const textToSpeech = (merged: MergedGroup[], entries: MergedEntry[]) => {
+const TEXT_TO_SPEECH = { id: "text-to-speech", title: "Text-to-Speech" };
+
+/** The menu group a new entry of a task belongs in; a task not listed here (speech, or one not known yet) is speech. */
+const TASK_GROUP: Record<string, { id: string; title: string }> = {
+  sfx: { id: "audio-music-generation", title: "Audio/Music Generation" },
+  music: { id: "audio-music-generation", title: "Audio/Music Generation" },
+  vc: { id: "audio-conversion", title: "Audio Conversion" },
+  sep: { id: "audio-conversion", title: "Audio Conversion" },
+};
+
+export const groupOfTask = (task?: string) => (task && TASK_GROUP[task]) || TEXT_TO_SPEECH;
+
+const addToGroup = (merged: MergedGroup[], group: { id: string; title: string }, entries: MergedEntry[]) => {
   if (entries.length === 0) return;
-  const tts = merged.find((g) => g.id === "text-to-speech");
-  if (tts) tts.entries.push(...entries);
-  else merged.push({ id: "text-to-speech", title: "Text-to-Speech", entries });
+  const target = merged.find((g) => g.id === group.id);
+  if (target) target.entries.push(...entries);
+  else merged.push({ id: group.id, title: group.title, entries });
 };
 
 /**
  * Adds the builds to the merged groups, in place: a variant on the entry it is a build of (its install state counts
  * as the entry's); else one entry per group, with the About page `aboutOf` knows for it; else an entry of its own. The
- * entries that are new go at the end of Text-to-Speech, which is where all native speech models belong today.
+ * entries that are new go at the end of the menu group of their task: sound effects and music in Audio/Music
+ * Generation, voice conversion and separation in Audio Conversion, everything else (speech) in Text-to-Speech.
  */
 export const addBuilds = (
   merged: MergedGroup[],
@@ -44,7 +59,7 @@ export const addBuilds = (
   aboutOf: (group: string) => MergedAbout | undefined = () => undefined
 ) => {
   const entries = merged.flatMap((g) => g.entries);
-  const fresh: MergedEntry[] = [];
+  const fresh = new Map<string, { group: { id: string; title: string }; entries: MergedEntry[] }>();
   const groups = new Map<string, MergedEntry>();
   const join = (e: MergedEntry, b: PlatformBuild) => {
     e.variants.push(b.variant);
@@ -79,9 +94,13 @@ export const addBuilds = (
       ...(b.tags?.length ? { tags: b.tags } : {}),
     };
     if (b.group) groups.set(b.group, e);
-    fresh.push(e);
+    // The first build of an entry decides its group; the others of the group join it wherever it is.
+    const menu = groupOfTask(b.task);
+    const slot = fresh.get(menu.id) ?? { group: menu, entries: [] };
+    slot.entries.push(e);
+    fresh.set(menu.id, slot);
   }
-  textToSpeech(merged, fresh);
+  for (const { group, entries: es } of fresh.values()) addToGroup(merged, group, es);
 };
 
 /**
@@ -102,4 +121,5 @@ export const audioCppBuilds = (models: AudioCppModel[]): PlatformBuild[] =>
     groupTitle: m.group_title,
     title: audioCppName(m),
     tags: ["audiocpp"],
+    task: m.task,
   }));

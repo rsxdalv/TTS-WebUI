@@ -133,6 +133,50 @@ Sizes are download sizes; 15 are under 1 GB and 6 over 5 GB. `status`, languages
 
 ## MCP, OpenAI API, existing STT and the audio.cpp server's transcription API
 
-**This section is still being written** by the session that started you (a fact-finding subagent was running) and is committed a few minutes after you start.
-Do the platform work first and re-read this section before touching MCP or the API. If it is still this placeholder by then, gather the facts yourself with a `sonnet` subagent
-(start from `documentation/core-rewrite/MCP.md` and `OPENAI-API.md`).
+Gathered by reading code and audio.cpp v0.9.6 sources on 2026-12-08. **Nothing here was run.** Line numbers are from that day. `AC/` = `core/internal/platform/audiocpp/`.
+
+**Overlap to design for.** `documentation/core-rewrite/SHERPA-ROUND.md` and `SHERPA-FOUNDATION-PROMPT.md` (untracked, another effort, "nothing built yet") plan a sherpa-onnx round with its own
+transcribe shape, History for transcripts, changes to `/v1/audio/transcriptions` and an ONNX MCP provider. Make your transcription dispatch and MCP text result general (chosen by model id, any backend)
+so that round can plug in, and do not edit its documents.
+
+### audio.cpp server (what to send)
+
+- `server.json` model: `"task": "asr"` (alignment is `"align"`). Mode offline or streaming.
+- **Use `POST /v1/tasks/run`** (what Go already uses for vc and sep): `{model, request:{audio_base64, language?, text?, options?}}` -> `{text, language?, segments?, speaker_turns?, words?, timing}`. It is the one route that takes inline audio **and** options.
+  Spans are in samples and the answer has no `sample_rate`: divide by the rate of the WAV you sent (inferred from the `/details` code).
+- `POST /v1/audio/transcriptions` (JSON with a server path, or multipart `file`, `model`, `language`, `prompt`, `stream`; WAV only without the decode build) answers `{text, timing}` and its multipart form reads no `options`.
+  `/v1/audio/transcriptions/details` adds segments, words and `sample_rate`, no streaming. `stream=true` gives SSE `transcript.text.delta`/`done`; `/transcriptions/live` takes raw PCM and a browser cannot drive it. No translations route.
+- Options differ per family (`model_specs/<family>.json`): `return_timestamps` (qwen3_asr, sense_asr, crisperwhisper, nemotron_asr, parakeet_tdt), `language`, `max_tokens`, `audio_chunk_mode`, `audio_chunk_duration_sec`.
+  `citrinet_asr` has none. `nemotron_asr` has a path option (`speaker_probabilities`) that must be refused. Qwen3 word timestamps need a forced aligner and are offline only.
+- Send **16 kHz mono**: SenseVoice resamples itself, api.md says Nemotron needs it. Unconfirmed: which families resample, whether the pinned Windows build has libsoxr (a Tone Color VC run found none).
+  Most of the 38 family docs were not read.
+
+### Traps in the platform
+
+- The pattern for audio in is vc/sep: `AC/audiotask.go` `Server.Process` :133, `prepareInput` :199, `processBody` :280, `runTask` :302, `parseTaskAudio` :347 (audio only: a text parser is new); `audiotask_handler.go`; fake server in `audiotask_fake_test.go`.
+- `Speak` refuses only `audioTask()` (`server.go` :439), so asr needs its own refusal. `serverTask()` (`models.go` :123) would send `gen` for asr. `generated.go` :145 drops unknown tasks and :153 picks streaming when the spec lists it: force offline.
+- `AC/wavrate.go` has `readPCM16` and `resampled`; no mono downmix was found.
+- `functions/platformBuilds.test.ts` :82 uses task `asr` as its "odd" case: listing asr in the menu changes that test.
+
+### MCP: no audio in and no text out today
+
+- `core/internal/mcp/capability.go`: `Capability` :42, `Param` :60, `Detail` :71, `RunRequest` :86 `{Prompt, Voice, Params}`, `RunResult` :93 `{WAV, Note}`, `Provider` :99; tools `list_capabilities`, `describe_capability`, `run_capability` (:158).
+  `checkRun` :415 demands a prompt; the run handler :204 rejects anything but a WAV; descriptions (:140, :161, :186) and the server prompt say tts, sfx, music.
+- `provider_audiocpp.go`: `offered()` :70 (tts, sfx, music), `Describe` :121 (others "takes audio, which these tools cannot send yet"), `Run` :176 posts `/api/audiocpp/speech` with `inline: true`. Control seam `mcp.Control` -> `react_ui_backend/mcp_control.go` (JSON only, answers up to 40 MiB, 10 min).
+- Wired in `react_ui_backend/core_assistant.go` :456. **Only the Assistant gets capability tools**; `tts-webui mcp` has just `list_models` and `generate_speech` (`mcp/server.go` :37). "STT on MCP" should therefore reach both, or say which.
+- Constraint (`MCP.md` M1-M10): no paths or URLs in tool arguments; audio is meant to arrive as a **clip id** from the host's clip store (`assistant/toolbox.go` `AudioStore` :31). **Open design point:** no way for a user to attach audio to the Assistant was seen (frontend not checked), so decide where a clip id comes from.
+- To add STT: asr in `offered()`; a clip argument plus a host-supplied resolver; prompt optional for asr; `RunResult.Text` with a text branch; `prompt.go` and `MCP.md`. Tests: `mcp/{capability_test,mcp_test}.go`, `assistant/capability_toolbox_test.go`, `react_ui_backend/mcp_pages_test.go`; the tool list's size is measured by a test.
+
+### OpenAI-style API: transcription already exists, for Python Whisper only
+
+- Listener `core/internal/openaiapi` (port 7778), mounted by `launcher/openai_api.go` :37. Routes `openaiapi.go` :320. Auth `authorized` :286 (Bearer; no key means loopback only).
+- `openaiapi/transcriptions.go`: `STTEngine` :38, `STT` :49, handler :83, `parseTranscription` :136 (file, model, language, response_format), `sttModel` :193 (empty or `whisper-1` = default), `renderTranscript` :370 (json, text, srt, vtt, verbose_json: reuse it). Body 26 MiB, 15 min, 503 with no engine.
+- `launcher/openai_api.go` :101 takes the first installed catalog entry with `openai_stt` (one engine, no routing by model name). audio.cpp is not on this listener at all.
+- Needed: a second backend (`Transcribe(ctx, model, wav, language)`), dispatch by model id before the Whisper fallback, an adapter over `audiocpp.ServerFor(root)` passed through `Options` (`openaiapi.go` :98, same process),
+  a decision on listing asr ids in `/v1/models` (`routes.go` :253), and audio conversion (clients send mp3/m4a/webm; ffmpeg is optional, `Options.FFmpeg`). Docs `OPENAI-API.md`; tests `transcriptions_test.go`.
+
+### Existing STT and parts to reuse
+
+- Speech-to-Text menu group = Python Whisper only (`data/models.ts` :97, its own engine page `/python/whisper`). `/speech-to-text` is `MergedGroupPage`. No React transcribe page or transcript component exists. The ONNX platform has **no** ASR.
+- Audio in: `components/audio/EnhancedAudioInput.tsx` :67 gives upload **or microphone**, preview and trim, and `onFile(File)`: use it directly (`AudioInput` uploads and returns a URL instead). The kit's `AudioDrop` has no recording.
+- `functions/referenceWav.ts` `referenceClip(file, maxSeconds, rate)` makes a mono base64 WAV: pass a large `maxSeconds` and 16000, or write a sibling. `functions/audioInput.ts` keeps rate and stereo, capped at 32 MiB (Go takes 48 MiB).

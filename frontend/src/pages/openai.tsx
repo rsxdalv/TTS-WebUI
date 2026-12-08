@@ -1,6 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
+import { AudioOutput } from "../components/AudioComponents";
+import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import {
   errorText,
   goDelete,
@@ -178,8 +180,8 @@ const Generate = ({ endpoints }: { endpoints: Endpoint[] }) => {
       {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2">
-          <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
-          <img src={`/api/webui-generations/${clip.png}`} alt="waveform" className="w-full" />
+          {/* the full address: "Send to..." targets read a bare path from disk, not from this app */}
+          <AudioOutput label="Output" audioOutput={{ url: getWebuiURLWithHost(clip.wav) }} />
           <div className="text-sm text-gray-600">
             {clip.seconds.toFixed(1)} s, saved as <code>{clip.folder}</code>.{" "}
             <Link className="underline" to="/outputs/outputs">

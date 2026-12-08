@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -431,6 +432,26 @@ type Clip struct {
 
 const maxPCM = 512 << 20
 
+var speakerLine = regexp.MustCompile(`(?m)^\s*Speaker\s*\d+\s*:\s*\S`)
+
+// checkScript refuses, before the model loads, a text the model cannot read: VibeVoice takes a
+// conversation of "Speaker N: ..." lines and its server rejects plain text only after loading 3 GB.
+func (m Model) checkScript(text string) error {
+	if m.Family == "vibevoice" && !speakerLine.MatchString(text) {
+		return refuse("%q takes a script of lines like \"Speaker 1: Hello there.\" (up to four speakers), not plain text", m.ID)
+	}
+	return nil
+}
+
+// streamingOptions adds what a streamed run needs. VoxCPM2 retries bad takes by default and
+// its server refuses to stream with that on.
+func (m Model) streamingOptions(opts map[string]any) map[string]any {
+	if m.Family != "voxcpm2" || m.mode() != "streaming" {
+		return opts
+	}
+	return withFields(opts, map[string]any{"retry_badcase": false})
+}
+
 // Speak generates one clip. A streaming model is asked for a streamed answer (SSE) and the
 // PCM is collected; an offline one is asked for the whole WAV. Cancel works by cancelling
 // the request's context, which closes the request; settle then makes sure the server
@@ -449,6 +470,9 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")
 	}
+	if err := m.checkScript(r.Input); err != nil {
+		return Clip{}, err
+	}
 	in := r.Options
 	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.hasOption("reference_text") && in["reference_text"] == nil {
 		// The transcript has its own field; the spec lists it as an option, which may be required.
@@ -458,7 +482,7 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if err != nil {
 		return Clip{}, err
 	}
-	opts = r.foldReferenceText(opts)
+	opts = m.streamingOptions(r.foldReferenceText(opts))
 	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
 		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
@@ -617,7 +641,9 @@ func (s *Server) whole(ctx context.Context, base string, m Model, voice, input s
 	return pcm, rate, nil
 }
 
-// parseWAV returns the PCM of a 16-bit mono WAV and its sample rate.
+// parseWAV returns the PCM of a 16-bit WAV as mono and its sample rate. A clip with more
+// channels (VieNeu answers 16-bit stereo at 48 kHz, the two channels equal but for dither)
+// is averaged down to one.
 func parseWAV(b []byte) ([]byte, int, error) {
 	if len(b) < 12 || string(b[:4]) != "RIFF" || string(b[8:12]) != "WAVE" {
 		return nil, 0, errors.New("not a WAV file")
@@ -641,14 +667,32 @@ func parseWAV(b []byte) ([]byte, int, error) {
 			if rate == 0 {
 				return nil, 0, errors.New("data before fmt")
 			}
-			if bits != 16 || ch != 1 {
-				return nil, 0, fmt.Errorf("%d-bit %d-channel audio: only 16-bit mono is handled", bits, ch)
+			if bits != 16 || ch < 1 {
+				return nil, 0, fmt.Errorf("%d-bit %d-channel audio: only 16-bit is handled", bits, ch)
 			}
-			return body[:n], rate, nil
+			return downmix16(body[:n], ch), rate, nil
 		}
 		i += 8 + n + n%2
 	}
 	return nil, 0, errors.New("no data chunk")
+}
+
+// downmix16 averages the channels of interleaved 16-bit little-endian PCM into one; mono
+// is returned as is. A trailing partial frame is dropped.
+func downmix16(pcm []byte, ch int) []byte {
+	if ch == 1 {
+		return pcm
+	}
+	frames := len(pcm) / (2 * ch)
+	out := make([]byte, 2*frames)
+	for i := 0; i < frames; i++ {
+		sum := 0
+		for c := 0; c < ch; c++ {
+			sum += int(int16(binary.LittleEndian.Uint16(pcm[2*(i*ch+c):])))
+		}
+		binary.LittleEndian.PutUint16(out[2*i:], uint16(int16(sum/ch)))
+	}
+	return out
 }
 
 // rateOf is the sample rate of a streaming model whose rate is not pinned (no model spec

@@ -1,6 +1,7 @@
 package audiocpp
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/binary"
@@ -9,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -552,5 +554,79 @@ func TestAnOptionNamedReferenceTextIsTheTranscript(t *testing.T) {
 	}
 	if _, err := s.Speak(context.Background(), SpeakRequest{Model: "fakerefopt", Input: "hello", Reference: []byte("RIFFxxxxWAVEref")}); err == nil || !strings.Contains(err.Error(), `needs the option "reference_text"`) {
 		t.Errorf("missing transcript: err = %v", err)
+	}
+}
+
+// A mock audio.cpp server that always answers with the WAV VieNeu v3 Turbo really returned
+// (16-bit stereo, 48 kHz; testdata holds its first 0.1 s): whole must hand back mono PCM.
+func TestWholeTakesStereoAnswerAsMono(t *testing.T) {
+	wav, err := os.ReadFile("testdata/vieneu_stereo48k.wav")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/wav")
+		_, _ = w.Write(wav)
+	}))
+	defer mock.Close()
+	m := Model{Package: "audiocpp_fake", ID: "fake", Family: "x", SampleRate: 48000}
+	pcm, rate, err := (&Server{}).whole(context.Background(), mock.URL, m, "", "hello", nil)
+	if err != nil || rate != 48000 {
+		t.Fatalf("rate %d, err %v", rate, err)
+	}
+	if len(pcm) != 4800*2 {
+		t.Errorf("%d bytes of PCM, want %d (4800 mono frames)", len(pcm), 4800*2)
+	}
+	peak := 0
+	for i := 0; i+1 < len(pcm); i += 2 {
+		if v := int(int16(binary.LittleEndian.Uint16(pcm[i:]))); v > peak || -v > peak {
+			peak = max(v, -v)
+		}
+	}
+	if peak == 0 {
+		t.Error("the mono clip is silent")
+	}
+}
+
+func TestDownmix16AveragesChannels(t *testing.T) {
+	st := []byte{0x10, 0x00, 0x20, 0x00, 0xf0, 0xff, 0xe0, 0xff, 0x01} // 16/32, -16/-32, one stray byte
+	got := downmix16(st, 2)
+	want := []byte{0x18, 0x00, 0xe8, 0xff}
+	if !bytes.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
+	}
+}
+
+func TestVibeVoiceTextMustBeASpeakerScript(t *testing.T) {
+	m := Model{ID: "vv", Family: "vibevoice"}
+	for _, ok := range []string{"Speaker 1: Hi.", "intro\nSpeaker 2:  Hello\nSpeaker 1: Bye"} {
+		if err := m.checkScript(ok); err != nil {
+			t.Errorf("%q refused: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"Hi there.", "Speaker 1:", "Speaker: Hi"} {
+		if err := m.checkScript(bad); err == nil || !strings.Contains(err.Error(), "Speaker 1:") {
+			t.Errorf("%q: err = %v", bad, err)
+		}
+	}
+	if err := (Model{Family: "kokoro"}).checkScript("Hi there."); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestVoxCPM2StreamingTurnsRetriesOff(t *testing.T) {
+	on := map[string]any{"retry_badcase": true, "seed": 1}
+	got := (Model{Family: "voxcpm2"}).streamingOptions(on)
+	if got["retry_badcase"] != false || got["seed"] != 1 {
+		t.Errorf("streaming: %v", got)
+	}
+	if got := (Model{Family: "voxcpm2"}).streamingOptions(nil); got["retry_badcase"] != false {
+		t.Errorf("no options: %v", got)
+	}
+	if got := (Model{Family: "voxcpm2", Mode: "offline"}).streamingOptions(on); got["retry_badcase"] != true {
+		t.Errorf("offline: %v", got)
+	}
+	if got := (Model{Family: "voxcpm1"}).streamingOptions(nil); got != nil {
+		t.Errorf("another family: %v", got)
 	}
 }

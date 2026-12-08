@@ -98,6 +98,8 @@ func minimalOptions(m Model) map[string]any {
 			out[o.Name] = atLeast(o, 2)
 		case number && (o.Name == "duration_sec" || o.Name == "duration_seconds" || o.Name == "seconds"):
 			out[o.Name] = atLeast(o, 1)
+		case number && m.Family == "outetts" && o.Name == "max_tokens":
+			// 96 is below what one chunk needs; left out, the server sizes it from the text.
 		case number && (o.Name == "max_tokens" || o.Name == "max_new_tokens"):
 			out[o.Name] = atLeast(o, 96)
 		case number && (o.Name == "height" || o.Name == "width"):
@@ -286,7 +288,11 @@ func TestValidateModels(t *testing.T) {
 				}
 				made = o.Files
 			} else {
-				req := SpeakRequest{Model: m.ID, Input: validateText, Options: res.Options}
+				input := validateText
+				if m.Family == "vibevoice" { // takes a "Speaker N:" script, not plain text
+					input = "Speaker 1: " + validateText
+				}
+				req := SpeakRequest{Model: m.ID, Input: input, Options: res.Options}
 				if reference != nil {
 					req.Reference, req.ReferenceText = reference, validateReferenceText
 				}

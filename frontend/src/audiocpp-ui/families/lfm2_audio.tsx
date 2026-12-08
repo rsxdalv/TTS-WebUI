@@ -1,8 +1,9 @@
-// Liquid AI's LFM2.5-Audio. The model also transcribes and answers speech, but this app runs it for speech only.
+// Liquid AI's LFM2.5-Audio: speaks and transcribes. It also answers speech with speech, which this app does not run.
 import React from "react";
 import {
   GenerateBar,
   MoreOptions,
+  OptionAuto,
   OptionSlider,
   OutputPanel,
   Panel,
@@ -14,6 +15,7 @@ import {
   VoicePicker,
 } from "../kit";
 import { Hide, LongText, Note, splitVoice } from "../shared/preset";
+import { About, Chunking, TranscribeStudio } from "../shared/stt";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -93,12 +95,45 @@ const Speak = ({ run }: { run: Run }) => (
   />
 );
 
+const Transcribe = ({ run }: { run: Run }) => (
+  <TranscribeStudio
+    run={run}
+    more={false}
+    note="Text only: no word times and no speaker labels."
+    settings={
+      <>
+        <Panel title="Output" description="The checkpoint fixes the language: this one transcribes English.">
+          <OptionAuto
+            run={run}
+            name="max_tokens"
+            label="Longest transcript per piece (tokens)"
+            hint="512 when left alone."
+          />
+        </Panel>
+        <Chunking run={run} />
+      </>
+    }
+    extra={
+      <About
+        points={[
+          "The same install as the Speak tab: nothing more to download.",
+          "A recording longer than 30 seconds is cut into pieces, each transcribed on its own.",
+          "Transcription has not been run in this app yet.",
+        ]}
+      />
+    }
+  />
+);
+
 const ui: FamilyUi = {
   title: "LFM2.5-Audio",
   tagline: "Liquid AI's compact speech model, with American and British English voices.",
   group: "preset",
   sample: "Hello! This is LFM two point five, speaking from your own computer.",
-  views: [{ id: "speak", label: "Speak", View: Speak }],
+  views: [
+    { id: "speak", label: "Speak", View: Speak },
+    { id: "transcribe", label: "Transcribe", kind: "transcribe", View: Transcribe },
+  ],
 };
 
 export default ui;

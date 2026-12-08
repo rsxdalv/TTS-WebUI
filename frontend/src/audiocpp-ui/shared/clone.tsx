@@ -102,7 +102,17 @@ export const LongTextPanel = ({ run, maxChunk = 600 }: { run: Run; maxChunk?: nu
       max={Math.max(maxChunk, numberDefault(run, "text_chunk_size"))}
       step={1}
     />
-    <OptionSelect run={run} name="text_chunk_mode" label="Split mode" />
+    <OptionSelect
+      run={run}
+      name="text_chunk_mode"
+      label="Split mode"
+      // Some specs type it as a choice and list no values: these are the ones audio.cpp's docs give.
+      choices={
+        run.option("text_chunk_mode")?.values?.length
+          ? undefined
+          : ["word_budget", "tag_aware", "japanese", "endline"].map((v) => ({ value: v, label: v }))
+      }
+    />
   </OptionPanel>
 );
 

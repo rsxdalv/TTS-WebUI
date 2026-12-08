@@ -44,6 +44,12 @@ The `pilot-1` Haiku runner stopped the script early and committed by itself, aga
 
 The last batch holds models that may not fit in 15 GB of memory; a failure there is a fact about the machine until the server log says otherwise.
 
+## Not in these batches: speech to text
+
+After the batches were written, speech-to-text work on `epic/sfx` added 34 transcription packages (114 installable now). The batches, the harness (`validate_test.go` makes
+speech or processes audio, it does not transcribe) and `claude/audiocpp-validate-base` all predate them. Run the eight batches first. Covering transcription needs a transcribe path in
+the harness and the newer code on the runners' branch; that branch is public and `epic/sfx` holds unpushed work of several sessions, so ask Rob before pushing any of it.
+
 ## Watching and recording
 
 - No notice arrives when a cloud session ends. Run one background command that fetches the branches every minute or so and exits when every `summary.txt` ends in `DONE` or `FAILED:`.

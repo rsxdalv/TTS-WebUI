@@ -581,7 +581,7 @@ export const SeedField = ({ run, name = "seed" }: { run: Run; name?: string }) =
       <Input
         id={`studio-${name}`}
         type="number"
-        min={0}
+        min={o.min ?? 0}
         className="w-40 text-right"
         placeholder={o.default !== undefined ? String(o.default) : "random"}
         value={typeof run.values[name] === "string" ? (run.values[name] as string) : ""}

@@ -45,19 +45,21 @@ const Speak = ({ run }: { run: Run }) => (
     }
     right={
       <>
-        <Panel title="Delivery">
-          <Presets
-            run={run}
-            presets={[
-              { label: "Slow", values: { speed: "0.8" } },
-              { label: "Normal", values: { speed: undefined } },
-              { label: "Brisk", values: { speed: "1.25" } },
-            ]}
-          />
-          <OptionSlider run={run} name="speed" label="Speed" min={0.25} max={4} />
-          <LanguagePicker run={run} />
-          <SeedField run={run} />
-        </Panel>
+        {["speed", "language", "seed"].some((n) => run.option(n)) && (
+          <Panel title="Delivery">
+            <Presets
+              run={run}
+              presets={[
+                { label: "Slow", values: { speed: "0.8" } },
+                { label: "Normal", values: { speed: undefined } },
+                { label: "Brisk", values: { speed: "1.25" } },
+              ]}
+            />
+            <OptionSlider run={run} name="speed" label="Speed" min={0.25} max={4} />
+            <LanguagePicker run={run} />
+            <SeedField run={run} />
+          </Panel>
+        )}
         <MoreOptions run={run} />
         <GenerateBar run={run} />
         <OutputPanel run={run} />

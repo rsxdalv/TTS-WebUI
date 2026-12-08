@@ -23,14 +23,19 @@ URL="https://github.com/0xShug0/audio.cpp/releases/download/$VERSION/$ASSET"
 GOVERSION="go1.27.4"
 
 cd "$REPO" || exit 1
-git checkout -B "$BRANCH" || exit 1
+# A batch name is used once: nothing that is already on the remote is ever overwritten.
+if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+  echo "FAILED: $BRANCH already exists on origin; use another batch name"
+  exit 1
+fi
+git checkout -b "$BRANCH" || exit 1
 mkdir -p "$OUT"
 
 publish() {
   git add -f "validation-results/$BATCH" >/dev/null 2>&1
   git commit -qm "validate($BATCH): $1" >/dev/null 2>&1 || true
   for try in 1 2 3; do
-    git push -q -f -u origin "$BRANCH" && return 0
+    git push -q -u origin "$BRANCH" && return 0
     sleep $((try * 5))
   done
   echo "PUSH FAILED for $BRANCH"

@@ -12,6 +12,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
+import { AudioPlayer } from "@/components/MemoizedWaveSurferPlayer";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
 import type { Engine, FileData, Node } from "./engine";
 
@@ -393,7 +394,7 @@ function Block({ node }: { node: Node }) {
       const url = e.fileUrl(val);
       return (
         <Field id={c.id}>
-          {url ? <audio controls autoPlay src={url} className="w-full" /> : <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>}
+          {url ? <AudioPlayer url={url} autoplay downloadName={val?.orig_name} /> : <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>}
         </Field>
       );
     }

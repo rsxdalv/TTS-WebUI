@@ -205,6 +205,8 @@ func (s *Store) audioDerived() []*Obj {
 			desc += " Converts the voice of an audio recording (audio in, audio out)."
 		case m.Task == "sep":
 			desc += " Splits an audio recording into stems (audio in, several audio files out)."
+		case m.Family == "samsone":
+			desc += " Audio in, a text answer out: do not rely on it for a transcript."
 		case m.Task == "asr":
 			desc += " Turns speech into text (audio in, a transcript out)."
 		case len(m.Voices) > 0:

@@ -40,7 +40,7 @@ Sizes are download sizes. The smoke test above says nothing about the settings a
 | `citrinet_asr` | 38 | text, English | nothing to set | Punctuation and times unknown |
 | `moonshine_asr` | 57 | text, English | chunking | |
 | `kroko_asr` | 159 | words | names and terms, decoding, pause splitting | The package is English only (the family lists 10 languages) |
-| `samsone` | 191 | descriptions, English | question about the clip | **Not a transcriber** in testing. 30 s at most. Last choice for `whisper-1` |
+| `samsone` | 191 | descriptions, English | question about the clip | **Not a transcriber** in testing; kept and labelled so (2026-12-09) on its page, install card and in MCP. 30 s at most. Last choice for `whisper-1` |
 | `whistle_asr` | 210 | text, 7 languages | language | 30 s at most, refused only after sending |
 | `sense_asr` | 242 | words with the switch | language, written form, tags, word times | Chunking is forced away from the voice detector, which is not shipped |
 | `niagara_asr` | 243 | text, English | nothing to set | No chunking: a long recording may run out of memory |

@@ -162,6 +162,9 @@ func (p audiocppProvider) Describe(ctx context.Context, id string) (Detail, erro
 		case "music":
 			d.PromptLabel = "description of the music"
 		case "asr":
+			if m.Family == "samsone" {
+				d.Notes = append(d.Notes, "It describes the audio rather than writing out the words: use another model for a transcript.")
+			}
 			if m.MaxSeconds > 0 {
 				d.Notes = append(d.Notes, fmt.Sprintf("Hears at most %d seconds of audio.", m.MaxSeconds))
 			}

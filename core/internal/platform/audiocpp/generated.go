@@ -100,6 +100,12 @@ func generatedModels(hand []Model) []Model {
 	return out
 }
 
+// withheld are families that cannot run as shipped, so none of their packages is offered.
+// AuK: a package lacks two files the server needs (qwen2.5-omni-3b-bf16.gguf and
+// auk-vae-f32.gguf), and with them added the server refuses the CPU backend (cloud
+// validation, 2026-12-08).
+var withheld = map[string]bool{"auk": true}
+
 func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 	var doc genDoc
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -111,6 +117,9 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 	}
 	var out []Model
 	for _, f := range doc.Families {
+		if withheld[f.Family] {
+			continue
+		}
 		for _, p := range f.Packages {
 			if !p.Offer || taken[p.ID] || p.GGUF == "" {
 				continue
@@ -204,6 +213,9 @@ func fixups(m Model, doc genDoc) Model {
 	switch m.Family {
 	case "kroko_asr":
 		m.Languages = []string{"en"}
+	case "samsone":
+		// Kept as speech to text, labelled: in cloud validation it described the clip.
+		m.Description = "Describes what is heard rather than writing out the words. " + m.Description
 	case "minimax_h3":
 		if first("dit.gguf") {
 			m.Task = "sfx"

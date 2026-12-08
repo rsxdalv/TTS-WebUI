@@ -98,7 +98,10 @@ def _audio_sink(data: bytes, name: str) -> dict:
     path = AUDIO_DIR / f"{fid}.wav"
     path.write_bytes(data)
     _files[fid] = path
+    resolved = str(path.resolve())
+    _uploads.add(resolved)  # an output may be the input of the next call
     return {
+        "path": resolved,
         "url": f"/gradio_api/file/{fid}/{name}",
         "orig_name": name,
         "mime_type": "audio/wav",

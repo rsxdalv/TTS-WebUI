@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextvars
 import inspect
 import itertools
+import os
 import threading
 from typing import Any, Callable
 
@@ -453,9 +454,50 @@ def _post(blocks: Blocks, dep: dict, result: Any) -> list:
 upload_check: Callable[[str], bool] | None = None
 
 
+def _audio_input(comp: "_Block", v: Any):
+    """An `audio` input as the function takes it: the path for type="filepath", else (sample_rate, samples). The page may
+    name only a file its upload route stored or one this process made, or send back the component's own default."""
+    if isinstance(v, str) and v == comp.props.get("value"):
+        path = v
+    else:
+        path = v.get("path") if isinstance(v, dict) else None
+        if not isinstance(path, str) or not path:
+            raise ValueError("an audio input must be the FileData an upload returned")
+        if upload_check is None or not upload_check(path):
+            raise ValueError("that file was not uploaded to this page")
+    if comp.props.get("type") == "filepath":
+        return path
+    return _read_audio(path)
+
+
+def _read_audio(path: str):
+    """(sample_rate, samples) like Gradio's type="numpy": 16-bit integers, (n,) for mono and (n, channels) otherwise."""
+    import wave
+
+    import numpy as np
+
+    try:
+        with wave.open(path, "rb") as w:
+            if w.getsampwidth() == 2:
+                data = np.frombuffer(w.readframes(w.getnframes()), dtype="<i2").copy()
+                if w.getnchannels() > 1:
+                    data = data.reshape(-1, w.getnchannels())
+                return w.getframerate(), data
+    except (wave.Error, EOFError):
+        pass
+    try:
+        import soundfile  # noqa: PLC0415
+    except ImportError:
+        raise ValueError("only 16-bit WAV audio can be read here") from None
+    data, rate = soundfile.read(path, dtype="int16")
+    return rate, data
+
+
 def _from_wire(comp: "_Block | None", v: Any):
-    """A call's input as the function takes it. Only `file` components change: FileData -> its path (a list of paths for
-    file_count="multiple"), and only for a path the upload route stored."""
+    """A call's input as the function takes it. `file` and `audio` components change: FileData -> its path (a list of
+    paths for file_count="multiple") or, for audio, its samples, and only for a path the upload route stored."""
+    if comp is not None and comp._type == "audio" and v is not None:
+        return _audio_input(comp, v)
     if comp is None or comp._type != "file" or v is None:
         return v
     items = v if isinstance(v, list) else [v]
@@ -476,8 +518,13 @@ def _from_wire(comp: "_Block | None", v: Any):
 
 def _to_wire(comp: "_Block | None", v: Any):
     if isinstance(v, _Block):
-        return v.as_update()
+        v = v.as_update()
     if isinstance(v, dict) and v.get("__type__") == "update":
+        # gr.Audio(value=path), a picked voice say: the page needs a file it can play and send back
+        value = v.get("value")
+        if comp is not None and comp._type == "audio" and isinstance(value, str):
+            if os.path.isfile(value):
+                return {**v, "value": _audio_file(value)}
         return v
     if comp is not None and comp._type == "audio" and v is not None:
         return _audio_file(v)

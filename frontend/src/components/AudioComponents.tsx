@@ -1,4 +1,6 @@
 import React from "react";
+import { EnhancedAudioInput } from "./audio/EnhancedAudioInput";
+import { uploadFile } from "./FileInput";
 import { AudioPlayer } from "./MemoizedWaveSurferPlayer";
 import { sendToDemucs } from "../tabs/DemucsParams";
 import { sendToMusicgen } from "../tabs/MusicgenParams";
@@ -21,7 +23,6 @@ import {
   Dice5Icon,
 } from "lucide-react";
 import { Label } from "./ui/label";
-import { SingleFileUpload } from "./SingleFileUpload";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 export { AudioPlayer };
@@ -39,37 +40,20 @@ export const AudioInput = ({
   filter?: string[];
   metadata?: any;
   className?: string;
-}) =>
-  url ? (
-    <div className={cn("cell flex flex-col gap-y-2 relative", className)}>
-      {/* <div className="flex items-start justify-between w-full pr-4"> */}
-      <div className="mb-1 flex items-start justify-between z-10">
-        <Label className="bg-background/70 cell text-xs px-2 py-1">
-          {label || "Input file:"}
-        </Label>
-        {/* <Label className="">{label || "Input file:"}</Label> */}
-        <Button
-          variant="ghost"
-          size="sm"
-          // className="absolute text-xs right-2 z-10"
-          // className="z-10"
-          onClick={() => callback(undefined)}
-        >
-          Clear
-          <XIcon className="ml-2 w-5 h-5" />
-        </Button>
-      </div>
-      <AudioPlayer url={url} />
-    </div>
-  ) : (
-    <SingleFileUpload
-      label="Input file"
-      file={url}
-      accept={{ "audio/*": [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".opus"] }}
-      callback={(file) => callback(file)}
-      className={url ? "hidden" : undefined}
-    />
-  );
+}) => (
+  // The player escapes upload-cache addresses itself, so it gets the raw one.
+  <EnhancedAudioInput
+    url={url}
+    label={label || "Input file:"}
+    className={className}
+    onFile={async (file) => {
+      if (!file) return callback(undefined);
+      const uploaded = await uploadFile(file);
+      if (!uploaded) throw new Error("The file could not be uploaded.");
+      callback(uploaded);
+    }}
+  />
+);
 
 export const AudioOutput = ({
   audioOutput,
@@ -132,6 +116,7 @@ export const AudioOutput = ({
           autoplay={autoplay}
           showDownload={showDownload}
           downloadName={downloadName}
+          advanced
         />
       ) : (
         <div className="w-full h-1">&nbsp;</div>

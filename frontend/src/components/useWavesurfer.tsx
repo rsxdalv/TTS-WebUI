@@ -1,6 +1,7 @@
 import { RefObject, useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
 import Timeline from "wavesurfer.js/dist/plugins/timeline.js";
+import { formatTime } from "./audio/audioUtils";
 
 /** Whatever can be paused: a wavesurfer instance or an <audio> element. */
 type Pausable = { pause: () => void };
@@ -18,10 +19,7 @@ export const releasePlayback = (player: Pausable) => {
   if (current === player) current = null;
 };
 
-export const clock = (seconds: number) => {
-  const s = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
+export const clock = formatTime;
 
 const look = {
   cursorWidth: 2,
@@ -77,6 +75,9 @@ export type WavesurferSettings = {
   autoplay: boolean;
   loop: boolean;
   volume: number;
+  rate: number;
+  /** Report the exact time (subtitles need it), not whole seconds. */
+  fineTime: boolean;
   onPlay?: () => void;
   onPause?: () => void;
   onError?: (error: unknown) => void;
@@ -92,7 +93,7 @@ export const useWavesurfer = (
   url: string | undefined,
   settings: WavesurferSettings
 ) => {
-  const { compact, autoplay, volume } = settings;
+  const { compact, autoplay, volume, rate } = settings;
   const latest = useRef(settings);
   useEffect(() => {
     latest.current = settings;
@@ -150,13 +151,16 @@ export const useWavesurfer = (
         latest.current.onPause?.();
       }),
       // Whole seconds: the readout needs no more, and React skips equal values.
-      player.on("timeupdate", (t) => setTime(Math.floor(t))),
+      player.on("timeupdate", (t) =>
+        setTime(latest.current.fineTime ? t : Math.floor(t))
+      ),
       player.on("finish", () => {
         setIsPlaying(false);
         if (latest.current.loop) player.play().catch(() => {});
       }),
       player.on("ready", (seconds) => {
         setDuration(seconds);
+        player.setPlaybackRate(latest.current.rate);
         // Not wavesurfer's own autoplay: that also starts a clip whose player
         // was removed while it was still loading.
         if (latest.current.autoplay) player.play().catch(() => {});
@@ -191,6 +195,9 @@ export const useWavesurfer = (
   useEffect(() => {
     wavesurfer?.setVolume(volume);
   }, [wavesurfer, volume]);
+  useEffect(() => {
+    wavesurfer?.setPlaybackRate(rate);
+  }, [wavesurfer, rate]);
 
   return { wavesurfer, isPlaying, time, duration, failed };
 };

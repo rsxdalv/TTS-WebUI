@@ -1,5 +1,23 @@
-import React, { useRef, useState } from "react";
+import {
+  CaptionsIcon,
+  RepeatIcon,
+  RotateCcwIcon,
+  ScissorsIcon,
+  VolumeXIcon,
+} from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../lib/utils";
+import {
+  cueAt,
+  decodePcm,
+  downloadName as clipFileName,
+  nextRate,
+  parseSubtitles,
+  slicePcm,
+  stampedName,
+  wavFile,
+} from "./audio/audioUtils";
+import { useTrim } from "./audio/useTrim";
 import { DownloadButton } from "./DownloadButton";
 import { getLocalFilePlaybackURL } from "./FileInput";
 import { clock, useWavesurfer } from "./useWavesurfer";
@@ -21,6 +39,20 @@ export type AudioPlayerProps = {
   onPlay?: () => void;
   onPause?: () => void;
   onError?: (error: unknown) => void;
+
+  // Extras of the full player. The compact one ignores them.
+  /** Adds speed, loop, mute and keys: arrows skip, space plays. */
+  advanced?: boolean;
+  /** One skip, as a percentage of the clip. */
+  skipPercent?: number;
+  /** SRT / VTT / JSON text, or a list of `{ text, timestamp: [start, end] }`. */
+  subtitles?: string | unknown[];
+  /** Subtitles to fetch, when they are a file. */
+  subtitlesUrl?: string;
+  /** Given, the player can trim: it is called with the selected part as a WAV. */
+  onTrim?: (file: File) => void | Promise<void>;
+  /** Given, a button brings back the clip as it was before trimming. */
+  onReset?: () => void | Promise<void>;
 };
 
 // The timeline plugin fades every minor label to 25% (inline, inside its shadow
@@ -32,6 +64,27 @@ const buttonClass =
 const failedText = "The clip could not be loaded.";
 // The theme's destructive red is too dim to read as text on a dark card.
 const failedClass = "text-xs text-destructive dark:text-red-400";
+
+const Tool = ({
+  title,
+  active,
+  className,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean }) => (
+  <button
+    type="button"
+    title={title}
+    aria-label={title}
+    aria-pressed={active}
+    className={cn(
+      buttonClass,
+      "flex min-w-7 items-center justify-center tabular-nums",
+      active && "text-[rgb(52_128_163)]",
+      className
+    )}
+    {...props}
+  />
+);
 
 const Icon = ({ d, className }: { d: string; className: string }) => (
   <svg
@@ -73,15 +126,55 @@ export const AudioPlayer = React.memo(function AudioPlayer({
   onPlay,
   onPause,
   onError,
+  advanced = false,
+  skipPercent = 10,
+  subtitles,
+  subtitlesUrl,
+  onTrim,
+  onReset,
 }: AudioPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [volume, setVolume] = useState(initialVolume);
+  const [rate, setRate] = useState(1);
+  const [looping, setLooping] = useState(loop);
+  useEffect(() => setLooping(loop), [loop]);
+  const [captions, setCaptions] = useState(true);
+  const [fetched, setFetched] = useState("");
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    setFetched("");
+    if (!subtitlesUrl) return;
+    let gone = false;
+    fetch(subtitlesUrl)
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((text) => !gone && setFetched(text))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [subtitlesUrl]);
+  const cues = useMemo(
+    () => (compact ? [] : parseSubtitles(subtitles ?? fetched)),
+    [compact, subtitles, fetched]
+  );
   const playbackUrl = getLocalFilePlaybackURL(url);
   const { wavesurfer, isPlaying, time, duration, failed } = useWavesurfer(
     containerRef,
     playbackUrl,
-    { compact, autoplay, loop, volume, onPlay, onPause, onError }
+    {
+      compact,
+      autoplay,
+      loop: looping,
+      volume,
+      rate,
+      fineTime: cues.length > 0,
+      onPlay,
+      onPause,
+      onError,
+    }
   );
+  const trim = useTrim(wavesurfer);
+  useEffect(() => setProblem(""), [playbackUrl]);
 
   const disabled = !wavesurfer || failed;
   const toggle = () => {
@@ -92,6 +185,36 @@ export const AudioPlayer = React.memo(function AudioPlayer({
     if (!wavesurfer || !length) return;
     const at = wavesurfer.getCurrentTime() / length + share;
     wavesurfer.seekTo(Math.min(1, Math.max(0, at)));
+  };
+
+  const percent = skipPercent > 0 ? skipPercent : 10;
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    // The volume slider uses the arrows, and a focused button answers Space.
+    if (e.target instanceof HTMLInputElement) return;
+    if (e.key === "ArrowLeft") skip(-percent / 100);
+    else if (e.key === "ArrowRight") skip(percent / 100);
+    else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) toggle();
+    else return;
+    e.preventDefault();
+  };
+
+  const applyTrim = async () => {
+    const part = trim.selection;
+    if (!part || !onTrim || !playbackUrl) return;
+    try {
+      setProblem("");
+      const res = await fetch(playbackUrl);
+      if (!res.ok) throw new Error(`The clip could not be read (${res.status}).`);
+      const pcm = await decodePcm(await res.arrayBuffer());
+      trim.stop();
+      const base = clipFileName(playbackUrl, downloadName).replace(/\.[^.]*$/, "");
+      await onTrim(
+        wavFile(slicePcm(pcm, part.start, part.end), stampedName(`${base}-trim`))
+      );
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    }
   };
 
   const playButton = (size: string) => (
@@ -144,7 +267,16 @@ export const AudioPlayer = React.memo(function AudioPlayer({
   }
 
   return (
-    <div className={cn("w-full", className)}>
+    <div
+      className={cn(
+        "w-full",
+        advanced &&
+          "rounded-sm outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+        className
+      )}
+      tabIndex={advanced ? 0 : undefined}
+      onKeyDown={advanced ? onKeyDown : undefined}
+    >
       <div
         ref={containerRef}
         className={cn(waveLabel, failed && "hidden")}
@@ -155,11 +287,29 @@ export const AudioPlayer = React.memo(function AudioPlayer({
           {failedText}
         </p>
       )}
+      {cues.length > 0 && captions && (
+        <p className="min-h-5 text-center text-sm" data-testid="audio-subtitle">
+          {cueAt(cues, time)}
+        </p>
+      )}
 
       {/* Wraps in a narrow box instead of drawing the groups over each other. */}
       <div className="w-full flex flex-wrap items-center justify-center gap-x-1 gap-y-1 mt-2 text-gray-500 dark:text-gray-400">
         <div className="flex items-center gap-1 flex-1">
-          <Icon d={icons.volume} className="w-5 h-5" />
+          {advanced ? (
+            <Tool
+              title={volume ? "Mute" : "Unmute"}
+              onClick={() => setVolume(volume ? 0 : initialVolume || 0.4)}
+            >
+              {volume ? (
+                <Icon d={icons.volume} className="w-5 h-5" />
+              ) : (
+                <VolumeXIcon className="w-5 h-5" />
+              )}
+            </Tool>
+          ) : (
+            <Icon d={icons.volume} className="w-5 h-5" />
+          )}
           <input
             type="range"
             aria-label="Volume"
@@ -170,14 +320,23 @@ export const AudioPlayer = React.memo(function AudioPlayer({
             onChange={(e) => setVolume(parseFloat(e.target.value))}
             className="w-16 h-1 bg-gray-300 dark:bg-gray-600 rounded-lg appearance-none cursor-pointer"
           />
+          {advanced && (
+            <Tool
+              title="Playback speed"
+              className="text-xs"
+              onClick={() => setRate(nextRate(rate))}
+            >
+              {rate}x
+            </Tool>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => skip(-0.1)}
+            onClick={() => skip(-percent / 100)}
             disabled={disabled}
-            aria-label="Back 10%"
+            aria-label={`Back ${percent}%`}
             className={buttonClass}
           >
             <Icon d={icons.back} className="w-6 h-6" />
@@ -185,20 +344,58 @@ export const AudioPlayer = React.memo(function AudioPlayer({
           {playButton("w-8 h-8")}
           <button
             type="button"
-            onClick={() => skip(0.1)}
+            onClick={() => skip(percent / 100)}
             disabled={disabled}
-            aria-label="Forward 10%"
+            aria-label={`Forward ${percent}%`}
             className={buttonClass}
           >
             <Icon d={icons.forward} className="w-6 h-6" />
           </button>
+          {advanced && (
+            <Tool title="Loop" active={looping} onClick={() => setLooping(!looping)}>
+              <RepeatIcon className="w-4 h-4" />
+            </Tool>
+          )}
         </div>
 
         <div className="flex items-center gap-2 flex-1 justify-end text-xs">
           {readout}
+          {cues.length > 0 && (
+            <Tool
+              title="Subtitles"
+              active={captions}
+              onClick={() => setCaptions(!captions)}
+            >
+              <CaptionsIcon className="w-4 h-4" />
+            </Tool>
+          )}
+          {onTrim &&
+            (trim.selection ? (
+              <>
+                <span className="whitespace-nowrap tabular-nums">
+                  {(trim.selection.end - trim.selection.start).toFixed(1)} s
+                </span>
+                <Tool title="Trim to selection" onClick={applyTrim}>
+                  Trim
+                </Tool>
+                <Tool title="Cancel trim" onClick={trim.stop}>
+                  Cancel
+                </Tool>
+              </>
+            ) : (
+              <Tool title="Trim" onClick={trim.start} disabled={disabled || !duration}>
+                <ScissorsIcon className="w-4 h-4" />
+              </Tool>
+            ))}
+          {onReset && !trim.selection && (
+            <Tool title="Undo trim" onClick={() => void onReset()}>
+              <RotateCcwIcon className="w-4 h-4" />
+            </Tool>
+          )}
           {download}
         </div>
       </div>
+      {problem && <p className={failedClass}>{problem}</p>}
     </div>
   );
 });

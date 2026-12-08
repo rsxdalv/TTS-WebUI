@@ -11,6 +11,7 @@ You are given a **batch name** and a **list of packages**.
 3. Wait for it to end. It pushes to `claude/audiocpp-validate-<batch>` by itself after every step.
 4. Reply with the contents of `validation-results/<batch>/summary.txt` and, for each FAIL, the `error` field of its `result.json`.
 
+Never stop the script early, even if something looks wrong in the files it has pushed: it records failures itself. Never commit or push yourself.
 Do not edit code, do not change the script, do not push to any other branch, do not retry a failed model with other settings.
 If the script cannot start or cannot push, reply with the exact last lines of `/tmp/validate.out`.
 

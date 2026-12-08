@@ -23,7 +23,10 @@ export type AudioPlayerProps = {
   onError?: (error: unknown) => void;
 };
 
-const waveLabel = "[--wave-label:#2D5B88] dark:[--wave-label:#9cc3e6]";
+// The timeline plugin fades every minor label to 25% (inline, inside its shadow
+// root), which cannot be read on a dark card.
+const waveLabel =
+  "[--wave-label:#2D5B88] dark:[--wave-label:#9cc3e6] dark:[&_*::part(timeline-notch)]:opacity-60!";
 const buttonClass =
   "p-1 rounded-sm hover:text-[rgb(52_128_163)] disabled:opacity-40";
 const failedText = "The clip could not be loaded.";

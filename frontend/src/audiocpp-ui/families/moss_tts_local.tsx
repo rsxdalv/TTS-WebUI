@@ -14,6 +14,7 @@ import {
   Takes,
   TextPanel,
 } from "../kit";
+import { useNoReference } from "../shared/design";
 import { LengthNote, SamplingPanel } from "../shared/expressive";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
@@ -74,44 +75,48 @@ const LongText = ({ run }: { run: Run }) => (
   </Panel>
 );
 
-const Speak = ({ run }: { run: Run }) => (
-  <Studio
-    left={
-      <>
-        <TextPanel
-          run={run}
-          description="31 languages; the model works out which one from the text."
-          rows={7}
-          examples={LANGUAGES}
-        />
-        <Panel title="Mix languages" description="One text may switch language part way through.">
-          <div className="flex flex-wrap gap-2">
-            {MIXED.map((m) => (
-              <button
-                key={m.label}
-                type="button"
-                title={m.text}
-                className="rounded-full border px-2.5 py-1 text-xs hover:bg-accent"
-                onClick={() => run.setText(m.text)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
-        </Panel>
-      </>
-    }
-    right={
-      <>
-        <Sampling run={run} />
-        <MoreOptions run={run} />
-        <GenerateBar run={run} />
-        <OutputPanel run={run} />
-      </>
-    }
-    below={<Takes run={run} />}
-  />
-);
+const Speak = ({ run }: { run: Run }) => {
+  // This tab speaks without a clip: one chosen on another tab is put aside, not sent from here.
+  useNoReference(run);
+  return (
+    <Studio
+      left={
+        <>
+          <TextPanel
+            run={run}
+            description="31 languages; the model works out which one from the text."
+            rows={7}
+            examples={LANGUAGES}
+          />
+          <Panel title="Mix languages" description="One text may switch language part way through.">
+            <div className="flex flex-wrap gap-2">
+              {MIXED.map((m) => (
+                <button
+                  key={m.label}
+                  type="button"
+                  title={m.text}
+                  className="rounded-full border px-2.5 py-1 text-xs hover:bg-accent"
+                  onClick={() => run.setText(m.text)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </Panel>
+        </>
+      }
+      right={
+        <>
+          <Sampling run={run} />
+          <MoreOptions run={run} />
+          <GenerateBar run={run} />
+          <OutputPanel run={run} />
+        </>
+      }
+      below={<Takes run={run} />}
+    />
+  );
+};
 
 const Clone = ({ run }: { run: Run }) => (
   <Studio

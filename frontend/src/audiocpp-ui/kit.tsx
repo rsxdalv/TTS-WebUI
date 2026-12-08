@@ -86,7 +86,7 @@ export const Panel = ({
     {(title || actions) && (
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             {title && <CardTitle className="text-lg">{title}</CardTitle>}
             {description && <CardDescription>{description}</CardDescription>}
           </div>
@@ -176,7 +176,7 @@ export const TextPanel = ({
       />
       {tags && tags.length > 0 && <Chips items={tags.map((t) => ({ label: t, value: t }))} onPick={insert} />}
       {examples && examples.length > 0 && (
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <span className="text-xs text-muted-foreground">Examples</span>
           <Chips
             items={examples.map((e) => ({ label: e.label, value: e.text, title: e.text }))}
@@ -371,12 +371,12 @@ const FieldHead = ({
   label?: string;
   children?: React.ReactNode;
 }) => (
-  <div className="flex items-center justify-between gap-2">
-    <Label htmlFor={`studio-${o.name}`} title={o.description}>
+  <div className="flex flex-wrap items-center justify-between gap-2">
+    <Label className="min-w-0 wrap-break-word" htmlFor={`studio-${o.name}`} title={o.description}>
       {label ?? labelOf(o.name)}
       {mustFill(o) && <span className="text-red-600"> *</span>}
     </Label>
-    <div className="flex items-center gap-1">
+    <div className="ml-auto flex items-center gap-1">
       {run.values[o.name] !== undefined && (
         <button
           type="button"
@@ -414,7 +414,7 @@ export const OptionSlider = ({
   const set = run.values[name];
   const shown = set !== undefined ? String(set) : o.default !== undefined ? String(o.default) : "";
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <FieldHead run={run} o={o} label={label}>
         <Input
           id={`studio-${name}`}
@@ -447,7 +447,7 @@ export const OptionToggle = ({ run, name, label, hint }: OptionProps) => {
   if (!o) return null;
   const v = run.values[name];
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <FieldHead run={run} o={o} label={label}>
         <Switch
           id={`studio-${name}`}
@@ -474,7 +474,7 @@ export const OptionSelect = ({
   const list = choices ?? (o.values ?? []).map((v) => ({ value: v, label: v }));
   const v = run.values[name];
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <FieldHead run={run} o={o} label={label} />
       <select
         id={`studio-${name}`}
@@ -482,7 +482,7 @@ export const OptionSelect = ({
         value={typeof v === "string" ? v : ""}
         onChange={(e) => run.setValue(name, e.target.value || undefined)}
       >
-        <option value="">{o.default !== undefined && o.default !== "" ? `default (${o.default})` : "default"}</option>
+        <option value="">{o.default !== undefined && o.default !== "" && o.default !== "default" ? `default (${o.default})` : "default"}</option>
         {list.map((c) => (
           <option key={c.value} value={c.value}>
             {c.label}
@@ -516,7 +516,7 @@ export const OptionText = ({
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(e.target.value),
   };
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <FieldHead run={run} o={o} label={label} />
       {rows ? <Textarea rows={rows} {...common} /> : <Input {...common} />}
       {suggestions && <Chips items={suggestions} onPick={set} active={v} />}
@@ -576,13 +576,13 @@ export const SeedField = ({ run, name = "seed" }: { run: Run; name?: string }) =
   const o = run.option(name);
   if (!o) return null;
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Label htmlFor={`studio-${name}`}>Seed</Label>
       <Input
         id={`studio-${name}`}
         type="number"
         min={o.min ?? 0}
-        className="w-40 text-right"
+        className="w-32 min-w-0 flex-1 text-right"
         placeholder={o.default !== undefined ? String(o.default) : "random"}
         value={typeof run.values[name] === "string" ? (run.values[name] as string) : ""}
         onChange={(e) => run.setValue(name, e.target.value === "" ? undefined : e.target.value)}
@@ -621,7 +621,7 @@ const OptionNumberOrText = ({ run, name, label, hint }: OptionProps) => {
   if (!o) return null;
   const numeric = o.type === "int" || o.type === "float";
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <FieldHead run={run} o={o} label={label} />
       <Input
         id={`studio-${name}`}

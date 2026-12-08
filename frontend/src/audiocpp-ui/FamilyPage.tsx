@@ -81,15 +81,20 @@ const FamilyPage = () => {
   const { family = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const { status, error, load } = useUiStatus();
-  const [ui, setUi] = React.useState<FamilyUi | null | undefined>(undefined);
+  // Kept with its family: right after a move from one studio to another, the old one must not meet the new model.
+  const [loaded, setLoaded] = React.useState<{ family: string; ui: FamilyUi | null } | null>(null);
   const [loadError, setLoadError] = React.useState("");
   React.useEffect(() => {
-    setUi(undefined);
+    let live = true;
     setLoadError("");
     loadFamilyUi(family)
-      .then(setUi)
-      .catch((e) => setLoadError(errorText(e)));
+      .then((ui) => live && setLoaded({ family, ui }))
+      .catch((e) => live && setLoadError(errorText(e)));
+    return () => {
+      live = false;
+    };
   }, [family]);
+  const ui = loaded?.family === family ? loaded.ui : undefined;
 
   const models = status?.models.filter((m) => m.family === family) ?? [];
   const model =

@@ -13,7 +13,9 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
-import type { Engine, FileData, Node } from "./engine";
+import type { Config, Engine, FileData, Node } from "./engine";
+import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAudioInput";
+import { EnhancedAudioPlayer } from "@/components/audio/EnhancedAudioPlayer";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
@@ -125,6 +127,84 @@ function FileField({ id }: { id: number }) {
     </Field>
   );
 }
+/**
+ * Does the user give this `audio` its clip? Gradio's own rule: `interactive` when the tab says so; else a component some
+ * event reads, or one with no value that no event writes.
+ */
+export const isAudioInput = (config: Pick<Config, "dependencies">, id: number, interactive: unknown, value: unknown): boolean => {
+  if (typeof interactive === "boolean") return interactive;
+  if (config.dependencies.some((d) => d.inputs.includes(id))) return true;
+  return value == null && !config.dependencies.some((d) => d.outputs.includes(id));
+};
+
+/** An `audio` component: the player for an output; upload, record and trim for an input. */
+function AudioField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  // An uploaded file has a path on the backend but no address to play it from: the browser's own copy is played.
+  const [mine, setMine] = React.useState<{ path: string; url: string }>();
+  React.useEffect(() => () => void (mine && URL.revokeObjectURL(mine.url)), [mine]);
+  const val = e.values.get(id) as Partial<FileData> | null | undefined;
+  const url = (mine && val?.path === mine.path ? mine.url : e.fileUrl(val)) ?? undefined;
+  const num = (name: string) => {
+    const v = e.prop(id, name);
+    return typeof v === "number" ? v : undefined;
+  };
+  const subtitles = e.prop(id, "subtitles");
+  const player = {
+    name: val?.orig_name,
+    loop: e.prop(id, "loop") === true,
+    autoplay: e.prop(id, "autoplay") === true,
+    skipPercent: (e.prop(id, "waveform_options") as { skip_length?: number } | undefined)?.skip_length,
+  };
+  const download = e.prop(id, "show_download_button");
+
+  if (!isAudioInput(e.config, id, e.prop(id, "interactive"), e.comp(id).props.value))
+    return (
+      <Field id={id}>
+        {url ? (
+          <EnhancedAudioPlayer
+            {...player}
+            url={url}
+            showDownload={download !== false}
+            subtitles={Array.isArray(subtitles) ? subtitles : undefined}
+            subtitlesUrl={e.fileUrl(subtitles) ?? undefined}
+          />
+        ) : (
+          <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>
+        )}
+      </Field>
+    );
+
+  return (
+    <Field id={id}>
+      <EnhancedAudioInput
+        {...player}
+        url={url}
+        showDownload={download === true}
+        sources={audioSources(e.prop(id, "sources"))}
+        editable={e.prop(id, "editable") !== false}
+        minLength={num("min_length")}
+        maxLength={num("max_length")}
+        // "numpy" (Gradio's default) means the function wants samples, which a WAV gives without a decoder.
+        toWav={e.prop(id, "type") !== "filepath" || e.prop(id, "format") === "wav"}
+        onFile={async (file, how) => {
+          if (!file) {
+            e.setValue(id, null);
+            e.fire(id, "clear");
+            return;
+          }
+          const sent = await e.upload(file);
+          setMine({ path: sent.path, url: URL.createObjectURL(file) });
+          e.setValue(id, sent);
+          if (how === "upload") e.fire(id, "upload");
+          if (how === "record") e.fire(id, "stop_recording");
+        }}
+      />
+    </Field>
+  );
+}
+
 /**
  * What a `gr.HTML` shows: the engine's markup in an iframe with an opaque origin (`sandbox=""`: no scripts, no forms, no same-origin)
  * under a policy that loads nothing from outside (no network, only inline styles and data: images). It never enters this page.
@@ -389,14 +469,8 @@ function Block({ node }: { node: Node }) {
     }
     case "file":
       return <FileField id={c.id} />;
-    case "audio": {
-      const url = e.fileUrl(val);
-      return (
-        <Field id={c.id}>
-          {url ? <audio controls autoPlay src={url} className="w-full" /> : <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>}
-        </Field>
-      );
-    }
+    case "audio":
+      return <AudioField id={c.id} />;
     case "gallery": {
       // Read-only: a gallery that takes uploads is drawn as the pictures it holds; each one opens at full size in a new tab.
       const items = galleryItems(val);

@@ -39,6 +39,7 @@ const Assistant = lazy(() => import("./pages/assistant"));
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
+const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
 const Launcher = lazy(() => import("./pages/launcher"));
@@ -138,6 +139,7 @@ export const AppRoutes = () => (
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
       <Route path="/tools/frame-demo" element={<FrameDemo />} />
+      <Route path="/tools/audio-player" element={<AudioPlayerDemo />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />

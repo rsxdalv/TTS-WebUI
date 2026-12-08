@@ -334,6 +334,50 @@ class ShimFiles(unittest.TestCase):
         )  # no upload store: nothing is let through
 
 
+@unittest.skipUnless(has_numpy(), "numpy is needed to read audio")
+class ShimAudioInputs(unittest.TestCase):
+    def test_a_call_gets_samples_or_a_path_and_refuses_any_other_file(self):
+        out = run_shim(
+            """
+            import os, tempfile, wave
+            import numpy as np
+            d = tempfile.mkdtemp()
+            mine = os.path.join(d, "clip.wav")
+            with wave.open(mine, "wb") as w:
+                w.setnchannels(2); w.setsampwidth(2); w.setframerate(8000)
+                w.writeframes(np.array([1, 2, 3, 4], dtype="<i2").tobytes())
+            gr.upload_check = lambda p: p == mine
+            fd = lambda p: {"path": p, "meta": {"_type": "gradio.FileData"}}
+            numpy_in = gr.Audio()
+            path_in = gr.Audio(type="filepath", value="voices/default.wav")
+            rate, data = gr._from_wire(numpy_in, fd(mine))
+            errs = {}
+            for name, args in {"foreign": (path_in, fd("x.wav")), "string": (path_in, "x.wav"), "nopath": (numpy_in, {})}.items():
+                try:
+                    gr._from_wire(*args)
+                    errs[name] = ""
+                except ValueError as e:
+                    errs[name] = str(e)
+            gr.audio_sink = lambda data, name: {"url": "/f/" + name}
+            update = gr._to_wire(numpy_in, gr.Audio(value=mine))
+            print(json.dumps({
+                "rate": rate, "data": data.tolist(), "path": gr._from_wire(path_in, fd(mine)) == mine,
+                "default": gr._from_wire(path_in, "voices/default.wav"), "none": gr._from_wire(numpy_in, None),
+                "errs": errs, "update": update["value"],
+            }))
+            """,
+            FILE_EXTENSION,
+        )
+        self.assertEqual((out["rate"], out["data"]), (8000, [[1, 2], [3, 4]]))
+        self.assertTrue(out["path"])
+        self.assertEqual(out["default"], "voices/default.wav")
+        self.assertIsNone(out["none"])
+        self.assertIn("not uploaded", out["errs"]["foreign"])
+        self.assertIn("FileData", out["errs"]["string"])
+        self.assertIn("FileData", out["errs"]["nopath"])
+        self.assertEqual(out["update"], {"url": "/f/clip.wav"})
+
+
 @unittest.skipUnless(
     has_http_stack(),
     "fastapi, httpx and python-multipart are needed for the upload route",

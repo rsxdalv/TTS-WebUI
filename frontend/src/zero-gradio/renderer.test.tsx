@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, StatusBar, fileAccept, galleryItems, htmlFrameHeight, unsupportedTypes } from "./Renderer";
+import { Page, StatusBar, fileAccept, galleryItems, htmlFrameHeight, isAudioInput, unsupportedTypes } from "./Renderer";
 
 // A cut of what Tortoise's tab sends: a dropdown with its two icon buttons in a row, a file input, a normal button.
 const config: Config = {
@@ -219,5 +219,34 @@ describe("gallery (Stable Audio's spectrogram output)", () => {
       { file: v, kind: "video", caption: "" },
     ]);
     expect(galleryItems(undefined)).toEqual([]);
+  });
+});
+
+describe("audio components", () => {
+  const deps = { dependencies: [{ id: 0, api_name: "go", targets: [], inputs: [1], outputs: [2, 1], trigger_after: null, backend_fn: true }] };
+
+  it("is an input by Gradio's rule", () => {
+    expect(isAudioInput(deps, 1, undefined, null)).toBe(true); // read by an event, even if also written
+    expect(isAudioInput(deps, 2, undefined, null)).toBe(false); // only written
+    expect(isAudioInput(deps, 3, undefined, null)).toBe(true); // unused and empty
+    expect(isAudioInput(deps, 3, null, { url: "/x.wav" })).toBe(false);
+    expect(isAudioInput(deps, 1, false, null)).toBe(false);
+    expect(isAudioInput(deps, 2, true, null)).toBe(true);
+  });
+
+  it("draws an upload for an input and a placeholder for an output", async () => {
+    const e = await loaded({
+      version: "5",
+      layout: { id: 0, children: [{ id: 1 }, { id: 2 }] },
+      components: [
+        { id: 1, type: "audio", props: { label: "Reference", sources: "upload" } },
+        { id: 2, type: "audio", props: { label: "Result" } },
+      ],
+      dependencies: deps.dependencies as Config["dependencies"],
+    });
+    const html = renderToStaticMarkup(<Page engine={e} />);
+    expect(html).toContain("Click to upload");
+    expect(html).toContain("no audio yet");
+    expect(html).not.toContain("autoplay");
   });
 });

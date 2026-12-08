@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"net/url"
+	"runtime"
 	"strings"
 )
 
@@ -157,7 +158,7 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 			for _, fl := range p.Files {
 				m.Files = append(m.Files, File{Rel: fl.Rel, URL: base + escapePath(fl.Path), SHA256: fl.SHA256, Size: fl.Size})
 			}
-			out = append(out, m)
+			out = append(out, withEspeak(m, runtime.GOOS))
 		}
 	}
 	return out, nil

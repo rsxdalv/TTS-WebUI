@@ -122,6 +122,9 @@ func TestABundleCannotWriteOutsideTheModelFolder(t *testing.T) {
 
 func TestEspeakEnvPutsTheModelFolderFirst(t *testing.T) {
 	p, m, _ := bundleFixture(t, wheelFiles, nil)
+	if !p.Create(context.Background(), platform.Entry{Package: m.Package}, func(string) {}) {
+		t.Fatal("Create failed")
+	}
 	env := espeakEnv(p, []Model{m})
 	dir := filepath.Join(p.ModelDir(m), "espeak")
 	var path, data string
@@ -138,6 +141,50 @@ func TestEspeakEnvPutsTheModelFolderFirst(t *testing.T) {
 	}
 	if got := espeakEnv(p, []Model{{Package: "x"}}); got != nil {
 		t.Errorf("a model with no eSpeak got %v", got)
+	}
+}
+
+// A model installed before it brought its own eSpeak has no folder: the server must get a
+// copy that is there, not the missing one.
+func TestEspeakEnvSkipsAModelWithNoCopyOnDisk(t *testing.T) {
+	p, m, _ := bundleFixture(t, wheelFiles, nil)
+	if !p.Create(context.Background(), platform.Entry{Package: m.Package}, func(string) {}) {
+		t.Fatal("Create failed")
+	}
+	old := Model{Package: "audiocpp_old", Dir: "old", Espeak: "espeak"}
+	want := "ESPEAK_DATA_PATH=" + filepath.Join(p.ModelDir(m), "espeak")
+	for _, models := range [][]Model{{m, old}, {old, m}} {
+		if env := espeakEnv(p, models); len(env) != 2 || env[0] != want {
+			t.Errorf("env = %v, want %s first", env, want)
+		}
+	}
+	if env := espeakEnv(p, []Model{old}); env != nil {
+		t.Errorf("with no copy at all: %v", env)
+	}
+}
+
+func TestTheFamiliesThatNeedEspeakGetItOnWindows(t *testing.T) {
+	for family := range espeakFamilies {
+		m := withEspeak(Model{Family: family, License: "MIT"}, "windows")
+		if m.Espeak != "espeak" || len(m.Bundles) != 1 || m.Bundles[0].SHA256 != espeakBundle.SHA256 || !strings.Contains(m.License, "GPL") {
+			t.Errorf("%s: %+v", family, m)
+		}
+		if l := withEspeak(Model{Family: family}, "linux"); l.Espeak != "" || l.Bundles != nil {
+			t.Errorf("%s on linux uses the system's eSpeak, got %+v", family, l)
+		}
+	}
+	if m := withEspeak(Model{Family: "chatterbox"}, "windows"); m.Espeak != "" || m.Bundles != nil {
+		t.Errorf("a family with no eSpeak got one: %+v", m)
+	}
+	// Every family named is one the app offers, so a rename in the generated list shows up here.
+	offered := map[string]bool{}
+	for _, m := range Models {
+		offered[m.Family] = true
+	}
+	for family := range espeakFamilies {
+		if !offered[family] {
+			t.Errorf("%s is not an offered family", family)
+		}
 	}
 }
 

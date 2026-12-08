@@ -13,7 +13,7 @@ import {
   TextPanel,
   VoicePicker,
 } from "../kit";
-import { EspeakNote, LongText } from "../shared/preset";
+import { LongText } from "../shared/preset";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -59,7 +59,6 @@ const Speak = ({ run }: { run: Run }) => (
     }
     right={
       <>
-        <EspeakNote run={run} />
         <Delivery run={run} />
         <GenerateBar run={run} />
         <OutputPanel run={run} />
@@ -80,7 +79,6 @@ const LongRead = ({ run }: { run: Run }) => (
     }
     right={
       <>
-        <EspeakNote run={run} />
         <LongText run={run} />
         <Delivery run={run} />
         <GenerateBar run={run} label="Narrate" />

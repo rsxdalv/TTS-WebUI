@@ -64,6 +64,7 @@ type Server struct {
 	proc   *procs.Proc
 	port   int
 	models string // the sorted ids the running config holds
+	espeak string // the eSpeak folder the running server was started with, "" for none
 	// gen is the running generation, nil when there is none.
 	gen *generation
 	// rates are the sample rates read from a first clip, by model id.
@@ -221,7 +222,14 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 		ids = append(ids, m.ID)
 	}
 	key := strings.Join(ids, ",")
-	if s.proc != nil && s.proc.Running() && s.models == key {
+	// A reinstall can add eSpeak without changing the list of models, and the server only
+	// reads its environment at start.
+	env := espeakEnv(p, models)
+	espeak := ""
+	if len(env) > 0 {
+		espeak = env[0]
+	}
+	if s.proc != nil && s.proc.Running() && s.models == key && s.espeak == espeak {
 		return "http://127.0.0.1:" + strconv.Itoa(s.port), nil
 	}
 	if s.proc != nil && s.proc.Running() {
@@ -243,7 +251,7 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 		return "", err
 	}
 	var pl platform.Platform = p
-	if env := espeakEnv(p, models); len(env) > 0 {
+	if len(env) > 0 {
 		pl = p.WithEnv(env)
 	}
 	c, err := pl.Command(nil, []string{"server", "--config", confPath})
@@ -277,28 +285,27 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 			return "", fmt.Errorf("the audio.cpp server did not answer within %s: %s", wait, tail(proc.Lines(), 4))
 		}
 	}
-	s.proc, s.port, s.models = proc, port, key
+	s.proc, s.port, s.models, s.espeak = proc, port, key, espeak
 	return base, nil
 }
 
 // espeakEnv is what a model that is phonemized by eSpeak needs in the server's
-// environment: its folder first on PATH (the DLL is found by name) and as
-// ESPEAK_DATA_PATH (the folder that holds espeak-ng-data).
+// environment: a folder with eSpeak first on PATH (the DLL is found by name) and as
+// ESPEAK_DATA_PATH (the folder that holds espeak-ng-data). One server holds every installed
+// model, so one copy serves them all: the first that is on disk. A model installed before it
+// brought its own then speaks with another's.
 func espeakEnv(p *Platform, models []Model) []string {
-	var env []string
-	path := os.Getenv("PATH")
 	for _, m := range models {
 		if m.Espeak == "" {
 			continue
 		}
 		dir := filepath.Join(p.ModelDir(m), m.Espeak)
-		path = dir + string(os.PathListSeparator) + path
-		env = []string{"ESPEAK_DATA_PATH=" + dir}
+		if _, err := os.Stat(dir); err != nil {
+			continue
+		}
+		return []string{"ESPEAK_DATA_PATH=" + dir, "PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH")}
 	}
-	if env == nil {
-		return nil
-	}
-	return append(env, "PATH="+path)
+	return nil
 }
 
 func tail(lines []string, n int) string {

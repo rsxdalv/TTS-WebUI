@@ -45,8 +45,8 @@ type Model struct {
 	// are kept, next to the model's own files.
 	Bundles []Bundle
 	// Espeak is the folder of the model (holding espeak-ng.dll and espeak-ng-data)
-	// that the server gets on its PATH and as ESPEAK_DATA_PATH. Kokoro in
-	// audio.cpp v0.9.6 has no session option for it and loads eSpeak by name.
+	// that the server gets on its PATH and as ESPEAK_DATA_PATH: audio.cpp loads eSpeak
+	// by name (see espeakFamilies and, for Kokoro, handModels).
 	Espeak string
 
 	// Mode is how the server loads the model: "streaming" (the default; a client
@@ -205,28 +205,51 @@ var handModels = []Model{
 		DefaultVoice: "af_heart",
 		Source:       "kokoro_82m_q8_0",
 		Verified:     true,
-		License:      "Apache-2.0 (model); eSpeak NG GPL-3.0-or-later (phonemizer)",
+		License:      "Apache-2.0 (model); " + espeakLicense,
 		Files: []File{
 			{"kokoro-82m-q8_0.gguf", hf + "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
 				"9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47", 189550976},
 		},
-		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG,
-		// which the audio.cpp release does not ship: its library and data come from the
-		// espeakng-loader 0.2.4 Windows wheel on PyPI. Chinese needs none of it. eSpeak NG is
-		// GPL-3.0-or-later: the DLL is a separate file the server loads, not linked into anything
-		// here, but whoever redistributes that folder has the GPL's source obligations.
-		Bundles: []Bundle{{
-			Name:   "eSpeak NG (espeakng-loader 0.2.4, win_amd64)",
-			URL:    "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
-			SHA256: "41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7",
-			Size:   9437292,
-			Take: [][2]string{
-				{"espeakng_loader/espeak-ng.dll", "espeak/espeak-ng.dll"},
-				{"espeakng_loader/espeak-ng-data/", "espeak/espeak-ng-data/"},
-			},
-		}},
-		Espeak: "espeak",
+		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG
+		// (espeakBundle). Chinese needs none of it.
+		Bundles: []Bundle{espeakBundle},
+		Espeak:  "espeak",
 	},
+}
+
+// espeakBundle is eSpeak NG for Windows, which the audio.cpp release does not ship: its library
+// and data come from the espeakng-loader 0.2.4 wheel on PyPI. eSpeak NG is GPL-3.0-or-later: the
+// DLL is a separate file the server loads, not linked into anything here, but whoever
+// redistributes that folder has the GPL's source obligations.
+var espeakBundle = Bundle{
+	Name:   "eSpeak NG (espeakng-loader 0.2.4, win_amd64)",
+	URL:    "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
+	SHA256: "41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7",
+	Size:   9437292,
+	Take: [][2]string{
+		{"espeakng_loader/espeak-ng.dll", "espeak/espeak-ng.dll"},
+		{"espeakng_loader/espeak-ng-data/", "espeak/espeak-ng-data/"},
+	},
+}
+
+const espeakLicense = "eSpeak NG GPL-3.0-or-later (phonemizer)"
+
+// espeakFamilies are the families that phonemize with an eSpeak NG library loaded at run time:
+// the ones audio.cpp 0.9.6 has an espeak_library_path option for (Kokoro, which has none, is
+// hand-written). Piper without it fails with "Could not load eSpeak-ng" and speaks with it
+// (run on Windows); the other four were not run.
+var espeakFamilies = map[string]bool{"inflect_v2": true, "kitten_tts": true, "piper_tts": true, "sanotts": true, "zipvoice": true}
+
+// withEspeak gives a model of such a family its own copy of eSpeak on Windows. Elsewhere
+// audio.cpp looks for the system's eSpeak and the model is left alone.
+func withEspeak(m Model, goos string) Model {
+	if goos != "windows" || !espeakFamilies[m.Family] {
+		return m
+	}
+	m.Bundles = append(m.Bundles, espeakBundle)
+	m.Espeak = "espeak"
+	m.License += "; " + espeakLicense
+	return m
 }
 
 // Models is the hand-written models, then the ones models.generated.json offers

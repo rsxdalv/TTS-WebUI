@@ -1,6 +1,5 @@
 // Parts shared by the studios of the models with built-in voices.
 import React from "react";
-import { Link } from "react-router-dom";
 import { OptionSelect, OptionSlider, Panel, useClaim } from "../kit";
 import type { Run } from "../useRun";
 
@@ -52,21 +51,6 @@ export const OneVoice = ({ name, children }: { name: string; children?: React.Re
 export const Note = ({ children }: { children: React.ReactNode }) => (
   <p className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">{children}</p>
 );
-
-/**
- * For the models that turn text into phonemes with eSpeak-ng. The app only fetches eSpeak-ng with the Kokoro 82M
- * model, and the server finds it for every model once that one is installed.
- */
-export const EspeakNote = ({ run }: { run: Run }) =>
-  run.status.models.some((m) => m.family === "kokoro_tts" && m.installed) ? null : (
-    <p className="rounded-md border border-amber-300 p-3 text-xs text-amber-700">
-      This model needs eSpeak-ng to read text. The app downloads it together with{" "}
-      <Link className="underline" to="/audiocpp-ui/kokoro_tts">
-        Kokoro 82M
-      </Link>
-      ; without it, generation is likely to fail (not checked).
-    </p>
-  );
 
 /** "british_english_female" -> { base: "British English", gender: "♀" }. Ids with no gender keep an empty one. */
 export const splitVoice = (id: string) => {

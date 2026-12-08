@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
@@ -49,6 +50,31 @@ type validateResult struct {
 	Install float64        `json:"install_seconds"`
 	Run     float64        `json:"run_seconds"`
 	Files   []validateFile `json:"files,omitempty"`
+	// Heard is a speech-to-text model's transcript of the reference clip, and Match the part of
+	// the clip's words it has (low is expected of a model for another language).
+	Heard string  `json:"heard,omitempty"`
+	Match float64 `json:"match,omitempty"`
+}
+
+// wordMatch is the part of the words of want that are in got.
+func wordMatch(want, got string) float64 {
+	words := func(s string) []string {
+		return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	}
+	have := map[string]bool{}
+	for _, w := range words(got) {
+		have[w] = true
+	}
+	all, n := words(want), 0
+	for _, w := range all {
+		if have[w] {
+			n++
+		}
+	}
+	if len(all) == 0 {
+		return 0
+	}
+	return float64(n) / float64(len(all))
 }
 
 // minimalOptions are the cheapest values of the options that set how much work a run is, and
@@ -188,7 +214,7 @@ func TestValidateModels(t *testing.T) {
 			res.Install = time.Since(start).Seconds()
 
 			var reference []byte
-			if m.audioTask() || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
+			if m.audioTask() || m.task() == "asr" || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
 				res.Stage = "reference"
 				if err := install(validateReference); err != nil {
 					fail(err)
@@ -208,6 +234,31 @@ func TestValidateModels(t *testing.T) {
 			res.Stage = "run"
 			res.Options = minimalOptions(m)
 			start = time.Now()
+			if m.task() == "asr" {
+				// A speech-to-text model: it passes when it hears words in the clip. A transcript
+				// needs more than the 96 tokens a smoke run of a generator gets.
+				delete(res.Options, "max_tokens")
+				clip := reference
+				if limit := m.maxSeconds(); limit > 0 {
+					if w, err := readPCM16(clip); err == nil && w.frames() > limit*w.Rate {
+						w.Samples = w.Samples[:limit*w.Rate*w.Channels]
+						clip = w.bytes()
+					}
+				}
+				o, err := ServerFor(root).Transcribe(ctx, TranscribeRequest{Model: m.ID, Audio: clip, Language: "en", Options: res.Options})
+				if err != nil {
+					fail(err)
+					return
+				}
+				res.Run, res.Heard, res.Match = time.Since(start).Seconds(), o.Text, wordMatch(validateReferenceText, o.Text)
+				if strings.TrimSpace(o.Text) == "" {
+					fail(fmt.Errorf("the run answered, but heard nothing"))
+					return
+				}
+				res.OK, res.Stage = true, "done"
+				t.Logf("%s ok: heard %q (%.0f%% of the words) in %.0f s", pkg, o.Text, 100*res.Match, res.Run)
+				return
+			}
 			var made []ProcessFile
 			if m.audioTask() {
 				req := ProcessRequest{Model: m.ID, Audio: reference, Options: res.Options}

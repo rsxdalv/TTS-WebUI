@@ -100,9 +100,12 @@ type Options struct {
 	// Engines starts the engine processes that serve a model themselves. Nil: no
 	// model is served that way.
 	Engines Engines
-	// STT is the engine that serves /v1/audio/transcriptions. Nil: none does and
-	// the route answers 503.
+	// STT is the engine that serves /v1/audio/transcriptions. Nil: none does and,
+	// without a Transcriber that has a model, the route answers 503.
 	STT STT
+	// Transcriber serves the same route with models of this process (audio.cpp),
+	// chosen by model name (transcriptions_local.go). Nil: none.
+	Transcriber Transcriber
 	// RegisterWait is how long a request waits for a started engine to register
 	// its model. Zero is 90 seconds.
 	RegisterWait time.Duration

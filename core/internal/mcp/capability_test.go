@@ -36,6 +36,13 @@ func (f *fakeControl) GetJSON(_ context.Context, path string, out any) error {
 }
 
 func (f *fakeControl) PostJSON(_ context.Context, path string, body, out any) error {
+	if path == "/api/audiocpp/transcribe" {
+		raw, _ := json.Marshal(body)
+		var m map[string]any
+		_ = json.Unmarshal(raw, &m)
+		f.posts = append(f.posts, m)
+		return json.Unmarshal([]byte(`{"text":"hello world","seconds":1.5}`), out)
+	}
 	if path != "/api/audiocpp/speech" {
 		return fmt.Errorf("unexpected POST %s", path)
 	}
@@ -133,11 +140,11 @@ func TestSpeechToolsStayWithABackendAndProvidersJoin(t *testing.T) {
 	b, _ := NewBackend("http://127.0.0.1:1/v1")
 	cs := connectWith(t, Options{Providers: []Provider{AudioCPPProvider(&fakeControl{})}}, b)
 	_, names := toolsJSON(t, cs)
-	if len(names) != 5 {
+	if len(names) != 6 {
 		t.Fatalf("tools = %v", names)
 	}
 	_, names = toolsJSON(t, connectWith(t, Options{}, b))
-	if len(names) != 2 {
+	if len(names) != 3 {
 		t.Fatalf("without providers the server must be the old one: %v", names)
 	}
 }

@@ -20,11 +20,11 @@ import (
 // To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
 // and nothing is written if a request still failed):
 //
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit of audio-cpp/audio.cpp-gguf> -tasks tts -third-party -add-family moss_soundeffect,stable_audio -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,vibeasr,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 //
 // -add-family adds the families the platform runs as sound effects or music (task sfx or
-// music, run through audio.cpp's gen route), voice conversion (vc) or stem separation (sep):
-// each gets a task per package. Every family of the file gets its spec's request options
+// music, run through audio.cpp's gen route), voice conversion (vc), stem separation (sep) or
+// speech to text (asr): each gets a task per package. Every family of the file gets its spec's request options
 // (the ones a browser can fill: no file paths of the server). -also-offer offers those
 // packages besides their family's one default. -pin-file takes the commit of every other repository from an earlier output (here the
 // searcher's catalog, so both files agree). Without it each is read at its main branch of
@@ -65,8 +65,8 @@ type genPackage struct {
 	Name  string   `json:"name"`
 	GGUF  string   `json:"gguf"`
 	GGUFs []string `json:"ggufs"`
-	// Task is "sfx", "music", "vc" or "sep" for a package the generator was told to add with
-	// -add-family; empty for text to speech.
+	// Task is "sfx", "music", "vc", "sep" or "asr" for a package the generator was told to add
+	// with -add-family; empty for text to speech.
 	Task string `json:"task"`
 	// Repo and Revision are set when the package is not in the file's own repository:
 	// its files are read from that repository at that commit.
@@ -143,15 +143,19 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 				m.Repo = repo
 			}
 			switch p.Task {
-			case "sfx", "music", "vc", "sep":
+			case "sfx", "music", "vc", "sep", "asr":
 				m.Task = p.Task
 			}
+			// A speech model whose family also transcribes (LFM2.5-Audio, FireRedAudio ...): the
+			// same files serve both, as a second entry of the server config (asrID).
+			m.AlsoASR = m.Task == "" && hasTask(f.Tasks, "asr")
 			m.Options = f.Options // text to speech models have them too (Maya1's instruct)
 			if len(f.Voices) > 0 {
 				m.DefaultVoice = f.Voices[0]
 			}
 			for _, md := range f.Modes {
-				if md == "streaming" {
+				// Transcription runs the whole recording at once (POST /v1/tasks/run).
+				if md == "streaming" && m.Task != "asr" {
 					m.Mode = "streaming"
 				}
 			}

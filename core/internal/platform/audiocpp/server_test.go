@@ -70,6 +70,10 @@ func fakeServer() {
 				task = m.Task
 			}
 		}
+		if task == "asr" { // audio in, text out (transcribe_test.go)
+			fakeTranscribe(w, r, raw)
+			return
+		}
 		if task == "vc" || task == "sep" { // audio in (audiotask_fake_test.go)
 			fakeAudioTask(w, r, task, raw)
 			return

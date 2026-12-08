@@ -198,6 +198,10 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}
 		ms = append(ms, mc)
+		if m.AlsoASR {
+			mc.ID, mc.Task, mc.Mode, mc.Preset = m.asrID(), "asr", "offline", nil
+			ms = append(ms, mc)
+		}
 	}
 	conf["models"] = ms
 	return json.MarshalIndent(conf, "", "  ")
@@ -438,6 +442,9 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	}
 	if m.audioTask() {
 		return Clip{}, refuse("%q is a %s model: it takes audio, not text (POST process)", m.ID, m.task())
+	}
+	if m.task() == "asr" {
+		return Clip{}, refuse("%q transcribes speech: it takes audio, not text (POST transcribe)", m.ID)
 	}
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")

@@ -34,15 +34,17 @@ func envValue(env []string, key string) string {
 }
 
 // mountOpenAIAPI makes the listener (not started) and mounts its control API on mux.
-func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager, ffmpeg func() string) *openaiapi.Server {
+func mountOpenAIAPI(mux *http.ServeMux, p platform.Platform, cfg *appconfig.Store, token string, cat *extcatalog.Store, procs *extprocs.Manager, ffmpeg func() string, stt openaiapi.Transcriber) *openaiapi.Server {
 	env := commandEnv(p)
 	srv := openaiapi.New(openaiapi.Options{
 		Config:  cfg,
 		Engines: engineAPI{cat: cat, procs: procs},
 		STT:     engineAPI{cat: cat, procs: procs},
-		FFmpeg:  ffmpeg,
-		Lookup:  func(k string) string { return envValue(env, k) },
-		Logf:    func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
+		// The audio.cpp speech-to-text models, asked for by their ids.
+		Transcriber: stt,
+		FFmpeg:      ffmpeg,
+		Lookup:      func(k string) string { return envValue(env, k) },
+		Logf:        func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	})
 	mux.Handle(openaiapi.Prefix, srv.Handler(token))
 	return srv

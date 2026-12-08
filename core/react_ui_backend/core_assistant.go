@@ -452,8 +452,8 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Besides the two speech tools, the capability tools reach every installed audio.cpp model and
-	// Python extension (speech, sound effects, music) without a tool per model.
-	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Providers: []mcp.Provider{
+	// Python extension (speech, sound effects, music, speech to text) without a tool per model.
+	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Clips: appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")}, Providers: []mcp.Provider{
 		mcp.AudioCPPProvider(coreControl{a.d.Core}),
 		mcp.PagesProvider(enginePages{root: a.d.Root, auth: a.d.GradioAuth, core: a.d.Core}),
 	}})

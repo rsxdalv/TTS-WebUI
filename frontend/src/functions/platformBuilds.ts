@@ -24,7 +24,7 @@ export type PlatformBuild = {
   description?: string;
   /** Badges of the entry when it is new (the runtime, "onnx"), not part of its title. */
   tags?: string[];
-  /** What the model does ("sfx", "music", "vc", "sep"; absent or "tts" = speech): picks the menu group of a new entry. */
+  /** What the model does ("sfx", "music", "vc", "sep", "asr"; absent or "tts" = speech): picks the menu group of a new entry. */
   task?: string;
 };
 
@@ -36,6 +36,7 @@ const TASK_GROUP: Record<string, { id: string; title: string }> = {
   music: { id: "audio-music-generation", title: "Audio/Music Generation" },
   vc: { id: "audio-conversion", title: "Audio Conversion" },
   sep: { id: "audio-conversion", title: "Audio Conversion" },
+  asr: { id: "speech-to-text", title: "Speech-to-Text" },
 };
 
 export const groupOfTask = (task?: string) => (task && TASK_GROUP[task]) || TEXT_TO_SPEECH;

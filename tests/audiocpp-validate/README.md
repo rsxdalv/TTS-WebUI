@@ -24,6 +24,7 @@ and per package `result.json`, `server.log`, the WAVs, and `<package>.test.log`.
 
 - Watch with `git fetch origin claude/audiocpp-validate-<batch>` and read the files with `git show`.
 - Package names are `audiocpp_<id>` of `core/internal/platform/audiocpp/models.generated.json` (and `models.go` for the two hand-written ones).
-- Cloning, conversion and separation models first install `pocket_tts_small` (110 MB) to make their input clips.
+- Cloning, conversion, separation and speech-to-text models first install `pocket_tts_small` (110 MB) to make their input clips.
+- A speech-to-text model passes when it hears words; `heard` and `match` in its `result.json` say which (the clip is English).
 - A cloud machine has little disk and memory: keep a batch's largest model under about 8 GB. `minimax_h3` (31 GB) cannot be validated there.
 - Models that need eSpeak use the system's on Linux; the Windows eSpeak download is not exercised.

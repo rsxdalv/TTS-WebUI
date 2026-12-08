@@ -15,12 +15,16 @@ export type UiModel = Model & {
   commercial_use?: string;
   verified?: boolean;
   variant_label?: string;
+  /** The model turns speech into text (task "asr", or a speech model whose family does both). */
+  transcribes?: boolean;
+  /** The longest recording it hears, when it has a limit. */
+  max_seconds?: number;
 };
 
 export type UiStatus = Omit<Status, "models"> & { models: UiModel[] };
 
 /** The section of the studio index a family is listed in. */
-export type UiGroup = "preset" | "clone" | "design" | "expressive" | "music" | "convert";
+export type UiGroup = "preset" | "clone" | "design" | "expressive" | "music" | "convert" | "stt";
 
 export type FamilyView = {
   /** In the address as ?view=. */
@@ -29,6 +33,11 @@ export type FamilyView = {
   label: string;
   /** One line under the tabs. */
   hint?: string;
+  /**
+   * "transcribe" for a speech-to-text view of a model whose task is speech (LFM-Audio, FireRedAudio, Ming): the
+   * run then takes audio and answers text. A model whose task is asr transcribes in every view.
+   */
+  kind?: "transcribe";
   View: React.FC<{ run: Run }>;
 };
 

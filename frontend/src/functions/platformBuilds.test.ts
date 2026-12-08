@@ -79,11 +79,18 @@ describe("addBuilds", () => {
 
   it("puts voice conversion and separation in Audio Conversion, speech and unknown tasks in Text-to-Speech", () => {
     const g = groups();
-    addBuilds(g, [build("vc", { task: "vc" }), build("sep", { task: "sep" }), build("t", { task: "tts" }), build("odd", { task: "asr" }), build("none")]);
+    addBuilds(g, [build("vc", { task: "vc" }), build("sep", { task: "sep" }), build("t", { task: "tts" }), build("odd", { task: "align" }), build("none")]);
     expect(g.map((x) => x.id)).toEqual(["text-to-speech", "audio-conversion"]);
     expect(g[0].entries.map((e) => e.title)).toEqual(["Kokoro", "t", "odd", "none"]);
     expect(g[1]).toMatchObject({ title: "Audio Conversion" });
     expect(g[1].entries.map((e) => e.title)).toEqual(["vc", "sep"]);
+  });
+
+  it("puts speech-to-text in Speech-to-Text", () => {
+    const g = groups();
+    addBuilds(g, [build("w", { task: "asr" })]);
+    expect(g.map((x) => x.id)).toEqual(["text-to-speech", "speech-to-text"]);
+    expect(g[1].entries.map((e) => e.title)).toEqual(["w"]);
   });
 
   it("still joins the entry it is a build of, whatever its task", () => {

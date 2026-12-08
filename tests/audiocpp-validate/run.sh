@@ -94,10 +94,53 @@ if [ ! -f "$DEST/platform.json" ]; then
   rm -rf "$ROOT/dl" "$ROOT/unpack"
 fi
 export LD_LIBRARY_PATH="$DEST/bin:$DEST/bin/lib:${LD_LIBRARY_PATH:-}"
+
+# The release is built on Ubuntu 26.04 (GLIBC 2.43) and these machines are older. Unpack that
+# release's runtime libraries into a private folder and point this one program at them: the
+# machine's own libraries are not touched.
+SERVERBIN="$DEST/bin/audiocpp_server"
+if ldd "$SERVERBIN" 2>&1 | grep -q "not found"; then
+  SYS="$ROOT/sysroot"
+  MIRROR="http://archive.ubuntu.com/ubuntu"
+  mkdir -p "$SYS" "$ROOT/debs"
+  curl -fsSL -m 300 "$MIRROR/dists/resolute/main/binary-amd64/Packages.xz" | xz -d >"$ROOT/debs/Packages" ||
+    die "newer glibc: the package index did not download"
+  for name in libc6 libstdc++6 libgcc-s1 libgomp1; do
+    # One field per line: remember the package, take the first Filename and SHA256 of it.
+    read -r file sum < <(awk -v want="Package: $name" '
+      $0 == want { found = 1 }
+      found && /^Filename: / { f = $2 }
+      found && /^SHA256: / { s = $2 }
+      found && /^$/ { exit }
+      END { print f, s }' "$ROOT/debs/Packages")
+    [ -n "$file" ] || die "newer glibc: $name is not in the index"
+    curl -fsSL -m 600 "$MIRROR/$file" -o "$ROOT/debs/$name.deb" || die "newer glibc: $name did not download"
+    echo "$sum  $ROOT/debs/$name.deb" | sha256sum -c - >/dev/null || die "newer glibc: $name checksum mismatch"
+    dpkg-deb -x "$ROOT/debs/$name.deb" "$SYS" || die "newer glibc: $name did not unpack"
+    echo "private $file" >>"$OUT/environment.txt"
+  done
+  LOADER="$(find "$SYS" -type f -name 'ld-linux-x86-64.so.2' | head -1)"
+  [ -n "$LOADER" ] || die "newer glibc: no loader in libc6"
+  if ! command -v patchelf >/dev/null; then
+    SUDO=""
+    [ "$(id -u)" != 0 ] && SUDO="sudo -n"
+    $SUDO apt-get install -y -qq patchelf >>"$OUT/environment.txt" 2>&1 ||
+      pip install -q patchelf >>"$OUT/environment.txt" 2>&1 || die "newer glibc: patchelf could not be installed"
+  fi
+  patchelf --set-interpreter "$LOADER" --force-rpath --set-rpath "$(dirname "$LOADER"):$DEST/bin" "$SERVERBIN" ||
+    die "newer glibc: patchelf failed"
+  rm -rf "$ROOT/debs"
+fi
+
+# Stop here, before any model is downloaded, if the program still cannot start.
 {
-  echo "--- audiocpp_server"
-  ldd "$DEST/bin/audiocpp_server" | grep -i "not found" || echo "all libraries found"
-} >>"$OUT/environment.txt" 2>&1
+  echo "--- audiocpp_server --help"
+  timeout 60 "$SERVERBIN" --help 2>&1 | head -5
+} >>"$OUT/environment.txt"
+if sed -n '/^--- audiocpp_server --help/,$p' "$OUT/environment.txt" |
+  grep -q "GLIBC\|GLIBCXX\|error while loading\|symbol lookup\|cannot execute\|Segmentation\|No such file"; then
+  die "audio.cpp does not start on this machine"
+fi
 publish "platform ready"
 
 for pkg in ${MODELS//,/ }; do

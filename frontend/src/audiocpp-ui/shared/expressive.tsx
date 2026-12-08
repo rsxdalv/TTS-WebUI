@@ -273,7 +273,7 @@ export const LongFormPanel = ({
         label="Where to cut"
         choices={modes.map((m) => ({ value: m, label: CHUNK_MODES[m] ?? m }))}
       />
-      <OptionSlider run={run} name="max_tokens" label="Max tokens" min={0} max={8192} step={64} />
+      <OptionSlider run={run} name="max_tokens" label="Max tokens" min={run.option("max_tokens")?.min ?? 0} max={8192} step={1} />
       {children}
     </Panel>
   );

@@ -1,6 +1,5 @@
 import React from "react";
 import { AudioPlayer } from "./MemoizedWaveSurferPlayer";
-import { WaveSurferOptions } from "wavesurfer.js";
 import { sendToDemucs } from "../tabs/DemucsParams";
 import { sendToMusicgen } from "../tabs/MusicgenParams";
 import { sendToVocos } from "../tabs/VocosParams";
@@ -24,7 +23,8 @@ import {
 import { Label } from "./ui/label";
 import { SingleFileUpload } from "./SingleFileUpload";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { DownloadButton } from "./DownloadButton";
+
+export { AudioPlayer };
 
 export const AudioInput = ({
   callback,
@@ -59,12 +59,7 @@ export const AudioInput = ({
           <XIcon className="ml-2 w-5 h-5" />
         </Button>
       </div>
-      <AudioPlayerWithConfig
-        // height={100}
-        height="auto"
-        volume={0.4}
-        url={url}
-      />
+      <AudioPlayer url={url} />
     </div>
   ) : (
     <SingleFileUpload
@@ -83,14 +78,20 @@ export const AudioOutput = ({
   filter,
   metadata,
   className,
+  autoplay,
+  showDownload,
+  downloadName,
   ...props
 }: {
-  audioOutput?: GradioFile;
+  audioOutput?: Partial<GradioFile> & Pick<GradioFile, "url">;
   label: string;
   funcs?: Record<string, (audio: string | undefined | any) => void>;
   filter?: string[];
   metadata?: any;
   className?: string;
+  autoplay?: boolean;
+  showDownload?: boolean;
+  downloadName?: string;
 }) => {
   return (
     <div className={cn("w-full cell", className)} {...props}>
@@ -126,9 +127,12 @@ export const AudioOutput = ({
         )}
       </div>
       {audioOutput ? (
-        <>
-          <AudioPlayerWithConfig volume={0.4} url={audioOutput.url} />
-        </>
+        <AudioPlayer
+          url={audioOutput.url}
+          autoplay={autoplay}
+          showDownload={showDownload}
+          downloadName={downloadName}
+        />
       ) : (
         <div className="w-full h-1">&nbsp;</div>
       )}
@@ -149,44 +153,13 @@ const sendToFuncs = {
 
 const listOfFuncs = Object.keys(sendToFuncs);
 
-const AudioPlayerWithConfig = ({
-  ...props
-}: Omit<WaveSurferOptions, "container"> & {
-  volume?: number;
-}) => (
-  <AudioPlayer
-    volume={props.volume || 0.4}
-    height={50}
-    cursorWidth={2}
-    cursorColor="rgb(52, 128, 163)"
-    autoplay={false}
-    normalize={true}
-    dragToSeek={true}
-    minPxPerSec={20}
-    waveColor={"rgb(129, 144, 150)"}
-    // progressColor={"darkorange"}
-    sampleRate={44100}
-    barWidth={2}
-    barGap={3}
-    barRadius={10}
-    // barWidth={3}
-    // barGap={2}
-    // barRadius={2}
-
-    // waveColor="#ffa500"
-    progressColor="rgb(78, 158, 196)"
-    {...props}
-  />
-);
-// mediaControls={true}
-
 const AudioFuncs = ({
   filter: outputFilters,
   funcs,
   url,
   metadata,
-  name,
-}: Omit<WaveSurferOptions, "container"> & {
+}: {
+  url?: string;
   filter?: string[];
   metadata?: any;
   funcs?: Record<

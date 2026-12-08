@@ -8,6 +8,7 @@ import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import type { OnnxEngine as Engine } from "../functions/onnxEngines";
 import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 import OnnxOverview from "./onnxOverview";
+import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
 
 type Clip = {
   folder: string;
@@ -294,7 +295,11 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
           {/* the full address: "Send to..." targets read a bare path from disk, not from this app */}
-          <AudioOutput label="Output" audioOutput={{ url: getWebuiURLWithHost(clip.wav) }} />
+          <AudioOutput
+            label="Output"
+            audioOutput={{ url: getWebuiURLWithHost(clip.wav) }}
+            filter={SEND_TO_WITHOUT_AUDIO}
+          />
           <div className="text-sm text-gray-600">
             {clip.seconds.toFixed(1)} s, saved as <code>{clip.folder}</code>.{" "}
             <Link className="underline" to="/outputs/outputs">

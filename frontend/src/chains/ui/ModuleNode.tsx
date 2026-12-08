@@ -49,6 +49,8 @@ const PortAudio = ({ value, label }: { value: Value; label?: string }) =>
       <AudioPlayer
         url={value.url}
         compact
+        // Full volume: the compact player has no slider to turn it up with.
+        volume={1}
         showDownload
         downloadName={value.name}
         className="nodrag nowheel gap-1"

@@ -112,7 +112,8 @@ export const NPZVoiceDropdown = ({
         </Button>
       </div>
       {clip && clip.voice === selected && (
-        <AudioPlayer key={clip.take} url={clip.url} compact autoplay />
+        // Full volume: the compact player has no slider to turn it up with.
+        <AudioPlayer key={clip.take} url={clip.url} compact autoplay volume={1} />
       )}
     </div>
   );

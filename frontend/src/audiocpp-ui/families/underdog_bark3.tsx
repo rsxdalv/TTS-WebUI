@@ -27,7 +27,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "English only; there is no language to pick.",
           "It can be told which names and terms to expect.",
           "For a long recording, check that nothing is missing; the settings under Long recordings cut it into pieces.",
-          "Upstream status: community. It has not been run in this app yet.",
+          "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

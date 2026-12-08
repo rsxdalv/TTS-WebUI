@@ -21,7 +21,7 @@ const Transcribe = ({ run }: { run: Run }) => (
         points={[
           "25 European languages, with punctuation and capitals.",
           "Good first choice for meetings, interviews and subtitles.",
-          "Upstream status: community. It has not been run in this app yet.",
+          "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

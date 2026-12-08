@@ -17,7 +17,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "The recording is processed whole, not cut into pieces: if a long one fails, trim it and send it in parts.",
           "There is nothing to set: the language is fixed and the model has no other controls.",
           "Licence: Applied Brain Research Open License v1.1; commercial use is conditional.",
-          "Upstream status: supported. It has not been run in this app yet.",
+          "Upstream status: supported. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

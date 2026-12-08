@@ -139,7 +139,7 @@ const Transcribe = ({ run }: { run: Run }) => (
         points={[
           "18 spoken languages, or automatic.",
           "Pieces up to 300 seconds are heard whole by default.",
-          "Experimental upstream, with a conditional commercial licence. Transcription has not been run in this app.",
+          "Experimental upstream, with a conditional commercial licence. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

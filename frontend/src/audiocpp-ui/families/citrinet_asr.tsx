@@ -16,7 +16,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "English only. Other languages are not recognised, and there is no language to pick.",
           "The smallest speech-to-text model here (38 MB): useful for a quick draft, dictation or a first check that transcription works.",
           "For word times, punctuation you can rely on or other languages, pick a larger model such as Parakeet-TDT.",
-          "Upstream status: supported. It has not been run in this app yet.",
+          "Upstream status: supported. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

@@ -60,7 +60,7 @@ const Transcribe = ({ run }: { run: Run }) => {
             "151 languages in a 1 billion parameter model (about 3.9 GB download); expect weaker results in the less common ones.",
             "Gives text without times. For subtitles, use OWSM or another model with word times.",
             "Translation quality and the languages it can translate into are not documented well; check the result.",
-            "It has not been run in this app yet.",
+            "Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

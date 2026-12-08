@@ -55,7 +55,7 @@ const Transcribe = ({ run }: { run: Run }) => {
           points={[
             "English only here: Kroko has one model file per language, and this is the English one (159 MB).",
             "Licence CC-BY-SA.",
-            "Upstream status: community. It has not been run in this app yet.",
+            "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

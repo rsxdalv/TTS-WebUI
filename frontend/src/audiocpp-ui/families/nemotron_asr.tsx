@@ -60,7 +60,7 @@ const Transcribe = ({ run }: { run: Run }) => {
             "40 languages and regional variants. 0.9 GB.",
             "No speaker labels here: they need output from a separate diarization model.",
             "Whole recordings only; no live transcription.",
-            "It has not been run in this app yet.",
+            "Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

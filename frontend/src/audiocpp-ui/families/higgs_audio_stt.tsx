@@ -32,7 +32,7 @@ const Transcribe = ({ run }: { run: Run }) => {
           points={[
             "English only. There is no translation and no subtitles, since it returns no times.",
             "A 3 GB download.",
-            "It has not been run in this app yet.",
+            "Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

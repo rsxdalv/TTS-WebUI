@@ -36,7 +36,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Chinese, English and Japanese. Naming the language can help on short or mixed clips.",
           "No word or segment times and no speaker labels.",
           "The download is hosted by the model's maker, not by audio.cpp.",
-          "Upstream status: work in progress. It has not been run in this app yet.",
+          "Upstream status: work in progress. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

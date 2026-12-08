@@ -118,7 +118,7 @@ const Transcribe = ({ run }: { run: Run }) => (
         points={[
           "The same install as the Speak tab: nothing more to download.",
           "A recording longer than 30 seconds is cut into pieces, each transcribed on its own.",
-          "Transcription has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

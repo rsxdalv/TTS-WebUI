@@ -1,8 +1,14 @@
 # audio.cpp studios: speech to text
 
 Added 2026-12-08. All 38 audio.cpp families that can transcribe and have a supported download are installable (Extensions
-page) and have a studio at `/audiocpp-ui/<family>`. **No speech-to-text model was downloaded or run.** Everything about
-what a model does comes from audio.cpp v0.9.6's specs, docs and source.
+page) and have a studio at `/audiocpp-ui/<family>`.
+
+**Cloud smoke test (2026-12-08, Linux CPU, one short English clip):** 35 models run, 34 passed, VibeASR failed to load.
+31 wrote the sentence out exactly. GigaAM and Haas (Russian, Japanese) returned noise, which says nothing about their own
+languages; SAMSONE described the clip instead. FireRedAudio and Ming were not tried as transcribers and Nemotron
+Transcribe was not run. Per model: `documentation/audiocpp-validate/RESULTS.md`. Word times, speakers, translation, long
+recordings and the studios with a real model are untested. What the rest of this page says about a model comes from
+audio.cpp v0.9.6's specs, docs and source.
 
 ## What was checked
 
@@ -27,14 +33,14 @@ The app must be restarted to pick up the new models and routes.
 
 ## Families
 
-Sizes are download sizes. "Unrun" applies to every row and is not repeated.
+Sizes are download sizes. The smoke test above says nothing about the settings and limits in these rows.
 
 | Family | MB | Gives | Page offers | Issues and unknowns |
 |---|---:|---|---|---|
 | `citrinet_asr` | 38 | text, English | nothing to set | Punctuation and times unknown |
 | `moonshine_asr` | 57 | text, English | chunking | |
 | `kroko_asr` | 159 | words | names and terms, decoding, pause splitting | The package is English only (the family lists 10 languages) |
-| `samsone` | 191 | text, English | instruction | 30 s at most. The default "Transcribe the speech." is a guess: its own default describes the audio |
+| `samsone` | 191 | descriptions, English | question about the clip | **Not a transcriber** in testing. 30 s at most. Last choice for `whisper-1` |
 | `whistle_asr` | 210 | text, 7 languages | language | 30 s at most, refused only after sending |
 | `sense_asr` | 242 | words with the switch | language, written form, tags, word times | Chunking is forced away from the voice detector, which is not shipped |
 | `niagara_asr` | 243 | text, English | nothing to set | No chunking: a long recording may run out of memory |
@@ -48,7 +54,7 @@ Sizes are download sizes. "Unrun" applies to every row and is not repeated.
 | `fun_asr_nano` | 996 | text | language, digits, chunking | Context prompt not sent. Upstream "wip" |
 | `phonon2_asr` | 1128 | words, English | names and terms, chunking | |
 | `underdog_bark3` | 1241 | words, English | names and terms, word times, chunking | Hotword separator not documented |
-| `vibeasr` | 1624 | text | plain or JSON, context | **Expected not to load**: see below |
+| `vibeasr` | 1624 | text | plain or JSON, context | **Does not load**: see below |
 | `crisperwhisper` | 1636 | words | language, verbatim or clean, word times | Non-commercial. Its verbatimize and align modes are not offered |
 | `lfm2_audio` | 1737 | text, English | Transcribe tab | Speech model that also transcribes |
 | `moss_transcribe_diarize` | 1748 | speakers and segments | instruction, token limit | Hitting the token limit is an error. Answer shape unverified |
@@ -76,7 +82,7 @@ Sizes are download sizes. "Unrun" applies to every row and is not repeated.
 
 - **VibeASR:** Microsoft's GGUF files use tensor type numbers audio.cpp does not read until
   `tools/community_models/convert_vibeasr_gguf.py` has rewritten them. The app installs the files as published, so loading
-  should fail with audio.cpp's own message. Fixing it means doing that rewrite at install.
+  fails (confirmed in the cloud). Fixing it means doing that rewrite at install.
 - The audio.cpp release likely ships no voice-detector file, so "vad" chunking is removed from the choices. Not confirmed
   by looking inside the release archive.
 - No resampler library is shipped, so every recording is sent as 16 kHz mono.
@@ -86,8 +92,8 @@ Sizes are download sizes. "Unrun" applies to every row and is not repeated.
 
 ## Validation
 
-`tests/audiocpp-validate/run.sh` now has a speech-to-text branch: it transcribes the English clip PocketTTS Small makes and
-records what was heard and how much of the sentence matched. No batch has been run.
+`tests/audiocpp-validate/run.sh` has a speech-to-text branch: it transcribes the English clip PocketTTS Small makes and
+records what was heard and how much of the sentence matched.
 
 ## Code
 

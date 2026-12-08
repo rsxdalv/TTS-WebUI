@@ -15,7 +15,8 @@ import (
 type audioCppSTT struct{ root paths.Root }
 
 // Models are the installed ones: speech-to-text models first, the smallest of them first (what
-// "whisper-1" gets when there is no Whisper engine), then speech models that also transcribe.
+// "whisper-1" gets when there is no Whisper engine), then speech models that also transcribe,
+// and last SAMSONE, which describes audio rather than writing out the words.
 func (a audioCppSTT) Models(ctx context.Context) []string {
 	st := audiocpp.Status(ctx, a.root)
 	if !st.Ready {
@@ -29,6 +30,8 @@ func (a audioCppSTT) Models(ctx context.Context) []string {
 	}
 	rank := func(m audiocpp.ModelInfo) int {
 		switch {
+		case m.Family == "samsone":
+			return 3
 		case m.Task != "asr":
 			return 2
 		case m.MaxSeconds > 0:

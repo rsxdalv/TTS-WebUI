@@ -29,7 +29,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Danish only. There is no language setting and no translation.",
           "The licence does not allow commercial use.",
           "About a 2.7 GB download.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

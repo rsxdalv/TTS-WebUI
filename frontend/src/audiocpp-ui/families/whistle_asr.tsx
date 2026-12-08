@@ -22,7 +22,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "English, German, French, Spanish, Italian, Dutch and Polish.",
           "At most 30 seconds per run. A longer recording is refused, not cut.",
           "No speaker labels and no word times.",
-          "Upstream status: experimental. It has not been run in this app yet.",
+          "Upstream status: experimental. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

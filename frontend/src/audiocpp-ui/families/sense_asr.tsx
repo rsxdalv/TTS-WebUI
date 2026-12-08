@@ -63,7 +63,7 @@ const Transcribe = ({ run }: { run: Run }) => {
             "Small and quick; strongest on Chinese, Cantonese, English, Japanese and Korean.",
             "Equal pieces can split a word where two pieces meet.",
             "Licence: FunASR Model Open Source License v1.1; read it before you rely on it.",
-            "Upstream status: community. It has not been run in this app yet.",
+            "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

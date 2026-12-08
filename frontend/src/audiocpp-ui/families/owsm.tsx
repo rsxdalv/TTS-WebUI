@@ -64,7 +64,7 @@ const Transcribe = ({ run }: { run: Run }) => {
             "151 languages in a small model (about 0.3 GB); expect much weaker results in the less common ones.",
             "Works in 30 second windows.",
             "Translation quality and the languages it can translate into are not documented well; check the result.",
-            "It has not been run in this app yet.",
+            "Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

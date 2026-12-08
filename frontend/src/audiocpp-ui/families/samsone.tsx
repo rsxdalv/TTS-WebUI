@@ -1,32 +1,32 @@
-// SAMSONE: a small English audio-language model. It follows an instruction about a clip of at most 30 seconds.
+// SAMSONE: a small English audio-language model. It answers about a clip of at most 30 seconds; it is not a transcriber.
 import React from "react";
 import { OptionText, Panel } from "../kit";
 import { About, TranscribeStudio } from "../shared/stt";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
-const TRANSCRIBE = "Transcribe the speech.";
+const WORDS = "What words are spoken?";
 
 const Transcribe = ({ run }: { run: Run }) => (
   <TranscribeStudio
     run={run}
     inputTitle="Short English clip"
     inputHint="A file or a microphone recording of English speech, trimmed to what matters. It is not saved."
-    note="Plain text only: no word times and no speakers."
+    note="It tends to describe the clip instead of writing out the words."
     settings={
       <Panel
         title="Instruction"
-        description="The model does what this says. Left empty, the app asks it to transcribe."
+        description="What to ask about the clip. Left empty, the app asks it to transcribe, which it may not do."
       >
         <OptionText
           run={run}
           name="instruct"
           label="What to do with the clip"
           rows={2}
-          placeholder={TRANSCRIBE}
+          placeholder="Describe the audio."
           suggestions={[
-            { label: "Transcribe", value: TRANSCRIBE },
             { label: "Describe the sound", value: "Describe the audio." },
+            { label: "Ask for the words", value: WORDS },
           ]}
         />
       </Panel>
@@ -35,9 +35,8 @@ const Transcribe = ({ run }: { run: Run }) => (
       <About
         points={[
           "English only, 30 seconds at most: cut a longer recording into pieces.",
-          "A general instruction-following model, so its answer may add words or describe instead of transcribing. Check it against the audio.",
-          "The best wording of the instruction is not documented.",
-          "Licence for commercial use is unclear upstream. It has not been run in this app yet.",
+          "An audio-describing model: in testing it described the clip however it was asked for the words. Use another model to transcribe.",
+          "Licence for commercial use is unclear upstream.",
         ]}
       />
     }
@@ -46,7 +45,7 @@ const Transcribe = ({ run }: { run: Run }) => (
 
 const ui: FamilyUi = {
   title: "SAMSONE",
-  tagline: "Small English model that transcribes or describes a clip of up to 30 seconds. 0.2 GB.",
+  tagline: "Describes an English clip of up to 30 seconds. Not a reliable transcriber. 0.2 GB.",
   group: "stt",
   views: [{ id: "transcribe", label: "Transcribe", View: Transcribe }],
 };

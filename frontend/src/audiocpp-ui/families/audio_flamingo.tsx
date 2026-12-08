@@ -44,7 +44,7 @@ const Listen = ({ run }: { run: Run }) => (
           "English only. It can answer questions about a recording as well as transcribe it.",
           "Answers to questions are generated text and can be wrong or made up.",
           "Not for commercial use (the model's licence).",
-          "A large download (about 5 GB). It has not been run in this app yet.",
+          "A large download (about 5 GB). Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

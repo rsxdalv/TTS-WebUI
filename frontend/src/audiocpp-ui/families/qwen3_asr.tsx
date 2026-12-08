@@ -25,7 +25,7 @@ const Transcribe = ({ run }: { run: Run }) => {
           points={[
             "About 30 languages, including Chinese, Cantonese, English, Japanese, Korean, Arabic and the large European ones.",
             "Word times need the separate Qwen3 forced aligner, which the app does not install.",
-            "It has not been run in this app yet.",
+            "Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

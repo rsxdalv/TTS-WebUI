@@ -37,7 +37,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Built for Danish; it lists 15 languages in all.",
           "The licence does not allow commercial use.",
           "The files are hosted by a third party, not in audio.cpp's own repository.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

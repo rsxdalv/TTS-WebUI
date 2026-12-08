@@ -38,7 +38,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "English, German, Spanish and French only. With no choice it assumes English.",
           "Can translate while it transcribes: set a different language under Write it in.",
           "Long recordings are cut into pieces of up to 40 seconds.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

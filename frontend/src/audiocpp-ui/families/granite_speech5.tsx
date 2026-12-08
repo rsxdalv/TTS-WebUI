@@ -44,7 +44,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Hears English, French, German, Spanish, Portuguese and Japanese; translates into those, Italian or Chinese.",
           "audio.cpp's keyword list (names to listen for) cannot be sent from this app yet.",
           "A 3 GB download. audio.cpp marks it as meant for the CPU.",
-          "Upstream status: community. It has not been run in this app yet.",
+          "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

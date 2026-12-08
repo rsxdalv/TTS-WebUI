@@ -37,7 +37,7 @@ const Transcribe = ({ run }: { run: Run }) => {
           points={[
             "English only.",
             "Can favour your own names and terms, which most transcription models cannot.",
-            "About 1.1 GB. Upstream status: community. It has not been run in this app yet.",
+            "About 1.1 GB. Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
           ]}
         />
       }

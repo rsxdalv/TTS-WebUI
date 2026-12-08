@@ -182,7 +182,7 @@ const codecPackage = "miocodec_q8_0"
 //   - VibeASR's server path is its language model GGUF, not the first file (docs/models/vibeasr.md).
 //     The files as Microsoft publishes them also need their tensor type ids rewritten before
 //     audio.cpp opens them (tools/community_models/convert_vibeasr_gguf.py): the app does not
-//     do that, so this model is expected not to load.
+//     do that, so this model does not load (cloud validation, 2026-12-08).
 //   - Kroko's package is the English checkpoint, whatever the family lists.
 //   - MiniMax-H3 is a generation model ("--task gen") and the file to pass is dit.gguf, the
 //     others being found next to it. Never run: 31 GB.
@@ -211,7 +211,7 @@ func fixups(m Model, doc genDoc) Model {
 				break
 			}
 		}
-		m.Description = "Expected not to load: Microsoft's files need a conversion the app does not do. " + m.Description
+		m.Description = "Does not load: Microsoft's files need a conversion the app does not do. " + m.Description
 	case "kroko_asr":
 		m.Languages = []string{"en"}
 	case "minimax_h3":

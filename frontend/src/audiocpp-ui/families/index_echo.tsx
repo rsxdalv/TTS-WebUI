@@ -41,7 +41,7 @@ const Translate = ({ run }: { run: Run }) => (
           "Output languages: English (default), Spanish and Japanese.",
           "Long recordings are worked through in pieces of about a minute.",
           "The cues are part of the text: copy or download txt, and make subtitle files from it yourself.",
-          "About 4.9 GB. Upstream status: experimental. It has not been run in this app yet.",
+          "About 4.9 GB. Upstream status: experimental. Tested only with an English clip: translation from Chinese is untested.",
         ]}
       />
     }

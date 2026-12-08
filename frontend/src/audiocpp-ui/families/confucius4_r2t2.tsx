@@ -26,7 +26,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "30 languages, among them Chinese, Cantonese and English. 2.3 GB.",
           "The files come from a third-party repository, and commercial use has conditions: check the licence above.",
           "The model can take names and context as a hint, but this page does not send any yet.",
-          "Upstream status: community. It has not been run in this app yet.",
+          "Upstream status: community. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

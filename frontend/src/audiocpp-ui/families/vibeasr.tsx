@@ -78,7 +78,7 @@ const Transcribe = ({ run }: { run: Run }) => {
               "Listed languages: English, Chinese, French, Italian, Korean, Portuguese and Vietnamese.",
               "Built to run on the CPU. 1.6 GB, hosted by its publisher rather than by audio.cpp.",
               "No word times; the srt and vtt downloads do not appear, even with JSON.",
-              "Upstream status: community. It has not been run in this app yet.",
+              "Upstream status: community. It failed to load in testing: audio.cpp cannot read the published files.",
             ]}
           />
         </>

@@ -18,7 +18,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Tiny (57 MB), so a good first model to check that speech to text works on your computer.",
           "Expect more mistakes than from the larger models, mostly with names, accents and noise.",
           "Here the whole recording is transcribed in one run; the words do not appear while you speak.",
-          "Upstream status: experimental. It has not been run in this app yet.",
+          "Upstream status: experimental. Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

@@ -30,7 +30,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "14 languages, one per run.",
           "A long recording is cut into pieces of about 35 seconds.",
           "A large model: 3.9 GB to download.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

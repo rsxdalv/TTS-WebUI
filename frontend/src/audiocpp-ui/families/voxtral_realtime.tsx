@@ -32,7 +32,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "13 languages.",
           "Despite the name, nothing here is live: record or upload first, then transcribe.",
           "About 4.9 GB to download, so expect a slow first load and heavy memory use.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

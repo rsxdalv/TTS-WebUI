@@ -25,7 +25,7 @@ const Transcribe = ({ run }: { run: Run }) => (
         points={[
           "Made for Japanese. Other languages will come out wrong.",
           "For a long recording, set Long recordings to cut it into pieces: by default it may be read in one go and run out of memory.",
-          "Upstream status: community. It has not been run in this app yet.",
+          "Upstream status: community. Tested only with an English clip: its Japanese accuracy is untested.",
         ]}
       />
     }

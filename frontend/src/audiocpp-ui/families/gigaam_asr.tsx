@@ -22,7 +22,7 @@ const Transcribe = ({ run }: { run: Run }) => (
         points={[
           "Made mainly for Russian; also Kazakh, Kyrgyz, Uzbek and English.",
           "A small download for what it covers (about 0.4 GB). It works on whole recordings, not live.",
-          "It has not been run in this app yet.",
+          "Tested only with an English clip, which came out as Russian letters: its accuracy is untested.",
         ]}
       />
     }

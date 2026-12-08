@@ -35,7 +35,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "The language is not detected: English unless you pick another.",
           "The model works in 30-second windows; longer recordings are cut with an overlap.",
           "Licence: not for commercial use.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

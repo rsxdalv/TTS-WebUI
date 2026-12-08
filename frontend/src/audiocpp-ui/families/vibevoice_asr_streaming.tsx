@@ -32,7 +32,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Made for conversations: meetings, interviews, podcasts with more than one voice.",
           "Although the model can stream, this app sends the whole recording and shows the result when it is done.",
           "Large: about 9.4 GB to download, and it needs memory to match. Expect it to be slow on the CPU build.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

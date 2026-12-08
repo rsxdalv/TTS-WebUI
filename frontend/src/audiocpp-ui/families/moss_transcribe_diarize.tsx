@@ -42,7 +42,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "Speaker labels are per recording: S01 in one file is not the same person as S01 in another, and no names are known.",
           "The language is detected; upstream lists more than 50.",
           "Subtitle downloads (srt, vtt) carry the speaker labels.",
-          "It has not been run in this app yet, so accuracy, speed and memory use are unknown.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

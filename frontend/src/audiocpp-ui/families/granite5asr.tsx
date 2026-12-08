@@ -24,7 +24,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "The language is not detected: choose it for anything but English.",
           "Small enough for quick drafts and subtitles.",
           "Cutting long recordings by voice detection needs a file the app does not install; fixed pieces are used then.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

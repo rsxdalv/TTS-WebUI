@@ -33,7 +33,7 @@ const Transcribe = ({ run }: { run: Run }) => (
           "A large model: 9.4 GB to download. Expect it to need much memory and to be slow without a GPU.",
           "Very long recordings are cut into pieces of up to 20 minutes; speaker numbers may not carry across pieces.",
           "This app sends at most 25 minutes at a time.",
-          "It has not been run in this app yet.",
+          "Smoke-tested only: one short English clip on a Linux CPU.",
         ]}
       />
     }

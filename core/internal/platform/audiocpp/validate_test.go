@@ -4,7 +4,8 @@ package audiocpp
 // does each model install, load and give audio back, at the smallest settings. It says nothing
 // about quality. AUDIOCPP_VALIDATE_ROOT is a scratch install that already has the platform,
 // AUDIOCPP_VALIDATE_MODELS the package names (comma separated), AUDIOCPP_VALIDATE_OUT the
-// folder that gets <package>/result.json, the WAVs and the server log.
+// folder that gets <package>/result.json, the WAVs and the server log. A package written
+// <package>+asr is a speech model run as the speech-to-text model its family also is.
 
 import (
 	"context"
@@ -157,13 +158,14 @@ func TestValidateModels(t *testing.T) {
 		t.Fatalf("no audiocpp platform in %s: %s", dir, st.Detail)
 	}
 	for _, name := range strings.Split(names, ",") {
-		pkg := strings.TrimSpace(name)
-		t.Run(pkg, func(t *testing.T) {
-			folder := filepath.Join(out, pkg)
+		asked := strings.TrimSpace(name)
+		pkg, asASR := strings.CutSuffix(asked, "+asr")
+		t.Run(asked, func(t *testing.T) {
+			folder := filepath.Join(out, asked)
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			res := validateResult{Package: pkg, Stage: "install"}
+			res := validateResult{Package: asked, Stage: "install"}
 			var installLog []string
 			save := func() {
 				b, _ := json.MarshalIndent(res, "", "  ")
@@ -185,6 +187,14 @@ func TestValidateModels(t *testing.T) {
 				return
 			}
 			res.Family, res.Task, res.SizeMB = m.Family, m.task(), m.SizeMB()
+			if asASR && !m.Transcribes() {
+				fail(fmt.Errorf("%s does not transcribe", pkg))
+				return
+			}
+			transcribe := asASR || m.task() == "asr"
+			if transcribe {
+				res.Task = "asr"
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
 			defer cancel()
 
@@ -214,7 +224,7 @@ func TestValidateModels(t *testing.T) {
 			res.Install = time.Since(start).Seconds()
 
 			var reference []byte
-			if m.audioTask() || m.task() == "asr" || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
+			if m.audioTask() || transcribe || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
 				res.Stage = "reference"
 				if err := install(validateReference); err != nil {
 					fail(err)
@@ -234,7 +244,11 @@ func TestValidateModels(t *testing.T) {
 			res.Stage = "run"
 			res.Options = minimalOptions(m)
 			start = time.Now()
-			if m.task() == "asr" {
+			if transcribe {
+				// A speech model's own options are about speaking: none of them go along.
+				if m.task() != "asr" {
+					res.Options = nil
+				}
 				// A speech-to-text model: it passes when it hears words in the clip. A transcript
 				// needs more than the 96 tokens a smoke run of a generator gets.
 				delete(res.Options, "max_tokens")

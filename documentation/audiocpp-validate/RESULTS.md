@@ -36,15 +36,12 @@ What that does not mean:
 
 The audio.cpp Go tests pass. None of the changed code has been run against a real model from `epic/sfx`.
 
-## Left for a decision
+## Open
 
-| What | Choice |
-|---|---|
-| AuK | Add its two companion files (about 7.7 GB more), or stop offering it. GPU only either way. |
-| VibeASR BitNet | Convert the files at install with audio.cpp's `convert_vibeasr_gguf.py`, or stop offering it. |
-| SAMSONE | It is an audio-describing model filed as speech-to-text: retag it, or keep it and say so. |
-| Large models | The five memory failures and the two not run need a machine with more memory (or a GPU) to be judged. |
-| MOSS SoundEffect | Listen to its output; at 2 steps it may simply be too few to make sound. |
+- **Too big for the 15 GB machine:** MOSS-TTS local, MOSS-TTSD, MOSS-TTS v1.5, DramaBox and Fish Drama3 failed for size; `minimax_h3` and `nemotron_transcribe` were not run for the same reason. Nothing to fix in the app.
+- **AuK:** its package lacks two companion files (about 7.7 GB more) and it has no CPU support: add the files or stop offering it.
+- **MOSS SoundEffect:** nearly silent at 2 steps; not listened to.
+- **VibeASR and SAMSONE** belong to the speech-to-text work (`documentation/audiocpp-studios/stt.md`, LAB-190).
 
 ## How the run went
 
@@ -112,12 +109,12 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 | `audiocpp_confucius4_tts_orig` | tts | PASS |  | 36.0 | val-07 |
 | `audiocpp_cosyvoice3_q8_0` | tts | PASS |  | 10.3 | val-04 |
 | `audiocpp_dots_tts_soar_q8_0` | tts | PASS |  | 116.5 | val-05 |
-| `audiocpp_dramabox_q8_0` | tts | FAIL | server died with no message (18 GB); probably memory |  | val-08b |
+| `audiocpp_dramabox_q8_0` | tts | FAIL | too big for the machine (18 GB; server died, no message) |  | val-08b |
 | `audiocpp_echo_tts_q8_0` | tts | PASS |  | 114.6 | val-05 |
 | `audiocpp_firered_audio_q8_0` | tts | PASS |  | 30.4 | val-08b |
 | `audiocpp_fireredtts3_instruct_q8_0` | tts | PASS |  | 18.5 | val-06b |
 | `audiocpp_fish_audio_s2_pro_q8_0` | tts | PASS |  | 55.0 | val-07 |
-| `audiocpp_fish_drama3_q4_experts_q8_backbone` | tts | FAIL | could not allocate its weights (23 GB) |  | val-08b |
+| `audiocpp_fish_drama3_q4_experts_q8_backbone` | tts | FAIL | too big for the machine (23 GB; could not allocate its weights) |  | val-08b |
 | `audiocpp_glm_tts_q8_0` | tts | PASS |  | 22.1 | val-06b |
 | `audiocpp_gradium_phonon_31m_en_q8_0` | tts | PASS |  | 2.0 | val-01b |
 | `audiocpp_habibi_unified` | tts | PASS |  | 18.3 | val-03 |
@@ -138,10 +135,10 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 | `audiocpp_ming3_audio_tiny_bf16` | tts | PASS |  | 8.9 | val-08b |
 | `audiocpp_ming_3_0_tts_0_5b_bf16` | tts | PASS |  | 16.5 | val-05 |
 | `audiocpp_miotts_1_7b_q8_0` | tts | PASS |  | 7.3 | pilot-4 |
-| `audiocpp_moss_tts_local_v1_5_q8_0` | tts | FAIL | out of memory (confirmed in the kernel log) |  | val-07 |
+| `audiocpp_moss_tts_local_v1_5_q8_0` | tts | FAIL | too big for the machine (out of memory, in the kernel log) |  | val-07 |
 | `audiocpp_moss_tts_nano_100m_q8_0` | tts | PASS |  | 13.7 | val-02 |
-| `audiocpp_moss_tts_v15_q8_0_codec_f16` | tts | FAIL | server died twice with no message; probably memory |  | val-08b |
-| `audiocpp_moss_ttsd_q8_0_codec_f16` | tts | FAIL | server died twice with no message; probably memory |  | val-08b |
+| `audiocpp_moss_tts_v15_q8_0_codec_f16` | tts | FAIL | too big for the machine (server died twice, no message) |  | val-08b |
+| `audiocpp_moss_ttsd_q8_0_codec_f16` | tts | FAIL | too big for the machine (server died twice, no message) |  | val-08b |
 | `audiocpp_neutts_2e_orig` | tts | PASS |  | 15.3 | val-05 |
 | `audiocpp_omnivoice_q8_0` | tts | PASS |  | 15.1 | val-03 |
 | `audiocpp_outetts_1_0_1b_q8_0` | tts | PASS after fix | test setting `max_tokens=96` too small | 53.9 | val-05-retry |

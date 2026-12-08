@@ -2644,8 +2644,7 @@
           "default": "verbatim",
           "values": [
             "verbatim",
-            "intended",
-            "verbatimize"
+            "intended"
           ]
         },
         {
@@ -4467,7 +4466,6 @@
             "auto",
             "fixed",
             "quiet_energy",
-            "vad",
             "none"
           ]
         },
@@ -4891,7 +4889,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -4977,7 +4974,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -5059,7 +5055,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -7833,7 +7828,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -8352,7 +8346,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -10845,7 +10838,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -12014,12 +12006,6 @@
           "name": "return_timestamps",
           "type": "bool",
           "description": "Compatibility/advisory flag; false does not suppress decoder token timestamps.",
-          "default": false
-        },
-        {
-          "name": "streaming",
-          "type": "bool",
-          "description": "Request a streaming run; must be false for offline sessions.",
           "default": false
         },
         {
@@ -13656,7 +13642,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -13794,7 +13779,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -14776,7 +14760,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -14785,24 +14768,6 @@
           "type": "float",
           "description": "Maximum audio chunk duration in seconds; must be \u003e 0 when chunking or streaming. Ignored with audio_chunk_mode=none offline. Default 30 for streaming and offline transcription, or 15 for offline timestamps/VAD chunking.",
           "min": 0
-        },
-        {
-          "name": "clamp_timestamps_to_audio",
-          "type": "bool",
-          "description": "Opt-in guard for word timestamp output: keep repaired forced-aligner word spans inside the local audio chunk. Defaults to false to preserve existing timestamp repair behavior.",
-          "default": false
-        },
-        {
-          "name": "trim_chunk_overlap",
-          "type": "bool",
-          "description": "Opt-in trimming of punctuated text to retained aligned words at overlapping chunk boundaries. Only applies with return_timestamps=true and preserve_punctuation=true. Default false preserves complete ASR chunk text.",
-          "default": false
-        },
-        {
-          "name": "preserve_punctuation",
-          "type": "bool",
-          "description": "Opt-in text output mode for timestamped chunked ASR: preserve ASR punctuation in text_output instead of rebuilding text from aligned words.",
-          "default": false
         }
       ],
       "license": "Apache-2.0",
@@ -16406,7 +16371,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -17399,7 +17363,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -18004,7 +17967,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -18156,7 +18118,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },

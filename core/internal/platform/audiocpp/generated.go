@@ -179,16 +179,20 @@ const codecPackage = "miocodec_q8_0"
 // a family of the speech list is a speech model, a package is all a model needs) get wrong.
 // Both are from audio.cpp 0.9.6's docs/models pages.
 //
+//   - VibeASR's server path is its language model GGUF, not the first file (docs/models/vibeasr.md).
+//     The files as Microsoft publishes them also need their tensor type ids rewritten before
+//     audio.cpp opens them (tools/community_models/convert_vibeasr_gguf.py): the app does not
+//     do that, so this model is expected not to load.
+//   - Kroko's package is the English checkpoint, whatever the family lists.
 //   - MiniMax-H3 is a generation model ("--task gen") and the file to pass is dit.gguf, the
 //     others being found next to it. Never run: 31 GB.
 //   - MioTTS needs a MioCodec model ("miotts.codec_model_path"), which is its own package:
 //     it is downloaded into the model's folder and named to the server.
 func fixups(m Model, doc genDoc) Model {
-	switch m.Family {
-	case "minimax_h3":
-		const main = "dit.gguf"
+	// first makes main the file the server is given.
+	first := func(main string) bool {
 		if !contains(m.GGUFs, main) {
-			return m
+			return false
 		}
 		ordered := []string{main}
 		for _, g := range m.GGUFs {
@@ -196,7 +200,24 @@ func fixups(m Model, doc genDoc) Model {
 				ordered = append(ordered, g)
 			}
 		}
-		m.Task, m.GGUF, m.GGUFs = "sfx", main, ordered
+		m.GGUF, m.GGUFs = main, ordered
+		return true
+	}
+	switch m.Family {
+	case "vibeasr":
+		for _, g := range m.GGUFs {
+			if strings.HasPrefix(g, "vibeasr-lm") {
+				first(g)
+				break
+			}
+		}
+		m.Description = "Expected not to load: Microsoft's files need a conversion the app does not do. " + m.Description
+	case "kroko_asr":
+		m.Languages = []string{"en"}
+	case "minimax_h3":
+		if first("dit.gguf") {
+			m.Task = "sfx"
+		}
 	case "miotts":
 		for _, f := range doc.Families {
 			for _, p := range f.Packages {

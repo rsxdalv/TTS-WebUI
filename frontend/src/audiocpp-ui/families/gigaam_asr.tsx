@@ -15,9 +15,6 @@ const Transcribe = ({ run }: { run: Run }) => (
           <Timestamps run={run} />
         </Panel>
         <Chunking run={run} />
-        <p className="text-xs text-muted-foreground">
-          Leave out the "vad" way of cutting: it needs a voice detector file that this app does not install.
-        </p>
       </>
     }
     extra={

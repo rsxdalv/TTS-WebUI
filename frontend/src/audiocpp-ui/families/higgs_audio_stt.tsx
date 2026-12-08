@@ -32,7 +32,6 @@ const Transcribe = ({ run }: { run: Run }) => {
           points={[
             "English only. There is no translation and no subtitles, since it returns no times.",
             "A 3 GB download.",
-            "Cutting by voice detection (vad) needs a file the app may not ship; leave the cut on auto if it fails.",
             "It has not been run in this app yet.",
           ]}
         />

@@ -83,6 +83,14 @@ func (m Model) asrID() string {
 	return m.ID
 }
 
+// minSeconds is the shortest recording a model takes.
+func (m Model) minSeconds() float64 {
+	if m.Family == "audio_flamingo" {
+		return 1
+	}
+	return 0
+}
+
 // maxSeconds is the longest recording a model hears, 0 for no limit of its own: past it
 // Whistle fails and SAMSONE silently drops the rest.
 func (m Model) maxSeconds() int {
@@ -126,7 +134,7 @@ func (s *Server) Transcribe(ctx context.Context, r TranscribeRequest) (Transcrip
 	if err != nil {
 		return Transcript{}, err
 	}
-	opts = m.transcribeDefaults(opts, r.Language)
+	opts = m.transcribeDefaults(opts, r.Language, seconds)
 	req := map[string]any{"audio_base64": base64.StdEncoding.EncodeToString(wav)}
 	if len(opts) > 0 {
 		req["options"] = opts
@@ -195,6 +203,9 @@ func (m Model) speechInput(b []byte) ([]byte, float64, error) {
 	}
 	w = w.mono().resampled(asrRate)
 	seconds := float64(w.frames()) / asrRate
+	if seconds < m.minSeconds() {
+		return nil, 0, refuse("%q takes at least %.0f second of audio", m.ID, m.minSeconds())
+	}
 	if limit := m.maxSeconds(); limit > 0 && seconds > float64(limit)+0.05 {
 		return nil, 0, refuse("%q hears at most %d seconds, this recording is %.0f: cut it", m.ID, limit, seconds)
 	}
@@ -218,7 +229,7 @@ func (w pcm16) mono() pcm16 {
 }
 
 // transcribeDefaults adds what a family needs and the request left open. opts are checked.
-func (m Model) transcribeDefaults(opts map[string]any, language string) map[string]any {
+func (m Model) transcribeDefaults(opts map[string]any, language string, seconds float64) map[string]any {
 	out := withFields(opts, nil)
 	if m.hasOption("language") {
 		if v, ok := out["language"].(string); ok && v != "" {
@@ -230,7 +241,27 @@ func (m Model) transcribeDefaults(opts map[string]any, language string) map[stri
 			delete(out, "language")
 		}
 	}
+	if v, ok := out["target_language"].(string); ok {
+		switch m.Family {
+		case "owsm", "owsm_ctc":
+			out["target_language"] = languageFor(m.Family, v)
+		case "nemotron_transcribe": // it wants the English name
+			if l, known := languages[strings.ToLower(v)]; known {
+				out["target_language"] = l.name
+			}
+		}
+	}
 	switch m.Family {
+	case "firered_audio", "ming3_audio":
+		// They stop after about 300 tokens by default and cannot cut a recording into pieces.
+		if _, set := out["max_tokens"]; !set && m.hasOption("max_tokens") {
+			out["max_tokens"] = max(512, int(8*seconds))
+		}
+	case "kroko_asr":
+		// Hotwords work with beam search only.
+		if v, _ := out["hotwords"].(string); v != "" && out["decoding_method"] == nil && m.hasOption("decoding_method") {
+			out["decoding_method"] = "modified_beam_search"
+		}
 	case "sense_asr":
 		// Its default ("auto") runs a voice detector whose file the release does not ship.
 		if v, _ := out["audio_chunk_mode"].(string); (v == "" || v == "auto") && m.hasOption("audio_chunk_mode") {
@@ -264,6 +295,15 @@ var languages = map[string]struct{ name, iso3, locale string }{
 	"zh": {"Chinese", "zho", "zh-CN"},
 }
 
+// moreISO3 are further ISO 639-1 codes OWSM's 151 languages have.
+var moreISO3 = map[string]string{
+	"af": "afr", "am": "amh", "as": "asm", "az": "aze", "ba": "bak", "be": "bel", "bn": "ben", "bs": "bos", "ca": "cat",
+	"cy": "cym", "eu": "eus", "ga": "gle", "gl": "glg", "gu": "guj", "ha": "hau", "hy": "hye", "is": "isl", "jv": "jav",
+	"ka": "kat", "kk": "kaz", "km": "khm", "kn": "kan", "lb": "ltz", "lo": "lao", "ml": "mal", "mn": "mon", "mr": "mar",
+	"mt": "mlt", "my": "mya", "ne": "nep", "pa": "pan", "ps": "pus", "so": "som", "sq": "sqi", "sr": "srp", "sw": "swa",
+	"ta": "tam", "te": "tel", "tg": "tgk", "ur": "urd", "uz": "uzb", "yo": "yor", "zu": "zul",
+}
+
 // languageFor writes a language the way a family wants it, "" for none to be sent. A value that
 // is not a code this table knows (a name, a locale, a 639-3 code) is passed on as it is.
 func languageFor(family, v string) string {
@@ -273,7 +313,7 @@ func languageFor(family, v string) string {
 	}
 	if strings.EqualFold(v, "auto") {
 		switch family {
-		case "canary_asr", "cohere_asr", "hviske_asr", "granite5asr", "granite_speech5", "whistle_asr":
+		case "canary_asr", "cohere_asr", "hviske_asr", "granite5asr", "granite_speech5", "whistle_asr", "vibevoice_asr", "vibevoice_asr_streaming":
 			return "" // they have no "auto": leaving it out is their own default
 		case "qwen3_asr", "confucius4_r2t2":
 			return "Auto"
@@ -282,6 +322,9 @@ func languageFor(family, v string) string {
 	}
 	l, ok := languages[strings.ToLower(v)]
 	if !ok {
+		if iso3 := moreISO3[strings.ToLower(v)]; iso3 != "" && (family == "owsm" || family == "owsm_ctc") {
+			return iso3
+		}
 		return v
 	}
 	switch family {
@@ -398,9 +441,9 @@ func (m Model) parseTranscript(b []byte) (Transcript, error) {
 	}
 	switch m.Family {
 	case "moss_transcribe_diarize":
-		if len(turns) > 0 {
+		if len(t.Segments) > 0 {
 			var out []string
-			for _, s := range turns {
+			for _, s := range t.Segments {
 				line := strings.TrimSpace(mossTimes.ReplaceAllString(s.Text, ""))
 				if s.Speaker != "" {
 					line = s.Speaker + ": " + line

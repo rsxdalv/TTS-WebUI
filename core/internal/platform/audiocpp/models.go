@@ -142,10 +142,12 @@ func (m Model) sessionOptions(backend string) map[string]any {
 	if backend == "vulkan" && m.Family == "bs_roformer" {
 		return map[string]any{"weight_type": "f32"}
 	}
-	// Parakeet's offline default decodes the whole file at once; "auto" chunks a long one
-	// (docs/models/parakeet_tdt.md; not run).
-	if m.Family == "parakeet_tdt" {
-		return map[string]any{"parakeet_tdt.offline_mode": "auto"}
+	// The Parakeet code's offline default decodes the whole file at once; "auto" chunks a long
+	// one. The option is named after the family (src/community_models/parakeet_tdt/session.cpp;
+	// not run).
+	switch m.Family {
+	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3":
+		return map[string]any{m.Family + ".offline_mode": "auto"}
 	}
 	return nil
 }

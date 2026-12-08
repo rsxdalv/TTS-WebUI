@@ -460,6 +460,9 @@ func main() {
 		}
 		if added[sp.Family] || !*all {
 			f.Options = pageOptions(sp.Family, sp.Options.Request)
+			if hasAll(sp.Tasks, []string{"asr"}) {
+				transcribeChoices(sp.Family, f.Options)
+			}
 		}
 		var whys []string
 		for _, p := range sp.Packages {
@@ -643,7 +646,12 @@ var notForPage = map[string]bool{
 	"fish_drama3.previous_takes":       true,
 	"plapre.pronunciations":            true,
 	// Word times of Qwen3-ASR need a forced aligner model the app does not install.
-	"qwen3_asr.return_timestamps": true,
+	"qwen3_asr.return_timestamps":         true,
+	"qwen3_asr.clamp_timestamps_to_audio": true,
+	"qwen3_asr.trim_chunk_overlap":        true,
+	"qwen3_asr.preserve_punctuation":      true,
+	// The app loads every speech-to-text model offline.
+	"nemotron_asr.streaming": true,
 }
 
 // pageOptions are a family's request options the page offers: the spec's own text, type,
@@ -662,6 +670,30 @@ func pageOptions(family string, in []specOption) []Option {
 			Default: o.Default, Min: o.Min, Max: o.Max, Values: o.Values})
 	}
 	return out
+}
+
+// transcribeChoices drops the choices of a speech-to-text option that cannot work here: "vad"
+// chunking needs a voice detector file the audio.cpp release does not ship, and
+// CrisperWhisper's "verbatimize" needs a transcript the app does not send.
+func transcribeChoices(family string, options []Option) {
+	for i, o := range options {
+		drop := ""
+		switch {
+		case o.Name == "audio_chunk_mode":
+			drop = "vad"
+		case family == "crisperwhisper" && o.Name == "transcription_mode":
+			drop = "verbatimize"
+		default:
+			continue
+		}
+		var kept []string
+		for _, v := range o.Values {
+			if v != drop {
+				kept = append(kept, v)
+			}
+		}
+		options[i].Values = kept
+	}
 }
 
 func matches(have, want []string, any bool) bool {

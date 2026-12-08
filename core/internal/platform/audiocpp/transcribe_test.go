@@ -100,10 +100,10 @@ func TestTranscribeRefusals(t *testing.T) {
 
 func TestTranscribeDefaultsAndLanguages(t *testing.T) {
 	sense := asrModel("sense_asr", Option{Name: "audio_chunk_mode", Type: "enum"}, Option{Name: "language", Type: "string"})
-	if got := sense.transcribeDefaults(nil, ""); got["audio_chunk_mode"] != "fixed" || got["language"] != nil {
+	if got := sense.transcribeDefaults(nil, "", 5); got["audio_chunk_mode"] != "fixed" || got["language"] != nil {
 		t.Errorf("sense: %v", got)
 	}
-	if got := asrModel("samsone", Option{Name: "instruct", Type: "string"}).transcribeDefaults(nil, "en"); got["instruct"] == nil || got["language"] != nil {
+	if got := asrModel("samsone", Option{Name: "instruct", Type: "string"}).transcribeDefaults(nil, "en", 5); got["instruct"] == nil || got["language"] != nil {
 		t.Errorf("samsone: %v", got)
 	}
 	for _, c := range [][3]string{{"owsm", "de", "deu"}, {"nemotron_asr", "en", "en-US"}, {"canary_asr", "auto", ""}, {"kroko_asr", "FR", "fr"}, {"owsm", "eng", "eng"}} {
@@ -124,6 +124,34 @@ func TestParseTranscriptSpeakersAndFamilies(t *testing.T) {
 	}
 	if _, err := asrModel("citrinet_asr").parseTranscript([]byte(`{"timing":{}}`)); err == nil {
 		t.Error("an answer with no text was taken")
+	}
+}
+
+func TestSpeechToTextFixups(t *testing.T) {
+	for _, m := range Models {
+		switch m.Family {
+		case "vibeasr":
+			if !strings.HasPrefix(m.GGUF, "vibeasr-lm") || m.GGUFs[0] != m.GGUF {
+				t.Errorf("vibeasr is given %s", m.GGUF)
+			}
+		case "kroko_asr":
+			if len(m.Languages) != 1 {
+				t.Errorf("kroko lists %v", m.Languages)
+			}
+		case "phonon2_asr":
+			if m.sessionOptions("cpu")["phonon2_asr.offline_mode"] != "auto" {
+				t.Error("phonon2 decodes long files whole")
+			}
+		}
+		for _, o := range m.Options {
+			if m.Transcribes() && o.Name == "audio_chunk_mode" && contains(o.Values, "vad") {
+				t.Errorf("%s offers vad chunking", m.ID)
+			}
+		}
+	}
+	long := asrModel("ming3_audio", Option{Name: "max_tokens", Type: "int"})
+	if got := long.transcribeDefaults(nil, "", 600); got["max_tokens"] != 4800 {
+		t.Errorf("ming: %v", got)
 	}
 }
 

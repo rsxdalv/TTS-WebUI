@@ -10,7 +10,12 @@
       "url": "/api/gradio/stable_audio_generate",
       "method": "POST",
       "omit": [
-        "use_random_seed"
+        "use_random_seed",
+        "model",
+        "half",
+        "repo",
+        "token",
+        "refresh"
       ]
     },
     "status": {

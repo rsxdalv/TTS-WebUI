@@ -1,0 +1,8 @@
+{"tag":"vocoder-models","fetched_at":"2026-12-08T20:07:33Z","assets":[
+{"name":"hifigan_v1.onnx","size":55750124},
+{"name":"hifigan_v2.onnx","size":3749714},
+{"name":"hifigan_v3.onnx","size":5863729},
+{"name":"vocos-16khz-univ.onnx","size":53882848,"digest":"sha256:b599142a1fb8ff03de3e84ac35ff537c619e56f4267a6fe894851a42844acf9e"},
+{"name":"vocos-22khz-univ.onnx","size":53884024},
+{"name":"vocos_24khz.onnx","size":54157409,"digest":"sha256:bcb3b970e384161c4d634f0bb9e999ff1c471b34c9bc0b1049a5014065ed3cc0"}
+]}

@@ -70,11 +70,16 @@ var (
 // one of them runs on the same runtime option (Kind "vits").
 var vitsFamilies = map[string]bool{"piper": true, "mms": true, "coqui": true, "mimic3": true, "melo": true}
 
-// IsModelAsset reports whether a release asset is a model file: an archive or a
-// bare .onnx (the releases also carry wav samples, lexicons, espeak-ng-data,
-// checksums, an old exe and hardware-specific .rknn files).
+// hardwareRe marks builds for one chip's accelerator (Rockchip, Ascend, Qualcomm,
+// Axera, SpacemiT): none of them runs on the CPU runtime.
+var hardwareRe = regexp.MustCompile(`rk3\d|ascend|qnn|ax6\d|axera|spacemit`)
+
+// IsModelAsset reports whether a release asset is a model file this catalog
+// lists: an archive or a bare .onnx (the releases also carry wav samples,
+// lexicons, espeak-ng-data, checksums, an old exe and hardware-specific files).
+// Hardware-only builds and the *-tn text normalisation archives are left out.
 func IsModelAsset(name string) bool {
-	if name == "espeak-ng-data.tar.bz2" {
+	if name == "espeak-ng-data.tar.bz2" || strings.HasSuffix(name, "-tn.tar.bz2") || hardwareRe.MatchString(name) {
 		return false
 	}
 	return strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".onnx")

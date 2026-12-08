@@ -1,0 +1,5 @@
+{"tag":"speaker-segmentation-models","fetched_at":"2026-12-08T20:06:54Z","assets":[
+{"name":"sherpa-onnx-pyannote-segmentation-3-0.tar.bz2","size":6958444},
+{"name":"sherpa-onnx-reverb-diarization-v1.tar.bz2","size":10918585},
+{"name":"sherpa-onnx-reverb-diarization-v2.tar.bz2","size":254075989}
+]}

@@ -32,7 +32,9 @@ ol.cross{padding:0;list-style:none} ol.cross li{border:1px solid var(--line);bor
 <div class="box"><h3>Checked, and not</h3><ul>
 <li>Type-check of the whole frontend: clean.</li>
 <li>Unit tests (vitest), run once: 934 passed, 3 failed, all in <code>src/ext-pages/stable-audio.test.ts</code>, a test and a page the studio work did not touch.</li>
-<li><strong>No studio was opened in a browser. No model was downloaded or run</strong> for this work. Everything about how a model behaves comes from audio.cpp's specs and docs.</li>
+<li>Browser check afterwards, with the server's answers faked in the page: all 129 views render with no console errors; over 1,100 requests made from default settings, slider ends, switches and presets break none of the server's option and voice rules; samples were looked at by eye.</li>
+<li>Found and fixed there (<code>7a33c7a3</code>): the seed row and some number boxes stuck out of their cards; MOSS-TTS-Local's Speak tab sent the clip chosen on its Clone tab; a move from one studio to another could show the old one for a moment; a "default (default)" choice. The group notes below were written before this check.</li>
+<li><strong>No model was downloaded or run</strong>, so nothing says a model sounds right or runs at all. Everything about how a model behaves comes from audio.cpp's specs and docs.</li>
 </ul></div>
 
 <div class="box"><h3>Open the studios</h3>

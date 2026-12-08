@@ -27,6 +27,8 @@ const waveLabel = "[--wave-label:#2D5B88] dark:[--wave-label:#9cc3e6]";
 const buttonClass =
   "p-1 rounded-sm hover:text-[rgb(52_128_163)] disabled:opacity-40";
 const failedText = "The clip could not be loaded.";
+// The theme's destructive red is too dim to read as text on a dark card.
+const failedClass = "text-xs text-destructive dark:text-red-400";
 
 const Icon = ({ d, className }: { d: string; className: string }) => (
   <svg
@@ -103,7 +105,7 @@ export const AudioPlayer = React.memo(function AudioPlayer({
     </button>
   );
   const readout = (
-    <span className="shrink-0 tabular-nums">
+    <span className="shrink-0 whitespace-nowrap tabular-nums">
       {clock(time)} / {clock(duration)}
     </span>
   );
@@ -126,7 +128,7 @@ export const AudioPlayer = React.memo(function AudioPlayer({
           style={{ minHeight: 32 }}
         />
         {failed ? (
-          <span role="alert" className="min-w-0 flex-1 text-xs text-destructive">
+          <span role="alert" className={cn("min-w-0 flex-1", failedClass)}>
             {failedText}
           </span>
         ) : (
@@ -145,12 +147,13 @@ export const AudioPlayer = React.memo(function AudioPlayer({
         style={{ minHeight: 80 }}
       />
       {failed && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className={failedClass}>
           {failedText}
         </p>
       )}
 
-      <div className="w-full flex items-center justify-between mt-2 text-gray-500 dark:text-gray-400">
+      {/* Wraps in a narrow box instead of drawing the groups over each other. */}
+      <div className="w-full flex flex-wrap items-center justify-center gap-x-1 gap-y-1 mt-2 text-gray-500 dark:text-gray-400">
         <div className="flex items-center gap-1 flex-1">
           <Icon d={icons.volume} className="w-5 h-5" />
           <input

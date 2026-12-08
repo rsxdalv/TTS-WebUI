@@ -186,6 +186,12 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	for _, m := range models {
 		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
 			Task: m.serverTask(), Mode: m.mode(), LoadOptions: m.LoadOptions, SessionOptions: m.sessionOptions(backend)}
+		for name, rel := range m.SessionFiles {
+			if mc.SessionOptions == nil {
+				mc.SessionOptions = map[string]any{}
+			}
+			mc.SessionOptions[name] = filepath.ToSlash(filepath.Join(p.ModelDir(m), filepath.FromSlash(rel)))
+		}
 		if m.DefaultVoice != "" {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}

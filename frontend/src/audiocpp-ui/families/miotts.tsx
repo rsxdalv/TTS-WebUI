@@ -1,5 +1,5 @@
 // MioTTS: a clone-only English and Japanese model. Its acoustic decoder is a separate MioCodec model that audio.cpp
-// takes as the session option miotts.codec_model_path, which the platform does not pass (see the notice).
+// takes as the session option miotts.codec_model_path; the platform downloads it with the model and passes it.
 import React from "react";
 import { OptionSlider, Presets, useClaim } from "../kit";
 import { CloneStudio, LongTextPanel, OptionPanel, SamplingPanel } from "../shared/clone";
@@ -33,10 +33,6 @@ const Clone = ({ run }: { run: Run }) => {
       generateLabel="Clone and speak"
       controls={
         <>
-          <div className="rounded-md border border-amber-300 p-3 text-sm text-amber-700">
-            This may not run yet: MioTTS also needs the MioCodec model, and the app does not hand it to the audio.cpp
-            server.
-          </div>
           <OptionPanel
             run={run}
             names={["temperature", "max_tokens"]}

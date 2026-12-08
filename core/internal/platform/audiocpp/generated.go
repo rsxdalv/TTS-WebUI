@@ -4,8 +4,9 @@ import (
 	_ "embed"
 	"encoding/json"
 	"net/url"
-	"runtime"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
 )
 
 // models.generated.json is written by core/cmd/audiocpp-models from audio.cpp's own model
@@ -158,7 +159,11 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 			for _, fl := range p.Files {
 				m.Files = append(m.Files, File{Rel: fl.Rel, URL: base + escapePath(fl.Path), SHA256: fl.SHA256, Size: fl.Size})
 			}
-			out = append(out, withEspeak(m, runtime.GOOS))
+			if espeakFamilies[f.Family] {
+				m.Espeak = true
+				m.License += "; " + espeak.License
+			}
+			out = append(out, m)
 		}
 	}
 	return out, nil

@@ -40,6 +40,7 @@ import (
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
 )
 
 // Name is the platform's name.
@@ -60,25 +61,33 @@ type Options struct {
 	Client  *http.Client
 	// GOOS and GOARCH default to the running machine.
 	GOOS, GOARCH string
+	// EspeakArchive replaces the pin of the shared eSpeak (tests serve a fake one).
+	EspeakArchive *espeak.Archive
 }
 
 // Platform is the audiocpp platform.
 type Platform struct {
-	root         paths.Root
-	row          string
-	env          []string
-	archive      *Archive
-	models       []Model
-	client       *http.Client
-	goos, goarch string
+	root          paths.Root
+	row           string
+	env           []string
+	archive       *Archive
+	models        []Model
+	client        *http.Client
+	goos, goarch  string
+	espeakArchive *espeak.Archive
 }
 
 var _ platform.Platform = (*Platform)(nil)
 
+// espeak is the app's shared eSpeak NG, downloaded with this platform's checked download.
+func (p *Platform) espeak() espeak.Component {
+	return espeak.Component{Root: p.root, Client: p.client, Download: download, GOOS: p.goos, GOARCH: p.goarch, Archive: p.espeakArchive}
+}
+
 // New returns the platform for one install folder.
 func New(o Options) *Platform {
 	p := &Platform{root: o.Root, row: o.Row, env: append([]string(nil), o.Env...), archive: o.Archive,
-		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH}
+		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH, espeakArchive: o.EspeakArchive}
 	if p.models == nil {
 		p.models = Models
 	}

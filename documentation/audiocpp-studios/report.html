@@ -34,7 +34,7 @@ ol.cross{padding:0;list-style:none} ol.cross li{border:1px solid var(--line);bor
 <li>Unit tests (vitest), run once: 934 passed, 3 failed, all in <code>src/ext-pages/stable-audio.test.ts</code>, a test and a page the studio work did not touch (fixed since by another session, <code>40a47047</code>).</li>
 <li>Browser check afterwards, with the server's answers faked in the page: all 129 views render with no console errors; over 1,100 requests made from default settings, slider ends, switches and presets break none of the server's option and voice rules; samples were looked at by eye.</li>
 <li>Found and fixed there (<code>7a33c7a3</code>): the seed row and some number boxes stuck out of their cards; MOSS-TTS-Local's Speak tab sent the clip chosen on its Clone tab; a move from one studio to another could show the old one for a moment; a "default (default)" choice.</li>
-<li>Platform fix since: Piper, KittenTTS, sanoTTS, Inflect and ZipVoice now install their own eSpeak-ng on Windows. Piper speaks with its own copy alone (run on this machine); the other four were not run.</li>
+<li>Platform fix since: Kokoro, Piper, KittenTTS, sanoTTS, Inflect and ZipVoice now share one eSpeak-ng on Windows, in <code>platforms/espeak/</code>. Piper speaks with it (run on this machine); of the other five only Kokoro has run before.</li>
 <li><strong>No model was downloaded</strong> for this work, so apart from Piper nothing says a model runs or sounds right. Everything else about how a model behaves comes from audio.cpp's specs and docs.</li>
 </ul></div>
 

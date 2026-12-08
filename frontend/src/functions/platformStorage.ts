@@ -88,6 +88,8 @@ export type PlatformView = {
 export const PLATFORM_TITLES: Record<string, { title: string; href?: string }> = {
   audiocpp: { title: "audio.cpp", href: "/audiocpp" },
   onnx: { title: "ONNX", href: "/onnx" },
+  // not a platform that generates: the library some models share (core/internal/platform/espeak)
+  espeak: { title: "eSpeak NG (shared)" },
 };
 
 /**

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
@@ -289,21 +291,21 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 	return base, nil
 }
 
-// espeakEnv is what a model that is phonemized by eSpeak needs in the server's
-// environment: a folder with eSpeak first on PATH (the DLL is found by name) and as
-// ESPEAK_DATA_PATH (the folder that holds espeak-ng-data). One server holds every installed
-// model, so one copy serves them all: the first that is on disk. A model installed before it
-// brought its own then speaks with another's.
+// espeakEnv is the environment of a server that holds a model phonemizing with eSpeak: the
+// app's shared copy, or, for an install made before there was one, the copy in a model's own
+// folder. One server holds every installed model, so one copy serves them all.
 func espeakEnv(p *Platform, models []Model) []string {
+	if !slices.ContainsFunc(models, func(m Model) bool { return m.Espeak }) {
+		return nil
+	}
+	if env := p.espeak().Env(); env != nil {
+		return env
+	}
 	for _, m := range models {
-		if m.Espeak == "" {
-			continue
+		dir := filepath.Join(p.ModelDir(m), espeak.Name)
+		if _, err := os.Stat(filepath.Join(dir, "espeak-ng.dll")); err == nil {
+			return espeak.EnvFor(dir)
 		}
-		dir := filepath.Join(p.ModelDir(m), m.Espeak)
-		if _, err := os.Stat(dir); err != nil {
-			continue
-		}
-		return []string{"ESPEAK_DATA_PATH=" + dir, "PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH")}
 	}
 	return nil
 }

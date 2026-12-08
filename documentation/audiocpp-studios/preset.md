@@ -24,8 +24,8 @@
 
 ## Platform gaps found (outside the pages)
 
-1. **eSpeak-ng** (fixed after these notes were written): on Windows `kitten_tts`, `piper_tts`, `sanotts`, `inflect_v2` and `zipvoice` now
-   install their own copy, as Kokoro does. Run with Piper only. A model installed before the fix gets its copy by installing it again.
+1. **eSpeak-ng** (fixed after these notes were written): on Windows `kokoro_tts`, `kitten_tts`, `piper_tts`, `sanotts`, `inflect_v2` and
+   `zipvoice` use one shared copy in `platforms/espeak/` (`core/internal/platform/espeak`), installed with the first of them. Run with Piper only.
 2. **Voices beyond the spec's built-in list:** the speech route always sends a `voice` when the model has a voice list (the default one if
    none is given), and refuses others, so a `voice_id` option naming a further voice has no reliable effect (`kitten_tts`, `kitten_tts2`).
 3. **Session options are not configurable**, so a setting that only exists as one (`soprano_tts.text_chunk_size`) cannot be offered.

@@ -1,6 +1,6 @@
 # audio.cpp studios: speech to text
 
-Added 2026-12-08. All 38 audio.cpp families that can transcribe and have a supported download are installable (Extensions
+Added 2026-12-08. 37 of the 38 audio.cpp families that can transcribe and have a supported download are installable (Extensions
 page) and have a studio at `/audiocpp-ui/<family>`.
 
 **Cloud smoke test (2026-12-08, Linux CPU, one short English clip):** 35 models run, 34 passed, VibeASR failed to load.
@@ -14,7 +14,7 @@ audio.cpp v0.9.6's specs, docs and source.
 
 - Go tests and the TypeScript type-check pass (`extcatalog`'s `TestRealCatalogRequires` fails as it did before, from a
   fetched catalog cache).
-- All 38 pages render in the running app with the server's answers faked: a Transcribe button, no console errors.
+- All 38 pages then offered rendered in the running app with the server's answers faked: a Transcribe button, no console errors.
   One full run on the Parakeet page with a faked answer (the recording left the browser as a 16 kHz WAV). The other
   pages' settings were not clicked through.
 - The transcribe route, the OpenAI-style endpoint and MCP were tested against fake servers only.
@@ -54,7 +54,6 @@ Sizes are download sizes. The smoke test above says nothing about the settings a
 | `fun_asr_nano` | 996 | text | language, digits, chunking | Context prompt not sent. Upstream "wip" |
 | `phonon2_asr` | 1128 | words, English | names and terms, chunking | |
 | `underdog_bark3` | 1241 | words, English | names and terms, word times, chunking | Hotword separator not documented |
-| `vibeasr` | 1624 | text | plain or JSON, context | **Does not load**: see below |
 | `crisperwhisper` | 1636 | words | language, verbatim or clean, word times | Non-commercial. Its verbatimize and align modes are not offered |
 | `lfm2_audio` | 1737 | text, English | Transcribe tab | Speech model that also transcribes |
 | `moss_transcribe_diarize` | 1748 | speakers and segments | instruction, token limit | Hitting the token limit is an error. Answer shape unverified |
@@ -77,12 +76,11 @@ Sizes are download sizes. The smoke test above says nothing about the settings a
 | `nemotron_transcribe` | 21019 | words and speakers | transcribe, translate, ask, identify language | Third-party hosted. How much audio fits is unknown |
 
 `audio8_asr` and `edda_asr` also transcribe but audio.cpp marks their downloads unsupported: not installable.
+`vibeasr` is not offered (removed 2026-12-09): audio.cpp cannot read Microsoft's GGUF files until
+`tools/community_models/convert_vibeasr_gguf.py` has rewritten their tensor type numbers, which the app does not do.
 
 ## Open across the group
 
-- **VibeASR:** Microsoft's GGUF files use tensor type numbers audio.cpp does not read until
-  `tools/community_models/convert_vibeasr_gguf.py` has rewritten them. The app installs the files as published, so loading
-  fails (confirmed in the cloud). Fixing it means doing that rewrite at install.
 - The audio.cpp release likely ships no voice-detector file, so "vad" chunking is removed from the choices. Not confirmed
   by looking inside the release archive.
 - No resampler library is shipped, so every recording is sent as 16 kHz mono.

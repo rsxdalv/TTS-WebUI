@@ -131,9 +131,7 @@ func TestSpeechToTextFixups(t *testing.T) {
 	for _, m := range Models {
 		switch m.Family {
 		case "vibeasr":
-			if !strings.HasPrefix(m.GGUF, "vibeasr-lm") || m.GGUFs[0] != m.GGUF {
-				t.Errorf("vibeasr is given %s", m.GGUF)
-			}
+			t.Error("VibeASR is offered again: its published files do not load")
 		case "kroko_asr":
 			if len(m.Languages) != 1 {
 				t.Errorf("kroko lists %v", m.Languages)
@@ -170,7 +168,7 @@ func TestEveryASRFamilyIsInstallable(t *testing.T) {
 			}
 		}
 	}
-	if len(families) != 38 {
-		t.Errorf("%d families transcribe, want 38", len(families))
+	if len(families) != 37 {
+		t.Errorf("%d families transcribe, want 37", len(families))
 	}
 }

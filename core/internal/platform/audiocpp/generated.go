@@ -20,11 +20,13 @@ import (
 // To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
 // and nothing is written if a request still failed):
 //
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,vibeasr,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 //
 // -add-family adds the families the platform runs as sound effects or music (task sfx or
 // music, run through audio.cpp's gen route), voice conversion (vc), stem separation (sep) or
-// speech to text (asr): each gets a task per package. Every family of the file gets its spec's request options
+// speech to text (asr): each gets a task per package. vibeasr is left out on purpose: audio.cpp
+// cannot read the files Microsoft publishes until their tensor type ids are rewritten
+// (tools/community_models/convert_vibeasr_gguf.py), which the app does not do. Every family of the file gets its spec's request options
 // (the ones a browser can fill: no file paths of the server). -also-offer offers those
 // packages besides their family's one default. -pin-file takes the commit of every other repository from an earlier output (here the
 // searcher's catalog, so both files agree). Without it each is read at its main branch of
@@ -179,10 +181,6 @@ const codecPackage = "miocodec_q8_0"
 // a family of the speech list is a speech model, a package is all a model needs) get wrong.
 // Both are from audio.cpp 0.9.6's docs/models pages.
 //
-//   - VibeASR's server path is its language model GGUF, not the first file (docs/models/vibeasr.md).
-//     The files as Microsoft publishes them also need their tensor type ids rewritten before
-//     audio.cpp opens them (tools/community_models/convert_vibeasr_gguf.py): the app does not
-//     do that, so this model does not load (cloud validation, 2026-12-08).
 //   - Kroko's package is the English checkpoint, whatever the family lists.
 //   - MiniMax-H3 is a generation model ("--task gen") and the file to pass is dit.gguf, the
 //     others being found next to it. Never run: 31 GB.
@@ -204,14 +202,6 @@ func fixups(m Model, doc genDoc) Model {
 		return true
 	}
 	switch m.Family {
-	case "vibeasr":
-		for _, g := range m.GGUFs {
-			if strings.HasPrefix(g, "vibeasr-lm") {
-				first(g)
-				break
-			}
-		}
-		m.Description = "Does not load: Microsoft's files need a conversion the app does not do. " + m.Description
 	case "kroko_asr":
 		m.Languages = []string{"en"}
 	case "minimax_h3":

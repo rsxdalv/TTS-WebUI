@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
 import { Template } from "../components/Template";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -124,6 +125,24 @@ const voiceGroups = (voices: string[]): { label: string; voices: string[] }[] =>
     else out.push({ label, voices: [v] });
   }
   return out;
+};
+
+/** "Send to" entries to hide on a result: these only open their page and drop the clip. */
+export const SEND_TO_WITHOUT_AUDIO = ["sendToAceStep", "sendToKokoro", "sendToChatterbox"];
+
+/** The player for a file picked in the browser and not uploaded. */
+export const FilePreview = ({ file }: { file: File | null }) => {
+  const [url, setUrl] = React.useState("");
+  React.useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return;
+    }
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return file && url ? <AudioPlayer url={url} showDownload={false} /> : null;
 };
 
 /**
@@ -347,6 +366,7 @@ const Generate = ({
             className="text-sm"
             onChange={(e) => setRefFile(e.target.files?.[0] ?? null)}
           />
+          <FilePreview file={refFile} />
           <span className="text-xs text-muted-foreground">
             6 to 30 seconds of clean speech: wav, mp3, flac or ogg. Longer clips are cut to 30 s. The clip is
             sent to the audio.cpp server on this machine and is not saved.
@@ -416,11 +436,11 @@ const Generate = ({
       {error && <div className="wrap-break-word text-sm text-red-600">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
-          <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
-          <img
-            src={`/api/webui-generations/${clip.png}`}
-            alt="waveform"
-            className="w-full rounded-md"
+          {/* A full address, so a "Send to" target can have the server fetch the clip. */}
+          <AudioOutput
+            label="Result"
+            audioOutput={{ url: new URL(`/api/webui-generations/${clip.wav}`, window.location.href).href }}
+            filter={SEND_TO_WITHOUT_AUDIO}
           />
           <div className="text-sm text-muted-foreground">
             {clip.seconds.toFixed(1)} s, saved as <code className="break-all">{clip.folder}</code>.{" "}

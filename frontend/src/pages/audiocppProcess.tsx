@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { AudioOutput } from "../components/AudioComponents";
 import { Template } from "../components/Template";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -27,6 +28,7 @@ import {
 import { errorText, goGetJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
+import { FilePreview, SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
 
 const select =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
@@ -232,6 +234,7 @@ const Process = ({
             setInNote("");
           }}
         />
+        <FilePreview file={inFile} />
         <span className="text-xs text-muted-foreground">
           wav, mp3, flac, ogg or m4a. The sample rate and both channels are kept; a file over about {minutes} minutes of
           44.1 kHz stereo is cut at that length. It is sent to the audio.cpp server on this machine and is not saved.
@@ -250,6 +253,7 @@ const Process = ({
             disabled={busy}
             onChange={(e) => setRefFile(e.target.files?.[0] ?? null)}
           />
+          <FilePreview file={refFile} />
           <span className="text-xs text-muted-foreground">
             6 to 30 seconds of clean speech by one person. Longer clips are cut to 30 s.
           </span>
@@ -309,18 +313,13 @@ const Process = ({
         <div className="flex flex-col gap-3 border-t pt-4">
           <ul className="flex flex-col gap-3">
             {result.files.map((f) => (
-              <li key={f.name + f.wav} className="flex flex-col gap-1 rounded-md border p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-medium">{stemLabel(f.name)}</span>
-                  <a
-                    className="text-xs underline"
-                    href={fileUrl(f.wav)}
-                    download={downloadName(result, f)}
-                  >
-                    Download ({f.seconds.toFixed(1)} s)
-                  </a>
-                </div>
-                <audio controls src={fileUrl(f.wav)} className="w-full" />
+              <li key={f.name + f.wav}>
+                <AudioOutput
+                  label={stemLabel(f.name)}
+                  audioOutput={{ url: new URL(fileUrl(f.wav), window.location.href).href }}
+                  downloadName={downloadName(result, f)}
+                  filter={SEND_TO_WITHOUT_AUDIO}
+                />
               </li>
             ))}
           </ul>

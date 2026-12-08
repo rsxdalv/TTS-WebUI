@@ -183,8 +183,7 @@ const LengthField = ({ run }: { run: Run }) => {
 
 const Warning = () => (
   <div className="rounded-md border border-amber-300 p-3 text-sm text-amber-700">
-    This model will probably not run here yet. The app starts it as a speech model (task tts) with
-    text_encoder_q4_k.gguf as its main file; audio.cpp runs it with task gen from dit.gguf. It is also a 31 GB download.
+    Never run in this app. It is a 31 GB download, and audio.cpp's own benchmark uses about 16 GB of graphics memory.
   </div>
 );
 

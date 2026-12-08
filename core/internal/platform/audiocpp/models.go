@@ -49,6 +49,9 @@ type Model struct {
 	// audio.cpp release does not ship: installing it installs the app's shared copy
 	// (internal/platform/espeak).
 	Espeak bool
+	// SessionFiles are session options that name a file of the model (MioTTS's codec): the
+	// option's name to the file, relative to the model's folder. The server gets the full path.
+	SessionFiles map[string]string
 
 	// Mode is how the server loads the model: "streaming" (the default; a client
 	// disconnect stops the run) or "offline" (whole clip, no cancel but stopping the

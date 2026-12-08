@@ -113,11 +113,10 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 			if !p.Offer || taken[p.ID] || p.GGUF == "" {
 				continue
 			}
-			repo, rev := doc.Repo, doc.Revision
+			repo := doc.Repo
 			if p.Repo != "" {
-				repo, rev = p.Repo, p.Revision
+				repo = p.Repo
 			}
-			base := "https://huggingface.co/" + repo + "/resolve/" + rev + "/"
 			m := Model{
 				Package:       "audiocpp_" + p.ID,
 				ID:            strings.ReplaceAll(p.ID, "_", "-"),
@@ -157,16 +156,70 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 				}
 			}
 			for _, fl := range p.Files {
-				m.Files = append(m.Files, File{Rel: fl.Rel, URL: base + escapePath(fl.Path), SHA256: fl.SHA256, Size: fl.Size})
+				m.Files = append(m.Files, File{Rel: fl.Rel, URL: fileURL(doc, p.Repo, p.Revision, fl.Path), SHA256: fl.SHA256, Size: fl.Size})
 			}
 			if espeakFamilies[f.Family] {
 				m.Espeak = true
 				m.License += "; " + espeak.License
 			}
-			out = append(out, m)
+			out = append(out, fixups(m, doc))
 		}
 	}
 	return out, nil
+}
+
+// codecPackage is the MioCodec package MioTTS decodes its audio with.
+const codecPackage = "miocodec_q8_0"
+
+// fixups is what two families need that the list's own rules (the first GGUF is the main one,
+// a family of the speech list is a speech model, a package is all a model needs) get wrong.
+// Both are from audio.cpp 0.9.6's docs/models pages.
+//
+//   - MiniMax-H3 is a generation model ("--task gen") and the file to pass is dit.gguf, the
+//     others being found next to it. Never run: 31 GB.
+//   - MioTTS needs a MioCodec model ("miotts.codec_model_path"), which is its own package:
+//     it is downloaded into the model's folder and named to the server.
+func fixups(m Model, doc genDoc) Model {
+	switch m.Family {
+	case "minimax_h3":
+		const main = "dit.gguf"
+		if !contains(m.GGUFs, main) {
+			return m
+		}
+		ordered := []string{main}
+		for _, g := range m.GGUFs {
+			if g != main {
+				ordered = append(ordered, g)
+			}
+		}
+		m.Task, m.GGUF, m.GGUFs = "sfx", main, ordered
+	case "miotts":
+		for _, f := range doc.Families {
+			for _, p := range f.Packages {
+				if p.ID != codecPackage || p.GGUF == "" {
+					continue
+				}
+				for _, fl := range p.Files {
+					rel := "codec/" + fl.Rel
+					m.Files = append(m.Files, File{Rel: rel, URL: fileURL(doc, p.Repo, p.Revision, fl.Path), SHA256: fl.SHA256, Size: fl.Size})
+					if fl.Rel == p.GGUF {
+						m.GGUFs = []string{m.GGUF, rel}
+						m.SessionFiles = map[string]string{"miotts.codec_model_path": rel}
+					}
+				}
+			}
+		}
+	}
+	return m
+}
+
+// fileURL is a file of a package at its fixed commit: the list's own repository unless the
+// package names another.
+func fileURL(doc genDoc, repo, revision, path string) string {
+	if repo == "" {
+		repo, revision = doc.Repo, doc.Revision
+	}
+	return "https://huggingface.co/" + repo + "/resolve/" + revision + "/" + escapePath(path)
 }
 
 func hasTask(tasks []string, t string) bool {

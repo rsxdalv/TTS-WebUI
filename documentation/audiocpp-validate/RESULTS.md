@@ -4,14 +4,14 @@ Cloud runs of 2026-12-08 (Linux x64, 4 CPUs, 15 GB memory, no swap, CPU only), a
 
 ## Result
 
-**114 installable models: 105 passed, 7 failed, 2 not run.**
+**112 installable models: 105 passed, 5 failed, 2 not run.** AuK and VibeASR also failed and are no longer offered.
 
 | | Models |
 |---|---:|
 | Passed as first run (or on a plain rerun) | 97 |
 | Passed after a fix or a setting change | 4 |
 | Passed, but the answer is doubtful | 4 |
-| Failed | 7 |
+| Failed | 5 |
 | Not run (`minimax_h3`, 31 GB; `nemotron_transcribe`, 21 GB) | 2 |
 
 For speech and audio models a pass means: installed, loaded, returned audio that is not all zeros. For speech-to-text: it returned words from one short English clip.
@@ -19,7 +19,7 @@ Nobody has listened to anything, and neither quality nor speed was judged.
 
 ## UI
 
-**Every installable model has its own studio page** at `/audiocpp-ui/<family>` (114 models, 110 families, none missing).
+**Every installable model has its own studio page** at `/audiocpp-ui/<family>` (112 models, 108 families, none missing).
 What that does not mean:
 
 - The studios were checked in a browser against faked server answers only. These runs called the app's Go code, not the pages, so no studio has been used with a real model.
@@ -39,9 +39,9 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 ## Open
 
 - **Too big for the 15 GB machine:** MOSS-TTS local, MOSS-TTSD, MOSS-TTS v1.5, DramaBox and Fish Drama3 failed for size; `minimax_h3` and `nemotron_transcribe` were not run for the same reason. Nothing to fix in the app.
-- **AuK:** its package lacks two companion files (about 7.7 GB more) and it has no CPU support: add the files or stop offering it.
+- **AuK and VibeASR** are no longer offered (the table below leaves them out). AuK: two companion files missing, and no CPU support. VibeASR: its published files do not load (dede6b71).
 - **MOSS SoundEffect:** nearly silent at 2 steps; not listened to.
-- **VibeASR and SAMSONE** belong to the speech-to-text work (`documentation/audiocpp-studios/stt.md`, LAB-190).
+- **SAMSONE** belongs to the speech-to-text work (`documentation/audiocpp-studios/stt.md`, LAB-190).
 
 ## How the run went
 
@@ -83,7 +83,6 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 | `audiocpp_samsone_99m_bf16` | asr | PASS, doubtful | described the clip instead of transcribing it | 1.6 | stt-01 |
 | `audiocpp_sensevoice_small_q8` | asr | PASS |  | 0.7 | stt-01 |
 | `audiocpp_underdog_bark3_standard_f16` | asr | PASS |  | 5.5 | stt-02 |
-| `audiocpp_vibeasr_bitnet_i2_s` | asr | FAIL | published GGUF uses a tensor type audio.cpp cannot read |  | stt-02 |
 | `audiocpp_vibevoice_asr_q8_0` | asr | PASS |  | 46.6 | stt-04b |
 | `audiocpp_vibevoice_asr_streaming_7b_q8_0` | asr | PASS |  | 38.9 | stt-04b |
 | `audiocpp_voxtral_realtime_q8_0` | asr | PASS |  | 30.2 | stt-04b |
@@ -102,7 +101,6 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 | `audiocpp_moss_soundeffect_q8_0` | sfx | PASS, doubtful | nearly silent (peak 0.0019) | 154.1 | val-06b |
 | `audiocpp_stable_audio_3_small_sfx_q8_0` | sfx | PASS |  | 4.9 | val-04 |
 | `audiocpp_audio8_tts_realistic_0_6b_q8_0` | tts | PASS |  | 17.3 | val-03 |
-| `audiocpp_auk_base_f32` | tts | FAIL | package lacks two companion files; with them, no CPU support |  | val-07 |
 | `audiocpp_breeze_tts_2_q8_0` | tts | PASS |  | 57.1 | val-06b |
 | `audiocpp_chatterbox_q8_0` | tts | PASS |  | 16.0 | val-04 |
 | `audiocpp_chatterbox_turbo_q8_0` | tts | PASS |  | 23.3 | val-02 |

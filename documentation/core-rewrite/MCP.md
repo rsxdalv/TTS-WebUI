@@ -137,19 +137,25 @@ host side `core/react_ui_backend/mcp_pages.go`):
 |---|---|---|
 | M13 | **The page is the description.** Parameters are the page's bound controls (`Slider` with its min and max, `Toggle`, `Radio`/`Select` with their choices, text boxes, `SeedInput`), defaults are its `state`, the prompt is its `text`, `prompt` or `tags` box. A page with no text prompt (a converter) is not offered. | One description for people and models; an engine update updates both. |
 | M14 | **A run is the page's own Generate:** the whole `state` with the chosen values, minus the record's `omit`, through the same `/api/gradio/<name>` mapping, called in process; the engine is started if needed. The audio is the `audio` file of the history item the page would file, read **only from that engine** (an address elsewhere is refused; no redirects; 20 MiB). | No second request format and no per-engine result code. |
-| M15 | **No file arguments through a page either:** file inputs and choices the page loads at run time (Bark voice files, say) are not parameters; the page's default is used, and `describe_capability` says which. | A free text there can name a file on the computer. |
+| M15 | **No file or secret arguments through a page either:** file inputs and choices the page loads at run time (Bark voice files, say) are not parameters; the page's default is used, and `describe_capability` says which. | A free text there can name a file on the computer. |
 | M16 | **Kind** is `tts` for a page filed under Text-to-Speech and `audio` otherwise; a search for `sfx` or `music` includes `audio`. A model inside an engine (AudioGen inside MusicGen) is found by `query`. | A page does not say whether it makes effects or music. |
 
-**What it finds on the development machine** (read-only check, no engine started): 9 pages: ACE-Step, Magnet, MusicGen (with AudioGen) and six speech engines.
-**Not found: TangoFlux, MMAudio and Stable Audio.** Their environments carry no `ui/` page where the app looks (`.venvs/<pkg>/Lib/site-packages/<pkg>/ui/`):
-MMAudio has no page at all, TangoFlux has one in `engine-repos/` that is not installed in its environment, Stable Audio's package is an editable install without one.
-The app shows no page for them either; give each a bundled page (MMAudio also lacks a `/api/gradio/mmaudio_generate` mapping and an entry in `extPageHostEndpoints`).
+**What it finds on the development machine** (read-only check, no engine started): 12 pages: six that make sound effects or music (ACE-Step,
+Magnet, MusicGen with AudioGen, MMAudio, TangoFlux, Stable Audio) and six speech engines. TangoFlux, MMAudio and Stable Audio were added on 2026-12-08:
+
+- **MMAudio** got a page (`engine-repos/tts_webui_extension.mmaudio/.../mmaudio/ui/`), the `/api/gradio/mmaudio_generate` mapping and its allowlist entry.
+- **TangoFlux** already had a page; its package was not in its environment. The catalog's `requirements` is now the local folder (the GitHub repository it named does not exist).
+- **Stable Audio** already had a page; its install was editable, from a folder outside the app, where the app does not look. Its record now omits the model-loading and
+  download fields (`model`, `half`, `repo`, `token`, `refresh`), which the engine refuses: by code reading, the page's own Generate failed the same way.
+- All three were installed into their environments as normal installs (`uv pip install --no-deps <folder>`): **a later edit in those folders needs a reinstall.**
+- Each page's fields match what its engine's API accepts (checked by building the interface offline; nothing was generated).
+- **Stable Audio runs only a loaded model** (it has a `load_model` call); the tools cannot load one, `describe_capability` says so, and a failed run suggests it.
 
 **The first run of a model may download several GB** (the engines do that themselves, unlike audio.cpp where the app installs). The tools cannot know what is cached,
 so `describe_capability` tells the model to warn the user. If that is not enough, the Assistant needs a confirmation step before `run_capability` on an `ext:` id.
 
 **Next, in order of value**
-1. Bundled pages for TangoFlux, MMAudio and Stable Audio, so they appear (above).
+1. A real run through `run_capability` for each engine, and loading a model for the engines that need one (Stable Audio).
 2. ONNX as a provider (TTS only today: `POST /api/onnx/speech`).
 3. Audio input kinds (vc, sep, asr): clip ids from the host's store as `audio` arguments, and a `get_clip`-style handoff between runs (M10).
 4. `tts-webui mcp` (stdio and HTTP) with the capability tools: it needs the control API's token, which M3 keeps out; decide first whether the standalone server may hold it.

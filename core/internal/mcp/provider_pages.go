@@ -24,6 +24,8 @@ type Page struct {
 	Speech bool
 	// Ready is true when the extension's environment is installed.
 	Ready bool
+	// NeedsLoad is true for a page with a load_model call: the engine runs only a loaded model.
+	NeedsLoad bool
 	// Route is the host's own name for the page's generate call; only the source reads it.
 	Route string
 	// Omit are the state fields the page leaves out of its request.
@@ -49,6 +51,10 @@ func (pagesProvider) Name() string { return "ext" }
 
 // promptFields are the state fields that can be the prompt, best first.
 var promptFields = []string{"text", "prompt", "tags"}
+
+// secretFields are never parameters, whatever a page binds: a secret is not a tool argument. What
+// else Generate does not take is the record's omit to say.
+var secretFields = map[string]bool{"token": true, "hf_token": true, "api_key": true, "password": true, "secret": true}
 
 // pageModel is what the provider reads from one page.json.
 type pageModel struct {
@@ -108,7 +114,7 @@ func parsePage(p Page) (pageModel, bool) {
 	seen := map[string]bool{}
 	walkPage(doc.Root, 0, func(n pageNode) {
 		bind, _ := n.Props["bind"].(string)
-		if _, inState := doc.State[bind]; bind == "" || !inState || omit[bind] || seen[bind] || n.Type == "Tabs" {
+		if _, inState := doc.State[bind]; bind == "" || !inState || omit[bind] || secretFields[bind] || seen[bind] || n.Type == "Tabs" {
 			return
 		}
 		seen[bind] = true
@@ -177,6 +183,14 @@ func parsePage(p Page) (pageModel, bool) {
 			continue
 		}
 		m.params = append(m.params, param)
+	}
+	// A page may keep a seed and "random seed" in its state with no control for them: honour it, or
+	// every run would repeat the same seed.
+	_, hasSeed := doc.State["seed"].(float64)
+	_, hasRandom := doc.State["use_random_seed"].(bool)
+	if m.seedField == "" && hasSeed && hasRandom && !omit["seed"] && !seen["seed"] {
+		m.seedField, m.randomField = "seed", "use_random_seed"
+		m.params = append(m.params, Param{Name: "seed", Type: "int", Description: "random when left out"})
 	}
 	return m, true
 }
@@ -275,6 +289,9 @@ func (pp pagesProvider) Describe(ctx context.Context, id string) (Detail, error)
 	if len(m.loaded) > 0 {
 		d.Notes = append(d.Notes, "Choices the app's page loads at run time ("+strings.Join(m.loaded, ", ")+") cannot be set here: the page's default is used.")
 	}
+	if p.NeedsLoad {
+		d.Notes = append(d.Notes, "This engine runs only a loaded model, and these tools cannot load one: the user loads it on the engine's page in the app first.")
+	}
 	d.Notes = append(d.Notes,
 		"The first run of a model may download its weights (several GB) and starting the engine can take minutes: say so to the user first if the model may be new.",
 		"Licence: see the model's About page in the app; several of these weights are non-commercial.")
@@ -320,6 +337,9 @@ func (pp pagesProvider) Run(ctx context.Context, id string, r RunRequest) (RunRe
 	}
 	wav, err := pp.src.Generate(ctx, p, body)
 	if err != nil {
+		if p.NeedsLoad {
+			err = fmt.Errorf("%w (is a model loaded? The user loads one on this engine's page in the app)", err)
+		}
 		return RunResult{}, err
 	}
 	if len(wav) == 0 {

@@ -147,3 +147,39 @@ func TestLongChoiceListsAreCut(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+// What the record omits is not a parameter (a page's model-loading and download fields), a token is
+// never one, and a field a preview call also takes stays one (VALL-E X previews its own text).
+func TestOmittedAndSecretFieldsAreNotParameters(t *testing.T) {
+	page := `{"schema":1,"id":"sa","state":{"text":"","steps":8,"repo":"x","token":"","api_key":""},
+	 "root":{"type":"div","children":[
+	  {"type":"TextArea","props":{"bind":"text"}},{"type":"Slider","props":{"bind":"steps","min":1,"max":100,"step":1}},
+	  {"type":"TextInput","props":{"bind":"repo"}},
+	  {"type":"TextInput","props":{"bind":"token"}},{"type":"TextInput","props":{"bind":"api_key"}},
+	  {"type":"Button","props":{"onClick":{"call":"ext:preview","args":{"text":"text","steps":"steps"}}}}
+	 ]}}`
+	m, ok := parsePage(Page{ID: "sa", Omit: []string{"repo", "token"}, JSON: []byte(page)})
+	if !ok || m.prompt != "text" {
+		t.Fatalf("not parsed: %+v", m)
+	}
+	var names []string
+	for _, p := range m.params {
+		names = append(names, p.Name)
+	}
+	if strings.Join(names, ",") != "steps" {
+		t.Fatalf("params = %v", names)
+	}
+}
+
+func TestASeedInTheStateWithNoControlIsStillRandom(t *testing.T) {
+	f := &fakePages{pages: []Page{{ID: "p", Name: "P", Ready: true, NeedsLoad: true, Omit: []string{"use_random_seed"},
+		JSON: []byte(`{"state":{"text":"","seed":0,"use_random_seed":true},"root":{"type":"div","children":[{"type":"TextArea","props":{"bind":"text"}}]}}`)}}}
+	cs := connectWith(t, Options{Providers: []Provider{PagesProvider(f)}}, nil)
+	d := firstText(call(t, cs, "describe_capability", map[string]any{"id": "ext:p"}))
+	if !strings.Contains(d, "seed (int): random when left out") || !strings.Contains(d, "runs only a loaded model") {
+		t.Fatal(d)
+	}
+	if r := run(t, cs, "ext:p", "x", nil); r.IsError || f.sent[0]["seed"] == 0.0 {
+		t.Fatalf("seed not randomized: %v", f.sent)
+	}
+}

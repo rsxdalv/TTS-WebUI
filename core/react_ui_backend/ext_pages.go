@@ -100,6 +100,8 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/go-data/model-download": true,
 	// TangoFlux: generate (non-commercial research weights).
 	"POST /api/gradio/tangoflux_generate": true,
+	// MMAudio: generate (non-commercial weights).
+	"POST /api/gradio/mmaudio_generate": true,
 	// Magnet (Audiocraft): the one-call route the built-in Magnet page and the workflow graphs use.
 	"POST /api/gradio/magnet": true,
 	// Musicgen: generate (the audiocraft engine's route; the melody may be a local_cache_file).

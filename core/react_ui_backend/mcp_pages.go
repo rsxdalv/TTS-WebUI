@@ -50,8 +50,10 @@ func (e enginePages) Pages(context.Context) ([]mcp.Page, error) {
 			continue
 		}
 		st, err := os.Stat(filepath.Join(e.root, extVenvsDir, pkg))
+		_, needsLoad := entry.Ext["load_model"]
 		out = append(out, mcp.Page{
-			ID: entry.ID, Name: entry.Name, Route: name, Omit: gen.Omit, JSON: data,
+			NeedsLoad: needsLoad,
+			ID:        entry.ID, Name: entry.Name, Route: name, Omit: gen.Omit, JSON: data,
 			Speech: entry.Nav != nil && entry.Nav.Group == "Text-to-Speech",
 			Ready:  err == nil && st.IsDir(),
 		})

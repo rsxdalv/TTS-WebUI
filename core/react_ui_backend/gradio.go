@@ -1190,6 +1190,10 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"tangoflux_generate": simpleEndpoint("/tangoflux_generate"),
 
+	// MMAudio answers the clip and its facts (size, precision, seed): the history item's audio and metadata.
+	"mmaudio_generate":     simpleEndpoint("/mmaudio_generate"),
+	"mmaudio_unload_model": noInputFirst("/mmaudio_unload_model"),
+
 	"ace_step_infer": aceStepInfer,
 
 	"kokoro_generate": resolvedPassThroughWithParamsLoopback("/kokoro", objectOf(

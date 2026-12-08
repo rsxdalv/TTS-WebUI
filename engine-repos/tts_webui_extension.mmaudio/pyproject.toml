@@ -32,3 +32,6 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 namespaces = true
+
+[tool.setuptools.package-data]
+"tts_webui_extension.mmaudio" = ["ui/*.json"]

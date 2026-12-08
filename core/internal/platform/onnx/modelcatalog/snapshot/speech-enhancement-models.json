@@ -1,4 +1,4 @@
-{"tag":"speech-enhancement-models","fetched_at":"2026-12-08T20:07:31Z","assets":[
+{"tag":"speech-enhancement-models","fetched_at":"2026-12-08T20:27:28Z","assets":[
 {"name":"dpdfnet2.onnx","size":10249356,"digest":"sha256:ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9"},
 {"name":"dpdfnet2_48khz_hr.onnx","size":10596848,"digest":"sha256:0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928"},
 {"name":"dpdfnet4.onnx","size":11707436,"digest":"sha256:71b588bc26163941aa82a592cce924b08c1fbdc0879fe44f5a2d4eac44bd8420"},

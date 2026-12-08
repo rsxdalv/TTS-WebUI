@@ -1,4 +1,4 @@
-{"tag":"speaker-recongition-models","fetched_at":"2026-12-08T20:07:29Z","assets":[
+{"tag":"speaker-recongition-models","fetched_at":"2026-12-08T20:27:27Z","assets":[
 {"name":"3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx","size":29596979,"digest":"sha256:98daf9bcf1c8abf3db374fec4c27a5eda7c58705bb3f180d057b085a72a88bb5"},
 {"name":"3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx","size":28281139,"digest":"sha256:e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25"},
 {"name":"3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx","size":28281165,"digest":"sha256:53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b"},

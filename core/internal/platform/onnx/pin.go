@@ -8,7 +8,7 @@ import "fmt"
 //
 // More than one engine can be installed side by side. v2.x dropped espeak-ng, and
 // the Kitten and Piper packages fail there ("No lexicon available", run on
-// 2026-11-25), so those stay on v1.x; the model kinds (kinds.go) say which engine
+// 2026-11-25), so those stay on v1.x; the model kinds (registry.go) say which engine
 // each one is known to run on. Moving them to 2.x needs a lexicon or an external
 // phonemizer.
 const RuntimeVersion = "v1.13.8"

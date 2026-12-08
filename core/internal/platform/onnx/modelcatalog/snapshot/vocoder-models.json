@@ -1,4 +1,4 @@
-{"tag":"vocoder-models","fetched_at":"2026-12-08T20:07:33Z","assets":[
+{"tag":"vocoder-models","fetched_at":"2026-12-08T20:27:32Z","assets":[
 {"name":"hifigan_v1.onnx","size":55750124},
 {"name":"hifigan_v2.onnx","size":3749714},
 {"name":"hifigan_v3.onnx","size":5863729},

@@ -1,4 +1,4 @@
-{"tag":"source-separation-models","fetched_at":"2026-12-08T20:07:31Z","assets":[
+{"tag":"source-separation-models","fetched_at":"2026-12-08T20:27:29Z","assets":[
 {"name":"UVR-MDX-NET-Inst_1.onnx","size":66759519,"digest":"sha256:63e8c20b1fd31250bf841ff6974365397bc5091f6c0a846e17d4ae0da2612d58"},
 {"name":"UVR-MDX-NET-Inst_2.onnx","size":66759519,"digest":"sha256:4e341695ff5b6d90e8fa391b8916562fedd78b40f089a678f7ab0c9dc6e84926"},
 {"name":"UVR-MDX-NET-Inst_3.onnx","size":66759519,"digest":"sha256:ac776034718c9df1c3cc6ab41408642d65671e903851a4876273dfef46307b69"},

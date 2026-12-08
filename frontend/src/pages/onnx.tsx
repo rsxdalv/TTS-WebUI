@@ -18,7 +18,7 @@ type Clip = {
   seconds: number;
 };
 
-/** What the Go side accepts (core/internal/platform/onnx/generate.go); checked here so the page says it before a 400 does. */
+/** What the Go side accepts (core/internal/platform/onnx/run.go); checked here so the page says it before a 400 does. */
 const MAX_TEXT = 4000;
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 4;

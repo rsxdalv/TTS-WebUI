@@ -80,7 +80,8 @@ var hardwareRe = regexp.MustCompile(`rk3\d|ascend|qnn|ax6\d|axera|spacemit`)
 // lexicons, espeak-ng-data, checksums, an old exe and hardware-specific files).
 // Hardware-only builds and the *-tn text normalisation archives are left out.
 func IsModelAsset(name string) bool {
-	if name == "espeak-ng-data.tar.bz2" || strings.HasSuffix(name, "-tn.tar.bz2") || hardwareRe.MatchString(name) {
+	if name == "espeak-ng-data.tar.bz2" || strings.HasSuffix(name, "-tn.tar.bz2") || strings.HasSuffix(name, "-test-wavs.tar.bz2") ||
+		strings.HasPrefix(name, "librknnrt") || hardwareRe.MatchString(name) {
 		return false
 	}
 	return strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".onnx")

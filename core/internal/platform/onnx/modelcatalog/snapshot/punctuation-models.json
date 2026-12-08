@@ -1,4 +1,4 @@
-{"tag":"punctuation-models","fetched_at":"2026-12-08T20:07:30Z","assets":[
+{"tag":"punctuation-models","fetched_at":"2026-12-08T20:27:28Z","assets":[
 {"name":"sherpa-onnx-online-punct-en-2024-08-06.tar.bz2","size":30667839},
 {"name":"sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12-int8.tar.bz2","size":64717756,"digest":"sha256:c0d5aa5f8eeb686032345e180bedf39319dc2e0556781c6264bcadba8328a6e1"},
 {"name":"sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12.tar.bz2","size":279028058,"digest":"sha256:50f73f8cccffc2303999fda28b785ffcffbd7ea442c47385c30b9d045ee6afc3"}

@@ -1,4 +1,4 @@
-{"tag":"tts-models","fetched_at":"2026-12-08T20:06:53Z","assets":[
+{"tag":"tts-models","fetched_at":"2026-12-08T20:26:07Z","assets":[
 {"name":"kitten-micro-en-v0_8.tar.bz2","size":44423643,"digest":"sha256:85faaea7511ca9d1d2f251fed0a4553bdf0d1ee046102fa60ddd8046c751f76f"},
 {"name":"kitten-mini-en-v0_1-fp16.tar.bz2","size":156630103,"digest":"sha256:a12bdf4f68a509527802c01b258d63a99e2c86550d7960726f23a7ad21bdbcb8"},
 {"name":"kitten-mini-en-v0_8.tar.bz2","size":67547594,"digest":"sha256:518f9b130320f690d5b5476df77bde4215fca67773cda16710318e5081234b9d"},

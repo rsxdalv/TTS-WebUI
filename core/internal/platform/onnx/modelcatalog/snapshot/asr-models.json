@@ -1,10 +1,9 @@
-{"tag":"asr-models","fetched_at":"2026-12-08T20:06:53Z","assets":[
+{"tag":"asr-models","fetched_at":"2026-12-08T20:26:08Z","assets":[
 {"name":"icefall-asr-cv-corpus-13.0-2023-03-09-en-pruned-transducer-stateless7-2023-04-17.tar.bz2","size":401716549},
 {"name":"icefall-asr-multidataset-pruned_transducer_stateless7-2023-05-04.tar.bz2","size":399988468},
 {"name":"icefall-asr-zipformer-streaming-wenetspeech-20230615-mobile.tar.bz2","size":313068977},
 {"name":"icefall-asr-zipformer-streaming-wenetspeech-20230615.tar.bz2","size":331870551},
 {"name":"icefall-asr-zipformer-wenetspeech-20230615.tar.bz2","size":340291239},
-{"name":"librknnrt-android.tar.bz2","size":15420791},
 {"name":"sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01.tar.bz2","size":1699791751,"digest":"sha256:bd582588d50685a795dcd2807ab77e11361b8312d96c53884682def45ab4206d"},
 {"name":"sherpa-onnx-conformer-en-2023-03-18.tar.bz2","size":425360617},
 {"name":"sherpa-onnx-conformer-zh-2023-05-23.tar.bz2","size":497332649},
@@ -290,7 +289,6 @@
 {"name":"silero_vad.onnx","size":643854,"digest":"sha256:9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"},
 {"name":"silero_vad_v4.onnx","size":1807522},
 {"name":"silero_vad_v5.onnx","size":2313101},
-{"name":"spoken-language-identification-test-wavs.tar.bz2","size":3324009},
 {"name":"ten-vad.int8.onnx","size":129534,"digest":"sha256:880c072f188efa169ea028b2159d1b3a438e153d080b87eac31b74ecad511e61"},
 {"name":"ten-vad.onnx","size":332211,"digest":"sha256:718cb7eef47e3cf5ddbe7e967a7503f46b8b469c0706872f494dfa921b486206"}
 ]}

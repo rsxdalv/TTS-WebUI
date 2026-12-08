@@ -1,4 +1,4 @@
-{"tag":"kws-models","fetched_at":"2026-12-08T20:07:32Z","assets":[
+{"tag":"kws-models","fetched_at":"2026-12-08T20:27:30Z","assets":[
 {"name":"sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01-mobile.tar.bz2","size":15667804},
 {"name":"sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2","size":17626723},
 {"name":"sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01-mobile.tar.bz2","size":15292881},

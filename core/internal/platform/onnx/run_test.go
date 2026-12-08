@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx/modelcatalog"
 )
 
 func mustWriteEntry(t *testing.T, p *Platform, body, dir string) {
@@ -98,6 +99,39 @@ func TestPunctuateRoute(t *testing.T) {
 	w := call(h, "POST", "/api/onnx/punctuate", `{"package":"`+m.Package+`","input":"a b"}`, "tok")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"A, b."`) {
 		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
+// A kind with Needs gets its second asset inside the model's folder (matcha's
+// vocoder, diarization's embedding model).
+func TestInstallWithADependency(t *testing.T) {
+	registry["test-dep"] = Kind{Name: "test-dep", Shape: ShapeAnalyze, Releases: []string{"kws-models"},
+		Match: func(e modelcatalog.Entry) bool { return e.Name == "main.onnx" },
+		Needs: func(modelcatalog.Entry) []Dependency {
+			return []Dependency{{Role: "Vocoder", Release: "vocoder-models", Name: "voc.onnx"}}
+		},
+		Program:  "sherpa-onnx-vad",
+		Discover: func(string) (Layout, error) { return Layout{RoleModel: "main.onnx"}, nil },
+		Args:     func(string, Layout) []string { return nil },
+	}
+	defer delete(registry, "test-dep")
+	d := newOnDemand(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(r.URL.Path)) }))
+	defer srv.Close()
+	d.p.prefixes = []string{srv.URL + "/kws-models/"}
+	d.p.lookup = func(_ context.Context, name string) (ModelSpec, error) {
+		return ModelSpec{Name: name, URL: srv.URL + "/vocoder-models/" + name, SHA256: sum([]byte("/vocoder-models/" + name))}, nil
+	}
+	emit, log := collect()
+	m, ok := d.p.InstallModel(context.Background(), ModelSpec{Name: "main.onnx", URL: srv.URL + "/kws-models/main.onnx", SHA256: sum([]byte("/kws-models/main.onnx"))}, emit)
+	if !ok {
+		t.Fatalf("install: %v", *log)
+	}
+	if m.Layout["Vocoder"] != "deps/Vocoder/voc.onnx" {
+		t.Fatalf("%+v", m.Layout)
+	}
+	if _, err := os.Stat(m.Layout.Path(d.p.ModelDir(m), "Vocoder")); err != nil {
+		t.Fatal(err)
 	}
 }
 

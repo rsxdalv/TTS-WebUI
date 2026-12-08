@@ -116,6 +116,15 @@ describe("auxOf and submenuOf", () => {
     const both = { ...direct, about: { label: "About T", href: "/about" }, variants: [...direct.variants, { id: "b", label: "B", href: "/b" }] };
     expect(submenuOf(both).map((l) => l.text)).toEqual(["About T", "A", "B"]);
   });
+
+  it("the MusicGen entry also links AudioGen's About page, which has no menu entry of its own", () => {
+    const aux = auxOf("tts_webui_extension.musicgen");
+    expect(aux.about).toEqual({ label: "About MusicGen", href: "/about/musicgen" });
+    expect(aux.aboutAlso).toEqual([{ label: "About AudioGen", href: "/about/audiogen" }]);
+    const entry = { title: "T", description: "", href: "/t", variants: [{ id: "a", label: "A", href: "/a" }], about: aux.about, aboutAlso: aux.aboutAlso, kind: "page" as const };
+    expect(submenuOf(entry).map((l) => l.text)).toEqual(["About MusicGen", "About AudioGen", "A"]);
+    expect(auxOf("tts_webui_extension.magnet").aboutAlso).toBeUndefined();
+  });
 });
 
 describe("audio.cpp models", () => {

@@ -87,3 +87,83 @@ Desktop, an IDE).
 2. Should a later version call the core's engine router directly instead of the OpenAI extension, so MCP works for
    engines that have no OpenAI wrapper? That needs a stable, token-free internal call path (D9) and is not decided.
 3. Where does the HTTP token live for non-env use (settings file)? Deferred.
+
+## Capabilities (v2, built 2026-12-07): sound effects, music and every installed model behind three tools
+
+**Problem.** The app can make speech, sound effects and music with dozens of models on several engines (audio.cpp today; Python
+extensions and ONNX later), and the list changes whenever the user installs one. A tool per model would put hundreds of schemas in
+the model's context, and the tool list would change with every install. Models would also be called with guessed parameters.
+
+**Answer: three fixed tools and a catalog read in steps.** The tool list never grows. What exists is found, then described, then run,
+and every answer is small and capped.
+
+| Tool | Input | Result (cap) |
+|---|---|---|
+| `list_capabilities` | `kind?` (`tts`, `sfx`, `music`), `query?` (every word must match id, name, family or summary), `include_not_installed?`, `limit?` (20, at most 50), `offset?` | One line per capability: `id \| kind \| engine \| state \| summary`, a count per kind, the next `offset`, and how many matches are not installed (4,000 characters) |
+| `describe_capability` | `id` | One block: prompt limit, voices, **every parameter with type, range, default, required**, licence and commercial use, size (3,500 characters) |
+| `run_capability` | `id`, `prompt`, `voice?`, `params?` | A WAV clip and a one-line note. The call is checked against what `describe_capability` shows before the engine sees it |
+
+Typical use: `list_capabilities {kind:"sfx"}` finds `audiocpp:stable_audio_3_small_sfx_q8_0`; `describe_capability` shows
+`duration_sec (float, 1..47, default 6)`; `run_capability {id, prompt:"rain on a tin roof", params:{duration_sec:4}}` returns the clip.
+
+| # | Decision | Why |
+|---|---|---|
+| M7 | **Ids are `<provider>:<id>`**, one provider per source of models (`audiocpp`, `ext`, `speech-api`; later `onnx`). The generic layer (`core/internal/mcp/capability.go`) knows no engine: a `Provider` has `List`, `Describe`, `Run`. | A new engine is one provider, not a new tool or a change to the model's instructions. |
+| M8 | **The parameter vocabulary is the audio.cpp spec's:** `int`, `float`, `bool`, `string`, `enum`, with `min`, `max`, `default`, `required`. Unknown names, wrong types, values out of range and missing required parameters are refused in the generic layer with a message that names the parameter and what is allowed. | The first error is then useful to a model, and every engine gets the same checks. The engine checks again. |
+| M9 | **Installed models only by default.** Models that are not installed are counted ("N matching models are not installed") and listed only with `include_not_installed`. `run_capability` refuses one, saying the user installs it in the app. **No install tool.** | Installing is a multi-GB download, so it stays the user's decision (M3 keeps the control API's process-starting routes out of MCP). The default list is short and changes by itself as models are installed. |
+| M10 | **Kinds that take audio (voice conversion, separation, transcription) are not offered yet.** `describe_capability` on one says so. | A tool argument cannot carry a clip. They need clip ids from the host's clip store; that is the next design, not a field to add now. |
+| M11 | **One provider failing does not hide the others:** the list names it ("audiocpp is unavailable: ...") and goes on. | The core can be down while the speech API answers, or the reverse. |
+| M12 | **audio.cpp audio comes back inline, not saved:** `POST /api/audiocpp/speech` takes `"inline": true` and answers `{audio: base64 WAV, seconds, model, voice}` with nothing written to `outputs/`. | Saving to the Outputs history is the user's choice (ASSISTANT.md A9); the host decides, as it does for `generate_speech`. |
+
+**Where it is wired.** `mcp.NewWith(backend, mcp.Options{Providers: ...})`. With no providers it is the old server (two tools).
+The Assistant builds it with `PagesProvider(enginePages{...})` and `AudioCPPProvider(coreControl{core})` (`core/react_ui_backend/mcp_control.go`, the router's own client that holds the
+control token) and its allowlist has the three new names; `clipInfoOf` reads a `run_capability` call (prompt, id, `speed`) for History entries, and the
+system prompt carries one bullet about the three steps. `SpeechAPIProvider(backend)` offers the speech API's models the same way; the Assistant does not use
+it (its two speech tools already cover them), `tts-webui mcp` does not use either yet.
+
+**Size, measured by tests with 600 fake models:** the tool list is byte-identical to the one with 3 models (2,033 bytes of schema), the default
+list is one screen, a page of 50 not installed models stays near the 4,000 character cap (the list cuts itself and says so), and the engine sees no request that was refused first.
+
+**Tests** (`core/internal/mcp/capability_test.go`, `provider_pages_test.go`, `core/react_ui_backend/mcp_pages_test.go` with the stub engine, `core/internal/assistant/capability_toolbox_test.go`, `core/internal/platform/audiocpp/handler_inline_test.go`):
+fakes only, **no engine ran and no audio was generated.** Not run: a real model through `run_capability`, a real MCP client, the Assistant page with a real LLM
+calling the three tools (how reliably weak local models follow list, describe, run is open).
+
+### Python extensions (`ext:<page id>`, added 2026-12-07)
+
+An installed extension that brings a page (EXT-PAGES.md) is a capability. Nothing is written per engine (`core/internal/mcp/provider_pages.go`,
+host side `core/react_ui_backend/mcp_pages.go`):
+
+| # | Decision | Why |
+|---|---|---|
+| M13 | **The page is the description.** Parameters are the page's bound controls (`Slider` with its min and max, `Toggle`, `Radio`/`Select` with their choices, text boxes, `SeedInput`), defaults are its `state`, the prompt is its `text`, `prompt` or `tags` box. A page with no text prompt (a converter) is not offered. | One description for people and models; an engine update updates both. |
+| M14 | **A run is the page's own Generate:** the whole `state` with the chosen values, minus the record's `omit`, through the same `/api/gradio/<name>` mapping, called in process; the engine is started if needed. The audio is the `audio` file of the history item the page would file, read **only from that engine** (an address elsewhere is refused; no redirects; 20 MiB). | No second request format and no per-engine result code. |
+| M15 | **No file or secret arguments through a page either:** file inputs and choices the page loads at run time (Bark voice files, say) are not parameters; the page's default is used, and `describe_capability` says which. | A free text there can name a file on the computer. |
+| M16 | **Kind** is `tts` for a page filed under Text-to-Speech and `audio` otherwise; a search for `sfx` or `music` includes `audio`. A model inside an engine (AudioGen inside MusicGen) is found by `query`. | A page does not say whether it makes effects or music. |
+
+**What it finds on the development machine** (read-only check, no engine started): 12 pages: six that make sound effects or music (ACE-Step,
+Magnet, MusicGen with AudioGen, MMAudio, TangoFlux, Stable Audio) and six speech engines. TangoFlux, MMAudio and Stable Audio were added on 2026-12-08:
+
+- **MMAudio** got a page (`engine-repos/tts_webui_extension.mmaudio/.../mmaudio/ui/`), the `/api/gradio/mmaudio_generate` mapping and its allowlist entry.
+- **TangoFlux** already had a page; its package was not in its environment. The catalog's `requirements` is now the local folder (the GitHub repository it named does not exist).
+- **Stable Audio** already had a page; its install was editable, from a folder outside the app, where the app does not look. Its record now omits the model-loading and
+  download fields (`model`, `half`, `repo`, `token`, `refresh`), which the engine refuses: by code reading, the page's own Generate failed the same way.
+- All three were installed into their environments as normal installs (`uv pip install --no-deps <folder>`): **a later edit in those folders needs a reinstall.**
+- Each page's fields match what its engine's API accepts (checked by building the interface offline; nothing was generated).
+- **Stable Audio runs only a loaded model** (it has a `load_model` call); the tools cannot load one, `describe_capability` says so, and a failed run suggests it.
+
+**The first run of a model may download several GB** (the engines do that themselves, unlike audio.cpp where the app installs). The tools cannot know what is cached,
+so `describe_capability` tells the model to warn the user. If that is not enough, the Assistant needs a confirmation step before `run_capability` on an `ext:` id.
+
+**Next, in order of value**
+1. A real run through `run_capability` for each engine, and loading a model for the engines that need one (Stable Audio).
+2. ONNX as a provider (TTS only today: `POST /api/onnx/speech`).
+3. Audio input kinds (vc, sep, asr): clip ids from the host's store as `audio` arguments, and a `get_clip`-style handoff between runs (M10).
+4. `tts-webui mcp` (stdio and HTTP) with the capability tools: it needs the control API's token, which M3 keeps out; decide first whether the standalone server may hold it.
+5. Capability resources (`resources/templates`) for clients that prefer them to tools; add only if a client asks (M6).
+
+### Over the network
+
+**Not reachable from the LAN today.** `tts-webui mcp --http` refuses any address that is not loopback (M5), and the Assistant, where the capability tools are
+wired, answers only this computer (ASSISTANT.md). From another machine, an SSH tunnel to the loopback port works
+(`ssh -L 7779:127.0.0.1:7779 user@host`, then the client uses `http://127.0.0.1:7779` with the bearer token), but that server has only the two speech tools until
+item 4 above is done. A LAN mode would need its own decision: TLS or a trusted network, the token, an allowed `Host` list, and which tools a remote caller gets.

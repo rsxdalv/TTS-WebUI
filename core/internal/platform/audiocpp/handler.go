@@ -35,9 +35,14 @@ const (
 // otherwise 403. A POST body that is read must be application/json without unknown fields.
 //
 //	GET  /api/audiocpp/status    the platform, its models (installed or not) and the server
-//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?}: generate and
-//	                             save to outputs/; 409 when busy or cancelled ("cancelled": true),
+//	POST /api/audiocpp/speech    {model, input, voice?, reference?, reference_text?, options?, inline?}: generate and
+//	                             save to outputs/ (inline: answer {audio: base64 WAV, seconds, model, voice}, save nothing); 409 when busy or cancelled ("cancelled": true),
 //	                             502 when generation fails
+//	POST /api/audiocpp/process   {model, audio, reference?, reference_text?, options?}: run a voice
+//	                             conversion (vc) or separation (sep) model on a WAV (base64 or data:
+//	                             URI) and save every file it makes into one folder of outputs/; answers
+//	                             {folder, model, task, seconds, files: [{name, wav, seconds}]}; errors
+//	                             like speech (400, 409, 502); body at most 80 MiB (see audiotask.go)
 //	POST /api/audiocpp/cancel    stop the running generation; says whether the server had to be stopped
 //	POST /api/audiocpp/stop      stop the server (it starts again with the next generation)
 //	POST /api/audiocpp/uninstall {id}: delete a model's files (the server is stopped first); 404 for
@@ -119,6 +124,18 @@ type ModelInfo struct {
 	Files int `json:"model_files,omitempty"`
 	// Dir is the model's folder under platforms/audiocpp/models (Settings > Storage pairs it with its size on disk).
 	Dir string `json:"dir"`
+	// Task is "tts", "sfx" (sound effects) or "music". For the last two Input of POST speech is
+	// a prompt and there are no voices; a speech model may list Options too (instruct, guidance_scale ...).
+	// Options lists what a request may carry. "vc" (voice
+	// conversion) and "sep" (stem separation) take audio, not text: they run through POST process.
+	Task    string   `json:"task"`
+	Options []Option `json:"options,omitempty"`
+	// NeedsReference is true for a voice conversion model (task "vc") that converts to the
+	// voice of a reference clip: POST process must carry one. A sep model takes none.
+	NeedsReference bool `json:"needs_reference,omitempty"`
+	// InputRate is the sample rate a vc or sep model wants its input at, when it has one;
+	// process converts the input to it, so a client need not.
+	InputRate int `json:"input_rate,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -152,7 +169,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir,
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -207,6 +224,20 @@ type SpeechRequest struct {
 	// Voice. ReferenceText is its transcript.
 	Reference     string `json:"reference,omitempty"`
 	ReferenceText string `json:"reference_text,omitempty"`
+	// Options are the request options of the model (duration_sec, seed, instruct, guidance_scale,
+	// num_steps ...); Input is its prompt. The model's own list says which exist.
+	Options map[string]any `json:"options,omitempty"`
+	// Inline asks for the audio in the answer ({audio: base64 WAV, seconds, model, voice}) instead of
+	// a saved clip: nothing goes to outputs/. The MCP tools use it; saving is the host's choice.
+	Inline bool `json:"inline,omitempty"`
+}
+
+// InlineResult is the answer of POST speech with inline set.
+type InlineResult struct {
+	Audio   string  `json:"audio"`
+	Seconds float64 `json:"seconds"`
+	Model   string  `json:"model"`
+	Voice   string  `json:"voice"`
 }
 
 // Result is the answer of POST speech: where the clip went.
@@ -317,6 +348,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if method(http.MethodPost) {
 			h.restoreRuntime(w, r)
 		}
+	case "process":
+		if !method(http.MethodPost) {
+			return
+		}
+		h.process(w, r, srv)
 	case "speech":
 		if !method(http.MethodPost) {
 			return
@@ -342,7 +378,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText})
+		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText, Options: in.Options})
 		switch {
 		case errors.Is(err, ErrCancelled):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "cancelled": true})
@@ -350,9 +386,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrBusy):
 			writeErr(w, http.StatusConflict, err.Error())
 			return
+		case errors.As(err, new(RequestError)):
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
 		case err != nil:
 			h.logf("audiocpp: generate failed: %v", err)
 			writeErr(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		if in.Inline {
+			writeJSON(w, http.StatusOK, InlineResult{Audio: base64.StdEncoding.EncodeToString(clip.WAV),
+				Seconds: clip.Seconds, Model: clip.Model.ID, Voice: clip.Voice})
 			return
 		}
 		sv, secs, err := openai.SaveClip(h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, in.Input, clip.Model.ID, clip.Voice, clip.WAV)

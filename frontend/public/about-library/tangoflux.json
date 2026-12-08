@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "family": "tangoflux",
+  "tagline": "A fast text-to-audio model for sound effects and short soundscapes, from a text prompt. Research use only.",
+  "summary": "TangoFlux (declare-lab) makes 44.1 kHz stereo audio of 1 to 30 seconds from a text description. It is a 515M-parameter model that combines Flux-style transformer blocks (6 MMDiT and 18 DiT) with rectified flow, is conditioned on the text through a FLAN-T5 encoder and on the clip length, and is aligned with CLAP-Ranked Preference Optimization (CRPO), which trains it on its own synthetic outputs ranked by a CLAP score. The authors report about 3.7 seconds for 30 seconds of audio at 50 steps on one A40 GPU, and 25 steps give similar quality at lower cost. Its paper was accepted to ICLR 2026. The code runs through a small Python package (TangoFluxInference); there is no audio.cpp or ONNX build. It is not in this app yet. The weights are for non-commercial research use only: they are subject to the Stability AI Community License (the model uses the VAE from Stable Audio Open), the WavCaps academic-only data terms and the licenses of the other training datasets.",
+  "facts": [
+    "Sound effects and soundscapes",
+    "515M parameters",
+    "44.1 kHz stereo, 1 to 30 s",
+    "English prompts",
+    "Weights: research use only",
+    "by declare-lab"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "TangoFlux demo",
+      "href": "https://huggingface.co/spaces/declare-lab/TangoFlux",
+      "note": "The authors' Hugging Face Space: type a prompt and listen."
+    },
+    {
+      "kind": "code",
+      "label": "TangoFlux on GitHub",
+      "href": "https://github.com/declare-lab/TangoFlux",
+      "note": "Inference code, the command line, a Gradio demo and training scripts."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: TangoFlux",
+      "href": "https://huggingface.co/declare-lab/TangoFlux",
+      "note": "The aligned checkpoint (about 4 GB with the VAE). States the research-only terms."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: TangoFlux-base",
+      "href": "https://huggingface.co/declare-lab/TangoFlux-base",
+      "note": "The checkpoint before preference alignment."
+    },
+    {
+      "kind": "library",
+      "label": "TangoFlux for ComfyUI",
+      "href": "https://github.com/LucipherDev/ComfyUI-TangoFlux",
+      "note": "A community ComfyUI node that runs the model."
+    },
+    {
+      "kind": "paper",
+      "label": "TangoFlux: Super Fast and Faithful Text to Audio Generation",
+      "href": "https://arxiv.org/abs/2412.21037",
+      "note": "declare-lab, December 2024; accepted to ICLR 2026. Flow matching and CLAP-Ranked Preference Optimization."
+    },
+    {
+      "kind": "article",
+      "label": "Stability AI Community License",
+      "href": "https://stability.ai/community-license-agreement",
+      "note": "One of the terms the weights are under, through the Stable Audio Open autoencoder."
+    }
+  ],
+  "caution": "Research use only. The model card says the checkpoints are for non-commercial research use only, and the repository's license adds that any commercial use needs registering with Stability AI or a separate license (there is no public commercial offer; a request on the project's issue tracker is unanswered). The weights are tied to the Stability AI Community License and to WavCaps data that is academic-only. Wherever the model is built upon or shown, \"Powered by Stability AI\" must be displayed. Do not use it for a product or a paid service."
+}

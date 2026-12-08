@@ -42,6 +42,11 @@ export type Family = {
    * CosyVoice). Only the page is shared: the menu keeps its own grouping.
    */
   groups?: string[];
+  /**
+   * Other families whose About pages the same menu entry also links (AudioGen runs inside the MusicGen extension, so
+   * the one MusicGen entry shows both pages): their ids.
+   */
+  aboutAlso?: string[];
 };
 
 const ext = (name: string) => `tts_webui_extension.${name}`;
@@ -54,6 +59,9 @@ const engine = (name: string): Variant => {
 
 /** A family known by its library page: [id, title, group, Python packages, other native groups]. */
 type LibraryRow = [id: string, title: string, group: ModelGroupId, packages: string[], groups?: string[]];
+
+/** A family whose menu entry also links the About page of another family that has no entry of its own. */
+const ABOUT_ALSO: Record<string, string[]> = { musicgen: ["audiogen"] };
 
 const LIBRARY_FAMILIES: LibraryRow[] = [
   ["tortoise", "Tortoise", "text-to-speech", ["tortoise_tts"]],
@@ -79,8 +87,12 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["fireredtts", "FireRedTTS", "text-to-speech", ["fireredtts2"], ["fireredtts3"]],
   ["megatts3", "MegaTTS 3", "text-to-speech", ["megatts3"]],
   ["musicgen", "MusicGen", "audio-music-generation", ["musicgen", "audiocraft_mac"]],
+  ["audiogen", "AudioGen", "audio-music-generation", []],
   ["magnet", "MAGNeT", "audio-music-generation", ["magnet"]],
   ["stable-audio", "Stable Audio", "audio-music-generation", ["stable_audio"]],
+  ["mmaudio", "MMAudio", "audio-music-generation", ["mmaudio"]],
+  ["moss-soundeffect", "MOSS-SoundEffect", "audio-music-generation", []],
+  ["tangoflux", "TangoFlux", "audio-music-generation", ["tangoflux"]],
   ["ace-step", "ACE-Step", "audio-music-generation", ["ace_step"]],
   ["riffusion", "Riffusion", "audio-music-generation", ["riffusion"]],
   ["songbloom", "SongBloom", "audio-music-generation", ["songbloom"]],
@@ -170,6 +182,7 @@ export const FAMILIES: Family[] = [
       variants: [...packages.map(engine), ...spaceVariants(id)],
       library: true,
       ...(groups ? { groups } : {}),
+      ...(ABOUT_ALSO[id] ? { aboutAlso: ABOUT_ALSO[id] } : {}),
     })
   ),
 ];

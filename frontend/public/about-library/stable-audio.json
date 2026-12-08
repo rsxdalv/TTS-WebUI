@@ -2,13 +2,19 @@
   "version": 1,
   "family": "stable-audio",
   "tagline": "Stability AI's open-weight models that make music and sound effects from a text prompt.",
-  "summary": "Stable Audio is Stability AI's family of latent diffusion models for text-to-audio. Stable Audio 3 (May 2026) makes variable-length audio and can also rework a clip, inpaint part of it or continue it: Small Music and Small SFX (433M parameters, up to 120 seconds, can run on a CPU) and Medium (1.4B, up to 380 seconds, CUDA GPU in the reference code) have open weights, while Large (2.7B) is available only through Stability AI's API or an enterprise license. The earlier Stable Audio Open 1.0 makes up to 47 seconds of 44.1 kHz stereo, and Open Small up to 11 seconds; their model cards say they cannot make realistic vocals, are better at sound effects than music and were trained on English descriptions. In this app the Python extension is built on stable-audio-tools and suggests Stable Audio Open 1.0 or community fine-tunes, and the audio.cpp build on offer is Stable Audio 3 Medium. The two code repositories are MIT-licensed, but the weights are under the Stability AI Community License.",
+  "summary": "Stable Audio is Stability AI's family of latent diffusion models that make music and sound effects from an English text prompt, as 44.1 kHz stereo. Stable Audio 3 (May 2026) has three open-weight models, which can also rework a clip, inpaint part of it or continue it: Small SFX (sound effects) and Small Music (433M parameters, up to 120 seconds, built to run on a CPU; 2.3 GB as safetensors, 1.7 GB as a Q8 GGUF) and Medium (1.4B, up to 380 seconds, a CUDA GPU with FlashAttention 2 in the reference code; 9.2 GB as safetensors, 3.6 GB as a Q8 GGUF). Large (2.7B) is only available through Stability AI's API or an enterprise license. The earlier Stable Audio Open 1.0 makes up to 47 seconds (a 4.9 GB checkpoint) and Open Small up to 11 seconds (1.7 GB); their model cards say they cannot make realistic vocals, are better at sound effects than music and were trained on English descriptions. In this app the Python extension is built on stable-audio-tools and runs Stable Audio Open 1.0 or community fine-tunes. Stable Audio 3 is in the audio.cpp catalog (GGUF files that need no Hugging Face login) but cannot be installed from the app yet. The code repositories are MIT-licensed; the weights are under the Stability AI Community License.",
   "facts": [
     "Music and sound effects",
-    "433M to 2.7B parameters (Stable Audio 3)",
-    "Up to 380 s (3 Medium)",
     "English prompts",
+    "44.1 kHz stereo",
+    "SA3 Small: 433M, up to 120 s, runs on CPU",
+    "SA3 Medium: 1.4B, up to 380 s, CUDA GPU",
+    "Open 1.0: up to 47 s. Open Small: 11 s",
+    "Q8 GGUF: 1.7 GB (Small), 3.6 GB (Medium)",
+    "Safetensors: 2.3 GB (Small), 9.2 GB (Medium)",
     "Weights: Stability AI Community License",
+    "Commercial: free under US$1M yearly revenue",
+    "Official weights are gated on Hugging Face",
     "by Stability AI"
   ],
   "links": [
@@ -67,6 +73,18 @@
       "note": "The 11 second model, with notes on running it on Arm CPUs. Gated."
     },
     {
+      "kind": "weights",
+      "label": "Stable Audio 3 GGUF files (audio.cpp)",
+      "href": "https://huggingface.co/audio-cpp/audio.cpp-gguf",
+      "note": "Q8_0 and F16 GGUF conversions of Small SFX, Small Music and Medium. Not gated, but the Stability AI Community License still applies."
+    },
+    {
+      "kind": "library",
+      "label": "Stable Audio in audio.cpp",
+      "href": "https://github.com/0xShug0/audio.cpp/blob/v0.9.6/docs/models/stable_audio.md",
+      "note": "The C++ runtime's notes for Stable Audio 3: text to music or sound effects, init audio and inpainting, with command examples."
+    },
+    {
       "kind": "library",
       "label": "Stable Audio in Diffusers",
       "href": "https://huggingface.co/docs/diffusers/api/pipelines/stable_audio",
@@ -103,5 +121,5 @@
       "note": "The terms the weights are under."
     }
   ],
-  "caution": "As of December 2026 the weights are gated and under the Stability AI Community License. Commercial use is free only below US$1,000,000 of annual revenue and requires registering with Stability AI; above that you need an Enterprise license. Distributing the models or a product that uses them requires showing \"Powered by Stability AI\", and their outputs may not be used to create or improve another foundational generative model. Stability AI's Acceptable Use Policy applies, and Stable Audio 3 also includes T5Gemma under the Gemma Terms of Use."
+  "caution": "As of December 2026 the official Stable Audio 3 and Stable Audio Open weights on Hugging Face are gated and under the Stability AI Community License; the audio.cpp GGUF conversions of Stable Audio 3 need no login but are listed under the same license. Commercial use is conditional: free only while you and your affiliates earn under US$1,000,000 a year (indirect revenue counts), you must register with Stability AI, and above that you need an Enterprise license. Distributing the models or a product that uses them requires the license text, a notice file and a visible \"Powered by Stability AI\"; their outputs may not be used to create or improve another foundational generative AI model. Stability AI's Acceptable Use Policy applies, and Stable Audio 3 also includes T5Gemma under the Gemma Terms of Use. An unofficial copy of Open 1.0 may carry the older non-commercial license."
 }

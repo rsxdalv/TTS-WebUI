@@ -855,6 +855,36 @@ func stableAudioGenerate(c *gradioCall, params any) (any, error) {
 	return obj("audio", parts[0], "gallery", parts[1]), nil
 }
 
+// noInputFirst calls an engine endpoint that takes no input (a page's call sends all of its settings, which the endpoint must not
+// see) and answers its first output.
+func noInputFirst(endpoint string) endpointFn {
+	return func(c *gradioCall, params any) (any, error) {
+		result, err := c.gradioPredict(endpoint, []any{})
+		if err != nil {
+			return nil, err
+		}
+		return first(result)
+	}
+}
+
+// stableAudioLoadModel loads a downloaded Stable Audio model in the engine and answers the engine's status (what is loaded,
+// the window and the sampler settings the model wants), so the page can apply them in the same click.
+func stableAudioLoadModel(c *gradioCall, params any) (any, error) {
+	f, err := fields(params, "model", "half")
+	if err != nil {
+		return nil, err
+	}
+	result, err := c.gradioPredict("/stable_audio_load_model", []any{f["model"], f["half"]})
+	if err != nil {
+		return nil, err
+	}
+	parts, err := destructure(resultData(result), 2)
+	if err != nil {
+		return nil, err
+	}
+	return parts[1], nil
+}
+
 func barkVoiceTokenizerLoad(c *gradioCall, params any) (any, error) {
 	f, err := fields(params, "tokenizer", "use_gpu")
 	if err != nil {
@@ -1153,6 +1183,16 @@ var gradioEndpoints = map[string]endpointFn{
 	"tortoise_unload_model": passThrough("/tortoise_unload_model"),
 
 	"stable_audio_generate": stableAudioGenerate,
+	// The page's model controls: what is on disk and loaded, load one, unload it. Each answers the engine's status.
+	"stable_audio_status":       noInputFirst("/stable_audio_status"),
+	"stable_audio_load_model":   stableAudioLoadModel,
+	"stable_audio_unload_model": noInputFirst("/stable_audio_unload_model"),
+
+	"tangoflux_generate": simpleEndpoint("/tangoflux_generate"),
+
+	// MMAudio answers the clip and its facts (size, precision, seed): the history item's audio and metadata.
+	"mmaudio_generate":     simpleEndpoint("/mmaudio_generate"),
+	"mmaudio_unload_model": noInputFirst("/mmaudio_unload_model"),
 
 	"ace_step_infer": aceStepInfer,
 

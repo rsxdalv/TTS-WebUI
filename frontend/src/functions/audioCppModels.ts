@@ -15,11 +15,18 @@ export type AudioCppModel = {
   group_title?: string;
   /** A short name for the menu when the platform name is long ("English q8"). */
   variant_label?: string;
+  /** What the model does: absent or "tts" (speech), "sfx", "music", "vc" (voice conversion), "sep" (stem separation). */
+  task?: string;
 };
 
-/** The page of one model: /audiocpp/<id>. */
-export const audioCppModelHref = (id: string) =>
-  `/audiocpp/${encodeURIComponent(id)}`;
+/**
+ * The page of one model: /audiocpp/<id>, where speech, sound and music are generated. A model that takes audio in
+ * (voice conversion "vc", stem separation "sep") opens the convert-and-separate page with it picked.
+ */
+export const audioCppModelHref = (id: string, task?: string) =>
+  task === "vc" || task === "sep"
+    ? `/audiocpp-process?model=${encodeURIComponent(id)}`
+    : `/audiocpp/${encodeURIComponent(id)}`;
 
 /** One request per page load; a failure is asked again by the next page. */
 let pending: Promise<AudioCppModel[]> | null = null;

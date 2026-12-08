@@ -1,33 +1,93 @@
 import React from "react";
 import { Button } from "./ui/button";
 
+const audioExtension = /\.(wav|mp3|flac|ogg|opus|m4a|aac|webm|pcm)$/i;
+
+const extensionByType: Record<string, string> = {
+  "audio/wav": "wav",
+  "audio/wave": "wav",
+  "audio/x-wav": "wav",
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/flac": "flac",
+  "audio/x-flac": "flac",
+  "audio/ogg": "ogg",
+  "audio/opus": "opus",
+  "audio/mp4": "m4a",
+  "audio/x-m4a": "m4a",
+  "audio/aac": "aac",
+  "audio/webm": "webm",
+  "audio/pcm": "pcm",
+};
+
+const lastPart = (path: string) => path.split(/[\\/]/).pop() ?? "";
+
+/** The clip's own file name, from the path or from a query value holding one. */
+const nameInUrl = (url: string) => {
+  if (/^(blob|data):/i.test(url)) return "";
+  try {
+    const parsed = new URL(url, "http://local/");
+    const fromPath = lastPart(decodeURIComponent(parsed.pathname));
+    // Gradio serves files as /gradio_api/file=<path>.
+    if (audioExtension.test(fromPath)) return fromPath.replace(/^file=/, "");
+    for (const value of Array.from(parsed.searchParams.values())) {
+      if (audioExtension.test(value)) return lastPart(value);
+    }
+  } catch {
+    // Not a URL we can read: fall through.
+  }
+  return "";
+};
+
+export const downloadFileName = (url: string, name?: string) => {
+  const own = nameInUrl(url);
+  if (!name) return own || "audio";
+  if (audioExtension.test(name)) return name;
+  return name + (own.match(audioExtension)?.[0] ?? "");
+};
+
+const save = (href: string, fileName: string) => {
+  const link = document.createElement("a");
+  link.href = href;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
 export const DownloadButton = ({
   url,
-  name = "audio",
+  name,
 }: {
   url?: string;
   name?: string;
 }) => {
-  const [downloadURL, setDownloadURL] = React.useState<string | undefined>(
-    undefined
-  );
+  const fileName = url ? downloadFileName(url, name) : undefined;
 
-  React.useEffect(() => {
-    if (!url) return;
-    const download = (url) => {
-      if (!url) {
-        throw new Error("Resource URL not provided! You need to provide one");
-      }
-      fetch(url)
-        .then((response) => response.blob())
-        .then((blob) => {
-          const blobURL = URL.createObjectURL(blob);
-          setDownloadURL(blobURL);
-        })
-        .catch((e) => console.log("=== Error downloading", e));
-    };
-    download(url);
-  }, [url]);
+  // The browser saves same-origin links under `download` by itself. Anything
+  // else (another origin, or a name still missing its extension) is fetched.
+  const onClick = async (event: React.MouseEvent) => {
+    if (!url || !fileName) return;
+    const sameOrigin =
+      /^(blob|data):/i.test(url) ||
+      new URL(url, window.location.href).origin === window.location.origin;
+    if (sameOrigin && audioExtension.test(fileName)) return;
+    event.preventDefault();
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const blob = await response.blob();
+      const extension = audioExtension.test(fileName)
+        ? undefined
+        : extensionByType[blob.type.split(";")[0]];
+      const blobUrl = URL.createObjectURL(blob);
+      save(blobUrl, extension ? `${fileName}.${extension}` : fileName);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+    } catch (e) {
+      console.error("Download failed", e);
+      save(url, fileName);
+    }
+  };
 
   return (
     <Button
@@ -36,14 +96,20 @@ export const DownloadButton = ({
       asChild
       className="shrink-0 h-8 w-8"
     >
-      <a className="cursor-pointer" href={downloadURL} download={`${name}.wav`}>
-        {/* <DownloadIcon className="w-5 h-5" /> */}
-        {/* <button className="p-1 hover:bg-gray-100 rounded-sm"> */}
+      <a
+        className="cursor-pointer"
+        href={url}
+        download={fileName}
+        onClick={onClick}
+        aria-label="Download"
+        title="Download"
+      >
         <svg
           xmlns="http://www.w3.org/2000/svg"
           viewBox="0 0 24 24"
           fill="currentColor"
           className="w-5 h-5"
+          aria-hidden="true"
         >
           <path
             fillRule="evenodd"
@@ -51,7 +117,6 @@ export const DownloadButton = ({
             clipRule="evenodd"
           />
         </svg>
-        {/* </button> */}
       </a>
     </Button>
   );

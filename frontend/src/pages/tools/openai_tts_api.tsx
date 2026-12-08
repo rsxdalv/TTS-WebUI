@@ -1,5 +1,6 @@
 import React from "react";
 import { openSettings } from "../../components/settings/SettingsDialog";
+import { AudioPlayer } from "../../components/MemoizedWaveSurferPlayer";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Label } from "../../components/ui/label";
@@ -86,7 +87,8 @@ const OpenAITTSApiPage = () => {
   const [text, setText] = React.useState("Today is a wonderful day to build something people love!");
   const [speed, setSpeed] = React.useState("1");
   const [format, setFormat] = React.useState("wav");
-  const [audioUrl, setAudioUrl] = React.useState("");
+  // The format is kept with the clip: the select may change after it was made.
+  const [audio, setAudio] = React.useState<{ url: string; format: string } | null>(null);
   const [trying, setTrying] = React.useState(false);
   const [tryError, setTryError] = React.useState("");
 
@@ -196,9 +198,9 @@ const OpenAITTSApiPage = () => {
           "The API answered with no audio. The model's engine may not be installed or may have failed; the engine's log says which."
         );
       }
-      setAudioUrl((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return URL.createObjectURL(blob);
+      setAudio((old) => {
+        if (old) URL.revokeObjectURL(old.url);
+        return { url: URL.createObjectURL(blob), format };
       });
     } catch (e) {
       setTryError(errorText(e));
@@ -394,7 +396,7 @@ with client.audio.speech.with_streaming_response.create(
                   </Button>
                 </div>
                 {tryError && <Problem>{tryError}</Problem>}
-                {audioUrl && <audio controls src={audioUrl} className="w-full" />}
+                {audio && <AudioPlayer url={audio.url} downloadName={`speech.${audio.format}`} />}
               </>
             )}
           </CardContent>

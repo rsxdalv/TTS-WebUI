@@ -45,7 +45,11 @@ const AudioCppOverview = () => {
             <Link className="underline" to="/audiocpp-search">
               audio.cpp searcher
             </Link>
-            ). Open an installed model to generate speech with it.
+            ). Open an installed model to generate speech with it, or browse the{" "}
+            <Link className="underline" to="/audiocpp-ui">
+              studio of every model family
+            </Link>
+            .
           </p>
           {status && status.supported && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -75,7 +79,7 @@ const AudioCppOverview = () => {
             <ul className="divide-y">
               {models.map((m) => (
                 <li key={m.id} className="flex flex-col gap-0.5 py-1.5">
-                  <Link className="font-medium underline-offset-2 hover:underline" to={audioCppModelHref(m.id)}>
+                  <Link className="font-medium underline-offset-2 hover:underline" to={audioCppModelHref(m.id, m.task)}>
                     {m.name}
                   </Link>
                   <div className="text-xs text-gray-500">{facts(m)}</div>

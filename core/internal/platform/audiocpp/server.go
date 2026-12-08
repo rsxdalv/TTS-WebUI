@@ -22,6 +22,7 @@ import (
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 )
 
@@ -152,7 +153,9 @@ type modelConf struct {
 	Task        string         `json:"task"`
 	Mode        string         `json:"mode"`
 	LoadOptions map[string]any `json:"load_options,omitempty"`
-	Preset      map[string]any `json:"default_voice_preset,omitempty"`
+	// SessionOptions are the options of the reusable session (audio.cpp: models[].session_options).
+	SessionOptions map[string]any `json:"session_options,omitempty"`
+	Preset         map[string]any `json:"default_voice_preset,omitempty"`
 }
 
 // config is the server.json for these models: loopback only, one model loaded at a time (a
@@ -173,16 +176,15 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	conf := map[string]any{
 		"host": "127.0.0.1", "port": port, "backend": backend, "threads": threads,
 		"lazy_load": true, "max_loaded_models": 1, "log_request_body": false,
-		// Known gap, from reading the code only: a reference clip over about 16 s (24 kHz
-		// mono) is larger than this as base64, while the page sends up to 30 s
-		// (referenceWav.ts, about 1.4 MB) and Speak accepts MaxReference. The only real run
-		// used a 5.6 s clip; whether audio.cpp enforces this for speech was not tried.
-		"max_request_body_bytes": 1 << 20,
+		// The whole JSON body of a request, Base64 included (audio.cpp's default is 2 GiB).
+		// 1 MiB held a short reference clip but not a song: Process sends up to
+		// MaxProcessAudio of WAV, and Speak takes a reference clip of up to MaxReference.
+		"max_request_body_bytes": serverBodyLimit,
 	}
 	var ms []modelConf
 	for _, m := range models {
 		mc := modelConf{ID: m.ID, Family: m.Family, Path: filepath.ToSlash(filepath.Join(p.ModelDir(m), m.GGUF)),
-			Task: "tts", Mode: m.mode(), LoadOptions: m.LoadOptions}
+			Task: m.serverTask(), Mode: m.mode(), LoadOptions: m.LoadOptions, SessionOptions: m.sessionOptions(backend)}
 		if m.DefaultVoice != "" {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}
@@ -340,21 +342,64 @@ type SpeakRequest struct {
 	// model that takes it (Model.ReferenceText), because the others refuse the request.
 	Reference     []byte
 	ReferenceText string
+	// Options are the request options of the model (Model.Options): duration_sec, seed ... for
+	// a sound or music model, instruct, guidance_scale ... for a speech model. A model whose
+	// spec lists none takes none; a required one must be here (checkOptions).
+	Options map[string]any
 }
 
 // MaxReference is what the audio.cpp server takes as an inline reference clip.
 const MaxReference = 5 << 20
 
-// extra are the request fields the reference clip adds to /v1/audio/speech.
-func (r SpeakRequest) extra(m Model) map[string]any {
-	if len(r.Reference) == 0 {
-		return nil
+// extra are the request fields a speech request adds to /v1/audio/speech beyond model, input
+// and voice: the reference clip and its transcript, and the model's request options, which
+// the server's speech route takes as the `options` object (api.md: "Model-specific controls
+// belong in options"). opts are the options checkOptions let through.
+func (r SpeakRequest) extra(m Model, opts map[string]any) map[string]any {
+	var x map[string]any
+	if len(r.Reference) > 0 {
+		x = map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
+		if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
+			x["reference_text"] = t
+		}
 	}
-	x := map[string]any{"voice_ref": map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(r.Reference)}}
-	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.ReferenceText != "" {
-		x["reference_text"] = t
+	if len(opts) > 0 {
+		if x == nil {
+			x = map[string]any{}
+		}
+		x["options"] = opts
 	}
 	return x
+}
+
+// hasOption says whether the model's spec lists the request option.
+func (m Model) hasOption(name string) bool {
+	for _, o := range m.Options {
+		if o.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// foldReferenceText moves an option named reference_text out of the request options: it is
+// the transcript of the reference clip, which has its own field (the server takes it at the
+// top of the request, not in options). An explicit ReferenceText wins.
+func (r *SpeakRequest) foldReferenceText(opts map[string]any) map[string]any {
+	v, ok := opts["reference_text"]
+	if !ok {
+		return opts
+	}
+	if t, isText := v.(string); isText && strings.TrimSpace(r.ReferenceText) == "" {
+		r.ReferenceText = t
+	}
+	out := make(map[string]any, len(opts))
+	for k, o := range opts {
+		if k != "reference_text" {
+			out[k] = o
+		}
+	}
+	return out
 }
 
 // Clip is the audio of a finished generation.
@@ -376,8 +421,24 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if !ok {
 		return Clip{}, fmt.Errorf("%q is not an audio.cpp model this version knows", r.Model)
 	}
+	if m.audioTask() {
+		return Clip{}, refuse("%q is a %s model: it takes audio, not text (POST process)", m.ID, m.task())
+	}
 	if strings.TrimSpace(r.Input) == "" {
 		return Clip{}, errors.New("the text is empty")
+	}
+	in := r.Options
+	if t := strings.TrimSpace(r.ReferenceText); t != "" && m.hasOption("reference_text") && in["reference_text"] == nil {
+		// The transcript has its own field; the spec lists it as an option, which may be required.
+		in = withFields(in, map[string]any{"reference_text": t})
+	}
+	opts, err := m.checkOptions(in)
+	if err != nil {
+		return Clip{}, err
+	}
+	opts = r.foldReferenceText(opts)
+	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
+		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
 	voice := r.Voice
 	if voice == "" {
@@ -423,14 +484,33 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		}
 		return Clip{}, err
 	}
+	if m.task() != "tts" {
+		wav, err := s.generate(gctx, base, m, r.Input, opts)
+		if gctx.Err() != nil {
+			// An offline run is not cancelled by closing the request: stop the server (the
+			// next generation starts it again) rather than wait for the run to finish.
+			s.Stop()
+			g.killed = true
+			return Clip{}, ErrCancelled
+		}
+		if err != nil {
+			return Clip{}, err
+		}
+		secs, err := openai.CheckWav(wav)
+		if err != nil {
+			return Clip{}, fmt.Errorf("the audio.cpp server's WAV: %w", err)
+		}
+		return Clip{WAV: wav, Seconds: secs, Model: m}, nil
+	}
 	var pcm []byte
 	rate := m.rate()
+	x := r.extra(m, opts)
 	if m.mode() == "offline" {
-		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, r.extra(m))
+		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, x)
 	} else {
-		pcm, err = s.stream(gctx, base, m, voice, r.Input, r.extra(m))
+		pcm, err = s.stream(gctx, base, m, voice, r.Input, x)
 		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
-			rate = s.rateOf(gctx, base, m, voice, r.extra(m))
+			rate = s.rateOf(gctx, base, m, voice, x)
 		}
 	}
 	if gctx.Err() != nil {
@@ -676,13 +756,22 @@ func (s *Server) settle(base string) (killed bool) {
 // other failure, counts as still busy.
 func (s *Server) idle(base string) bool {
 	s.mu.Lock()
-	model := ""
+	var served []string
 	if s.models != "" {
-		model = strings.Split(s.models, ",")[0]
+		served = strings.Split(s.models, ",")
 	}
 	s.mu.Unlock()
-	m, ok := s.modelByID(model)
-	if !ok {
+	// The probe is a speech request, so it needs a text-to-speech model; a gen model is
+	// stopped by Speak itself and never settles here.
+	var m Model
+	found := false
+	for _, id := range served {
+		if c, ok := s.modelByID(id); ok && c.task() == "tts" {
+			m, found = c, true
+			break
+		}
+	}
+	if !found {
 		return true
 	}
 	extra := map[string]any{"response_format": "pcm", "stream_format": "sse", "busy_timeout_ms": 1000}

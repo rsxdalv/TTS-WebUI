@@ -1,6 +1,7 @@
 import React from "react";
+import { EnhancedAudioInput } from "./audio/EnhancedAudioInput";
+import { uploadFile } from "./FileInput";
 import { AudioPlayer } from "./MemoizedWaveSurferPlayer";
-import { WaveSurferOptions } from "wavesurfer.js";
 import { sendToDemucs } from "../tabs/DemucsParams";
 import { sendToMusicgen } from "../tabs/MusicgenParams";
 import { sendToVocos } from "../tabs/VocosParams";
@@ -22,9 +23,9 @@ import {
   Dice5Icon,
 } from "lucide-react";
 import { Label } from "./ui/label";
-import { SingleFileUpload } from "./SingleFileUpload";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { DownloadButton } from "./DownloadButton";
+
+export { AudioPlayer };
 
 export const AudioInput = ({
   callback,
@@ -39,42 +40,20 @@ export const AudioInput = ({
   filter?: string[];
   metadata?: any;
   className?: string;
-}) =>
-  url ? (
-    <div className={cn("cell flex flex-col gap-y-2 relative", className)}>
-      {/* <div className="flex items-start justify-between w-full pr-4"> */}
-      <div className="mb-1 flex items-start justify-between z-10">
-        <Label className="bg-background/70 cell text-xs px-2 py-1">
-          {label || "Input file:"}
-        </Label>
-        {/* <Label className="">{label || "Input file:"}</Label> */}
-        <Button
-          variant="ghost"
-          size="sm"
-          // className="absolute text-xs right-2 z-10"
-          // className="z-10"
-          onClick={() => callback(undefined)}
-        >
-          Clear
-          <XIcon className="ml-2 w-5 h-5" />
-        </Button>
-      </div>
-      <AudioPlayerWithConfig
-        // height={100}
-        height="auto"
-        volume={0.4}
-        url={url}
-      />
-    </div>
-  ) : (
-    <SingleFileUpload
-      label="Input file"
-      file={url}
-      accept={{ "audio/*": [".mp3", ".wav", ".flac", ".ogg", ".m4a", ".opus"] }}
-      callback={(file) => callback(file)}
-      className={url ? "hidden" : undefined}
-    />
-  );
+}) => (
+  // The player escapes upload-cache addresses itself, so it gets the raw one.
+  <EnhancedAudioInput
+    url={url}
+    label={label || "Input file:"}
+    className={className}
+    onFile={async (file) => {
+      if (!file) return callback(undefined);
+      const uploaded = await uploadFile(file);
+      if (!uploaded) throw new Error("The file could not be uploaded.");
+      callback(uploaded);
+    }}
+  />
+);
 
 export const AudioOutput = ({
   audioOutput,
@@ -83,14 +62,20 @@ export const AudioOutput = ({
   filter,
   metadata,
   className,
+  autoplay,
+  showDownload,
+  downloadName,
   ...props
 }: {
-  audioOutput?: GradioFile;
+  audioOutput?: Partial<GradioFile> & Pick<GradioFile, "url">;
   label: string;
   funcs?: Record<string, (audio: string | undefined | any) => void>;
   filter?: string[];
   metadata?: any;
   className?: string;
+  autoplay?: boolean;
+  showDownload?: boolean;
+  downloadName?: string;
 }) => {
   return (
     <div className={cn("w-full cell", className)} {...props}>
@@ -126,9 +111,13 @@ export const AudioOutput = ({
         )}
       </div>
       {audioOutput ? (
-        <>
-          <AudioPlayerWithConfig volume={0.4} url={audioOutput.url} />
-        </>
+        <AudioPlayer
+          url={audioOutput.url}
+          autoplay={autoplay}
+          showDownload={showDownload}
+          downloadName={downloadName}
+          advanced
+        />
       ) : (
         <div className="w-full h-1">&nbsp;</div>
       )}
@@ -149,44 +138,13 @@ const sendToFuncs = {
 
 const listOfFuncs = Object.keys(sendToFuncs);
 
-const AudioPlayerWithConfig = ({
-  ...props
-}: Omit<WaveSurferOptions, "container"> & {
-  volume?: number;
-}) => (
-  <AudioPlayer
-    volume={props.volume || 0.4}
-    height={50}
-    cursorWidth={2}
-    cursorColor="rgb(52, 128, 163)"
-    autoplay={false}
-    normalize={true}
-    dragToSeek={true}
-    minPxPerSec={20}
-    waveColor={"rgb(129, 144, 150)"}
-    // progressColor={"darkorange"}
-    sampleRate={44100}
-    barWidth={2}
-    barGap={3}
-    barRadius={10}
-    // barWidth={3}
-    // barGap={2}
-    // barRadius={2}
-
-    // waveColor="#ffa500"
-    progressColor="rgb(78, 158, 196)"
-    {...props}
-  />
-);
-// mediaControls={true}
-
 const AudioFuncs = ({
   filter: outputFilters,
   funcs,
   url,
   metadata,
-  name,
-}: Omit<WaveSurferOptions, "container"> & {
+}: {
+  url?: string;
   filter?: string[];
   metadata?: any;
   funcs?: Record<

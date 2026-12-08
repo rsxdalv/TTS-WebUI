@@ -1,0 +1,1837 @@
+[
+ {
+  "space": "BarBar288/Chatbot",
+  "url": "https://barbar288-chatbot.hf.space/",
+  "embed_url": "https://barbar288-chatbot.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Imosu/Sound-AI-SFX",
+  "url": "https://imosu-sound-ai-sfx.hf.space/",
+  "embed_url": "https://imosu-sound-ai-sfx.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kruus/stable-audio-open",
+  "url": "https://kruus-stable-audio-open.hf.space/",
+  "embed_url": "https://kruus-stable-audio-open.hf.space/",
+  "embeddable": false,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "static",
+  "http_status": 404,
+  "loads_without_login": false,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Shimti/shimti-stable-audio",
+  "url": "https://shimti-shimti-stable-audio.hf.space/",
+  "embed_url": "https://shimti-shimti-stable-audio.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Udeibom/frank-hands",
+  "url": "https://udeibom-frank-hands.hf.space/",
+  "embed_url": "https://udeibom-frank-hands.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0",
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "ameerazam08/stableaudio-open-1.0",
+  "url": "https://ameerazam08-stableaudio-open-1-0.hf.space/",
+  "embed_url": "https://ameerazam08-stableaudio-open-1-0.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "artificialguybr/Stable-Audio-Open-Zero",
+  "url": "https://artificialguybr-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://artificialguybr-stable-audio-open-zero.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "habib926653/stable-audio-open-small-demo",
+  "url": "https://habib926653-stable-audio-open-small-demo.hf.space/",
+  "embed_url": "https://habib926653-stable-audio-open-small-demo.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "innoai/Stable-Audio-Open-Zero",
+  "url": "https://innoai-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://innoai-stable-audio-open-zero.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "manoskary/stable-audio-open-1.0-music",
+  "url": "https://manoskary-stable-audio-open-1-0-music.hf.space/",
+  "embed_url": "https://manoskary-stable-audio-open-1-0-music.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "mpolatcan/ccbell-sound-generator",
+  "url": "https://mpolatcan-ccbell-sound-generator.hf.space/",
+  "embed_url": "https://mpolatcan-ccbell-sound-generator.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "docker",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "parvalijaved/Jungle_Audio",
+  "url": "https://parvalijaved-jungle-audio.hf.space/",
+  "embed_url": "https://parvalijaved-jungle-audio.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "purplenurple123/stable-audio-open-short-sounds",
+  "url": "https://purplenurple123-stable-audio-open-short-sounds.hf.space/",
+  "embed_url": "https://purplenurple123-stable-audio-open-short-sounds.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "sangemaru/serenichron-ai-studio",
+  "url": "https://sangemaru-serenichron-ai-studio.hf.space/",
+  "embed_url": "https://sangemaru-serenichron-ai-studio.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swaminarayana/Stable-Audio-Open-Zero-my",
+  "url": "https://swaminarayana-stable-audio-open-zero-my.hf.space/",
+  "embed_url": "https://swaminarayana-stable-audio-open-zero-my.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swaminarayana/Stable-Audio-Open-Zeroojbkj",
+  "url": "https://swaminarayana-stable-audio-open-zeroojbkj.hf.space/",
+  "embed_url": "https://swaminarayana-stable-audio-open-zeroojbkj.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "thecollabagepatch/magenta-retry",
+  "url": "https://thecollabagepatch-magenta-retry.hf.space/",
+  "embed_url": "https://thecollabagepatch-magenta-retry.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "docker",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "tinahmbuz/audiostems",
+  "url": "https://tinahmbuz-audiostems.hf.space/",
+  "embed_url": "https://tinahmbuz-audiostems.hf.space/",
+  "embeddable": true,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNNING",
+  "sdk": "gradio",
+  "http_status": 200,
+  "loads_without_login": true,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "00cyre/iex0-audio",
+  "url": "https://00cyre-iex0-audio.hf.space/",
+  "embed_url": "https://00cyre-iex0-audio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0",
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "1inkusFace/Stable-Audio-Open-Zero",
+  "url": "https://1inkusface-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://1inkusface-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "1inkusFace/Stable-Audio-Open-Zero-CPU",
+  "url": "https://1inkusface-stable-audio-open-zero-cpu.hf.space/",
+  "embed_url": "https://1inkusface-stable-audio-open-zero-cpu.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "Abilas/intelligent-AI",
+  "url": "https://abilas-intelligent-ai.hf.space/",
+  "embed_url": "https://abilas-intelligent-ai.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "AimenIqbal/ai-music-bot",
+  "url": "https://aimeniqbal-ai-music-bot.hf.space/",
+  "embed_url": "https://aimeniqbal-ai-music-bot.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "AnonyMouZe88/Sound-AI-SFX",
+  "url": "https://anonymouze88-sound-ai-sfx.hf.space/",
+  "embed_url": "https://anonymouze88-sound-ai-sfx.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Arrcttacsrks/Stable-Audio-Open-Zero",
+  "url": "https://arrcttacsrks-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://arrcttacsrks-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "BarBar288/AI_Tools",
+  "url": "https://barbar288-ai-tools.hf.space/",
+  "embed_url": "https://barbar288-ai-tools.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "BrandonJones/Stable-Audio-Open-Zero",
+  "url": "https://brandonjones-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://brandonjones-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "CarlosGRoman/The-Imitation-Game",
+  "url": "https://carlosgroman-the-imitation-game.hf.space/",
+  "embed_url": "https://carlosgroman-the-imitation-game.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "CONFIG_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Dame1612/stable-audio-open-1",
+  "url": "https://dame1612-stable-audio-open-1.hf.space/",
+  "embed_url": "https://dame1612-stable-audio-open-1.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "Doubleupai/suno_ai",
+  "url": "https://doubleupai-suno-ai.hf.space/",
+  "embed_url": "https://doubleupai-suno-ai.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "EconLabAI/Lobos_Machine",
+  "url": "https://econlabai-lobos-machine.hf.space/",
+  "embed_url": "https://econlabai-lobos-machine.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Evinerupt/Musics",
+  "url": "https://evinerupt-musics.hf.space/",
+  "embed_url": "https://evinerupt-musics.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "FQiao/SoundingStreet",
+  "url": "https://fqiao-soundingstreet.hf.space/",
+  "embed_url": "https://fqiao-soundingstreet.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "George870/AUDIOEDITIOM",
+  "url": "https://george870-audioeditiom.hf.space/",
+  "embed_url": "https://george870-audioeditiom.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Godzilla2201i02i/stable-audio-open-1.0-music",
+  "url": "https://godzilla2201i02i-stable-audio-open-1-0-music.hf.space/",
+  "embed_url": "https://godzilla2201i02i-stable-audio-open-1-0-music.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "Himanshu1804/Voxify",
+  "url": "https://himanshu1804-voxify.hf.space/",
+  "embed_url": "https://himanshu1804-voxify.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Jerrymusicmix/AUDIOEDITIOM",
+  "url": "https://jerrymusicmix-audioeditiom.hf.space/",
+  "embed_url": "https://jerrymusicmix-audioeditiom.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kiyouke11/Kiyoproject3",
+  "url": "https://kiyouke11-kiyoproject3.hf.space/",
+  "embed_url": "https://kiyouke11-kiyoproject3.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kudaxpress47/RemixRehear",
+  "url": "https://kudaxpress47-remixrehear.hf.space/",
+  "embed_url": "https://kudaxpress47-remixrehear.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kvikontent/Stable-Audio-ZeroGPU",
+  "url": "https://kvikontent-stable-audio-zerogpu.hf.space/",
+  "embed_url": "https://kvikontent-stable-audio-zerogpu.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kvikontent/suno-ai",
+  "url": "https://kvikontent-suno-ai.hf.space/",
+  "embed_url": "https://kvikontent-suno-ai.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Kwiw92/testaudio2",
+  "url": "https://kwiw92-testaudio2.hf.space/",
+  "embed_url": "https://kwiw92-testaudio2.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "MRNATURALINDO/Myown",
+  "url": "https://mrnaturalindo-myown.hf.space/",
+  "embed_url": "https://mrnaturalindo-myown.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "MakiAi/Stable-Audio-Open-Zero",
+  "url": "https://makiai-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://makiai-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "MazCodes/fragmenta",
+  "url": "https://mazcodes-fragmenta.hf.space/",
+  "embed_url": "https://mazcodes-fragmenta.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0",
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Mihul/Sound-AI-SFX",
+  "url": "https://mihul-sound-ai-sfx.hf.space/",
+  "embed_url": "https://mihul-sound-ai-sfx.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "OnyxMunk/Stable-Audio-Open",
+  "url": "https://onyxmunk-stable-audio-open.hf.space/",
+  "embed_url": "https://onyxmunk-stable-audio-open.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "Orchid001/stable-audio-demo",
+  "url": "https://orchid001-stable-audio-demo.hf.space/",
+  "embed_url": "https://orchid001-stable-audio-demo.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "PrestoFresto/Stable-Audio-Open-Zero",
+  "url": "https://prestofresto-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://prestofresto-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Rob-Bot/Shining-Mythril",
+  "url": "https://rob-bot-shining-mythril.hf.space/",
+  "embed_url": "https://rob-bot-shining-mythril.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Rob-Lobsta/Shining-Mythril",
+  "url": "https://rob-lobsta-shining-mythril.hf.space/",
+  "embed_url": "https://rob-lobsta-shining-mythril.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Samyzx/stable-audio-pvt",
+  "url": "https://samyzx-stable-audio-pvt.hf.space/",
+  "embed_url": "https://samyzx-stable-audio-pvt.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Serhii1024/Stable-Audio-Open-Zero",
+  "url": "https://serhii1024-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://serhii1024-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Shoaib101/Music_GenAI_App",
+  "url": "https://shoaib101-music-genai-app.hf.space/",
+  "embed_url": "https://shoaib101-music-genai-app.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Sylv20P/Stable-Audio-Open-Zero",
+  "url": "https://sylv20p-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://sylv20p-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "Thumbwrestler/Trevino_Sound_Effects_Generator",
+  "url": "https://thumbwrestler-trevino-sound-effects-generator.hf.space/",
+  "embed_url": "https://thumbwrestler-trevino-sound-effects-generator.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "YuvalShaffir/final_proj_demo",
+  "url": "https://yuvalshaffir-final-proj-demo.hf.space/",
+  "embed_url": "https://yuvalshaffir-final-proj-demo.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "aceeee/magenta-retry",
+  "url": "https://aceeee-magenta-retry.hf.space/",
+  "embed_url": "https://aceeee-magenta-retry.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/magenta-final-solid-version",
+  "url": "https://adityas129-magenta-final-solid-version.hf.space/",
+  "embed_url": "https://adityas129-magenta-final-solid-version.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/magenta-retry-2345",
+  "url": "https://adityas129-magenta-retry-2345.hf.space/",
+  "embed_url": "https://adityas129-magenta-retry-2345.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/magenta-retry-2345-adam",
+  "url": "https://adityas129-magenta-retry-2345-adam.hf.space/",
+  "embed_url": "https://adityas129-magenta-retry-2345-adam.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/magenta-retry-2345-new",
+  "url": "https://adityas129-magenta-retry-2345-new.hf.space/",
+  "embed_url": "https://adityas129-magenta-retry-2345-new.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/magenta-retry-2345-test",
+  "url": "https://adityas129-magenta-retry-2345-test.hf.space/",
+  "embed_url": "https://adityas129-magenta-retry-2345-test.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "adityas129/retry-magenta-retry-2345-new",
+  "url": "https://adityas129-retry-magenta-retry-2345-new.hf.space/",
+  "embed_url": "https://adityas129-retry-magenta-retry-2345-new.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "aichampions/Stable-Audio-Open-Zero",
+  "url": "https://aichampions-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://aichampions-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "awacke1/AudioFileGenerationWithSDAudio",
+  "url": "https://awacke1-audiofilegenerationwithsdaudio.hf.space/",
+  "embed_url": "https://awacke1-audiofilegenerationwithsdaudio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "awacke1/Stable-Audio-Open",
+  "url": "https://awacke1-stable-audio-open.hf.space/",
+  "embed_url": "https://awacke1-stable-audio-open.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "build-small-hackathon/lightloom",
+  "url": "https://build-small-hackathon-lightloom.hf.space/",
+  "embed_url": "https://build-small-hackathon-lightloom.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "caesarniseko/cel-stable-audio",
+  "url": "https://caesarniseko-cel-stable-audio.hf.space/",
+  "embed_url": "https://caesarniseko-cel-stable-audio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "chuks-cmu/Stable-Audio-Test",
+  "url": "https://chuks-cmu-stable-audio-test.hf.space/",
+  "embed_url": "https://chuks-cmu-stable-audio-test.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "cloudfom/ao",
+  "url": "https://cloudfom-ao.hf.space/",
+  "embed_url": "https://cloudfom-ao.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "cyki22/Resona-Test",
+  "url": "https://cyki22-resona-test-29f47fb.hf.space/",
+  "embed_url": "https://cyki22-resona-test-29f47fb.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "dskill/sd-audio-cpu",
+  "url": "https://dskill-sd-audio-cpu.hf.space/",
+  "embed_url": "https://dskill-sd-audio-cpu.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "egfdgfd/stable-audio-api",
+  "url": "https://egfdgfd-stable-audio-api.hf.space/",
+  "embed_url": "https://egfdgfd-stable-audio-api.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "erl-j/soundfont-generator",
+  "url": "https://erl-j-soundfont-generator.hf.space/",
+  "embed_url": "https://erl-j-soundfont-generator.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "CONFIG_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "fantaxy/Sound-AI-SFX",
+  "url": "https://fantaxy-sound-ai-sfx.hf.space/",
+  "embed_url": "https://fantaxy-sound-ai-sfx.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "freddyaboulton/stableaudio-open-1.0",
+  "url": "https://freddyaboulton-stableaudio-open-1-0.hf.space/",
+  "embed_url": "https://freddyaboulton-stableaudio-open-1-0.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "gabrielsemiceki9/SoundingStreet",
+  "url": "https://gabrielsemiceki9-soundingstreet.hf.space/",
+  "embed_url": "https://gabrielsemiceki9-soundingstreet.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "guinc1/acapella-to-beat-audio-gpu",
+  "url": "https://guinc1-acapella-to-beat-audio-gpu.hf.space/",
+  "embed_url": "https://guinc1-acapella-to-beat-audio-gpu.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "hapaii5822/stableaudio-open-1.0",
+  "url": "https://hapaii5822-stableaudio-open-1-0.hf.space/",
+  "embed_url": "https://hapaii5822-stableaudio-open-1-0.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "hugggof/saos",
+  "url": "https://hugggof-saos.hf.space/",
+  "embed_url": "https://hugggof-saos.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "malekradwan130/stable-audio-open-small",
+  "url": "https://malekradwan130-stable-audio-open-small.hf.space/",
+  "embed_url": "https://malekradwan130-stable-audio-open-small.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "manoskary/MuseControlLite",
+  "url": "https://manoskary-musecontrollite.hf.space/",
+  "embed_url": "https://manoskary-musecontrollite.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "namnguyenpat/stable-audio-generator",
+  "url": "https://namnguyenpat-stable-audio-generator.hf.space/",
+  "embed_url": "https://namnguyenpat-stable-audio-generator.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "napstablook911/ImageToSound",
+  "url": "https://napstablook911-imagetosound.hf.space/",
+  "embed_url": "https://napstablook911-imagetosound.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "streamlit",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0",
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "nfarooqi/eDocSound",
+  "url": "https://nfarooqi-edocsound.hf.space/",
+  "embed_url": "https://nfarooqi-edocsound.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "nock2/testaudio",
+  "url": "https://nock2-testaudio.hf.space/",
+  "embed_url": "https://nock2-testaudio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "nock2/testaudio2",
+  "url": "https://nock2-testaudio2.hf.space/",
+  "embed_url": "https://nock2-testaudio2.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "pheenormous/stable-audio-test",
+  "url": "https://pheenormous-stable-audio-test.hf.space/",
+  "embed_url": "https://pheenormous-stable-audio-test.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "quirkythings/remembrance-soundscapes",
+  "url": "https://quirkythings-remembrance-soundscapes.hf.space/",
+  "embed_url": "https://quirkythings-remembrance-soundscapes.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "qunwang6/davinci-magihuman",
+  "url": "https://qunwang6-davinci-magihuman.hf.space/",
+  "embed_url": "https://qunwang6-davinci-magihuman.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "rahul7star/Magi",
+  "url": "https://rahul7star-magi.hf.space/",
+  "embed_url": "https://rahul7star-magi.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "saifvj/stable-audio-api",
+  "url": "https://saifvj-stable-audio-api.hf.space/",
+  "embed_url": "https://saifvj-stable-audio-api.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "SLEEPING",
+  "sdk": "docker",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "sonalkum/synthio-stable-audio-open",
+  "url": "https://sonalkum-synthio-stable-audio-open.hf.space/",
+  "embed_url": "https://sonalkum-synthio-stable-audio-open.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "CONFIG_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "spdraptor/Stable-Audio-Open-Zero2",
+  "url": "https://spdraptor-stable-audio-open-zero2.hf.space/",
+  "embed_url": "https://spdraptor-stable-audio-open-zero2.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swami0303/Stable-Audio-Open-Zero",
+  "url": "https://swami0303-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://swami0303-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swami0303/mama-land",
+  "url": "https://swami0303-mama-land.hf.space/",
+  "embed_url": "https://swami0303-mama-land.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swaminarayana/Stable-Audio-Open-Zero",
+  "url": "https://swaminarayana-stable-audio-open-zero.hf.space/",
+  "embed_url": "https://swaminarayana-stable-audio-open-zero.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "swaminarayana/Stable-Audio-Open-Zero-my-my",
+  "url": "https://swaminarayana-stable-audio-open-zero-my-my.hf.space/",
+  "embed_url": "https://swaminarayana-stable-audio-open-zero-my-my.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "thepatch/stable-melodyflow",
+  "url": "https://thepatch-stable-melodyflow.hf.space/",
+  "embed_url": "https://thepatch-stable-melodyflow.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "tsi-org/Pixio-Audio",
+  "url": "https://tsi-org-pixio-audio.hf.space/",
+  "embed_url": "https://tsi-org-pixio-audio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "tushar27/Text-To-Beats",
+  "url": "https://tushar27-text-to-beats.hf.space/",
+  "embed_url": "https://tushar27-text-to-beats.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "vghjuihjgjuh/synthio-stable-audio-open",
+  "url": "https://vghjuihjgjuh-synthio-stable-audio-open.hf.space/",
+  "embed_url": "https://vghjuihjgjuh-synthio-stable-audio-open.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "visika/audio",
+  "url": "https://visika-audio.hf.space/",
+  "embed_url": "https://visika-audio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "streamlit",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "yasserrmd/stableaudio",
+  "url": "https://yasserrmd-stableaudio.hf.space/",
+  "embed_url": "https://yasserrmd-stableaudio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "ybang/stable-audio",
+  "url": "https://ybang-stable-audio.hf.space/",
+  "embed_url": "https://ybang-stable-audio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "BUILD_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "ybang/stable-audio-training",
+  "url": "https://ybang-stable-audio-training.hf.space/",
+  "embed_url": "https://ybang-stable-audio-training.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [],
+  "note": "community"
+ },
+ {
+  "space": "yegwitty/stable-audio-studio",
+  "url": "https://yegwitty-stable-audio-studio.hf.space/",
+  "embed_url": "https://yegwitty-stable-audio-studio.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "PAUSED",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-1.0"
+  ],
+  "note": "community"
+ },
+ {
+  "space": "yooym/starbyte",
+  "url": "https://yooym-starbyte.hf.space/",
+  "embed_url": "https://yooym-starbyte.hf.space/",
+  "embeddable": null,
+  "x_frame_options": null,
+  "frame_ancestors": null,
+  "stage": "RUNTIME_ERROR",
+  "sdk": "gradio",
+  "http_status": null,
+  "loads_without_login": null,
+  "checked": "2026-12-06",
+  "models": [
+   "stabilityai/stable-audio-open-small"
+  ],
+  "note": "community"
+ }
+]

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.tangoflux"
+version = "0.1.0"
+description = "TangoFlux text-to-audio (sound effects, 44.1 kHz stereo, up to 30 s). Weights are for non-commercial research use only."
+readme = "README.md"
+authors = [{name = "rsxdalv"}]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: Other/Proprietary License",
+    "Operating System :: OS Independent",
+]
+# The upstream package pins torch==2.4.0, transformers==4.44.0 and diffusers==0.30.0, so this
+# extension lives in its own venv (no other engine shares torch with it).
+dependencies = [
+    "tangoflux @ git+https://github.com/declare-lab/TangoFlux",
+    "numpy<2",
+    "gradio",
+]
+
+[project.urls]
+Homepage = "https://github.com/declare-lab/TangoFlux"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+namespaces = true
+
+[tool.setuptools.package-data]
+"tts_webui_extension.tangoflux" = ["ui/*.json"]

@@ -173,11 +173,14 @@ func newModelDownload(root string, environment func(root string) []string, clien
 			ModelType string `json:"model_type"`
 			Repo      string `json:"repo"`
 			Token     string `json:"token"`
+			// Files, when given, limits the download to these files of the repository (a page that needs one checkpoint
+			// does not fetch the repository's four copies of it).
+			Files hubFileList `json:"files"`
 		}
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&in); err != nil || dec.More() {
-			writeAPIError(w, http.StatusBadRequest, `body must be {"model_type": "...", "repo": "owner/name", "token": "..."}`)
+			writeAPIError(w, http.StatusBadRequest, `body must be {"model_type": "...", "repo": "owner/name", "token": "...", "files": ["optional/file", ...]}`)
 			return
 		}
 		in.ModelType, in.Repo = strings.TrimSpace(in.ModelType), strings.TrimSpace(in.Repo)
@@ -189,6 +192,16 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		if in.ModelType != "" && (!hubTypePattern.MatchString(in.ModelType) || strings.Contains(in.ModelType, "..")) {
 			writeAPIError(w, http.StatusBadRequest, "model_type must be one folder name (letters, digits, \".\" \"_\" \"-\"), or empty")
 			return
+		}
+		if len(in.Files) > 32 {
+			writeAPIError(w, http.StatusBadRequest, "files lists more than 32 names")
+			return
+		}
+		for _, f := range in.Files {
+			if _, ok := hubFileName(f); !ok {
+				writeAPIError(w, http.StatusBadRequest, "files: every name must be a plain relative path of the repository")
+				return
+			}
 		}
 		if len(in.Token) > 256 || hubTokenBad.MatchString(in.Token) {
 			writeAPIError(w, http.StatusBadRequest, "the token must be one word of at most 256 characters")
@@ -219,7 +232,7 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		out.f, _ = w.(http.Flusher)
 
 		rel, _ := filepath.Rel(root, dest)
-		err = downloadRepo(r.Context(), client, endpoint, in.Repo, in.Token, dest, out)
+		err = downloadRepo(r.Context(), client, endpoint, in.Repo, in.Token, in.Files, dest, out)
 		if r.Context().Err() != nil {
 			return // the page went away; nothing to tell it
 		}
@@ -230,6 +243,28 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		}
 		out.send(map[string]any{"done": true, "ok": true, "path": filepath.ToSlash(rel)})
 	})
+}
+
+// hubFileList is the "files" field: a list of names, or one string of names separated by commas (a page's expressions have
+// no list literal).
+type hubFileList []string
+
+func (l *hubFileList) UnmarshalJSON(b []byte) error {
+	var one string
+	if json.Unmarshal(b, &one) == nil {
+		for _, f := range strings.Split(one, ",") {
+			if f = strings.TrimSpace(f); f != "" {
+				*l = append(*l, f)
+			}
+		}
+		return nil
+	}
+	var many []string
+	if err := json.Unmarshal(b, &many); err != nil {
+		return err
+	}
+	*l = many
+	return nil
 }
 
 func hubGet(ctx context.Context, client *http.Client, target, token string) (*http.Response, error) {
@@ -247,14 +282,14 @@ func hubGet(ctx context.Context, client *http.Client, target, token string) (*ht
 func hubStatusError(resp *http.Response, repo string) error {
 	switch resp.StatusCode {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return fmt.Errorf("the Hub refused access to %s (%d): it is private or gated, so a token with access is needed", repo, resp.StatusCode)
+		return fmt.Errorf("the Hub refused access to %s (%d): it is private or gated. For a gated model, sign in at https://huggingface.co/%s, accept its terms on that page, then paste a read token of that account into the token field", repo, resp.StatusCode, repo)
 	case http.StatusNotFound:
 		return fmt.Errorf("%s was not found on the Hub: check the name (a private repository also answers this without a token)", repo)
 	}
 	return fmt.Errorf("the Hub answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 }
 
-func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token, dest string, out ndjsonOut) error {
+func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token string, only []string, dest string, out ndjsonOut) error {
 	out.line("Looking up %s", repo)
 	resp, err := hubGet(ctx, client, endpoint+"/api/models/"+repo+"?blobs=true", token)
 	if err != nil {
@@ -284,7 +319,14 @@ func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, toke
 	}
 	var items []item
 	var total int64
+	want := map[string]bool{}
+	for _, f := range only {
+		want[f] = true
+	}
 	for _, s := range model.Siblings {
+		if len(want) > 0 && !want[s.Name] {
+			continue
+		}
 		name, ok := hubFileName(s.Name)
 		if !ok {
 			return fmt.Errorf("the Hub listed a file name that is not safe to write: %q", s.Name)
@@ -295,6 +337,9 @@ func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, toke
 			total += size
 		}
 		items = append(items, item{name, size})
+	}
+	if len(only) > 0 && len(items) != len(want) {
+		return fmt.Errorf("%s does not have every file asked for (%s)", repo, strings.Join(only, ", "))
 	}
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return fmt.Errorf("could not create %s: %w", dest, err)

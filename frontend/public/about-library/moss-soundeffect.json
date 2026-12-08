@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "family": "moss-soundeffect",
+  "tagline": "OpenMOSS's open text-to-sound-effects model: a prompt in English or Chinese becomes up to 30 seconds of 48 kHz audio.",
+  "summary": "MOSS-SoundEffect v2.0 is a text-to-audio model from MOSS AI and OpenMOSS, released in May 2026. It makes environmental, urban, animal and creature sounds, human actions and short musical or percussive clips from a written description, with the length (0.1 to 30 seconds) set per request. It is a flow-matching Diffusion Transformer (1.3B parameters) with a Qwen3-1.7B text encoder and a DAC decoder, and it writes mono audio at 48 kHz. It replaces the first MOSS-SoundEffect, which was a different, token-based design. The weights and the code are under the Apache-2.0 license, so commercial use is allowed. In this app it runs on audio.cpp from a single GGUF file (Q8_0 is about 3.7 GiB, BF16 about 6.2 GiB). The model always denoises a 30 second window, so a short clip costs almost as much as a long one, and 100 steps is the default: it is slow on a CPU (a 3 second clip at 4 steps took about 4 minutes on a 4-core desktop, and the default is 100 steps), so a CUDA graphics card with 10 to 12 GB of video memory is the realistic minimum for the Q8_0 file.",
+  "facts": [
+    "Text to sound effects",
+    "1.3B DiT + Qwen3-1.7B encoder",
+    "48 kHz mono, 0.1 to 30 s",
+    "English and Chinese prompts",
+    "Apache-2.0, commercial use OK",
+    "Released May 2026",
+    "by MOSS AI / OpenMOSS"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "MOSS-SoundEffect v2.0 on Hugging Face Spaces",
+      "href": "https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0",
+      "note": "OpenMOSS's own demo space: type a description and listen."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: MOSS-SoundEffect v2.0",
+      "href": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0",
+      "note": "The official weights (diffusers layout, about 10.5 GiB) with the recommended settings. Not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "GGUF packages for audio.cpp",
+      "href": "https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/MOSS-SoundEffect-v2-GGUF",
+      "note": "The Q8_0 and BF16 files this app downloads, with a speed and memory table from an RTX 5090."
+    },
+    {
+      "kind": "code",
+      "label": "MOSS-TTS on GitHub (moss_soundeffect_v2)",
+      "href": "https://github.com/OpenMOSS/MOSS-TTS/tree/main/moss_soundeffect_v2",
+      "note": "The official code: the Python pipeline, a Gradio demo and fine-tuning recipes. Apache-2.0."
+    },
+    {
+      "kind": "code",
+      "label": "audio.cpp: MOSS-SoundEffect v2",
+      "href": "https://github.com/0xShug0/audio.cpp/blob/main/docs/models/moss_soundeffect.md",
+      "note": "The page of the native runtime: request options (steps, guidance, seed, negative prompt) and what the sessions keep in memory."
+    },
+    {
+      "kind": "library",
+      "label": "audio.cpp",
+      "href": "https://github.com/0xShug0/audio.cpp",
+      "note": "The C++ runtime that runs the GGUF files, on CPU, CUDA, Vulkan and Metal."
+    },
+    {
+      "kind": "article",
+      "label": "MOSS AI: MOSS-SoundEffect",
+      "href": "https://www.moss-ai.com/models/moss-sound-effect",
+      "note": "The makers' own page for the model."
+    }
+  ]
+}

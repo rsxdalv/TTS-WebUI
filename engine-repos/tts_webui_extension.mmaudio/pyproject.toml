@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.mmaudio"
+version = "0.1.0"
+description = "MMAudio (text to sound effect, video to sound later) for TTS WebUI, run in its own venv. Weights are CC BY-NC 4.0: non-commercial use only."
+readme = "README.md"
+authors = [
+    {name = "rsxdalv"}
+]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "torch",
+    "gradio==5.49.1",
+    "soundfile",
+    # MMAudio's own code (MIT); pinned to a commit so a later push cannot change what runs.
+    "mmaudio @ git+https://github.com/hkchengrex/MMAudio@974010a026c731054592d8f777218bd9d85a6c24",
+]
+
+[project.urls]
+Homepage = "https://github.com/hkchengrex/MMAudio"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+namespaces = true
+
+[tool.setuptools.package-data]
+"tts_webui_extension.mmaudio" = ["ui/*.json"]

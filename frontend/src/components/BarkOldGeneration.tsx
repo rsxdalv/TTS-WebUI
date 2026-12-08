@@ -14,6 +14,7 @@ import {
 import { Label } from "./ui/label";
 import { toLocalCacheFile } from "../types/LocalCacheFile";
 import { fetchOptionList } from "../functions/fetchOptionList";
+import { AudioPlayer } from "./MemoizedWaveSurferPlayer";
 
 export const NPZVoiceDropdown = ({
   barkGenerationParams,
@@ -27,6 +28,13 @@ export const NPZVoiceDropdown = ({
   label: string;
 }) => {
   const [options, setOptions] = React.useState<string[]>([]);
+  // The decoded clip and the voice it came from; `take` remounts the player so
+  // that pressing Play again starts it again.
+  const [clip, setClip] = React.useState<{
+    url: string;
+    voice: unknown;
+    take: number;
+  }>();
 
   const refreshOptions = async () => {
     const options = await fetchOptionList("/api/gradio/reload_old_generation_dropdown");
@@ -83,8 +91,11 @@ export const NPZVoiceDropdown = ({
             const x = await encodecDecode({
               npz_file: toLocalCacheFile(urlWithHost),
             });
-            const audio = new Audio(x.url);
-            audio.play();
+            setClip((previous) => ({
+              url: x.url,
+              voice: selected,
+              take: (previous?.take ?? 0) + 1,
+            }));
           }}
         >
           Play as Audio
@@ -100,6 +111,10 @@ export const NPZVoiceDropdown = ({
           <SaveIcon className="ml-2 w-5 h-5" />
         </Button>
       </div>
+      {clip && clip.voice === selected && (
+        // Full volume: the compact player has no slider to turn it up with.
+        <AudioPlayer key={clip.take} url={clip.url} compact autoplay volume={1} />
+      )}
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckIcon, DownloadIcon, HistoryIcon, Loader2Icon, WrenchIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { errorText, goSendJson } from "../../functions/goData";
+import { AudioPlayer } from "../MemoizedWaveSurferPlayer";
 import type { AudioRef, ToolPart } from "./chat";
 
 /** What the History entry records: the words and the model and voice that made the clip. */
@@ -84,8 +85,8 @@ export const AudioClip = ({
   onSaved?: (clipId: string, folder: string) => void;
 }) => (
   <div className="flex flex-col gap-1 border-t px-3 py-2">
-    {/* controls only: the file is a WAV from this server's own store */}
-    <audio controls preload="metadata" src={clip.url} className="h-10 w-full" />
+    {/* the footer below has the download link, under the clip's own name */}
+    <AudioPlayer url={clip.url} showDownload={false} />
     <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
       <span>
         {clip.seconds > 0 ? `${clip.seconds.toFixed(1)} s · ` : ""}

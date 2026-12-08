@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "family": "mmaudio",
+  "tagline": "A model that makes sound for a silent video, or sound effects from a text description alone.",
+  "summary": "MMAudio is a video-to-audio model from the University of Illinois Urbana-Champaign and Sony AI. It looks at the frames of a video and a text prompt together and makes sound that matches the picture and keeps in time with it, such as footsteps, impacts and ambience. Leave the video out and it works as a plain text-to-sound-effect model. It is a flow-matching network with CLIP and Synchformer features, and it makes 8 second clips at 16 kHz or 44.1 kHz in four sizes (157M to 1.03B parameters). The paper reports 1.23 to 1.96 seconds per clip on an H100 GPU; the README says the default large model needs about 6 GB of GPU memory in 16-bit mode, plus a download of roughly 6 to 11 GB of weights and helper models. The code is under the MIT license, but the released checkpoints are under CC-BY-NC 4.0, which does not allow commercial use.",
+  "facts": [
+    "Video to sound, or text to sound",
+    "157M to 1.03B parameters",
+    "8 s clips, 16 kHz or 44.1 kHz",
+    "About 6 GB of GPU memory (16-bit)",
+    "Code MIT, weights CC-BY-NC 4.0",
+    "by Cheng, Ishii, Hayakawa et al."
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Project page",
+      "href": "https://hkchengrex.com/MMAudio/",
+      "note": "The authors' page with video examples and a comparison with other models."
+    },
+    {
+      "kind": "demo",
+      "label": "Hugging Face Space",
+      "href": "https://huggingface.co/spaces/hkchengrex/MMAudio",
+      "note": "A hosted demo: upload a video or type a prompt and listen."
+    },
+    {
+      "kind": "code",
+      "label": "MMAudio on GitHub",
+      "href": "https://github.com/hkchengrex/MMAudio",
+      "note": "Inference scripts, a Gradio demo, training code and the model list. The code is MIT-licensed."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card on Hugging Face",
+      "href": "https://huggingface.co/hkchengrex/MMAudio",
+      "note": "The checkpoints. CC-BY-NC 4.0: non-commercial use only."
+    },
+    {
+      "kind": "paper",
+      "label": "Taming Multimodal Joint Training for High-Quality Video-to-Audio Synthesis",
+      "href": "https://arxiv.org/abs/2412.15322",
+      "note": "Cheng et al., 2024. The MMAudio paper, with the model sizes and timing table."
+    }
+  ],
+  "caution": "The released checkpoints are licensed CC-BY-NC 4.0: no commercial use, and the authors write that they do not guarantee the models are suitable for commercial use. The code is MIT, but the model also downloads other weights (an Apple CLIP model, BigVGAN and Synchformer) under their own terms, which the project does not list. The training data comes from sets with their own licenses."
+}

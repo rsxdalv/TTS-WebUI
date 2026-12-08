@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, StatusBar, fileAccept, htmlFrameHeight, unsupportedTypes } from "./Renderer";
+import { Page, StatusBar, fileAccept, galleryItems, htmlFrameHeight, isAudioInput, unsupportedTypes } from "./Renderer";
 
 // A cut of what Tortoise's tab sends: a dropdown with its two icon buttons in a row, a file input, a normal button.
 const config: Config = {
@@ -178,5 +178,75 @@ describe("html", () => {
     expect(htmlFrameHeight("text")).toBe(48);
     expect(htmlFrameHeight("<h2>a</h2><p>b</p>")).toBe(64);
     expect(htmlFrameHeight("<p>x</p>".repeat(100))).toBe(480);
+  });
+});
+
+describe("gallery (Stable Audio's spectrogram output)", () => {
+  const fd = (name: string, mime = "image/png") => ({ path: `/tmp/${name}`, url: `/pkg/file=/tmp/${name}`, orig_name: name, mime_type: mime, meta: { _type: "gradio.FileData" as const } });
+  const withGallery: Config = {
+    version: "5",
+    layout: { id: 0, children: [{ id: 1 }] },
+    components: [{ id: 1, type: "gallery", props: { label: "Spectrogram", columns: 3, value: [{ image: fd("a.png"), caption: "first" }, { image: fd("b.png"), caption: null }] } }],
+    dependencies: [],
+  };
+
+  it("is supported, so the Mirror stage is no longer refused for it", () => {
+    expect(unsupportedTypes(withGallery)).toEqual([]);
+  });
+
+  it("draws each picture from the backend, with its caption and a link to the full size", async () => {
+    const html = renderToStaticMarkup(<Page engine={await loaded(withGallery)} />);
+    expect(html).toContain("Spectrogram");
+    expect(html).toMatch(/<a href="\/pkg\/file=\/tmp\/a\.png" target="_blank" rel="noreferrer noopener"><img src="\/pkg\/file=\/tmp\/a\.png"/);
+    expect(html).toContain("<figcaption");
+    expect(html).toContain("first");
+    expect(html).toContain("repeat(3, minmax(0, 1fr))");
+    expect(html).toContain("/tmp/b.png");
+  });
+
+  it("says so when it holds nothing yet", async () => {
+    const empty: Config = { ...withGallery, components: [{ id: 1, type: "gallery", props: { label: "Spectrogram", value: null } }] };
+    expect(renderToStaticMarkup(<Page engine={await loaded(empty)} />)).toContain("no images yet");
+  });
+
+  it("reads the shapes Gradio sends and leaves out what is not a backend file", () => {
+    const a = fd("a.png");
+    const v = fd("v.mp4", "video/mp4");
+    expect(galleryItems([{ image: a, caption: "x" }, { video: v, caption: "y" }, [a, "pair"], v, "http://evil/x.png", null, { image: "http://evil/y.png" }])).toEqual([
+      { file: a, kind: "image", caption: "x" },
+      { file: v, kind: "video", caption: "y" },
+      { file: a, kind: "image", caption: "pair" },
+      { file: v, kind: "video", caption: "" },
+    ]);
+    expect(galleryItems(undefined)).toEqual([]);
+  });
+});
+
+describe("audio components", () => {
+  const deps = { dependencies: [{ id: 0, api_name: "go", targets: [], inputs: [1], outputs: [2, 1], trigger_after: null, backend_fn: true }] };
+
+  it("is an input by Gradio's rule", () => {
+    expect(isAudioInput(deps, 1, undefined, null)).toBe(true); // read by an event, even if also written
+    expect(isAudioInput(deps, 2, undefined, null)).toBe(false); // only written
+    expect(isAudioInput(deps, 3, undefined, null)).toBe(true); // unused and empty
+    expect(isAudioInput(deps, 3, null, { url: "/x.wav" })).toBe(false);
+    expect(isAudioInput(deps, 1, false, null)).toBe(false);
+    expect(isAudioInput(deps, 2, true, null)).toBe(true);
+  });
+
+  it("draws an upload for an input and a placeholder for an output", async () => {
+    const e = await loaded({
+      version: "5",
+      layout: { id: 0, children: [{ id: 1 }, { id: 2 }] },
+      components: [
+        { id: 1, type: "audio", props: { label: "Reference", sources: "upload" } },
+        { id: 2, type: "audio", props: { label: "Result" } },
+      ],
+      dependencies: deps.dependencies as Config["dependencies"],
+    });
+    const html = renderToStaticMarkup(<Page engine={e} />);
+    expect(html).toContain("Click to upload");
+    expect(html).toContain("no audio yet");
+    expect(html).not.toContain("autoplay");
   });
 });

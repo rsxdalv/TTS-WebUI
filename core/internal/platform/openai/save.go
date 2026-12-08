@@ -50,6 +50,8 @@ func pageOf(label string) string {
 		return "/openai"
 	case strings.HasPrefix(label, "onnx_"):
 		return "/onnx"
+	case strings.HasPrefix(label, "audiocpp_proc_"):
+		return "/audiocpp-process"
 	case strings.HasPrefix(label, "audiocpp_"):
 		return "/audiocpp"
 	}

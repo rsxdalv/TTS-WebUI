@@ -1,6 +1,7 @@
 // @vitest-environment node
 // The Stable Audio extension page (examples/ext-page-stable-audio-react): the built-in Stable Audio page in the page format. It must
-// pass as an untrusted page for its record and send what the built-in page sends to the same host route.
+// pass as an untrusted page for its record and send what the built-in page sends to the same host route. Its model controls
+// (status, load, unload, download) keep page-only state that Generate leaves out.
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,6 +10,9 @@ import { makeActions, type ActionDeps } from "../schema-ui/runtime";
 import type { Page } from "../schema-ui/contract";
 import { initialStableAudioParams } from "../tabs/StableAudioParams";
 import { prepareExtPage, type ExtPageEntry } from "./prepare";
+
+// the model controls' own state: never sent to the generate route (token is a Hugging Face token)
+const pageOnlyState = { model: "", half: false, repo: "stabilityai/stable-audio-open-small", token: "", refresh: 0 };
 
 const dir = path.join(__dirname, "..", "..", "examples", "ext-page-stable-audio-react");
 const record = JSON.parse(fs.readFileSync(path.join(dir, "extension.json"), "utf8"));
@@ -54,11 +58,11 @@ describe("the Stable Audio extension page", () => {
     expect(built.ok, JSON.stringify(built.diagnostics)).toBe(true);
     expect(prepared.ok, prepared.ok ? "" : prepared.reasons.join("; ")).toBe(true);
     expect(built.page.calls.logic).toEqual([]);
-    expect(built.page.calls.host).toEqual([]);
+    expect(built.page.calls.host).toEqual(["state.patch"]);
   });
 
-  it("starts from the built-in page's defaults, under the same names (an unset init audio is empty)", () => {
-    expect(built.page.state).toEqual({ ...initialStableAudioParams, init_audio: "" });
+  it("starts from the built-in page's defaults, under the same names (an unset init audio is empty), plus the model controls' state", () => {
+    expect(built.page.state).toEqual({ ...initialStableAudioParams, init_audio: "", ...pageOnlyState });
   });
 
   it("has the built-in page's ranges", () => {
@@ -69,7 +73,7 @@ describe("the Stable Audio extension page", () => {
     expect(range("steps")).toEqual([0, 500, 1]);
   });
 
-  it("Generate sends what the built-in page sends (no use_random_seed) to the same route, and files the answer", async () => {
+  it("Generate sends what the built-in page sends (no use_random_seed, no model controls' state) to the same route, and files the answer", async () => {
     const answer = { audio: { data: "/a.wav" }, gallery: [] };
     const h = run(answer);
     await h.generate({ ...h.box.state, text: "rain", seed: 5 });

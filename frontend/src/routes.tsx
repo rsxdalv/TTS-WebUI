@@ -39,6 +39,7 @@ const Assistant = lazy(() => import("./pages/assistant"));
 const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
+const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
 const Launcher = lazy(() => import("./pages/launcher"));
@@ -52,6 +53,10 @@ const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
+const AudioCppProcess = lazy(() => import("./pages/audiocppProcess"));
+/** The audio.cpp studios: a page per model family. */
+const AudioCppStudios = lazy(() => import("./audiocpp-ui/Gallery"));
+const AudioCppStudio = lazy(() => import("./audiocpp-ui/FamilyPage"));
 const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
@@ -137,6 +142,7 @@ export const AppRoutes = () => (
       <Route path="/tools" element={<Tools />} />
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
       <Route path="/tools/frame-demo" element={<FrameDemo />} />
+      <Route path="/tools/audio-player" element={<AudioPlayerDemo />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
@@ -145,6 +151,9 @@ export const AppRoutes = () => (
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
+      <Route path="/audiocpp-process" element={<AudioCppProcess />} />
+      <Route path="/audiocpp-ui" element={<AudioCppStudios />} />
+      <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/about/:family" element={<ModelAbout />} />

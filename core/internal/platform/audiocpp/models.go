@@ -79,10 +79,67 @@ type Model struct {
 	Status        string
 	Languages     []string
 	Commercial    string
+	// Task is what the model does: "" or "tts" (text to speech: the speech route), "sfx"
+	// (sound effects) or "music". The last two are run through audio.cpp's gen route
+	// (Server.Generate), take a prompt and Options instead of a voice, and answer a WAV of
+	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono). "vc" (voice
+	// conversion) and "sep" (stem separation) take audio in and give audio out: they run through
+	// Server.Process (POST process), always offline (see audiotask.go).
+	Task string
+	// Options are the request options of a model, from its spec: a request may carry only
+	// these, with the type and range they say.
+	Options []Option
+}
+
+// Option is one request option of a model (duration_sec, seed, num_steps, instruct ...),
+// as audio.cpp's model spec lists it. Type is "int", "float", "bool", "string" or "enum".
+type Option struct {
+	Name        string   `json:"name"`
+	Type        string   `json:"type"`
+	Description string   `json:"description,omitempty"`
+	Required    bool     `json:"required,omitempty"`
+	Default     any      `json:"default,omitempty"`
+	Min         *float64 `json:"min,omitempty"`
+	Max         *float64 `json:"max,omitempty"`
+	Values      []string `json:"values,omitempty"`
+}
+
+// task is the model's task, tts when none is set.
+func (m Model) task() string {
+	if m.Task == "" {
+		return "tts"
+	}
+	return m.Task
+}
+
+// serverTask is the task name audio.cpp's server.json wants: sound effects and music are
+// both its "gen" route (docs/models/moss_soundeffect.md: "Task sfx (gen route)",
+// stable_audio.md: "--task gen"); speech is "tts"; voice conversion and separation are
+// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
+func (m Model) serverTask() string {
+	switch m.task() {
+	case "tts", "vc", "sep":
+		return m.task()
+	}
+	return "gen"
+}
+
+// sessionOptions are the session options audio.cpp's server gets for this model on a backend.
+// BS-RoFormer's Q8_0 weights give full-scale noise on the Vulkan backend of a GPU with no fp16
+// (GTX 1070, run on 2026-12-07: both the server and `audiocpp_cli --backend vulkan` answered
+// vocals and instrumental with every sample at plus or minus 1.0); `weight_type=f32` (spec:
+// "RoFormer weight storage type") gives the same stems as HTDemucs. The CPU backend was not
+// checked, and MelBand-RoFormer needs nothing, so only this family gets it, on Vulkan only.
+func (m Model) sessionOptions(backend string) map[string]any {
+	if backend == "vulkan" && m.Family == "bs_roformer" {
+		return map[string]any{"weight_type": "f32"}
+	}
+	return nil
 }
 
 func (m Model) mode() string {
-	if m.Mode == "offline" {
+	// vc and sep run through the plain request route as whole files: always offline.
+	if m.Mode == "offline" || m.audioTask() {
 		return "offline"
 	}
 	return "streaming"

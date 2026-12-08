@@ -169,6 +169,7 @@ const OTHER_PAGES: Record<string, string> = {
   "/openai": "OpenAI",
   "/onnx": "ONNX",
   "/audiocpp": "audio.cpp",
+  "/audiocpp-process": "audio.cpp convert and separate",
   "/text-to-speech/minimax-tts": "MiniMax TTS",
 };
 
@@ -178,6 +179,7 @@ const typeAlias = (type: string): string | null => {
   if (type === "minimax_cloud_tts" || type === "minimax") return "/react/text-to-speech/minimax-tts";
   if (type.startsWith("openai_")) return "/openai";
   if (type.startsWith("onnx_")) return "/onnx";
+  if (type.startsWith("audiocpp_proc_")) return "/audiocpp-process";
   if (type.startsWith("audiocpp_")) return "/audiocpp";
   return null;
 };

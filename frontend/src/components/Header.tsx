@@ -129,6 +129,8 @@ export const routes: Route[] = [
       { href: "/chains", text: "Chains" },
       // Lightweight multitrack editor: edit, record, mix, save to History.
       { href: "/tools/daw", text: "DAW" },
+      // audio in, audio out with the audio.cpp models: voice conversion and stem separation
+      { href: "/audiocpp-process", text: "Convert and separate" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
       // the one engine of the catalog that is in none of the model groups

@@ -12,14 +12,39 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
+import { AudioPlayer } from "@/components/MemoizedWaveSurferPlayer";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
-import type { Engine, FileData, Node } from "./engine";
+import type { Config, Engine, FileData, Node } from "./engine";
+import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAudioInput";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
   "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
-  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html",
+  "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html", "gallery",
 ]);
+
+/** One thing a `gallery` shows: the file, what kind it is, and its caption. */
+export type GalleryItem = { file: FileData; kind: "image" | "video"; caption: string };
+
+const isFileData = (v: unknown): v is FileData => !!v && typeof v === "object" && typeof (v as FileData).path === "string";
+
+/**
+ * The items of a Gradio `gallery` value. Gradio 5 sends `[{ image: FileData, caption }]` (`video` instead of `image` for a clip);
+ * a bare FileData and the older `[FileData, caption]` pair are read too. Anything else (a string, a null) is left out: this page
+ * only draws files the backend itself holds.
+ */
+export const galleryItems = (val: unknown): GalleryItem[] =>
+  (Array.isArray(val) ? val : []).flatMap((it): GalleryItem[] => {
+    const text = (c: unknown) => (typeof c === "string" ? c : "");
+    if (Array.isArray(it) && isFileData(it[0])) return [{ file: it[0], kind: "image", caption: text(it[1]) }];
+    if (isFileData(it)) return [{ file: it, kind: /^video\//.test(it.mime_type ?? "") ? "video" : "image", caption: "" }];
+    if (it && typeof it === "object") {
+      const o = it as { image?: unknown; video?: unknown; caption?: unknown };
+      if (isFileData(o.image)) return [{ file: o.image, kind: "image", caption: text(o.caption) }];
+      if (isFileData(o.video)) return [{ file: o.video, kind: "video", caption: text(o.caption) }];
+    }
+    return [];
+  });
 
 /**
  * `gradio_iconbutton`'s value is the name of its icon (the extensions use "refresh" and "folder_open"), not a label: the
@@ -102,6 +127,87 @@ function FileField({ id }: { id: number }) {
     </Field>
   );
 }
+/**
+ * Does the user give this `audio` its clip? Gradio's own rule: `interactive` when the tab says so; else a component some
+ * event reads, or one with no value that no event writes.
+ */
+export const isAudioInput = (config: Pick<Config, "dependencies">, id: number, interactive: unknown, value: unknown): boolean => {
+  if (typeof interactive === "boolean") return interactive;
+  if (config.dependencies.some((d) => d.inputs.includes(id))) return true;
+  return value == null && !config.dependencies.some((d) => d.outputs.includes(id));
+};
+
+/** An `audio` component: the player for an output; upload, record and trim for an input. */
+function AudioField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  // An uploaded file has a path on the backend but no address to play it from: the browser's own copy is played.
+  const [mine, setMine] = React.useState<{ path: string; url: string }>();
+  React.useEffect(() => () => void (mine && URL.revokeObjectURL(mine.url)), [mine]);
+  const val = e.values.get(id) as Partial<FileData> | null | undefined;
+  const url = (mine && val?.path === mine.path ? mine.url : e.fileUrl(val)) ?? undefined;
+  const num = (name: string) => {
+    const v = e.prop(id, name);
+    return typeof v === "number" ? v : undefined;
+  };
+  const subtitles = e.prop(id, "subtitles");
+  const player = {
+    loop: e.prop(id, "loop") === true,
+    autoplay: e.prop(id, "autoplay") === true,
+    // 5 is Gradio's own default.
+    skipPercent: (e.prop(id, "waveform_options") as { skip_length?: number } | undefined)?.skip_length || 5,
+  };
+  const download = e.prop(id, "show_download_button");
+
+  if (!isAudioInput(e.config, id, e.prop(id, "interactive"), e.comp(id).props.value))
+    return (
+      <Field id={id}>
+        {url ? (
+          <AudioPlayer
+            {...player}
+            advanced
+            url={url}
+            downloadName={val?.orig_name}
+            showDownload={download !== false}
+            subtitles={Array.isArray(subtitles) ? subtitles : undefined}
+            subtitlesUrl={e.fileUrl(subtitles) ?? undefined}
+          />
+        ) : (
+          <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>
+        )}
+      </Field>
+    );
+
+  return (
+    <Field id={id}>
+      <EnhancedAudioInput
+        {...player}
+        name={val?.orig_name}
+        url={url}
+        showDownload={download === true}
+        sources={audioSources(e.prop(id, "sources"))}
+        editable={e.prop(id, "editable") !== false}
+        minLength={num("min_length")}
+        maxLength={num("max_length")}
+        // "numpy" (Gradio's default) means the function wants samples, which a WAV gives without a decoder.
+        toWav={e.prop(id, "type") !== "filepath" || e.prop(id, "format") === "wav"}
+        onFile={async (file, how) => {
+          if (!file) {
+            e.setValue(id, null);
+            e.fire(id, "clear");
+            return;
+          }
+          const sent = await e.upload(file);
+          setMine({ path: sent.path, url: URL.createObjectURL(file) });
+          e.setValue(id, sent);
+          if (how === "upload") e.fire(id, "upload");
+          if (how === "record") e.fire(id, "stop_recording");
+        }}
+      />
+    </Field>
+  );
+}
+
 /**
  * What a `gr.HTML` shows: the engine's markup in an iframe with an opaque origin (`sandbox=""`: no scripts, no forms, no same-origin)
  * under a policy that loads nothing from outside (no network, only inline styles and data: images). It never enters this page.
@@ -366,11 +472,37 @@ function Block({ node }: { node: Node }) {
     }
     case "file":
       return <FileField id={c.id} />;
-    case "audio": {
-      const url = e.fileUrl(val);
+    case "audio":
+      return <AudioField id={c.id} />;
+    case "gallery": {
+      // Read-only: a gallery that takes uploads is drawn as the pictures it holds; each one opens at full size in a new tab.
+      const items = galleryItems(val);
+      const cols = e.prop(c.id, "columns");
+      const n = Math.max(1, Math.min(6, Math.floor(Number(Array.isArray(cols) ? cols[0] : cols)) || 2));
       return (
         <Field id={c.id}>
-          {url ? <audio controls autoPlay src={url} className="w-full" /> : <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no audio yet</div>}
+          {items.length ? (
+            <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} data-testid="gallery">
+              {items.map((g, i) => {
+                const url = e.fileUrl(g.file);
+                if (!url) return null;
+                return (
+                  <figure key={`${g.file.path}-${i}`} className="m-0 flex flex-col gap-1">
+                    {g.kind === "video" ? (
+                      <video controls src={url} className="w-full rounded-md border" />
+                    ) : (
+                      <a href={url} target="_blank" rel="noreferrer noopener">
+                        <img src={url} alt={g.caption || `item ${i + 1}`} loading="lazy" className="w-full rounded-md border object-cover" />
+                      </a>
+                    )}
+                    {g.caption ? <figcaption className="text-xs text-muted-foreground">{g.caption}</figcaption> : null}
+                  </figure>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no images yet</div>
+          )}
         </Field>
       );
     }

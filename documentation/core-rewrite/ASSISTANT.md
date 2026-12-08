@@ -72,7 +72,7 @@ Read [SECURITY-NOTES.md](SECURITY-NOTES.md): the frontend, Gradio and extension 
 - The model's text is **untrusted** (it can quote tool data or web text). It is rendered as Markdown without raw HTML,
   `javascript:` links dropped, **images not rendered** (an image URL the model chooses would send the conversation to
   someone else's server), links with `noopener noreferrer`.
-- The only tools are the two MCP tools. Their inputs are plain values; the backend address is set by the host, not by
+- The only tools are the two MCP speech tools and the three capability tools (`list_capabilities`, `describe_capability`, `run_capability`, MCP.md "Capabilities"); none installs anything. Their inputs are plain values; the backend address is set by the host, not by
   a tool argument (MCP.md M3). Text is capped at 5,000 characters, clips at 20 MiB.
 - A client can only send `user` and `assistant` messages; anything else is refused (it could smuggle instructions).
 - Error messages from a provider are cut and single-line, and **never include a key** (tested).

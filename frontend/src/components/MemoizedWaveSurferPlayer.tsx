@@ -67,7 +67,8 @@ export const AudioPlayer = React.memo(function AudioPlayer({
   loop = false,
   showDownload = !compact,
   downloadName,
-  volume: initialVolume = 0.4,
+  // The compact row has no volume slider, so it plays the clip as it is.
+  volume: initialVolume = compact ? 1 : 0.4,
   className,
   onPlay,
   onPause,

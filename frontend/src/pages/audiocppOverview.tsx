@@ -45,7 +45,11 @@ const AudioCppOverview = () => {
             <Link className="underline" to="/audiocpp-search">
               audio.cpp searcher
             </Link>
-            ). Open an installed model to generate speech with it.
+            ). Open an installed model to generate speech with it, or browse the{" "}
+            <Link className="underline" to="/audiocpp-ui">
+              studio of every model family
+            </Link>
+            .
           </p>
           {status && status.supported && (
             <div className="flex flex-wrap items-center gap-2 pt-1">

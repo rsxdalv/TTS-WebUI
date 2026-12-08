@@ -9,6 +9,7 @@ import { Textarea } from "../components/ui/textarea";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
+import { familyHref, hasFamilyUi } from "../audiocpp-ui/registry";
 import AudioCppOverview from "./audiocppOverview";
 
 /** A request option of a model, as audio.cpp's spec lists it. */
@@ -42,6 +43,7 @@ export type Model = {
   /** "tts" (or absent), "sfx" (sound effects) or "music": the last two take a prompt and options, no voice. A speech model may list options too (instruct, guidance_scale ...). */
   task?: string;
   options?: ModelOption[];
+  family?: string;
 };
 
 /** The value of an option as it goes to the server, or undefined when the field was left alone. */
@@ -176,6 +178,10 @@ const AudioCppModelPage = ({ wantedId }: { wantedId: string }) => {
 
   const installed = status?.models.filter((m) => m.installed) ?? [];
   const wanted = status?.models.find((m) => m.id === wantedId);
+  // A family with a studio of its own (src/audiocpp-ui) is run there.
+  if (wanted && hasFamilyUi(wanted.family)) {
+    return <Navigate to={familyHref(wanted.family, wanted.id)} replace />;
+  }
   // A model that takes audio in (voice conversion, stem separation) is run on its own page.
   if (wanted && (wanted.task === "vc" || wanted.task === "sep")) {
     return <Navigate to={`/audiocpp-process?model=${encodeURIComponent(wanted.id)}`} replace />;

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -33,6 +34,8 @@ type Options struct {
 	// ModelPrefixes are the URL prefixes a model may be installed from
 	// (DefaultModelPrefixes when empty).
 	ModelPrefixes []string
+	// Lookup replaces Spec's catalog lookup (tests).
+	Lookup func(ctx context.Context, name string) (ModelSpec, error)
 	// Program replaces the runtime's program (tests point it at a fake).
 	Program []string
 	// Threads is passed as --num-threads (0 = 2).
@@ -53,6 +56,7 @@ type Platform struct {
 	program      []string
 	threads      int
 	goos, goarch string
+	lookup       func(ctx context.Context, name string) (ModelSpec, error)
 }
 
 var _ platform.Platform = (*Platform)(nil)
@@ -60,7 +64,7 @@ var _ platform.Platform = (*Platform)(nil)
 // New returns the platform for one install folder.
 func New(o Options) *Platform {
 	p := &Platform{root: o.Root, env: append([]string(nil), o.Env...), runtime: o.Runtime, engines: o.Engines, prefixes: o.ModelPrefixes,
-		models: o.Models, client: o.Client, program: o.Program, threads: o.Threads, goos: o.GOOS, goarch: o.GOARCH}
+		models: o.Models, client: o.Client, program: o.Program, threads: o.Threads, goos: o.GOOS, goarch: o.GOARCH, lookup: o.Lookup}
 	if len(p.prefixes) == 0 {
 		p.prefixes = DefaultModelPrefixes
 	}
@@ -101,11 +105,24 @@ func (p *Platform) EngineDir(version string) string {
 	return filepath.Join(p.Dir(), "runtimes", version)
 }
 
-func (p *Platform) programName() string {
+// programName is the speech program, which every engine archive must have.
+func (p *Platform) programName() string { return p.exe("sherpa-onnx-offline-tts") }
+
+// exe is the file name of a runtime program on this OS.
+func (p *Platform) exe(program string) string {
 	if p.goos == "windows" {
-		return "sherpa-onnx-offline-tts.exe"
+		return program + ".exe"
 	}
-	return "sherpa-onnx-offline-tts"
+	return program
+}
+
+// logicalName is the name Command knows a runtime program by: "offline-tts" for
+// sherpa-onnx-offline-tts, "online" for sherpa-onnx (the streaming recognizer).
+func logicalName(program string) string {
+	if program == "sherpa-onnx" {
+		return "online"
+	}
+	return strings.TrimPrefix(program, "sherpa-onnx-")
 }
 
 // ModelsDir is where the entries' models are.
@@ -266,6 +283,7 @@ func (p *Platform) fetch(ctx context.Context, emit platform.Emit, what string, a
 		return err
 	}
 	dest := final + ".download"
+	bare := strings.HasSuffix(a.URL, ".onnx") // a model that is one file, not an archive
 	emit(fmt.Sprintf("Downloading %s from %s", what, a.URL))
 	last := -1
 	if err := download(ctx, p.client, a.URL, a.SHA256, dest, func(done, total int64) {
@@ -280,7 +298,14 @@ func (p *Platform) fetch(ctx context.Context, emit platform.Emit, what string, a
 	emit("Checksum matches " + a.SHA256)
 	tmp := final + ".new"
 	_ = os.RemoveAll(tmp)
-	if err := extractTarBz2(ctx, dest, tmp); err != nil {
+	if bare {
+		if err := os.MkdirAll(tmp, 0o755); err != nil {
+			return err
+		}
+		if err := os.Rename(dest, filepath.Join(tmp, path.Base(a.URL))); err != nil {
+			return err
+		}
+	} else if err := extractTarBz2(ctx, dest, tmp); err != nil {
 		_ = os.RemoveAll(tmp)
 		return fmt.Errorf("unpack %s: %w", what, err)
 	}
@@ -380,43 +405,46 @@ func (p *Platform) environ() []string {
 	return append(env, p.env...)
 }
 
-// Command resolves the logical program "offline-tts" of an entry: the runtime's
-// program with the arguments that name the entry's model files, then argv[1:].
-// The program is run directly, not through a shell.
+// Command resolves the logical program of an entry (logicalName of its kind's
+// program, e.g. "offline-tts"): the runtime's program with the arguments that name
+// the entry's model files, then argv[1:]. The program is run directly, not through
+// a shell.
 func (p *Platform) Command(e *platform.Entry, argv []string) (platform.Command, error) {
 	if len(argv) == 0 {
 		return platform.Command{}, errors.New("empty command")
 	}
-	if argv[0] != "offline-tts" || e == nil {
+	if e == nil {
 		return platform.Command{}, fmt.Errorf("the onnx platform does not provide %q", argv[0])
 	}
 	m, ok := p.model(e.Package)
 	if !ok {
 		return platform.Command{}, fmt.Errorf("%s is not an onnx entry this version knows", e.Package)
 	}
-	args, err := p.modelArgs(m)
-	if err != nil {
-		return platform.Command{}, err
+	k, ok := registry[m.Kind]
+	if !ok {
+		return platform.Command{}, fmt.Errorf("unknown model kind %q", m.Kind)
 	}
-	prog := p.programPath(m.engine())
+	if argv[0] != logicalName(k.Program) {
+		return platform.Command{}, fmt.Errorf("the onnx platform does not provide %q for %s", argv[0], m.Title)
+	}
+	l := m.Layout
+	if len(l) == 0 && m.Kind == "kitten" {
+		l = kittenPinned // the pinned nano has no layout of its own
+	}
+	args := k.Args(p.ModelDir(m), l)
+	prog := filepath.Join(p.EngineDir(m.engine()), "bin", p.exe(k.Program))
 	if len(p.program) > 0 {
 		prog = p.program[0]
 		args = append(append([]string(nil), p.program[1:]...), args...)
 	}
-	args = append(args, "--num-threads="+fmt.Sprint(p.threads))
+	switch k.ThreadsFlag {
+	case "-":
+	case "":
+		args = append(args, "--num-threads="+fmt.Sprint(p.threads))
+	default:
+		args = append(args, k.ThreadsFlag+"="+fmt.Sprint(p.threads))
+	}
 	return platform.Command{Program: prog, Args: append(args, argv[1:]...), Env: p.environ(), Dir: p.root.Dir()}, nil
-}
-
-func (p *Platform) modelArgs(m Model) ([]string, error) {
-	k, ok := kinds[m.Kind]
-	if !ok {
-		return nil, fmt.Errorf("unknown model kind %q", m.Kind)
-	}
-	l := m.Layout
-	if l == (Layout{}) && m.Kind == "kitten" {
-		l = kittenPinned // the pinned nano has no layout of its own
-	}
-	return k.args(p.ModelDir(m), l), nil
 }
 
 // Check says what Create would do; an onnx entry has nothing to dry-run.

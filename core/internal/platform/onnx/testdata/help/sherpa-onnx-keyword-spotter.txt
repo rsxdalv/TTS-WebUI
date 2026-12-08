@@ -1,0 +1,78 @@
+
+Usage:
+
+(1) Streaming transducer
+
+  ./bin/sherpa-onnx-keyword-spotter \
+    --tokens=/path/to/tokens.txt \
+    --encoder=/path/to/encoder.onnx \
+    --decoder=/path/to/decoder.onnx \
+    --joiner=/path/to/joiner.onnx \
+    --provider=cpu \
+    --num-threads=2 \
+    --keywords-file=keywords.txt \
+    /path/to/foo.wav [bar.wav foobar.wav ...]
+
+Note: It supports decoding multiple files in batches
+
+Default value for num_threads is 2.
+Valid values for provider: cpu (default), cuda, coreml, openvino.
+foo.wav should be of single channel, 16-bit PCM encoded wave file; its
+sampling rate can be arbitrary and does not need to be 16kHz.
+
+Please refer to
+https://k2-fsa.github.io/sherpa/onnx/pretrained_models/index.html
+for a list of pre-trained models to download.
+
+Options:
+  --trt-timing-cache-path     : Set path for storing timing cache. (string, default = ".")
+  --paraformer-encoder        : Path to encoder.onnx of paraformer. (string, default = "")
+  --decoder                   : Path to decoder.onnx (string, default = "")
+  --high-freq                 : High cutoff frequency for mel bins (if <= 0, offset from Nyquist) (float, default = -400)
+  --trt-detailed-build-log    : Enable detailed logging of build steps. (bool, default = false)
+  --feat-dim                  : Feature dimension. Must match the one expected by the model. Not used by whisper and CED models (int, default = 80)
+  --keywords-score            : The bonus score for each token in context word/phrase. (float, default = 1)
+  --warm-up                   : Number of warm-up to run the onnxruntimeValid vales are: zipformer2 (int, default = 0)
+  --provider                  : Specify a provider to use: cpu, cuda, coreml, openvino, trt, rknn, qnn (string, default = "cpu")
+  --sample-rate               : Sampling rate of the input waveform. Note: You can have a different sample rate for the input waveform. We will do resampling inside the feature extractor (int, default = 16000)
+  --keywords-file             : The file containing keywords, one word/phrase per line, and for eachphrase the bpe/cjkchar are separated by a space. For example: ▁HE LL O ▁WORLD你 好 世 界 (string, default = "")
+  --low-freq                  : Low cutoff frequency for mel bins (float, default = 20)
+  --dither                    : Dithering constant (0.0 means no dither). By default the audio samples are in range [-1,+1], so 0.00003 is a good value, equivalent to the default 1.0 from kaldi (float, default = 0)
+  --trt-engine-cache-path     : Set path to store cached TensorRT engines. (string, default = ".")
+  --encoder                   : Path to encoder.onnx (string, default = "")
+  --joiner                    : Path to joiner.onnx (string, default = "")
+  --transducer.qnn-backend-lib : Path to libQnnHtp.so Used only when provider is qnn.Leave it empty if you don't use qnn (string, default = "")
+  --keywords-threshold        : The acoustic threshold (probability) to trigger the keywords. (float, default = 0.25)
+  --transducer.qnn-context-binary : Path to model.bin. Used only when provider is qnn. If it exists, libmodel.so is ignored. For models with multiple QNN components, you can provide multiple context binaries separated by commas. If a specified file does not exist, a context binary is saved there so that it is loaded the next time you run it. You can leave it empty if you don't use qnn (string, default = "")
+  --max-active-paths          : beam size used in modified beam search. (int, default = 4)
+  --trt-fp16-enable           : Enable FP16 precision for faster performance. (bool, default = true)
+  --transducer.qnn-system-lib : Required and used only when --qnn-context-binary is not empty and exists. You can leave it empty if you don't use qnn. (string, default = "")
+  --paraformer-decoder        : Path to decoder.onnx of paraformer. (string, default = "")
+  --wenet-ctc-model           : Path to CTC model.onnx from WeNet. Please see https://github.com/k2-fsa/sherpa-onnx/pull/425 (string, default = "")
+  --wenet-ctc-chunk-size      : Chunk size after subsampling used for decoding. (int, default = 16)
+  --trt-engine-cache-enable   : Enable caching of TensorRT engines. (bool, default = true)
+  --wenet-ctc-num-left-chunks : Number of left chunks after subsampling used for decoding. (int, default = 4)
+  --zipformer2-ctc-model      : Path to CTC model.onnx. See also https://github.com/k2-fsa/icefall/pull/1413 (string, default = "")
+  --nemo-ctc-model            : Path to CTC model.onnx from NeMo. Please see https://github.com/k2-fsa/sherpa-onnx/pull/843 (string, default = "")
+  --t-one-ctc-model           : Path to CTC model.onnx from T-one. Please see https://github.com/k2-fsa/sherpa-onnx/pull/2571 (string, default = "")
+  --tokens                    : Path to tokens.txt (string, default = "")
+  --cuda-cudnn-conv-algo-search : CuDNN convolution algrorithm search (int, default = 1)
+  --trt-max-workspace-size    : Set TensorRT EP GPU memory usage limit. (int64, default = 2147483647)
+  --trt-max-partition-iterations : Limit partitioning iterations for model conversion. (int, default = 10)
+  --trt-min-subgraph-size     : Set minimum size for subgraphs in partitioning. (int, default = 5)
+  --trt-timing-cache-enable   : Enable use of timing cache to speed up builds. (bool, default = true)
+  --bpe-vocab                 : The vocabulary generated by google's sentencepiece program. It is a file has two columns, one is the token, the other is the log probability, you can get it from the directory where your bpe model is generated. Only used when hotwords provided and the modeling unit is bpe or cjkchar+bpe (string, default = "")
+  --trt-dump-subgraphs        : Dump optimized subgraphs for debugging. (bool, default = false)
+  --device                    : GPU device index for CUDA and Trt EP (int, default = 0)
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --modeling-unit             : The modeling unit of the model, commonly used units are bpe, cjkchar, cjkchar+bpe, etc. Currently, it is needed only when hotwords are provided, we need it to encode the hotwords into token sequence. (string, default = "cjkchar")
+  --model-type                : Specify it to reduce model initialization time. Valid values are: conformer, lstm, zipformer, zipformer2, wenet_ctc, nemo_ctc. All other values lead to loading the model twice. (string, default = "")
+  --num-trailing-blanks       : The number of trailing blanks should have after the keyword. (int, default = 1)
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

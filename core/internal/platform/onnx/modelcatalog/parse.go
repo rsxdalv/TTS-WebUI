@@ -46,6 +46,7 @@ type Entry struct {
 	// does not): the id the model has once installed, the engine it needs, and
 	// whether it can be installed and run here, or why not.
 	Package  string `json:"package,omitempty"`
+	Shape    string `json:"shape,omitempty"` // what it takes and gives, for a model the app knows
 	Engine   string `json:"engine,omitempty"`
 	Runnable bool   `json:"runnable"`
 	RunNote  string `json:"run_note,omitempty"`
@@ -83,6 +84,14 @@ func IsModelAsset(name string) bool {
 		return false
 	}
 	return strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".onnx")
+}
+
+// NewEntry is the entry of a sherpa-onnx release asset, from its name alone.
+func NewEntry(release, asset string) Entry {
+	e := ParseName(asset)
+	e.Origin, e.Release = "sherpa-onnx", release
+	e.Task = taskOfAsset(TaskOfTag(release), asset)
+	return e
 }
 
 // ParseName reads what the asset name says. It never fails: a name it does not

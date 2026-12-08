@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -98,7 +99,14 @@ func newOnDemand(t *testing.T) *onDemand {
 		Engines:       map[string]Archive{"v2.0.3": {URL: d.srv.URL + "/rt2", SHA256: sum(rt2)}},
 		ModelPrefixes: []string{d.srv.URL + "/tts-models/"},
 		Models:        []Model{},
-		Program:       []string{exe}})
+		Program:       []string{exe},
+		// the fake release server stands in for the catalog
+		Lookup: func(_ context.Context, name string) (ModelSpec, error) {
+			if b, ok := files["/tts-models/"+name]; ok {
+				return d.spec(name, b), nil
+			}
+			return ModelSpec{}, invalidf("%q is not in the model catalog", name)
+		}})
 	return d
 }
 
@@ -123,7 +131,7 @@ func TestInstallModelOnDemandInstallsEngineAndRuns(t *testing.T) {
 	if m.Package != "onnx:vits-piper-en_US-amy-low" || !m.User || m.Kind != "vits" || m.Engine != "v1.13.8" {
 		t.Errorf("model: %+v", m)
 	}
-	if m.Layout != (Layout{Model: "en_US-amy-low.onnx", Tokens: "tokens.txt", DataDir: "espeak-ng-data"}) {
+	if !maps.Equal(m.Layout, Layout{RoleModel: "en_US-amy-low.onnx", RoleTokens: "tokens.txt", RoleDataDir: "espeak-ng-data"}) {
 		t.Errorf("the files are found in the archive: %+v", m.Layout)
 	}
 
@@ -162,7 +170,7 @@ func TestInstallKittenMicroUsesItsOwnFileNames(t *testing.T) {
 	d := newOnDemand(t)
 	emit, log := collect()
 	m, ok := d.p.InstallModel(context.Background(), d.spec("kitten-micro-en-v0_8.tar.bz2", d.micro), emit)
-	if !ok || m.Layout.Model != "model.onnx" || m.Voices != 8 {
+	if !ok || m.Layout[RoleModel] != "model.onnx" || m.Voices != 8 {
 		t.Fatalf("%+v %v", m, *log)
 	}
 	if _, err := d.p.Generate(context.Background(), Request{Package: m.Package, Text: "hi", Speed: 1}); err != nil {

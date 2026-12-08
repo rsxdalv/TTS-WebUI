@@ -86,7 +86,7 @@ type Model struct {
 	Package string // the catalog entry's package_name
 	Dir     string // folder name under platforms/onnx/models (short, Windows paths)
 	Title   string
-	Kind    string // "kitten", "vits": which runtime options name the files (kinds.go)
+	Kind    string // "kitten", "vits": the registered kind (registry.go)
 	// Engine is the sherpa-onnx release the model runs on ("" = RuntimeVersion).
 	Engine  string
 	Archive Archive

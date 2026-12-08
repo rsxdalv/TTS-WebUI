@@ -17,6 +17,10 @@ func init() {
 		Patterns: []string{
 			"GET /api/go-data/onnx/engines",
 			"POST /api/go-data/onnx/speech",
+			"POST /api/go-data/onnx/transcribe",
+			"POST /api/go-data/onnx/process",
+			"POST /api/go-data/onnx/analyze",
+			"POST /api/go-data/onnx/punctuate",
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
 			"POST /api/go-data/onnx/uninstall-runtime",
@@ -42,6 +46,11 @@ var onnxPaths = map[string]string{
 	"POST /api/go-data/onnx/speech":    "/api/onnx/speech",
 	"POST /api/go-data/onnx/install":   "/api/onnx/install", // streams progress, one JSON object per line
 	"POST /api/go-data/onnx/uninstall": "/api/onnx/uninstall",
+	// the other shapes a model can have (platform/onnx, registry.go)
+	"POST /api/go-data/onnx/transcribe": "/api/onnx/transcribe",
+	"POST /api/go-data/onnx/process":    "/api/onnx/process",
+	"POST /api/go-data/onnx/analyze":    "/api/onnx/analyze",
+	"POST /api/go-data/onnx/punctuate":  "/api/onnx/punctuate",
 	// removes the runtime and keeps the models (Settings > Storage)
 	"POST /api/go-data/onnx/uninstall-runtime": "/api/onnx/uninstall-runtime",
 	// downloads the removed runtime again (streams progress, one JSON object per line)
@@ -51,7 +60,12 @@ var onnxPaths = map[string]string{
 const (
 	onnxCatalogFront = "/api/go-data/onnx/catalog/"
 	onnxCatalogCore  = "/api/onnx/catalog/"
+	// onnxRunBody is the platform's MaxRunBody: a 48 MiB clip as base64 and a little more.
+	onnxRunBody = 65 << 20
 )
+
+// onnxRunPaths are the control routes whose bodies carry audio.
+var onnxRunPaths = map[string]bool{"/api/onnx/speech": true, "/api/onnx/transcribe": true, "/api/onnx/process": true, "/api/onnx/analyze": true}
 
 func newONNX(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +89,11 @@ func newONNX(core *Core) http.Handler {
 			if !requireJSON(w, r) {
 				return
 			}
-			b, ok := readBody(w, r)
+			limit := int64(maxCoreBody)
+			if onnxRunPaths[path] {
+				limit = onnxRunBody
+			}
+			b, ok := readBodyLimit(w, r, limit)
 			if !ok {
 				return
 			}

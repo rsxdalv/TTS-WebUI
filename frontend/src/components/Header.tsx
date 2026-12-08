@@ -131,6 +131,11 @@ export const routes: Route[] = [
       { href: "/tools/daw", text: "DAW" },
       // audio in, audio out with the audio.cpp models: voice conversion and stem separation
       { href: "/audiocpp-process", text: "Convert and separate" },
+      // the ONNX models that are not speech: audio to text, to audio, to segments and labels; text to text
+      { href: "/onnx-transcribe", text: "Transcribe (ONNX)" },
+      { href: "/onnx-process", text: "Enhance and separate (ONNX)" },
+      { href: "/onnx-analyze", text: "Analyze audio (ONNX)" },
+      { href: "/onnx-punctuate", text: "Punctuate (ONNX)" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
       // the one engine of the catalog that is in none of the model groups

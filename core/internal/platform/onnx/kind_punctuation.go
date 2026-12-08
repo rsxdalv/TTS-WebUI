@@ -56,11 +56,24 @@ func init() {
 	})
 }
 
-// parsePunctuation takes the "Output text: ..." line both programs print.
+// parsePunctuation reads what both programs print: the label "Output text: " on
+// stderr and the text on stdout. Windows gives them as one line; on Linux the text
+// comes out first, on the line before the label.
 func parsePunctuation(output []string, _ RunInput) (Result, error) {
 	for i := len(output) - 1; i >= 0; i-- {
-		if _, after, ok := strings.Cut(output[i], "Output text:"); ok {
-			return Result{Text: strings.TrimSpace(after)}, nil
+		_, after, ok := strings.Cut(output[i], "Output text:")
+		if !ok {
+			continue
+		}
+		text := strings.TrimSpace(after)
+		if text == "" && i > 0 && !strings.HasPrefix(output[i-1], "Input text:") {
+			text = strings.TrimSpace(output[i-1])
+		}
+		if text == "" && i+1 < len(output) {
+			text = strings.TrimSpace(output[i+1])
+		}
+		if text != "" {
+			return Result{Text: text}, nil
 		}
 	}
 	return Result{}, errors.New("the runtime printed no text")

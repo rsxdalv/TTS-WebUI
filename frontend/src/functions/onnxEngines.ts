@@ -25,7 +25,22 @@ export type OnnxEngine = {
   size?: string;
   /** The extension package of the Python model this is another build of, as the platform says. */
   build_of?: string;
+  /** What it takes and gives: which page runs it. Absent means speech. */
+  shape?: OnnxShape;
+  /** A speech model that speaks in the voice of a reference clip (and needs its words). */
+  reference?: boolean;
+  reference_text?: boolean;
+  /** Languages a run may choose, and the named options it may send. */
+  languages?: string[];
+  options?: string[];
 };
+
+export type OnnxShape = "speech" | "transcribe" | "process" | "analyze" | "punctuate";
+
+export const isSpeech = (e: OnnxEngine) => (e.shape ?? "speech") === "speech";
+
+/** The page of a model that is not speech, with that model chosen. */
+export const onnxShapeHref = (shape: OnnxShape, pkg: string) => `/onnx-${shape}?model=${encodeURIComponent(pkg)}`;
 
 /** The page of one engine: /onnx/<package>. */
 export const onnxEngineHref = (pkg: string) => `/onnx/${encodeURIComponent(pkg)}`;
@@ -47,13 +62,13 @@ export const refreshOnnxEngines = () => {
   pending = null;
 };
 
-/** The engines the menu lists under ONNX, or null while unknown (loading, or the Go server did not answer). */
+/** The speech engines the menu and the model lists show, or null while unknown (loading, or the Go server did not answer). */
 export const useOnnxEngines = (): OnnxEngine[] | null => {
   const [engines, setEngines] = React.useState<OnnxEngine[] | null>(null);
   React.useEffect(() => {
     let live = true;
     askOnce()
-      .then((e) => live && setEngines(e))
+      .then((e) => live && setEngines(e.filter(isSpeech)))
       .catch(() => undefined);
     return () => {
       live = false;

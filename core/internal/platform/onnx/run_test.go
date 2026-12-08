@@ -101,6 +101,20 @@ func TestPunctuateRoute(t *testing.T) {
 	}
 }
 
+// The punctuation text lands after the label on Windows and before it on Linux.
+func TestParsePunctuationBothOrders(t *testing.T) {
+	for name, out := range map[string][]string{
+		"windows": {"Input text: a b", "Output text: A, b."},
+		"linux":   {"Input text: a b", "A, b.", "Output text:"},
+		"after":   {"Input text: a b", "Output text:", "A, b."},
+	} {
+		r, err := parsePunctuation(out, RunInput{})
+		if err != nil || r.Text != "A, b." {
+			t.Errorf("%s: %q %v", name, r.Text, err)
+		}
+	}
+}
+
 // The checksum an install checks comes from the platform's catalog, whatever the
 // request says.
 func TestInstallIgnoresTheRequestsChecksum(t *testing.T) {

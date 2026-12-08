@@ -52,6 +52,10 @@ const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
+const OnnxTranscribe = lazy(() => import("./pages/onnxTranscribe"));
+const OnnxProcess = lazy(() => import("./pages/onnxProcess"));
+const OnnxAnalyze = lazy(() => import("./pages/onnxAnalyze"));
+const OnnxPunctuate = lazy(() => import("./pages/onnxPunctuate"));
 const AudioCppSearch = lazy(() => import("./pages/audiocppSearch"));
 const AudioCppProcess = lazy(() => import("./pages/audiocppProcess"));
 /** The audio.cpp studios: a page per model family. */
@@ -150,6 +154,10 @@ export const AppRoutes = () => (
       <Route path="/onnx" element={<OnnxEngines />} />
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
       <Route path="/onnx-search" element={<OnnxSearch />} />
+      <Route path="/onnx-transcribe" element={<OnnxTranscribe />} />
+      <Route path="/onnx-process" element={<OnnxProcess />} />
+      <Route path="/onnx-analyze" element={<OnnxAnalyze />} />
+      <Route path="/onnx-punctuate" element={<OnnxPunctuate />} />
       <Route path="/audiocpp-search" element={<AudioCppSearch />} />
       <Route path="/audiocpp-process" element={<AudioCppProcess />} />
       <Route path="/audiocpp-ui" element={<AudioCppStudios />} />

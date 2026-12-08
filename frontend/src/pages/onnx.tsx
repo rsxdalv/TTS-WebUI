@@ -1,11 +1,12 @@
 import React from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { AudioOutput } from "../components/AudioComponents";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
-import type { OnnxEngine as Engine } from "../functions/onnxEngines";
+import { isSpeech, onnxShapeHref, type OnnxEngine as Engine } from "../functions/onnxEngines";
+import { referenceClip } from "../functions/referenceWav";
 import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 import OnnxOverview from "./onnxOverview";
 import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
@@ -43,9 +44,11 @@ const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
       .then(setEngines)
       .catch((e) => setError(errorText(e)));
   }, []);
-  const ready = (engines ?? []).filter((e) => e.installed);
+  const ready = (engines ?? []).filter((e) => e.installed && isSpeech(e));
   const chosen = (engines ?? []).find((e) => e.package === pkg);
   const launcher = <LauncherExtensionsLink text="launcher's Extensions page" />;
+  // links to a model go to /onnx/<package>; one that is not speech has its own page
+  if (chosen && !isSpeech(chosen)) return <Navigate replace to={onnxShapeHref(chosen.shape!, chosen.package)} />;
 
   return (
     <Template title={chosen?.name ?? "ONNX"}>
@@ -90,6 +93,9 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
   const [text, setText] = React.useState("");
   const [voice, setVoice] = React.useState(0);
   const [speed, setSpeed] = React.useState("");
+  const [language, setLanguage] = React.useState("");
+  const [reference, setReference] = React.useState("");
+  const [referenceText, setReferenceText] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [clip, setClip] = React.useState<Clip | null>(null);
@@ -108,6 +114,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
     if (!e) return;
     setPkg(e.package);
     setVoice(0); // each engine has its own voices
+    setLanguage("");
   };
 
   const trimmed = text.trim();
@@ -122,7 +129,11 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
         ? "The text may not start with a dash."
         : speedBad
           ? `Speed is between ${MIN_SPEED} and ${MAX_SPEED}.`
-          : "";
+          : engine.reference && !reference
+            ? "This model needs a reference clip."
+            : engine.reference_text && !referenceText.trim()
+              ? "This model needs the words of the reference clip."
+              : "";
   const canGenerate = !busy && trimmed !== "" && !problem;
 
   const generate = async () => {
@@ -142,6 +153,8 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
           input: text,
           voice,
           speed: speedValue,
+          ...(language ? { language } : {}),
+          ...(engine.reference ? { reference, reference_text: referenceText } : {}),
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -236,6 +249,42 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
           }}
         />
       </label>
+      {engine.reference && (
+        <div className="flex flex-col gap-2">
+          <label className="flex flex-col gap-1">
+            Reference clip
+            <input
+              type="file"
+              accept="audio/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                setReference("");
+                if (file)
+                  referenceClip(file)
+                    .then((c) => setReference(c.base64))
+                    .catch((err) => setError(errorText(err)));
+              }}
+            />
+          </label>
+          {engine.reference_text && (
+            <label className="flex flex-col gap-1">
+              Words of the reference clip
+              <input className={field} value={referenceText} onChange={(e) => setReferenceText(e.target.value)} />
+            </label>
+          )}
+        </div>
+      )}
+      {!!engine.languages?.length && (
+        <label className="flex flex-col gap-1">
+          Language
+          <select className={field} value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">default</option>
+            {engine.languages.map((l) => (
+              <option key={l}>{l}</option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           Voice

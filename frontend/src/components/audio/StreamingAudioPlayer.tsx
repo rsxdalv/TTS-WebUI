@@ -1,9 +1,9 @@
 import { SquareIcon } from "lucide-react";
 import React from "react";
 
+import { AudioPlayer } from "../MemoizedWaveSurferPlayer";
 import { Button } from "../ui/button";
 import { concatPcm, encodeWav, formatTime, type Pcm } from "./audioUtils";
-import { EnhancedAudioPlayer } from "./EnhancedAudioPlayer";
 
 export type StreamingAudioPlayerProps = {
   /** Pieces of audio as they are made; each piece is a whole audio file (a short WAV, say). */
@@ -96,7 +96,7 @@ export const StreamingAudioPlayer = ({ stream, name }: StreamingAudioPlayerProps
           </Button>
         </div>
       )}
-      {done && <EnhancedAudioPlayer url={done} name={name} />}
+      {done && <AudioPlayer advanced url={done} downloadName={name} />}
       {problem && <p className="text-xs text-destructive">{problem}</p>}
     </div>
   );

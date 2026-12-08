@@ -3,11 +3,11 @@ import React from "react";
 import { useDropzone } from "react-dropzone";
 
 import { cn } from "../../lib/utils";
+import { AudioPlayer } from "../MemoizedWaveSurferPlayer";
 import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { AudioRecorder } from "./AudioRecorder";
 import { decodePcm, lengthProblem, pcmSeconds, wavFile } from "./audioUtils";
-import { EnhancedAudioPlayer } from "./EnhancedAudioPlayer";
 
 export type AudioSource = "upload" | "microphone";
 /** How the clip the host is given came to be. */
@@ -132,9 +132,10 @@ export const EnhancedAudioInput = ({
         </div>
       )}
       {url ? (
-        <EnhancedAudioPlayer
+        <AudioPlayer
+          advanced
           url={url}
-          name={name}
+          downloadName={name}
           loop={loop}
           autoplay={autoplay}
           skipPercent={skipPercent}

@@ -1,12 +1,7 @@
 import React from "react";
 import { EnhancedAudioInput } from "./audio/EnhancedAudioInput";
-import { EnhancedAudioPlayer } from "./audio/EnhancedAudioPlayer";
-import {
-  getFilenameFromLocalFileURL,
-  getLocalFilePlaybackURL,
-  uploadFile,
-} from "./FileInput";
-import { WaveSurferOptions } from "wavesurfer.js";
+import { uploadFile } from "./FileInput";
+import { AudioPlayer } from "./MemoizedWaveSurferPlayer";
 import { sendToDemucs } from "../tabs/DemucsParams";
 import { sendToMusicgen } from "../tabs/MusicgenParams";
 import { sendToVocos } from "../tabs/VocosParams";
@@ -29,7 +24,8 @@ import {
 } from "lucide-react";
 import { Label } from "./ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
-import { DownloadButton } from "./DownloadButton";
+
+export { AudioPlayer };
 
 export const AudioInput = ({
   callback,
@@ -45,9 +41,9 @@ export const AudioInput = ({
   metadata?: any;
   className?: string;
 }) => (
+  // The player escapes upload-cache addresses itself, so it gets the raw one.
   <EnhancedAudioInput
-    url={getLocalFilePlaybackURL(url)}
-    name={getFilenameFromLocalFileURL(url)}
+    url={url}
     label={label || "Input file:"}
     className={className}
     onFile={async (file) => {
@@ -66,14 +62,20 @@ export const AudioOutput = ({
   filter,
   metadata,
   className,
+  autoplay,
+  showDownload,
+  downloadName,
   ...props
 }: {
-  audioOutput?: GradioFile;
+  audioOutput?: Partial<GradioFile> & Pick<GradioFile, "url">;
   label: string;
   funcs?: Record<string, (audio: string | undefined | any) => void>;
   filter?: string[];
   metadata?: any;
   className?: string;
+  autoplay?: boolean;
+  showDownload?: boolean;
+  downloadName?: string;
 }) => {
   return (
     <div className={cn("w-full cell", className)} {...props}>
@@ -109,12 +111,13 @@ export const AudioOutput = ({
         )}
       </div>
       {audioOutput ? (
-        <>
-          <EnhancedAudioPlayer
-            url={getLocalFilePlaybackURL(audioOutput.url)!}
-            name={audioOutput.orig_name}
-          />
-        </>
+        <AudioPlayer
+          url={audioOutput.url}
+          autoplay={autoplay}
+          showDownload={showDownload}
+          downloadName={downloadName}
+          advanced
+        />
       ) : (
         <div className="w-full h-1">&nbsp;</div>
       )}
@@ -140,8 +143,8 @@ const AudioFuncs = ({
   funcs,
   url,
   metadata,
-  name,
-}: Omit<WaveSurferOptions, "container"> & {
+}: {
+  url?: string;
   filter?: string[];
   metadata?: any;
   funcs?: Record<

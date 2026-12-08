@@ -1,11 +1,14 @@
 import React from "react";
 import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
+import { AudioOutput } from "../components/AudioComponents";
+import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import type { OnnxEngine as Engine } from "../functions/onnxEngines";
 import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 import OnnxOverview from "./onnxOverview";
+import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
 
 type Clip = {
   folder: string;
@@ -291,14 +294,14 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
       {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
-          <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
-          <img src={`/api/webui-generations/${clip.png}`} alt="waveform" className="w-full" />
+          {/* the full address: "Send to..." targets read a bare path from disk, not from this app */}
+          <AudioOutput
+            label="Output"
+            audioOutput={{ url: getWebuiURLWithHost(clip.wav) }}
+            filter={SEND_TO_WITHOUT_AUDIO}
+          />
           <div className="text-sm text-gray-600">
             {clip.seconds.toFixed(1)} s, saved as <code>{clip.folder}</code>.{" "}
-            <a className="underline" href={`/api/webui-generations/${clip.wav}`} download>
-              Download
-            </a>
-            {" · "}
             <Link className="underline" to="/outputs/outputs">
               Open History
             </Link>

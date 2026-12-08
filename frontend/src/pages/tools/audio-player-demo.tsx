@@ -1,9 +1,9 @@
 import React from "react";
 
 import { EnhancedAudioInput } from "../../components/audio/EnhancedAudioInput";
-import { EnhancedAudioPlayer } from "../../components/audio/EnhancedAudioPlayer";
 import { StreamingAudioPlayer } from "../../components/audio/StreamingAudioPlayer";
 import { encodeWav } from "../../components/audio/audioUtils";
+import { AudioPlayer } from "../../components/MemoizedWaveSurferPlayer";
 import { Button } from "../../components/ui/button";
 
 const RATE = 24000;
@@ -34,7 +34,7 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
-/** Every feature of the enhanced player and input on one page, without a model. */
+/** Every feature of the player and the input on one page, without a model. */
 export default function AudioPlayerDemo() {
   const [clip, setClip] = React.useState("");
   const [input, setInput] = React.useState<{ url: string; name: string }>();
@@ -51,9 +51,9 @@ export default function AudioPlayerDemo() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
-      <h1 className="text-xl font-bold">Enhanced audio player</h1>
+      <h1 className="text-xl font-bold">Audio player</h1>
       <Section title="Player: speed, loop, skip, arrow keys, subtitles, download">
-        {clip && <EnhancedAudioPlayer url={clip} name="test-tone.wav" subtitles={SUBTITLES} />}
+        {clip && <AudioPlayer advanced url={clip} downloadName="test-tone.wav" subtitles={SUBTITLES} />}
       </Section>
       <Section title="Input: upload or record, trim, undo (1 to 60 seconds)">
         <EnhancedAudioInput

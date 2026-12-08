@@ -12,10 +12,10 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SimpleMarkdown } from "@/components/SimpleMarkdown";
+import { AudioPlayer } from "@/components/MemoizedWaveSurferPlayer";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
 import type { Config, Engine, FileData, Node } from "./engine";
 import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAudioInput";
-import { EnhancedAudioPlayer } from "@/components/audio/EnhancedAudioPlayer";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
@@ -152,10 +152,10 @@ function AudioField({ id }: { id: number }) {
   };
   const subtitles = e.prop(id, "subtitles");
   const player = {
-    name: val?.orig_name,
     loop: e.prop(id, "loop") === true,
     autoplay: e.prop(id, "autoplay") === true,
-    skipPercent: (e.prop(id, "waveform_options") as { skip_length?: number } | undefined)?.skip_length,
+    // 5 is Gradio's own default.
+    skipPercent: (e.prop(id, "waveform_options") as { skip_length?: number } | undefined)?.skip_length || 5,
   };
   const download = e.prop(id, "show_download_button");
 
@@ -163,9 +163,11 @@ function AudioField({ id }: { id: number }) {
     return (
       <Field id={id}>
         {url ? (
-          <EnhancedAudioPlayer
+          <AudioPlayer
             {...player}
+            advanced
             url={url}
+            downloadName={val?.orig_name}
             showDownload={download !== false}
             subtitles={Array.isArray(subtitles) ? subtitles : undefined}
             subtitlesUrl={e.fileUrl(subtitles) ?? undefined}
@@ -180,6 +182,7 @@ function AudioField({ id }: { id: number }) {
     <Field id={id}>
       <EnhancedAudioInput
         {...player}
+        name={val?.orig_name}
         url={url}
         showDownload={download === true}
         sources={audioSources(e.prop(id, "sources"))}

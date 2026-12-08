@@ -1,95 +1,51 @@
-import { Pause, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import React from "react";
 
+import { AudioPlayer } from "../../components/MemoizedWaveSurferPlayer";
 import { cn } from "../../lib/utils";
 import { clock } from "./generationView";
 
-/** A stream without a length reports Infinity or NaN: no seek bar then. */
-const finite = (n: number) => (Number.isFinite(n) ? n : 0);
-
-/** The clip that is playing now, so starting another one stops it. */
-let playing: HTMLAudioElement | null = null;
-
 /**
- * A small player for a history card: play / pause, a seek bar and the time.
- * The length is read when the card shows (metadata only), the audio itself is
- * fetched when it is played.
+ * The player of a history card. A light row (play, length) until Play is
+ * pressed, then the compact timeline player. The length is read when the card
+ * shows (metadata only); a page of cards must not fetch and decode every clip.
+ *
+ * One clip at a time is the timeline player's own rule. No download button
+ * here: the card has one.
  */
 export const ClipPlayer = ({ src, className }: { src: string; className?: string }) => {
-  const ref = React.useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = React.useState(false);
-  const [time, setTime] = React.useState(0);
+  const [started, setStarted] = React.useState(false);
   const [duration, setDuration] = React.useState(0);
   const [failed, setFailed] = React.useState(false);
 
-  React.useEffect(
-    () => () => {
-      // A card that goes away (another page, a delete) must not leave a clip playing.
-      const el = ref.current;
-      if (el && playing === el) playing = null;
-    },
-    []
-  );
-
-  const toggle = () => {
-    const el = ref.current;
-    if (!el) return;
-    if (el.paused) {
-      if (playing && playing !== el) playing.pause();
-      playing = el;
-      el.play().catch(() => setFailed(true));
-    } else {
-      el.pause();
-    }
-  };
+  if (started) {
+    // Full volume: the compact player has no slider to turn it up with.
+    return <AudioPlayer url={src} compact autoplay volume={1} className={className} />;
+  }
 
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div className={cn("flex min-h-8 items-center gap-2 text-gray-500 dark:text-gray-400", className)}>
       <button
         type="button"
-        onClick={toggle}
-        aria-label={isPlaying ? "Pause" : "Play"}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        onClick={() => setStarted(true)}
+        aria-label="Play"
+        className="shrink-0 rounded-sm p-1 hover:text-[rgb(52_128_163)] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-px" />}
+        <Play className="h-5 w-5 fill-current" />
       </button>
       {failed ? (
-        <span className="text-xs text-destructive">The clip could not be played.</span>
+        <span className="min-w-0 flex-1 text-xs text-destructive">The clip could not be loaded.</span>
       ) : (
         <>
-          <input
-            type="range"
-            aria-label="Seek"
-            min={0}
-            max={duration || 0}
-            step={0.01}
-            value={Math.min(time, duration || 0)}
-            disabled={!duration}
-            onChange={(e) => {
-              const el = ref.current;
-              if (el) el.currentTime = Number(e.target.value);
-              setTime(Number(e.target.value));
-            }}
-            className="h-1.5 min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-default"
-          />
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {clock(time)} / {clock(duration)}
-          </span>
+          <span className="h-px min-w-0 flex-1 bg-border" aria-hidden />
+          <span className="shrink-0 text-[10px] tabular-nums">0:00 / {clock(duration)}</span>
         </>
       )}
       <audio
-        ref={ref}
         src={src}
         preload="metadata"
-        onLoadedMetadata={(e) => setDuration(finite(e.currentTarget.duration))}
-        onDurationChange={(e) => setDuration(finite(e.currentTarget.duration))}
-        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => {
-          setIsPlaying(false);
-          setTime(0);
-        }}
+        // A stream without a length reports Infinity or NaN; clock() shows 0:00 then.
+        onDurationChange={(e) => setDuration(e.currentTarget.duration)}
         onError={() => setFailed(true)}
       />
     </div>

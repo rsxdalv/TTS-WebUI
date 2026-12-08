@@ -1,5 +1,6 @@
 import React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
 import { Template } from "../components/Template";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -8,6 +9,7 @@ import { Textarea } from "../components/ui/textarea";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
+import { familyHref, hasFamilyUi } from "../audiocpp-ui/registry";
 import AudioCppOverview from "./audiocppOverview";
 
 /** A request option of a model, as audio.cpp's spec lists it. */
@@ -41,6 +43,7 @@ export type Model = {
   /** "tts" (or absent), "sfx" (sound effects) or "music": the last two take a prompt and options, no voice. A speech model may list options too (instruct, guidance_scale ...). */
   task?: string;
   options?: ModelOption[];
+  family?: string;
 };
 
 /** The value of an option as it goes to the server, or undefined when the field was left alone. */
@@ -126,6 +129,24 @@ const voiceGroups = (voices: string[]): { label: string; voices: string[] }[] =>
   return out;
 };
 
+/** "Send to" entries to hide on a result: these only open their page and drop the clip. */
+export const SEND_TO_WITHOUT_AUDIO = ["sendToAceStep", "sendToKokoro", "sendToChatterbox"];
+
+/** The player for a file picked in the browser and not uploaded. */
+export const FilePreview = ({ file }: { file: File | null }) => {
+  const [url, setUrl] = React.useState("");
+  React.useEffect(() => {
+    if (!file) {
+      setUrl("");
+      return;
+    }
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  return file && url ? <AudioPlayer url={url} showDownload={false} /> : null;
+};
+
 /**
  * The audiocpp platform (P7): the audio.cpp server and its models, installed
  * through the Extensions pages. This is the page of one model (/audiocpp/<id>):
@@ -157,6 +178,10 @@ const AudioCppModelPage = ({ wantedId }: { wantedId: string }) => {
 
   const installed = status?.models.filter((m) => m.installed) ?? [];
   const wanted = status?.models.find((m) => m.id === wantedId);
+  // A family with a studio of its own (src/audiocpp-ui) is run there.
+  if (wanted && hasFamilyUi(wanted.family)) {
+    return <Navigate to={familyHref(wanted.family, wanted.id)} replace />;
+  }
   // A model that takes audio in (voice conversion, stem separation) is run on its own page.
   if (wanted && (wanted.task === "vc" || wanted.task === "sep")) {
     return <Navigate to={`/audiocpp-process?model=${encodeURIComponent(wanted.id)}`} replace />;
@@ -347,6 +372,7 @@ const Generate = ({
             className="text-sm"
             onChange={(e) => setRefFile(e.target.files?.[0] ?? null)}
           />
+          <FilePreview file={refFile} />
           <span className="text-xs text-muted-foreground">
             6 to 30 seconds of clean speech: wav, mp3, flac or ogg. Longer clips are cut to 30 s. The clip is
             sent to the audio.cpp server on this machine and is not saved.
@@ -416,11 +442,11 @@ const Generate = ({
       {error && <div className="wrap-break-word text-sm text-red-600">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">
-          <audio controls src={`/api/webui-generations/${clip.wav}`} className="w-full" />
-          <img
-            src={`/api/webui-generations/${clip.png}`}
-            alt="waveform"
-            className="w-full rounded-md"
+          {/* A full address, so a "Send to" target can have the server fetch the clip. */}
+          <AudioOutput
+            label="Result"
+            audioOutput={{ url: new URL(`/api/webui-generations/${clip.wav}`, window.location.href).href }}
+            filter={SEND_TO_WITHOUT_AUDIO}
           />
           <div className="text-sm text-muted-foreground">
             {clip.seconds.toFixed(1)} s, saved as <code className="break-all">{clip.folder}</code>.{" "}

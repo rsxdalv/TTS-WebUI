@@ -1,5 +1,6 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import React from "react";
+import { AudioPlayer } from "../../components/MemoizedWaveSurferPlayer";
 import type { ModuleData, ModuleNode as ModuleNodeType } from "../graphIo";
 import { getNodeDef } from "../registry";
 import type { AudioValue, NodeStatus, PortSpec, Value, ValueType } from "../types";
@@ -36,17 +37,23 @@ const STATUS_COLOR: Record<NodeStatus, string> = {
 const isAudio = (v: Value): v is AudioValue =>
   !!v && typeof v === "object" && "url" in v;
 
-const AudioPlayer = ({ value, label }: { value: Value; label?: string }) =>
+const PortAudio = ({ value, label }: { value: Value; label?: string }) =>
   isAudio(value) ? (
-    <div className="flex flex-col gap-0.5">
+    <div
+      className="flex flex-col gap-0.5"
+      role="group"
+      aria-label={label ?? value.name ?? "Audio"}
+    >
       {label && <span className="text-xs text-muted-foreground">{label}</span>}
-      {/* The native player: light, keyboard accessible, and it needs no setup. */}
-      <audio
-        className="nodrag nowheel h-9 w-full"
-        controls
-        preload="metadata"
-        src={value.url}
-        aria-label={label ?? value.name ?? "Audio"}
+      {/* nodrag: seeking by dragging must not move the node. */}
+      <AudioPlayer
+        url={value.url}
+        compact
+        // Full volume: the compact player has no slider to turn it up with.
+        volume={1}
+        showDownload
+        downloadName={value.name}
+        className="nodrag nowheel gap-1"
       />
     </div>
   ) : null;
@@ -204,7 +211,7 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
                 const v = chain.valueAt(id, port);
                 if (spec.type === "audio") {
                   return (
-                    <AudioPlayer key={port} value={v} label={spec.label ?? port} />
+                    <PortAudio key={port} value={v} label={spec.label ?? port} />
                   );
                 }
                 return v == null ? null : (
@@ -219,7 +226,7 @@ export const ModuleNodeView = ({ id, data, selected }: NodeProps<ModuleNodeType>
             : outs
                 .filter(([, s]) => s.type === "audio")
                 .map(([port, spec]) => (
-                  <AudioPlayer
+                  <PortAudio
                     key={port}
                     value={outputs[port]}
                     label={outs.length > 1 ? spec.label ?? port : undefined}

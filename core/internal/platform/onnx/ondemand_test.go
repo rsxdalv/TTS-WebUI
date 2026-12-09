@@ -26,12 +26,12 @@ func TestNeedFor(t *testing.T) {
 		"kitten-nano-en-v0_8-fp32.tar.bz2":      {"kitten", "v1.13.8", true},
 		"vits-piper-en_US-amy-low.tar.bz2":      {"vits", "v1.13.8", true},
 		"vits-piper-en_US-amy-low-int8.tar.bz2": {"vits", "v1.13.8", true},
-		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "", false}, // not tried on the CPU runtime
+		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "v1.13.8", true},
 		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "", false},
 		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "", false},
 		"matcha-icefall-en_US-ljspeech.tar.bz2": {"matcha", "", false},
-		"vits-mms-spa.tar.bz2":                  {"vits", "", false},
-		"vits-coqui-uk-mai.tar.bz2":             {"vits", "", false},
+		"vits-mms-spa.tar.bz2":                  {"vits", "v1.13.8", true},
+		"vits-coqui-uk-mai.tar.bz2":             {"vits", "v1.13.8", true},
 	} {
 		n := NeedFor(name)
 		if n.Kind != want.kind || n.Engine != want.engine || n.Runnable != want.runnable || (!n.Runnable && n.Reason == "") {

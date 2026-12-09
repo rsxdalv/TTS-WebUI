@@ -69,7 +69,7 @@ func TestListTools(t *testing.T) {
 	for _, tool := range res.Tools {
 		names = append(names, tool.Name)
 	}
-	if strings.Join(names, ",") != "generate_speech,list_models" && strings.Join(names, ",") != "list_models,generate_speech" {
+	if strings.Join(names, ",") != "generate_speech,list_models,transcribe_audio" {
 		t.Fatalf("tools = %v", names)
 	}
 }

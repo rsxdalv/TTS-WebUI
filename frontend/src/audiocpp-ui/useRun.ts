@@ -1,6 +1,6 @@
 /**
  * Everything a studio does with its model: the inputs, one run at a time (POST speech for text and prompts, POST
- * process for models that take audio), cancel, and the takes made in this browser. Inputs and takes are kept in
+ * process for models that take audio, POST transcribe for speech to text), cancel, and the takes made in this browser. Inputs and takes are kept in
  * localStorage per family, so a reload or a change of variant loses nothing.
  */
 import React from "react";
@@ -8,6 +8,7 @@ import { missingOptions, optionValue, shownOptions, type ModelOption } from "../
 import { errorText, goSendJson } from "../functions/goData";
 import { referenceClip } from "../functions/referenceWav";
 import { inputAudio } from "../functions/audioInput";
+import { runTranscribe, TRANSCRIBE_MAX_SECONDS, TRANSCRIBE_RATE, type Transcript } from "../functions/audiocppTranscribe";
 import { buildProcessBody, fileUrl, runProcess, stemLabel, type ProcessModel } from "../functions/audiocppProcess";
 import type { UiModel, UiStatus } from "./types";
 
@@ -24,6 +25,8 @@ export type Take = {
   voice: string;
   values: Values;
   files: TakeFile[];
+  /** Set for a speech-to-text run, which makes no files. */
+  transcript?: Transcript;
 };
 
 type Inputs = { text: string; voice: string; values: Values; refText: string };
@@ -59,20 +62,22 @@ export const useRun = ({
   status,
   reload,
   sample,
+  transcribe: transcribeView,
 }: {
   family: string;
   model: UiModel;
   status: UiStatus;
   reload: () => void;
   sample?: string;
+  /** The view transcribes (a speech model whose family also does speech to text). */
+  transcribe?: boolean;
 }) => {
-  const [inputs, setInputs] = useStored<Inputs>(`audiocpp-ui:${family}`, {
-    text: sample ?? "",
-    voice: "",
-    values: {},
-    refText: "",
-  });
-  const [takes, setTakes] = useStored<Take[]>(`audiocpp-ui:${family}:takes`, []);
+  const blank: Inputs = { text: sample ?? "", voice: "", values: {}, refText: "" };
+  const main = useStored<Inputs>(`audiocpp-ui:${family}`, blank);
+  // A speech model's transcribe view keeps its own settings: its speech options must not go with a transcription.
+  const side = useStored<Inputs>(`audiocpp-ui:${family}:transcribe`, blank);
+  const [inputs, setInputs] = transcribeView && model.task !== "asr" ? side : main;
+  const [allTakes, setTakes] = useStored<Take[]>(`audiocpp-ui:${family}:takes`, []);
   const [reference, setReference] = React.useState<File | null>(null);
   const [input, setInput] = React.useState<File | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -81,10 +86,12 @@ export const useRun = ({
   const [error, setError] = React.useState("");
 
   const { text, values, refText } = inputs;
+  const transcribes = model.task === "asr" || !!transcribeView;
+  const takes = allTakes.filter((t) => !!t.transcript === transcribes);
   const process = isProcess(model);
   const prompted = isPrompted(model);
   const voice = model.voices.includes(inputs.voice) ? inputs.voice : model.default_voice;
-  const takesReference = process ? !!model.needs_reference : !prompted && !!model.clone;
+  const takesReference = transcribes ? false : process ? !!model.needs_reference : !prompted && !!model.clone;
 
   const patch = React.useCallback((p: Partial<Inputs>) => setInputs((i) => ({ ...i, ...p })), [setInputs]);
   const setText = React.useCallback((t: string) => patch({ text: t }), [patch]);
@@ -106,8 +113,9 @@ export const useRun = ({
   const blockers: string[] = [];
   if (!status.ready) blockers.push("the audio.cpp platform is not installed");
   else if (!model.installed) blockers.push("this model is not installed");
+  if (transcribes && !input) blockers.push("choose or record some audio");
   if (process && !input) blockers.push("choose an input file");
-  if (!process && text.trim() === "") blockers.push(prompted ? "write a prompt" : "write some text");
+  if (!transcribes && !process && text.trim() === "") blockers.push(prompted ? "write a prompt" : "write some text");
   if (process && model.needs_reference && !reference) blockers.push("choose a reference voice");
   if (takesReference && reference && model.reference_text === "required" && !refText.trim())
     blockers.push("write what the reference clip says");
@@ -129,8 +137,17 @@ export const useRun = ({
     try {
       const ref = takesReference && reference ? await referenceClip(reference) : null;
       let take: Take;
-      const base = { at: Date.now(), model: model.id, text: process ? input!.name : text, values: { ...values } };
-      if (process) {
+      const base = { at: Date.now(), model: model.id, text: process || transcribes ? input!.name : text, values: { ...values } };
+      if (transcribes) {
+        const clip = await referenceClip(input!, TRANSCRIBE_MAX_SECONDS, TRANSCRIBE_RATE);
+        const options = sentOptions();
+        const transcript = await runTranscribe({
+          model: model.id,
+          audio: clip.base64,
+          ...(Object.keys(options).length > 0 ? { options } : {}),
+        });
+        take = { ...base, folder: "", voice: "", files: [], transcript: { ...transcript, cut: clip.cut } };
+      } else if (process) {
         const audio = await inputAudio(input!);
         const mine: Values = {};
         for (const o of shownOptions(model)) if (values[o.name] !== undefined) mine[o.name] = values[o.name];
@@ -173,7 +190,7 @@ export const useRun = ({
       setNote("");
     } catch (e) {
       const msg = errorText(e);
-      if (/cancelled/i.test(msg)) setNote("Cancelled. Nothing was saved.");
+      if (/cancelled/i.test(msg)) setNote(transcribes ? "Cancelled." : "Cancelled. Nothing was saved.");
       else {
         setNote("");
         setError(msg);
@@ -200,6 +217,7 @@ export const useRun = ({
     status,
     process,
     prompted,
+    transcribes,
     takesReference,
     text,
     setText,
@@ -224,8 +242,9 @@ export const useRun = ({
     takes,
     /** Puts a take's text, voice and options back into the form (files are not kept). */
     reuse: (t: Take) =>
-      patch({ values: t.values, ...(process ? {} : { text: t.text, voice: t.voice }) }),
-    clearTakes: () => setTakes([]),
+      patch({ values: t.values, ...(process || transcribes ? {} : { text: t.text, voice: t.voice }) }),
+    /** Clears the list shown: transcripts or audio, not the other. */
+    clearTakes: () => setTakes((all) => all.filter((t) => !!t.transcript !== transcribes)),
     reset: () => patch({ text: sample ?? "", voice: "", values: {}, refText: "" }),
   };
 };

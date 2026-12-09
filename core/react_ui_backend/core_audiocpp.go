@@ -17,6 +17,7 @@ func init() {
 			"GET /api/go-data/audiocpp/status",
 			"POST /api/go-data/audiocpp/speech",
 			"POST /api/go-data/audiocpp/process",
+			"POST /api/go-data/audiocpp/transcribe",
 			"POST /api/go-data/audiocpp/cancel",
 			"POST /api/go-data/audiocpp/uninstall",
 			"POST /api/go-data/audiocpp/uninstall-runtime",
@@ -34,8 +35,8 @@ func init() {
 // maxSpeechBody matches the control API's limit for a speech request with a reference clip.
 const maxSpeechBody = 8 << 20
 
-// maxProcessBody matches the control API's limit for a process request (voice conversion or
-// stem separation): up to 48 MiB of WAV and a reference clip, as base64 (platform/audiocpp
+// maxProcessBody matches the control API's limit for a process or transcribe request (voice
+// conversion, stem separation or speech to text): up to 48 MiB of WAV and a reference clip, as base64 (platform/audiocpp
 // audiotask.go).
 const maxProcessBody = 80 << 20
 
@@ -49,6 +50,8 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/speech"
 		case "/api/go-data/audiocpp/process":
 			path = "/api/audiocpp/process"
+		case "/api/go-data/audiocpp/transcribe":
+			path = "/api/audiocpp/transcribe"
 		case "/api/go-data/audiocpp/uninstall":
 			path = "/api/audiocpp/uninstall"
 		case "/api/go-data/audiocpp/uninstall-runtime":
@@ -69,7 +72,7 @@ func newAudioCpp(core *Core) http.Handler {
 			switch path {
 			case "/api/audiocpp/speech":
 				limit = maxSpeechBody
-			case "/api/audiocpp/process":
+			case "/api/audiocpp/process", "/api/audiocpp/transcribe":
 				limit = maxProcessBody
 			}
 			b, ok := readBodyLimit(w, r, limit)

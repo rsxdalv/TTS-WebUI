@@ -1,6 +1,6 @@
-// FireRedAudio, speech generation only: cloning (tts_clone) and voice design (voice_design). Its transcription,
-// understanding and editing templates need input audio, which the speech route does not send. Each view sets
-// template_name itself.
+// FireRedAudio: cloning (tts_clone), voice design (voice_design) and speech to text. Its understanding and editing
+// templates are not offered. The two speaking views set template_name themselves; the transcribe view sends none,
+// so the server uses its asr template.
 import React from "react";
 import {
   Chips,
@@ -17,6 +17,7 @@ import {
   TextPanel,
   useClaim,
 } from "../kit";
+import { About, TranscribeStudio } from "../shared/stt";
 import { useStored, type Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -158,6 +159,48 @@ const Design = ({ run }: { run: Run }) => {
   );
 };
 
+const Transcribe = ({ run }: { run: Run }) => {
+  const { setValue } = run;
+  const language = run.values.language;
+  // The model's own default is Chinese.
+  React.useEffect(() => {
+    if (language === undefined) setValue("language", "en");
+  }, [language, setValue]);
+  return (
+    <TranscribeStudio
+      run={run}
+      more={false}
+      note="Plain text: no word times or speaker labels."
+      settings={
+        <Panel title="Settings">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium">Spoken language</span>
+            <Chips items={LANGUAGES} active={String(language ?? "en")} onPick={(v) => run.setValue("language", v)} />
+          </div>
+          <OptionSlider
+            run={run}
+            name="max_tokens"
+            label="Longest transcript (tokens)"
+            min={50}
+            max={4096}
+            step={50}
+            hint="300 when left alone. Raise it if a transcript stops part way."
+          />
+        </Panel>
+      }
+      extra={
+        <About
+          points={[
+            "Chinese and English.",
+            "The same 13 GB download as the speaking views; there is nothing else to install.",
+            "How long a recording it can take is not known. It has not been run in this app yet.",
+          ]}
+        />
+      }
+    />
+  );
+};
+
 const ui: FamilyUi = {
   title: "FireRedAudio",
   tagline: "Chinese and English speech: clone a voice from a clip, or describe the voice you want.",
@@ -166,6 +209,7 @@ const ui: FamilyUi = {
   views: [
     { id: "clone", label: "Clone a voice", hint: "Speaks your text in the voice of a reference clip.", View: Clone },
     { id: "design", label: "Design a voice", hint: "Speaks your text in a voice made from a description.", View: Design },
+    { id: "transcribe", label: "Transcribe", hint: "Writes down what is said in a recording.", kind: "transcribe", View: Transcribe },
   ],
 };
 

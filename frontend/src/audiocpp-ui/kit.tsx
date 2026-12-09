@@ -4,7 +4,7 @@
  * studio serves all variants of its family. MoreOptions draws whatever no other control claimed.
  */
 import React from "react";
-import { DicesIcon, RotateCcwIcon, Settings2Icon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
+import { CopyIcon, DicesIcon, DownloadIcon, RotateCcwIcon, Settings2Icon, Trash2Icon, UploadIcon, XIcon } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -15,6 +15,8 @@ import { Textarea } from "../components/ui/textarea";
 import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
 import { mustFill, shownOptions, type ModelOption } from "../pages/audiocpp";
 import { cn } from "../lib/utils";
+import { EnhancedAudioInput } from "../components/audio/EnhancedAudioInput";
+import { clock, subtitles, TRANSCRIBE_MAX_SECONDS, type TranscriptSpan } from "../functions/audiocppTranscribe";
 import type { Run } from "./useRun";
 
 export const selectClass =
@@ -698,10 +700,12 @@ export const OutputPanel = ({ run, label = "Generated audio" }: { run: Run; labe
       </div>
     );
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {take.files.map((f) => (
         <AudioOutput
           key={f.url}
+          // The player's header (label, Use Parameters, Send to) wraps instead of pushing out of a narrow column.
+          className="min-w-0 [&>div:first-child]:flex-wrap [&>div:first-child>div]:flex-wrap"
           label={take.files.length > 1 ? f.name : label}
           audioOutput={{ url: f.url, data: f.url, name: f.name }}
           funcs={{ useParameters: () => run.reuse(take) }}
@@ -742,6 +746,184 @@ export const Takes = ({ run }: { run: Run }) => {
                 <AudioPlayer url={f.url} compact />
               </div>
             ))}
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+};
+
+// ---- speech to text ----
+
+/** The recording to transcribe: a file, or the microphone, with a preview and trimming. */
+export const SpeechPanel = ({
+  run,
+  title = "Audio to transcribe",
+  hint = "A file or a microphone recording. It is sent as 16 kHz mono and not saved.",
+}: {
+  run: Run;
+  title?: string;
+  hint?: string;
+}) => {
+  const url = useObjectUrl(run.input);
+  const limit = run.model.max_seconds;
+  return (
+    <Panel title={title} description={limit ? `${hint} This model takes at most ${limit} seconds.` : hint}>
+      <EnhancedAudioInput url={url || undefined} name={run.input?.name} onFile={(f) => run.setInput(f)} />
+    </Panel>
+  );
+};
+
+const saveText = (name: string, content: string, type = "text/plain") => {
+  const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name.replace(/[^\w.-]+/g, "_");
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const CopyButton = ({ text }: { text: string }) => {
+  const [copied, setCopied] = React.useState(false);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() =>
+        navigator.clipboard.writeText(text).then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        })
+      }
+    >
+      <CopyIcon className="mr-1 h-4 w-4" /> {copied ? "Copied" : "Copy"}
+    </Button>
+  );
+};
+
+const speakerColors = [
+  "text-sky-700 dark:text-sky-300",
+  "text-amber-700 dark:text-amber-300",
+  "text-emerald-700 dark:text-emerald-300",
+  "text-fuchsia-700 dark:text-fuchsia-300",
+];
+
+/** The pieces of a transcript with their times and speakers. */
+export const TimedList = ({ spans }: { spans: TranscriptSpan[] }) => {
+  const speakers = [...new Set(spans.map((s) => s.speaker).filter(Boolean))];
+  return (
+    <ul className="flex max-h-96 flex-col gap-1 overflow-y-auto text-sm">
+      {spans.map((s, i) => (
+        <li key={i} className="flex gap-3">
+          <span className="w-24 shrink-0 text-xs tabular-nums text-muted-foreground">
+            {clock(s.start)} - {clock(s.end)}
+          </span>
+          <span className="min-w-0 wrap-break-word">
+            {s.speaker && (
+              <span className={cn("mr-1.5 font-medium", speakerColors[speakers.indexOf(s.speaker) % speakerColors.length])}>
+                {s.speaker}:
+              </span>
+            )}
+            {s.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** The newest transcript: the text, the timed pieces and words when the model gives them, copy and downloads. */
+export const TranscriptPanel = ({
+  run,
+  label = "Transcript",
+  note,
+}: {
+  run: Run;
+  label?: string;
+  /** What this model does not give (no punctuation, no times), shown under the empty box. */
+  note?: string;
+}) => {
+  const [tab, setTab] = React.useState("text");
+  const take = run.takes[0];
+  const t = take?.transcript;
+  if (!t)
+    return (
+      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        {label} appears here.{note && <span className="mt-2 block text-xs">{note}</span>}
+      </div>
+    );
+  const tabs = [
+    { label: "Text", value: "text" },
+    ...(t.segments?.length ? [{ label: "Timed", value: "timed" }] : []),
+    ...(t.words?.length ? [{ label: "Words", value: "words" }] : []),
+  ];
+  const shown = tabs.some((x) => x.value === tab) ? tab : "text";
+  const stem = take.text.replace(/\.[^.]*$/, "") || t.model;
+  return (
+    <Panel
+      title={label}
+      description={[take.text, clock(t.seconds), t.language].filter(Boolean).join(" · ")}
+      actions={<CopyButton text={t.text} />}
+    >
+      {t.cut && <span className="text-xs text-amber-700">The recording was cut to {clock(TRANSCRIBE_MAX_SECONDS)}.</span>}
+      {tabs.length > 1 && <Chips items={tabs} onPick={setTab} active={shown} />}
+      {shown === "text" && (
+        <div className="max-h-96 overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-md border p-3 text-sm">
+          {t.text || <span className="text-muted-foreground">The model heard no words.</span>}
+        </div>
+      )}
+      {shown === "timed" && <TimedList spans={t.segments!} />}
+      {shown === "words" && <TimedList spans={t.words!} />}
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" size="sm" onClick={() => saveText(`${stem}.txt`, t.text)}>
+          <DownloadIcon className="mr-1 h-4 w-4" /> txt
+        </Button>
+        {(["srt", "vtt"] as const).map(
+          (f) =>
+            !!t.segments?.length && (
+              <Button key={f} variant="ghost" size="sm" onClick={() => saveText(`${stem}.${f}`, subtitles(t, f))}>
+                <DownloadIcon className="mr-1 h-4 w-4" /> {f}
+              </Button>
+            )
+        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => saveText(`${stem}.json`, JSON.stringify(t, null, 2), "application/json")}
+        >
+          <DownloadIcon className="mr-1 h-4 w-4" /> json
+        </Button>
+      </div>
+    </Panel>
+  );
+};
+
+/** The earlier transcripts made in this browser. */
+export const TranscriptTakes = ({ run }: { run: Run }) => {
+  const older = run.takes.slice(1).filter((t) => t.transcript);
+  if (older.length === 0) return null;
+  return (
+    <Panel
+      title="Earlier transcripts"
+      actions={
+        <Button variant="ghost" size="sm" onClick={run.clearTakes}>
+          <Trash2Icon className="mr-1 h-4 w-4" /> Clear list
+        </Button>
+      }
+    >
+      <ul className="flex flex-col divide-y">
+        {older.map((t) => (
+          <li key={t.at} className="flex flex-col gap-1 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-sm font-medium">{t.text}</span>
+              <span className="flex gap-1">
+                <CopyButton text={t.transcript!.text} />
+                <Button variant="ghost" size="sm" onClick={() => run.reuse(t)}>
+                  Use settings
+                </Button>
+              </span>
+            </div>
+            <p className="line-clamp-3 text-sm text-muted-foreground">{t.transcript!.text}</p>
           </li>
         ))}
       </ul>

@@ -43,6 +43,10 @@ const (
 //	                             URI) and save every file it makes into one folder of outputs/; answers
 //	                             {folder, model, task, seconds, files: [{name, wav, seconds}]}; errors
 //	                             like speech (400, 409, 502); body at most 80 MiB (see audiotask.go)
+//	POST /api/audiocpp/transcribe {model, audio, language?, options?}: speech to text with an asr model
+//	                             (or a speech model that also transcribes) on a WAV (base64 or data: URI);
+//	                             answers {model, text, language?, seconds, segments?, words?}, saves
+//	                             nothing; errors like speech; body at most 80 MiB (see transcribe.go)
 //	POST /api/audiocpp/cancel    stop the running generation; says whether the server had to be stopped
 //	POST /api/audiocpp/stop      stop the server (it starts again with the next generation)
 //	POST /api/audiocpp/uninstall {id}: delete a model's files (the server is stopped first); 404 for
@@ -136,6 +140,11 @@ type ModelInfo struct {
 	// InputRate is the sample rate a vc or sep model wants its input at, when it has one;
 	// process converts the input to it, so a client need not.
 	InputRate int `json:"input_rate,omitempty"`
+	// Transcribes is true for a model that turns speech into text (POST transcribe): task "asr",
+	// or a speech model whose family does both. MaxSeconds is the longest recording it hears,
+	// when it has a limit.
+	Transcribes bool `json:"transcribes,omitempty"`
+	MaxSeconds  int  `json:"max_seconds,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -169,7 +178,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(),
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(), Transcribes: m.Transcribes(), MaxSeconds: m.maxSeconds(),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -348,6 +357,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if method(http.MethodPost) {
 			h.restoreRuntime(w, r)
 		}
+	case "transcribe":
+		if !method(http.MethodPost) {
+			return
+		}
+		h.transcribe(w, r, srv)
 	case "process":
 		if !method(http.MethodPost) {
 			return

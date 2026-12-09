@@ -15,7 +15,7 @@ export type AudioCppModel = {
   group_title?: string;
   /** A short name for the menu when the platform name is long ("English q8"). */
   variant_label?: string;
-  /** What the model does: absent or "tts" (speech), "sfx", "music", "vc" (voice conversion), "sep" (stem separation). */
+  /** What the model does: absent or "tts" (speech), "sfx", "music", "vc" (voice conversion), "sep" (stem separation), "asr" (speech to text). */
   task?: string;
 };
 

@@ -14,6 +14,7 @@ const GROUPS: [UiGroup, string][] = [
   ["expressive", "Expressive, dialogue and long form"],
   ["music", "Music and sound effects"],
   ["convert", "Voice conversion and stem separation"],
+  ["stt", "Speech to text"],
 ];
 
 type Loaded = { family: string; ui: FamilyUi };

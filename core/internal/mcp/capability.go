@@ -1,6 +1,6 @@
 package mcp
 
-// Capabilities: the app's audio generation models behind THREE fixed tools.
+// Capabilities: the app's audio models behind THREE fixed tools.
 //
 // One tool per model would put hundreds of schemas in the model's context and change with every
 // install. Instead the tool list never grows; what the app can do is a catalog the model reads in
@@ -9,7 +9,8 @@ package mcp
 //	list_capabilities   one line per capability (id, kind, engine, ready, summary); filters and
 //	                    paging; installed ones only unless asked
 //	describe_capability the parameters, limits and licence of ONE capability
-//	run_capability      run it: a prompt plus parameters checked against what describe showed
+//	run_capability      run it: a prompt (or, for speech to text, a clip) plus parameters
+//	                    checked against what describe showed
 //
 // A Provider is one source of capabilities (the speech API, audio.cpp, later Python extensions
 // and ONNX). Providers know their engine; this file knows nothing about any of them.
@@ -42,7 +43,8 @@ const (
 type Capability struct {
 	// ID is local to its provider; the tools show and take "<provider>:<id>".
 	ID string
-	// Kind is what it makes from a prompt: "tts", "sfx" or "music".
+	// Kind is what it makes from a prompt: "tts", "sfx" or "music". "asr" (speech to text) is the
+	// other way round: it takes a clip and gives text.
 	Kind string
 	// Engine is a short name for where it runs ("audio.cpp", "speech API").
 	Engine string
@@ -87,11 +89,14 @@ type RunRequest struct {
 	Prompt string
 	Voice  string
 	Params map[string]any
+	// Audio is the WAV of the clip a speech-to-text run was asked for; it has no Prompt.
+	Audio []byte
 }
 
-// RunResult is a finished run.
+// RunResult is a finished run: audio, or for speech to text the Text that was heard.
 type RunResult struct {
 	WAV  []byte
+	Text string
 	Note string
 }
 
@@ -106,12 +111,15 @@ type Provider interface {
 
 // Options configure NewWith.
 type Options struct {
-	// Providers add the three capability tools. With none the server has only the two speech tools.
+	// Providers add the three capability tools. With none the server has only the speech tools.
 	Providers []Provider
+	// Clips is the audio speech-to-text capabilities can be given. Nil: they cannot run.
+	Clips Clips
 }
 
 type registry struct {
 	providers []Provider
+	clips     Clips
 }
 
 func (r *registry) provider(name string) Provider {
@@ -137,7 +145,7 @@ func (r *registry) split(full string) (Provider, string, error) {
 }
 
 type listArgs struct {
-	Kind            string `json:"kind,omitempty" jsonschema:"only this kind: tts, sfx (sound effects) or music; Python engines that make either of the last two show as audio"`
+	Kind            string `json:"kind,omitempty" jsonschema:"only this kind: tts, sfx (sound effects), music or asr (speech to text); Python engines that make either of the last two show as audio"`
 	Query           string `json:"query,omitempty" jsonschema:"words to find in the id, name, family or summary"`
 	IncludeNotReady bool   `json:"include_not_installed,omitempty" jsonschema:"also list models that are not installed (they cannot run until the user installs them in the app)"`
 	Limit           int    `json:"limit,omitempty" jsonschema:"how many lines, default 20, at most 50"`
@@ -150,7 +158,8 @@ type describeArgs struct {
 
 type runArgs struct {
 	ID     string         `json:"id" jsonschema:"a capability id from list_capabilities"`
-	Prompt string         `json:"prompt" jsonschema:"the text to speak, or the description of the sound or music"`
+	Prompt string         `json:"prompt,omitempty" jsonschema:"the text to speak, or the description of the sound or music; leave it out for speech to text"`
+	Audio  string         `json:"audio,omitempty" jsonschema:"speech to text only: the name of the clip to transcribe, as listed by describe_capability or in an earlier clip note"`
 	Voice  string         `json:"voice,omitempty" jsonschema:"a voice name, only if describe_capability lists voices"`
 	Params map[string]any `json:"params,omitempty" jsonschema:"parameters named by describe_capability, for example {\"duration_sec\": 4}"`
 }
@@ -158,7 +167,7 @@ type runArgs struct {
 func addCapabilityTools(s *sdk.Server, reg *registry) {
 	sdk.AddTool(s, &sdk.Tool{
 		Name: "list_capabilities",
-		Description: "Find what the app can generate: text to speech (tts), sound effects (sfx) and music. " +
+		Description: "Find what the app can do with audio: text to speech (tts), sound effects (sfx), music and speech to text (asr). " +
 			"Returns one short line per model. Then call describe_capability for the one you want, then run_capability.",
 		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true},
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, a listArgs) (*sdk.CallToolResult, any, error) {
@@ -178,12 +187,16 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 		if err != nil {
 			return failure(err), nil, nil
 		}
-		return text(formatDetail(p.Name(), d)), nil, nil
+		out := formatDetail(p.Name(), d)
+		if d.Kind == "asr" {
+			out += "\n" + reg.clipLine(ctx)
+		}
+		return text(out), nil, nil
 	})
 
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "run_capability",
-		Description: "Generate audio with one capability. Returns a WAV clip (the user hears it) and a one-line note. Parameters are checked against describe_capability.",
+		Description: "Run one capability: generate audio (returns a WAV clip the user hears, and a one-line note) or, for speech to text, transcribe a clip (returns the text). Parameters are checked against describe_capability.",
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, a runArgs) (*sdk.CallToolResult, any, error) {
 		p, id, err := reg.split(a.ID)
 		if err != nil {
@@ -197,9 +210,28 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 		if err != nil {
 			return failure(err), nil, nil
 		}
+		if d.Kind == "asr" {
+			if reg.clips == nil {
+				return failure(fmt.Errorf("this server has no clips to transcribe")), nil, nil
+			}
+			if req.Audio, err = reg.clips.Open(ctx, strings.TrimSpace(a.Audio)); err != nil {
+				return failure(err), nil, nil
+			}
+		}
 		res, err := p.Run(ctx, id, req)
 		if err != nil {
 			return failure(err), nil, nil
+		}
+		if d.Kind == "asr" {
+			heard := strings.TrimSpace(res.Text)
+			if heard == "" {
+				heard = "(no words were heard)"
+			}
+			out := "Transcript:\n" + clip(heard, maxTranscriptChars)
+			if note := strings.TrimSpace(res.Note); note != "" {
+				out = note + "\n" + out
+			}
+			return text(out), nil, nil
 		}
 		if len(res.WAV) < 12 || string(res.WAV[:4]) != "RIFF" || string(res.WAV[8:12]) != "WAVE" {
 			return failure(fmt.Errorf("the engine answered but not with a WAV file")), nil, nil
@@ -216,6 +248,21 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 			&sdk.TextContent{Text: note},
 		}}, nil, nil
 	})
+}
+
+// clipLine tells the model what it may name as the audio of a speech-to-text run.
+func (r *registry) clipLine(ctx context.Context) string {
+	var names []string
+	if r.clips != nil {
+		names = r.clips.Recent(ctx)
+	}
+	if len(names) == 0 {
+		return "audio (required): the name of a clip. There is none yet: generate one, or the user makes one in the app."
+	}
+	if len(names) > maxClipsShown {
+		names = names[:maxClipsShown]
+	}
+	return "audio (required): the name of a clip. Newest first: " + strings.Join(names, ", ")
 }
 
 // list answers list_capabilities. A provider that fails is named in the answer and does not hide
@@ -352,7 +399,11 @@ func formatDetail(provider string, d Detail) string {
 	if label == "" {
 		label = "the text or description"
 	}
-	fmt.Fprintf(&b, "prompt (required, at most %d characters): %s\n", promptMax, oneLine(label))
+	if d.Kind == "asr" {
+		b.WriteString("prompt: none; leave it out\n")
+	} else {
+		fmt.Fprintf(&b, "prompt (required, at most %d characters): %s\n", promptMax, oneLine(label))
+	}
 	if len(d.Voices) > 0 {
 		fmt.Fprintf(&b, "voice (optional): one of %s\n", clip(strings.Join(d.Voices, ", "), 400))
 	} else {
@@ -412,7 +463,20 @@ func checkRun(d Detail, a runArgs) (RunRequest, error) {
 	if !d.Ready {
 		return RunRequest{}, fmt.Errorf("%q is not installed. This tool cannot install it; the user can install it in the app", a.ID)
 	}
-	if strings.TrimSpace(a.Prompt) == "" {
+	switch {
+	case d.Kind == "asr":
+		if strings.TrimSpace(a.Audio) == "" {
+			return RunRequest{}, fmt.Errorf("audio is required: the name of the clip to transcribe (describe_capability lists them)")
+		}
+		if len(a.Audio) > maxNameLen {
+			return RunRequest{}, fmt.Errorf("clip names are limited to %d bytes", maxNameLen)
+		}
+		if strings.TrimSpace(a.Prompt) != "" {
+			return RunRequest{}, fmt.Errorf("speech to text takes no prompt; leave it out")
+		}
+	case a.Audio != "":
+		return RunRequest{}, fmt.Errorf("this capability takes no audio; leave it out")
+	case strings.TrimSpace(a.Prompt) == "":
 		return RunRequest{}, fmt.Errorf("prompt is required")
 	}
 	limit := d.PromptMax

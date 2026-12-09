@@ -5,7 +5,8 @@ package openaiapi
 // so the listener calls the engine's own Gradio API (upload the file, run the
 // endpoint, read the event stream) and makes OpenAI's answer from the text and
 // the timed chunks it returns. Without such an engine (not in the catalog, or not
-// installed) the request goes on to the Python server, as before.
+// installed) the request goes on to the Python server, as before. A model of this
+// process (audio.cpp) is asked for by its id: transcriptions_local.go.
 
 import (
 	"bufio"
@@ -86,9 +87,10 @@ func (s *Server) transcriptions(w http.ResponseWriter, r *http.Request) {
 		apiError(w, http.StatusRequestEntityTooLarge, "invalid_request_error", "the request is too large: the audio file may be at most 25 MB")
 		return
 	}
-	eng, ok := s.sttEngine()
-	if !ok {
-		apiError(w, http.StatusServiceUnavailable, "server_error", "no transcription engine is installed: install the Whisper engine")
+	eng, haveEngine := s.sttEngine()
+	local := s.localModels(r.Context())
+	if !haveEngine && len(local) == 0 {
+		apiError(w, http.StatusServiceUnavailable, "server_error", "no transcription engine is installed: install the Whisper engine or an audio.cpp speech-to-text model")
 		return
 	}
 	form, err := parseTranscription(r.Header.Get("Content-Type"), body)
@@ -102,15 +104,24 @@ func (s *Server) transcriptions(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), transcribeTimeout)
 	defer cancel()
-	base, done, err := s.opts.STT.Backend(ctx, eng)
-	if err != nil {
-		if r.Context().Err() == nil {
-			apiError(w, http.StatusServiceUnavailable, "server_error", err.Error())
+	var res sttResult
+	if model, ok := localModel(form.model, local, haveEngine); ok {
+		res, err = s.transcribeLocal(ctx, model, form)
+	} else if haveEngine {
+		base, done, berr := s.opts.STT.Backend(ctx, eng)
+		if berr != nil {
+			if r.Context().Err() == nil {
+				apiError(w, http.StatusServiceUnavailable, "server_error", berr.Error())
+			}
+			return
 		}
+		defer done()
+		res, err = gradioTranscribe(ctx, base, eng, form, sttModel(form.model, eng))
+	} else {
+		apiError(w, http.StatusNotFound, "invalid_request_error",
+			fmt.Sprintf("The model %q is not installed; installed transcription models: %s", form.model, strings.Join(local, ", ")))
 		return
 	}
-	defer done()
-	res, err := gradioTranscribe(ctx, base, eng, form, sttModel(form.model, eng))
 	if err != nil {
 		if r.Context().Err() != nil {
 			return
@@ -218,6 +229,9 @@ type sttResult struct {
 	Text   string     `json:"text"`
 	Chunks []sttChunk `json:"chunks"`
 	Model  string     `json:"model"`
+	// Language and Duration are filled by a local model; the Gradio engine sends neither.
+	Language string  `json:"-"`
+	Duration float64 `json:"-"`
 	// Error is the engine refusing the request (an unknown model, a language the
 	// model does not take). It is data and not an "error" event because Gradio
 	// sends the text of a raised error to the call API only when its app shows
@@ -399,6 +413,12 @@ func renderTranscript(res sttResult, f transcriptionForm) (contentType string, b
 			}
 		}
 		lang := f.language
+		if res.Language != "" {
+			lang = res.Language
+		}
+		if res.Duration > 0 {
+			duration = res.Duration
+		}
 		if lang == "" && strings.HasSuffix(res.Model, ".en") {
 			lang = "english"
 		}

@@ -89,7 +89,11 @@ type Model struct {
 	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono). "vc" (voice
 	// conversion) and "sep" (stem separation) take audio in and give audio out: they run through
 	// Server.Process (POST process), always offline (see audiotask.go).
+	// "asr" (speech to text) takes audio and gives text: Server.Transcribe (POST transcribe).
 	Task string
+	// AlsoASR is set for a speech model whose family transcribes too: it is installed once and
+	// the server config lists it a second time as an asr model (asrID).
+	AlsoASR bool
 	// Options are the request options of a model, from its spec: a request may carry only
 	// these, with the type and range they say.
 	Options []Option
@@ -122,7 +126,7 @@ func (m Model) task() string {
 // "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
 func (m Model) serverTask() string {
 	switch m.task() {
-	case "tts", "vc", "sep":
+	case "tts", "vc", "sep", "asr":
 		return m.task()
 	}
 	return "gen"
@@ -138,12 +142,19 @@ func (m Model) sessionOptions(backend string) map[string]any {
 	if backend == "vulkan" && m.Family == "bs_roformer" {
 		return map[string]any{"weight_type": "f32"}
 	}
+	// The Parakeet code's offline default decodes the whole file at once; "auto" chunks a long
+	// one. The option is named after the family (src/community_models/parakeet_tdt/session.cpp;
+	// not run).
+	switch m.Family {
+	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3":
+		return map[string]any{m.Family + ".offline_mode": "auto"}
+	}
 	return nil
 }
 
 func (m Model) mode() string {
-	// vc and sep run through the plain request route as whole files: always offline.
-	if m.Mode == "offline" || m.audioTask() {
+	// vc, sep and asr run through the plain request route as whole files: always offline.
+	if m.Mode == "offline" || m.audioTask() || m.task() == "asr" {
 		return "offline"
 	}
 	return "streaming"

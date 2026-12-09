@@ -107,7 +107,15 @@ have no adapter.
 
 ## Transcriptions (`POST /v1/audio/transcriptions`)
 
-Served by Go when an installed catalog entry has `"openai_stt"` (today: Whisper, `tts_webui_extension.whisper`, own venv).
+Two backends, chosen by the model name:
+
+- **audio.cpp models** (`openaiapi/transcriptions_local.go`, the `Transcriber` interface; `launcher/openai_stt_audiocpp.go`):
+  an installed speech-to-text model asked for by its id (`parakeet-tdt-q8-0`), and for `whisper-1` or no model when the
+  Whisper engine is not installed (the smallest installed one). A 16-bit PCM WAV goes in as it is; other formats need
+  ffmpeg. `language` is rewritten to what the family wants. The ids are not in `/v1/models` (that list is speech models).
+- **The Whisper engine**, below.
+
+The Whisper engine serves when an installed catalog entry has `"openai_stt"` (`tts_webui_extension.whisper`, own venv).
 Unlike speech, the engine is not a harness server: the listener calls the engine's own Gradio API.
 
 1. `Engine()` / `Backend()` of `launcher/openai_api.go` find the entry, start the engine (the default process of its
@@ -118,7 +126,7 @@ Unlike speech, the engine is not a harness server: the listener calls the engine
    `openai_stt_default` (`openai/whisper-tiny.en`); `whisper-small.en` means `openai/whisper-small.en`. A refusal of the
    engine (unknown model, a language for an English-only model) comes back as `{"error": ...}` data and becomes a 400:
    Gradio's call API sends a raised `gr.Error` as `event: error` with no text.
-4. No such engine (not in the catalog, not installed) or no `STT` option: 503 "no transcription engine is installed". The
+4. No such engine and no installed audio.cpp speech-to-text model: 503 "no transcription engine is installed". The
    in-process Whisper of the old Python server (`extensions/builtin/extension_whisper`) is gone.
 
 Limits: no translations route, no `timestamp_granularities=word`, no streaming; segments are Whisper's chunks (about 30 s,

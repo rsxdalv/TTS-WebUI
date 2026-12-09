@@ -4,7 +4,8 @@ package audiocpp
 // does each model install, load and give audio back, at the smallest settings. It says nothing
 // about quality. AUDIOCPP_VALIDATE_ROOT is a scratch install that already has the platform,
 // AUDIOCPP_VALIDATE_MODELS the package names (comma separated), AUDIOCPP_VALIDATE_OUT the
-// folder that gets <package>/result.json, the WAVs and the server log.
+// folder that gets <package>/result.json, the WAVs and the server log. A package written
+// <package>+asr is a speech model run as the speech-to-text model its family also is.
 
 import (
 	"context"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
@@ -49,6 +51,31 @@ type validateResult struct {
 	Install float64        `json:"install_seconds"`
 	Run     float64        `json:"run_seconds"`
 	Files   []validateFile `json:"files,omitempty"`
+	// Heard is a speech-to-text model's transcript of the reference clip, and Match the part of
+	// the clip's words it has (low is expected of a model for another language).
+	Heard string  `json:"heard,omitempty"`
+	Match float64 `json:"match,omitempty"`
+}
+
+// wordMatch is the part of the words of want that are in got.
+func wordMatch(want, got string) float64 {
+	words := func(s string) []string {
+		return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	}
+	have := map[string]bool{}
+	for _, w := range words(got) {
+		have[w] = true
+	}
+	all, n := words(want), 0
+	for _, w := range all {
+		if have[w] {
+			n++
+		}
+	}
+	if len(all) == 0 {
+		return 0
+	}
+	return float64(n) / float64(len(all))
 }
 
 // minimalOptions are the cheapest values of the options that set how much work a run is, and
@@ -71,6 +98,8 @@ func minimalOptions(m Model) map[string]any {
 			out[o.Name] = atLeast(o, 2)
 		case number && (o.Name == "duration_sec" || o.Name == "duration_seconds" || o.Name == "seconds"):
 			out[o.Name] = atLeast(o, 1)
+		case number && m.Family == "outetts" && o.Name == "max_tokens":
+			// 96 is below what one chunk needs; left out, the server sizes it from the text.
 		case number && (o.Name == "max_tokens" || o.Name == "max_new_tokens"):
 			out[o.Name] = atLeast(o, 96)
 		case number && (o.Name == "height" || o.Name == "width"):
@@ -131,13 +160,14 @@ func TestValidateModels(t *testing.T) {
 		t.Fatalf("no audiocpp platform in %s: %s", dir, st.Detail)
 	}
 	for _, name := range strings.Split(names, ",") {
-		pkg := strings.TrimSpace(name)
-		t.Run(pkg, func(t *testing.T) {
-			folder := filepath.Join(out, pkg)
+		asked := strings.TrimSpace(name)
+		pkg, asASR := strings.CutSuffix(asked, "+asr")
+		t.Run(asked, func(t *testing.T) {
+			folder := filepath.Join(out, asked)
 			if err := os.MkdirAll(folder, 0o755); err != nil {
 				t.Fatal(err)
 			}
-			res := validateResult{Package: pkg, Stage: "install"}
+			res := validateResult{Package: asked, Stage: "install"}
 			var installLog []string
 			save := func() {
 				b, _ := json.MarshalIndent(res, "", "  ")
@@ -159,6 +189,14 @@ func TestValidateModels(t *testing.T) {
 				return
 			}
 			res.Family, res.Task, res.SizeMB = m.Family, m.task(), m.SizeMB()
+			if asASR && !m.Transcribes() {
+				fail(fmt.Errorf("%s does not transcribe", pkg))
+				return
+			}
+			transcribe := asASR || m.task() == "asr"
+			if transcribe {
+				res.Task = "asr"
+			}
 			ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
 			defer cancel()
 
@@ -188,7 +226,7 @@ func TestValidateModels(t *testing.T) {
 			res.Install = time.Since(start).Seconds()
 
 			var reference []byte
-			if m.audioTask() || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
+			if m.audioTask() || transcribe || (m.task() == "tts" && m.Clone && len(m.Voices) == 0) {
 				res.Stage = "reference"
 				if err := install(validateReference); err != nil {
 					fail(err)
@@ -208,6 +246,35 @@ func TestValidateModels(t *testing.T) {
 			res.Stage = "run"
 			res.Options = minimalOptions(m)
 			start = time.Now()
+			if transcribe {
+				// A speech model's own options are about speaking: none of them go along.
+				if m.task() != "asr" {
+					res.Options = nil
+				}
+				// A speech-to-text model: it passes when it hears words in the clip. A transcript
+				// needs more than the 96 tokens a smoke run of a generator gets.
+				delete(res.Options, "max_tokens")
+				clip := reference
+				if limit := m.maxSeconds(); limit > 0 {
+					if w, err := readPCM16(clip); err == nil && w.frames() > limit*w.Rate {
+						w.Samples = w.Samples[:limit*w.Rate*w.Channels]
+						clip = w.bytes()
+					}
+				}
+				o, err := ServerFor(root).Transcribe(ctx, TranscribeRequest{Model: m.ID, Audio: clip, Language: "en", Options: res.Options})
+				if err != nil {
+					fail(err)
+					return
+				}
+				res.Run, res.Heard, res.Match = time.Since(start).Seconds(), o.Text, wordMatch(validateReferenceText, o.Text)
+				if strings.TrimSpace(o.Text) == "" {
+					fail(fmt.Errorf("the run answered, but heard nothing"))
+					return
+				}
+				res.OK, res.Stage = true, "done"
+				t.Logf("%s ok: heard %q (%.0f%% of the words) in %.0f s", pkg, o.Text, 100*res.Match, res.Run)
+				return
+			}
 			var made []ProcessFile
 			if m.audioTask() {
 				req := ProcessRequest{Model: m.ID, Audio: reference, Options: res.Options}
@@ -221,7 +288,11 @@ func TestValidateModels(t *testing.T) {
 				}
 				made = o.Files
 			} else {
-				req := SpeakRequest{Model: m.ID, Input: validateText, Options: res.Options}
+				input := validateText
+				if m.Family == "vibevoice" { // takes a "Speaker N:" script, not plain text
+					input = "Speaker 1: " + validateText
+				}
+				req := SpeakRequest{Model: m.ID, Input: input, Options: res.Options}
 				if reference != nil {
 					req.Reference, req.ReferenceText = reference, validateReferenceText
 				}

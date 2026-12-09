@@ -1,5 +1,5 @@
-// Ming 3.0 Audio Tiny: only its Talker (text to speech, with a named voice or a cloned one) is reachable through the
-// speech route. The Thinker (transcription, audio understanding, speech-to-speech) needs input audio.
+// Ming 3.0 Audio Tiny: its Talker speaks (a named voice or a cloned one) and its Thinker transcribes (the
+// Transcribe view). Audio understanding by question and speech-to-speech are not offered.
 import React from "react";
 import { Input } from "../../components/ui/input";
 import {
@@ -9,6 +9,7 @@ import {
   MoreOptions,
   OptionSelect,
   OptionSlider,
+  OptionText,
   OptionToggle,
   OutputPanel,
   Panel,
@@ -19,6 +20,7 @@ import {
   useClaim,
 } from "../kit";
 import { LengthNote, SamplingPanel } from "../shared/expressive";
+import { About, TranscribeStudio } from "../shared/stt";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -252,6 +254,44 @@ const Clone = ({ run }: { run: Run }) => (
   />
 );
 
+const Transcribe = ({ run }: { run: Run }) => (
+  <TranscribeStudio
+    run={run}
+    more={false}
+    note="Plain text and the detected language. No word times, subtitles or speaker names."
+    settings={
+      <>
+        <Panel title="Output" description="Chinese or English, detected by the model.">
+          <OptionSlider run={run} name="max_tokens" label="Longest answer (tokens)" min={64} max={4096} step={64} />
+        </Panel>
+        <details className="rounded-lg border bg-card p-4 text-sm">
+          <summary className="cursor-pointer font-medium">Instructions to the model</summary>
+          <div className="mt-3 flex flex-col gap-4">
+            <OptionText
+              run={run}
+              name="prompt"
+              label="Instruction"
+              rows={2}
+              hint="Empty uses the model's own transcription instruction. Anything else replaces it."
+            />
+            <OptionText run={run} name="system_prompt" label="System instruction" rows={2} />
+            <OptionToggle run={run} name="enable_thinking" label="Detailed thinking" />
+          </div>
+        </details>
+      </>
+    }
+    extra={
+      <About
+        points={[
+          "A 19 GB download, shared with the speech views.",
+          "A long recording may be cut off at the token limit, which is 256 unless you raise it.",
+          "Upstream status: experimental. It has not been run in this app yet.",
+        ]}
+      />
+    }
+  />
+);
+
 const ui: FamilyUi = {
   title: "Ming 3.0 Audio",
   tagline: "English and Chinese speech with hundreds of named voices, many with emotions, or a voice cloned from a clip.",
@@ -261,10 +301,11 @@ const ui: FamilyUi = {
     {
       id: "voices",
       label: "Named voices",
-      hint: "Only speech from text works here: this model's transcription and speech-to-speech need audio input the app does not send.",
+      hint: "Speech from text. Transcription has its own tab; speech-to-speech is not offered.",
       View: Named,
     },
     { id: "clone", label: "Clone a voice", View: Clone },
+    { id: "transcribe", label: "Transcribe", kind: "transcribe", View: Transcribe },
   ],
 };
 

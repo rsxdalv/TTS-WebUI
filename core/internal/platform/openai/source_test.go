@@ -48,3 +48,29 @@ func TestSavedClipNamesItsPage(t *testing.T) {
 		}
 	}
 }
+
+// A generator that knows its page better than the label does says so.
+func TestSavedClipTakesAGivenPage(t *testing.T) {
+	root := t.TempDir()
+	const page = "/audiocpp-ui/stable_audio?model=m"
+	speech, _, err := SaveClipFrom(page, root, time.Now(), "audiocpp_m", "hello", "m", "v", testWav())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stems, _, err := SaveClipFieldsFrom(page, root, time.Now(), "audiocpp_proc_m", "stems", "", nil, testWav())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []Saved{speech, stems} {
+		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(s.JSON)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Source struct{ Page string } `json:"_source"`
+		}
+		if err := json.Unmarshal(b, &doc); err != nil || doc.Source.Page != page {
+			t.Errorf("%s: %q %v", s.JSON, doc.Source.Page, err)
+		}
+	}
+}

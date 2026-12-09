@@ -413,7 +413,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Seconds: clip.Seconds, Model: clip.Model.ID, Voice: clip.Voice})
 			return
 		}
-		sv, secs, err := openai.SaveClip(h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, in.Input, clip.Model.ID, clip.Voice, clip.WAV)
+		sv, secs, err := openai.SaveClipFrom(studioPage(clip.Model), h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, in.Input, clip.Model.ID, clip.Voice, clip.WAV)
 		if err != nil {
 			h.logf("audiocpp: saving the clip: %v", err)
 			writeErr(w, http.StatusInternalServerError, "saving the clip in outputs/ failed: "+err.Error())

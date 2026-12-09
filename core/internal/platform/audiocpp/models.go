@@ -1,6 +1,7 @@
 package audiocpp
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
@@ -293,4 +294,14 @@ func (m Model) HasVoice(v string) bool {
 		}
 	}
 	return false
+}
+
+// studioPage is the app's page for one model, which a saved clip's History card links to
+// (frontend audiocpp-ui: /audiocpp-ui/<family>). A model without a family leaves the link
+// to the label's page (openai.SaveClipFrom).
+func studioPage(m Model) string {
+	if m.Family == "" {
+		return ""
+	}
+	return "/audiocpp-ui/" + url.PathEscape(m.Family) + "?model=" + url.QueryEscape(m.ID)
 }

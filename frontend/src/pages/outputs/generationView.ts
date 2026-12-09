@@ -44,7 +44,13 @@ export const modelOf = (g: GenerationRaw): string => {
   if (g._type) return g._type;
   const folder = (g.folder_root ?? "").split(/[\\/]/).pop() ?? "";
   const parts = folder.split("__");
-  return parts.length >= 3 && parts[1] ? parts[1] : "unknown";
+  const label = parts.length >= 3 && parts[1] ? parts[1] : "unknown";
+  // The folder keeps 15 characters of the name ("audiocpp_stable"); an audio.cpp clip's metadata has the model in full.
+  const model = (g as unknown as { model?: unknown }).model;
+  if (label.startsWith("audiocpp_") && typeof model === "string" && model) {
+    return `${label.startsWith("audiocpp_proc_") ? "audiocpp_proc_" : "audiocpp_"}${model}`;
+  }
+  return label;
 };
 
 /** The text that was spoken (or the prompt that made the clip). */

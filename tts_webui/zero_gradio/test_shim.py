@@ -180,6 +180,49 @@ class ShimConfig(unittest.TestCase):
         self.assertEqual(out["selected"], "two")
         self.assertEqual(out["inner"], [1, 1])
 
+    def test_tab_siblings_outside_tabs_get_a_tabs_wrapper_like_gradios(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b4:
+                with gr.Tab("a"):
+                    gr.Markdown("1")
+                with gr.Tab("b"):
+                    gr.Markdown("2")
+                gr.Markdown("between")
+                with gr.Tab("c"):
+                    gr.Markdown("3")
+                with gr.Column():
+                    with gr.Tab("d"):
+                        gr.Markdown("4")
+            c = b4.config()
+            kinds = {x["id"]: x["type"] for x in c["components"]}
+            def walk(n):
+                return [kinds.get(n["id"])] + [walk(k) for k in n.get("children", [])]
+            ids = [x["id"] for x in c["components"]]
+            print(json.dumps({"tree": walk(c["layout"]), "unique": len(ids) == len(set(ids))}))
+            """
+        )
+        t, m = "tabitem", ["markdown"]
+        self.assertEqual(
+            out["tree"],
+            [None, ["tabs", [t, m], [t, m]], m, ["tabs", [t, m]], ["column", ["tabs", [t, m]]]],
+        )
+        self.assertTrue(out["unique"])
+
+    def test_a_callable_object_is_named_by_its_class_in_api_names(self):
+        out = run_shim(
+            """
+            class Pipeline:
+                def __call__(self, x):
+                    return x
+            with gr.Blocks() as b5:
+                t = gr.Textbox()
+                gr.Button("go").click(Pipeline(), t, t)
+            print(json.dumps([d["api_name"] for d in b5.config()["dependencies"]]))
+            """
+        )
+        self.assertEqual(out, ["Pipeline"])
+
     def test_a_button_has_gradios_default_variant_and_a_positional_label_wins(self):
         out = run_shim(
             """

@@ -386,8 +386,9 @@ class Blocks(_Container):
             name = None
         else:
             name = self._unique(
-                api_name or getattr(fn, "__name__", "fn").replace("<lambda>", "lambda")
-            )
+                api_name
+                or (getattr(fn, "__name__", None) or type(fn).__name__ if fn is not None else "fn").replace("<lambda>", "lambda")
+            )  # a callable object (chatterbox's Pipeline) is named by its class, as Gradio does
         dep = {
             "id": dep_id,
             "api_name": name,
@@ -409,20 +410,47 @@ class Blocks(_Container):
 
     # -------------------------------------------------------------- the schema
     def config(self, root: str = "") -> dict:
+        # Gradio wraps a run of Tab siblings that are not inside a gr.Tabs in a `tabs` component of its own; so does this
+        extra: list[dict] = []
+        next_id = [max(self.components, default=0) + 1]
+
+        def kids(parent_type: str, items: list) -> list:
+            out: list[dict] = []
+            run: list[dict] = []
+
+            def flush():
+                if run:
+                    wid = next_id[0]
+                    next_id[0] += 1
+                    extra.append({"id": wid, "type": "tabs", "props": {}})
+                    out.append({"id": wid, "children": list(run)})
+                    run.clear()
+
+            for x in items:
+                n = node(x)
+                if x._type == "tabitem" and parent_type != "tabs":
+                    run.append(n)
+                else:
+                    flush()
+                    out.append(n)
+            flush()
+            return out
+
         def node(c: _Block) -> dict:
             d: dict = {"id": c._id}
             ch = getattr(c, "children", None)
             if ch:
-                d["children"] = [node(x) for x in ch]
+                d["children"] = kids(c._type, ch)
             return d
 
+        layout = {"id": 0, "children": kids("blocks", self.children)}
         return {
             "version": __version__,
             "api_prefix": "/gradio_api",
             "title": self.title,
             "root": root,
-            "components": [c.to_config() for c in self.components.values()],
-            "layout": {"id": 0, "children": [node(c) for c in self.children]},
+            "components": [c.to_config() for c in self.components.values()] + extra,
+            "layout": layout,
             "dependencies": self.dependencies,
         }
 

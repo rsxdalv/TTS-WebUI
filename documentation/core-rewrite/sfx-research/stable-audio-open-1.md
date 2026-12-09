@@ -1,8 +1,8 @@
 # Stable Audio Open 1.0 (and Open Small): can we integrate it, and how
 
-Researched 2026-12-06 (footprint section added the same day). Research only: nothing was run, built or downloaded. Disk, RAM/VRAM and speed numbers are in section 5.
+Researched 2026-12-06, run in the app on 2026-12-09.
 
-**Verdict: integrate with work. Open Small now generates on the GTX 1070 through the Python extension (verified 2026-12-06, section 6); the page, route and download fixes are committed. Open 1.0 is the same extension with a different checkpoint and is not tested.** Original verdict: integrate with work. It is already wired as a Python extension (`tts_webui_extension.stable_audio`, 0.2.0, engine route `stable_audio_generate`), but the React page cannot download or load a model, so a fresh user cannot generate at all. Fix that, a likely sample-rate bug and the gated/licence handling first. audio.cpp and ONNX offer no runner for Open 1.0 today. Open Small is the same extension with a different checkpoint (to be confirmed by running it).
+**Verdict: Open Small works in the app through the Python extension `tts_webui_extension.stable_audio` 0.3.0 (download, load, generate, unload, gated message), verified on a GTX 1070. One thing is left before a fresh install gets it: 0.3.0 is committed locally and not yet pushed, so the catalog entry still installs 0.2.0, which does not resolve with uv.** Open 1.0 is the same extension with another checkpoint and was not run.
 
 ## 1. Licence
 
@@ -15,54 +15,43 @@ Researched 2026-12-06 (footprint section added the same day). Research only: not
 
 Two traps found:
 
-1. **The ungated mirror is under the old non-commercial licence.** The extension's download tab defaults to `audo/stable-audio-open-1.0` (see `ABOUT-FINDINGS.md` line 41). That repo is a third-party copy, not gated, and its LICENSE is the "Stability AI Non-Commercial Research Community License Agreement, dated June 5, 2024" (card `license_name: stable-audio-nc-community`): non-commercial use only unless you subscribe to a Stability membership; personal creative use counts as non-commercial. Whether a user reaches commercial use through that mirror is their problem, but the app should not default to a mirror that carries a stricter, older licence than the official repo. I could not read the official `LICENSE.md` (it is gated, HTTP 401), so I did not compare the two texts; the current community-licence page is the one quoted above.
+1. **An ungated mirror carries the old non-commercial licence.** `audo/stable-audio-open-1.0` is a third-party copy under the "Stability AI Non-Commercial Research Community License Agreement, dated June 5, 2024". It was the default of the extension's download tab; 0.3.0 defaults to `stabilityai/stable-audio-open-small` and the app points nowhere at the mirror. The official `LICENSE.md` is gated, so the two texts were not compared.
 2. The community licence also says outputs may not be used to create or improve a foundational generative model (quoted above); the full definition of Derivative Work in it was not read to the end.
 
 Posture for the app (facts, not legal advice): the user accepts the terms on huggingface.co and downloads with their own token; the app should show the licence name and the revenue threshold at the download step, and not bundle or mirror the weights.
 
-## 2. What exists today (verified in code)
+## 2. What is in place
 
-| Piece | Where | State |
-|---|---|---|
-| Extension catalog entry | `extensions.json` line 445 (`tts_webui_extension.stable_audio`, `recommended: true`, class `audio-music-generation`, MIT = the wrapper's licence, not the weights) | present |
-| Extension code | https://github.com/rsxdalv/tts_webui_extension.stable_audio, `main` at 2026-12-01 (0.2.0, "React page as a Bundled page"); `main.py` wraps `stable_audio_tools.interface.gradio` (`generate_diffusion_cond`), depends on the fork wheel `stable-audio-tools 0.0.23` from `rsxdalv/stable-audio-tools`, `tts-webui.descript-audiotools`, `protobuf==4.25.3`, `setuptools<70`, `sentencepiece==0.2.0`, `aeiou` | present |
-| Venv | `.venvs/` has musicgen, magnet, bark... **no `tts_webui_extension.stable_audio`**: it is not installed on this machine. `EXT-PAGES.md` line 315 says the Stable Audio page "was not opened against a live engine" | never run here |
-| Host route | `core/react_ui_backend/gradio.go:830` `stableAudioGenerate` -> `gradioPredict("/stable_audio_generate", ...)`, answer `{audio, gallery}`; registered at `gradio.go:1155`, owner in `gradio_engines.go:47`, allowlisted in `ext_pages.go:94`. Same `/api/gradio/<name>` pattern as musicgen | wired |
-| Page | `frontend/examples/ext-page-stable-audio-react/` (and the extension's `ui/page.json`, `ui-src/page.tsx`): prompt, negative prompt, seconds start/total (0..512), CFG, steps, sampler, init audio, history. `views.json` prefers `bundled`, then `lite`, `classic` | present |
-| Model list in the app | `frontend/src/data/models.ts:132` "Stable Audio" -> `enginePageHref(ext("stable_audio"))`; its description is a copy of MAGNeT's (`ABOUT-FINDINGS.md` line 47) | wrong text |
-| About page | `frontend/public/about-library/stable-audio.json`: caution text matches the licence above | ok |
-| Weights on disk | `data/models/stable-audio/` holds only `diffusion_cond.json` (the extension's config resource); no model folder | none |
-
-### Gaps in the existing path
-
-1. **No way to download or load a model from the React page.** The extension only exposes model download (`api_name="model_download"`), model list, refresh, unload and *load* (a Dropdown plus a button wired to `load_model_helper`, no `api_name`) in its Gradio tab. The bundled page has no model control and the host has no route for them (`grep` of `core/` for `stable_audio_open_models`, `model_download`, `stable_audio_unload` finds nothing). `stableAudioGenerate` therefore runs against whatever model the Gradio process has loaded; with none loaded `generate_cond_lazy` raises "Model not loaded". A React-only user is stuck. The Gradio "classic" view is still listed in `views.json`, so loading from there is possible as a workaround (not tried).
-2. **Download route exists but is generic.** `POST /api/go-data/model-download` (`core/react_ui_backend/go_model_download.go`) takes `{model_type, repo, token}`, sends the token as a Bearer header to huggingface.co only, and on a 401/403 says "private or gated, so a token with access is needed" (line 250). It fetches **every file of the repo**: for Open 1.0 that is **15.7 GB** (`model.ckpt` 4.85 + `model.safetensors` 4.85 + diffusers copy `transformer/` 4.23, `vae/` 0.62, `text_encoder/` 0.44, `vae_model.ckpt` 0.62). The extension needs only `model_config.json` plus one of `model.safetensors`/`model.ckpt` (~4.85 GB). Open Small: 6.4 GB total, ~1.7 GB needed. The generic route has no file filter, so either add an allow-list option or write a dedicated route. It also does not know the repo is gated until it gets the 401, and there is no token setting in the UI; the user types it on every download.
-3. **Likely wrong sample rate / length.** `main.py` hardcodes `sample_rate = 32000` and `sample_size = 1920000` (lines ~619-620) and never reads them from the loaded model's config; the page default `seconds_total` 60 comes from `sample_size // sample_rate`. Open 1.0 is 44.1 kHz stereo, up to 47 s (model card; the ungated mirror's `model_config.json` says `sample_rate` 44100, `sample_size` 2097152, 2 channels), so output saved with `torchaudio.save("output.wav", audio, 32000)` would play ~27 % slow and low, and a request over 47 s exceeds the model's trained window. I did not run it, so this is a code reading, not an observed fault. The page allows 0..512 s regardless.
-4. `seconds_total` max 512 and steps default 100 are generic; Open 1.0 card suggests up to 47 s.
-5. **Bug noted by the extension itself:** half precision (default on) breaks init audio and inpainting (stable-audio-tools issue 80); the page's `use_init`/`init_audio` fields will fail unless half precision is off, and the page has no "half precision" control.
-6. The inpainting tab is `visible=False` and has no page.
-7. Output goes to `output.wav` in the working directory (overwritten each run, same pattern as Riffusion in `ABOUT-FINDINGS.md`); the page's history keeps a copy via the host, but the file path is shared across concurrent calls.
-8. Default download repo points at the NC-licensed mirror (licence trap above).
-9. The extension depends on a personal fork wheel and pins (`protobuf==4.25.3`, `setuptools<70`), so it may not resolve on the app's uv Python; unknown until installed.
+| Piece | Where |
+|---|---|
+| Extension | repo `rsxdalv/tts_webui_extension.stable_audio`, local clone `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio`, version 0.3.0 (4 commits ahead of `origin/main`). Built on the fork wheel `stable-audio-tools 0.0.23`; pins `tensorboard<2.17` and `sentry-sdk<2` |
+| Catalog entry | `extensions.json` (`requirements`: the extension's `@main` on GitHub) |
+| Host routes | `/api/gradio/stable_audio_{generate,status,load_model,unload_model,download}` (`gradio.go`, `gradio_engines.go`, allowlist in `ext_pages.go`) |
+| Page | shipped by the extension (`ui/`), source also in `frontend/examples/ext-page-stable-audio-react/`: model list, Load (applies the model's steps, CFG, sampler and length), Unload, half precision, status and last-run line, repository and token with Download, licence note with "Powered by Stability AI" |
+| Download | the engine's own downloader: `model_config.json` plus one checkpoint, default repository `stabilityai/stable-audio-open-small`. A gated repository without access shows "is gated or private. Sign in at https://huggingface.co/<repo>, accept its terms..." on the page |
+| Token | typed per download; page fields named `token` are not saved in the browser's storage. The app has no token setting |
+| Models | `data/models/stable-audio/<folder>/`; only folders with a config and a checkpoint are listed |
+| About page | `frontend/public/about-library/stable-audio.json` (owned by the Stable Audio 3 work) |
 
 ## 3. Engines and backends
 
 | Engine | Open 1.0 / Open Small | Evidence | Verdict |
 |---|---|---|---|
-| Python extension via uv (`stable_audio`) | Yes, 1.0 and Small both load with stable-audio-tools (the card's own usage is `get_pretrained_model`); CPU works, CUDA recommended | `main.py`, HF cards | **The only working route**, needs the gaps above fixed |
+| Python extension via uv (`stable_audio`) | Yes, 1.0 and Small both load with stable-audio-tools (the card's own usage is `get_pretrained_model`); CPU works, CUDA recommended | `main.py`, HF cards | **The route in use** |
 | audio.cpp (v0.9.6) | **No Open 1.0 / Small.** Catalog family `stable_audio` is **Stable Audio 3** (tasks music, sfx, edit; packages Medium Q8_0/F16, Small Music, Small SFX; tags `gated`, `commercial-conditional`, `not-gguf`, `third-party`; weights `stabilityai/stable-audio-3-small-sfx`). No "open" entry anywhere in `catalog.json` or `models.generated.json` | `core/internal/platform/audiocpp/modelsearch/catalog.json` ~15124 | Not available; SA3 is a different model, covered by another fork |
 | ONNX platform (`platforms/onnx`, runtime sherpa-onnx v1.13.8) | **No runner.** The catalog only maps the HF tag `text-to-audio` to task `audio-gen` for filtering (`modelcatalog/tasks.go:49`); nothing in `core/` executes it. Community exports exist and are ungated: `jeffmhopkins/stable-audio-open-1.0-onnx` (cond 221 MB, decoder 312 MB, dit 4.2 GB, `license:other`) and `atauser001/stable-audio-open-small-onnx` (cond 440 MB, dec 313 MB, dit 1.36 GB) | `huggingface-onnx.json`, HF API | Browse only; a runner would need the diffusion sampler loop outside sherpa-onnx. Both are redistributions of gated weights, so check their LICENSE before offering |
 | Diffusers pipeline (`StableAudioPipeline`) | The official repo carries a diffusers layout (`model_index.json`, `transformer/`, `vae/`, `text_encoder/`), so a different Python extension could use it without stable-audio-tools | HF file list; https://huggingface.co/docs/diffusers/api/pipelines/stable_audio | Option if the stable-audio-tools fork wheel becomes a maintenance problem; not in the repo |
 | Open Small tflite ARM path | Arm CPU files only (`tflite-arm-path/`) | HF file list | Not useful on this Windows x86 app |
 
-## 4. Next steps (smallest first; items 1 to 5 were done for Open Small, see section 6)
+## 4. Still open
 
-1. Install the extension in a scratch venv and run one 5 s generation on CPU to confirm gap 3 (sample rate) and gap 9 (resolves on the app's Python). Do not download the 15 GB repo: fetch `model_config.json` and `model.safetensors` of Open 1.0 only, or use Open Small (1.7 GB), after Rob's go on size.
-2. Fix `sample_rate`/`sample_size` in `tts_webui_extension/stable_audio/main.py` to read the loaded model config (repo `rsxdalv/tts_webui_extension.stable_audio`), clamp `seconds_total` to the model's `sample_size / sample_rate`.
-3. Give the page a model control: host routes in `core/react_ui_backend/gradio.go` (+ `gradio_engines.go` owner, `ext_pages.go` allowlist) for the extension's `stable_audio_open_models`, `stable_audio_refresh_models`, `stable_audio_unload_model`, plus an `api_name` on the load button, and the model dropdown/Load/Unload/half-precision controls in `ui-src/page.tsx` and `frontend/examples/ext-page-stable-audio-react/page.tsx`.
-4. Download: either a `files` allow-list on `/api/go-data/model-download` (`go_model_download.go`) so Open 1.0 pulls `model_config.json` + `model.safetensors` (4.85 GB, not 15.7), or call the extension's `model_download`. Default repo `stabilityai/stable-audio-open-1.0` (and offer `stabilityai/stable-audio-open-small`), not `audo/...`; show "gated: accept the licence on huggingface.co, then paste a token" and the licence name with the US$1M threshold before downloading; a stored HF token setting would remove the retyping (none exists in `frontend/src` or `core`).
-5. Correct the model description in `frontend/src/data/models.ts:132` (copied from MAGNeT).
-6. Decide with Rob whether Open 1.0 stays a first-class entry now that Stable Audio 3 (small-sfx, CPU-capable, audio.cpp-supported, same licence family) is available; for SFX use SA3 small-sfx is the better target, Open 1.0 remains useful for drum loops/textures and for community fine-tunes (RoyalCities Vocal_Textures, RC_Infinite_Pianos, named in the extension's download tab; their licences are their own and not checked here).
+1. Push 0.3.0 of the extension (needs Rob's go), then install it once from the catalog entry on a clean venv.
+2. A real gated download with a token of an account that accepted the terms was not tried.
+3. Open 1.0 was not run. Its checkpoint is 4.85 GB, and the published decode peak for the full 47 s window is 14.5 GB (section 5), so check long clips on an 8 GB card; chunked decoding is not exposed.
+4. No progress bar during a download from the page.
+5. Output goes through one shared `output.wav` in the working folder.
+6. Init audio and inpainting were not tried; stable-audio-tools issue 80 says half precision breaks them. The inpainting tab has no page.
+7. The model card text in `frontend/src/data/models.ts` for Stable Audio is copied from MAGNeT (`ABOUT-FINDINGS.md`).
 
 ## 5. Footprint (Open 1.0 and Open Small)
 
@@ -103,50 +92,30 @@ Definitions differ, so both are shown. The ARC paper's RTF is **audio seconds di
 
 The two H100 figures for Open 1.0 disagree (0.11 against 0.28 per audio second); the papers do not say why (different clip length, CFG, decoder time are possible). Treat the RTX 3090 line as the better anchor for a consumer card.
 
-### 5.4 Does it fit the GTX 1070 (8 GB, Pascal)?
+### 5.4 Measured on the GTX 1070 (Open Small)
 
-All of this section is **estimate** unless a published figure is named; it was not run.
+`pingpong`, 8 steps, CFG 1, direct calls of the extension on 2026-12-06 (torch 2.11.0+cu126). RTF is compute seconds per audio second, model already loaded.
 
-| | Open 1.0 | Open Small |
-|---|---|---|
-| fp32 weights fit? | Yes, about 5.3 GB of 8 GB | Yes, about 2.1 GB |
-| Full 47 s window fits? | **No at fp32 and borderline at fp16.** Published decode peak is 14.5 GB at fp32; halving gives about 7 GB (estimate) with nothing left for the weights. It needs chunked decoding (`chunked=True` on the autoencoder pretransform: a code change in the extension/config) or a shorter `sample_size`; neither is exposed in the extension today | Yes, 4.06 GB published peak on an H100 for the 8-step model; margin of about 4 GB |
-| Does the extension's dtype choice matter? | **Yes, in two opposite ways.** `model_half=True` (the extension's default) is what could make the memory fit, but the GTX 1070 (compute 6.1) has no fast fp16 units (fp16 runs at 1/64 of the fp32 rate on GP104, NVIDIA's Pascal spec), and fp16 is commonly reported as slower than fp32 there; I did not measure it. The extension also warns that half precision breaks init audio and inpainting | Matters little for memory; on Pascal prefer half precision **off** (2.1 GB fp32 is fine). The extension has no control for it on the React page, and its default is on |
-| Speed on the 1070 (estimate) | the 3090's 8 steps/s scaled by raw fp32 throughput (3090 about 35 TFLOPS, 1070 about 6.5) gives roughly 1.5 steps/s: about 65 s for 100 steps, i.e. about 1.4 s of compute per audio second for a 47 s window, slower than real time; 50 steps about 0.7 | the H100's 75 ms for about 12 s scaled by roughly 10 to 20 for a 1070 gives about 1 to 2 s plus T5 and decode, i.e. roughly 0.1 to 0.2 compute s per audio s, faster than real time; very uncertain |
-| Practical verdict | Runs only with chunked decoding or short windows; slow; not a good fit for an 8 GB Pascal | **Fits comfortably and should be interactive** if its checkpoint loads in stable-audio-tools; the clip cap is 11 s |
+| Clip | fp32 compute s (RTF) | fp32 peak GPU | fp16 compute s (RTF) | fp16 peak GPU |
+|---|---|---|---|---|
+| 6 s, first call | 1.54 (0.256) | 2.79 GB | 1.38 (0.230) | 2.11 GB |
+| 6 s, warm | 0.77 (0.129) | 2.79 GB | 0.70 (0.116) | 2.11 GB |
+| 2 s | 0.52 (0.257) | 2.31 GB | 0.49 (0.243) | 1.63 GB |
+| 10 s | 1.08 (0.108) | 3.26 GB | 1.00 (0.100) | 2.58 GB |
 
-A 1070 also has no bf16; do not offer bf16 on it.
+Weights on the GPU after load: 1.68 GB fp32, 1.00 GB fp16. Load time 23 to 38 s. Host RAM not measured. fp16 was not slower on this Pascal card (7 to 10 % faster, about 0.7 GB smaller), against what the 1/64 fp16 hardware rate suggested; the extension still defaults to fp32 below compute capability 7.0 and the page has the toggle. A short effect pays a fixed cost of roughly 0.4 s.
 
-### 5.5 What this changes in the next steps
+## 6. Run in the app (2026-12-09)
 
-- Add a half-precision toggle to the page, default off when the GPU is Pascal or older (the host already reads GPU info: `core/internal/gpu`, not checked for a compute-capability field).
-- Make the window length (`sample_size`) follow `seconds_total` and expose `chunked` decoding, or Open 1.0 will exhaust an 8 GB card.
-- For this machine, offer Open Small first; fetch only `model.safetensors` and `model_config.json` (1.68 GB) after the gate is accepted.
+A second instance of the app built from `epic/sfx`, loopback only, ports 7881 and 7882, in a throwaway root that reached `.venvs`, `data` and `platforms` through junctions.
 
-## 6. Verified on this machine (Open Small, 2026-12-06)
+- **Install:** a fresh venv built with the app's own uv steps (torch cu126, torchcodec, extension plus compatibility packages) from the local clone resolved and imports (protobuf 3.19.6, tensorboard 2.16.2); `sentry-sdk<2` was added after that first install showed it was needed. The install was not made through the Extension Installer page, because the catalog entry points at GitHub.
+- **Routes:** status (starts the engine on demand), load, three generations (random seed, fixed seed, a 20 s request capped at 11.9 s), unload. The wavs fetched through the file proxy were 4.0, 8.0 and 11.9 s, 44.1 kHz stereo, not silent. Nobody listened to them.
+- **Page:** Start, model dropdown, Load, Generate (11 s clip with waveform), Unload and Download without a token (gated message shown). The page was installed with `frontend/examples/install-page.mjs`, the same build as the extension's `ui/`, because the app rightly refuses a bundled page that a junction places outside its root.
+- **Found and fixed by this run:** a random seed crashed on Windows (`high is out of bounds for int32`); the page's Download got 415 from the JSON-only Hub downloader (it now uses the engine's); the generic downloader's gated message named the file and not the repository, and left an empty model folder; the status line was blank; the token would have been saved with the page settings.
+- **Weights used:** the ungated copy `joeriben/stable-audio-open-small` (community licence tag, same byte size as the official checkpoint), for local testing only.
 
-**Path chosen: the Python extension `tts_webui_extension.stable_audio` (uv venv).** The ONNX platform cannot run it: its runtime is sherpa-onnx and `core/` has no code that executes a `text-to-audio` model (`modelcatalog/tasks.go` only maps the tag to a filter); the community ONNX export of Open Small would need its own sampler loop. audio.cpp has Stable Audio 3, not Open. The extension is the only route that works today, supports Open 1.0 and Open Small with the same code, and the host already has the generate route.
-
-**Weights used.** The official repo is gated and the app has no Hugging Face token (no `HF_TOKEN` in the environment, no `~/.cache/huggingface/token`, no token setting in `frontend/src` or `core/`; the generic downloader takes one per request). For this local test only I used the ungated copy `joeriben/stable-audio-open-small` (card licence `stabilityai-community-license`; `model.safetensors` is byte-identical in size to the official one, 1,676,829,212; its sha256 starts `0ee8b9edbe3104cb`, not compared with the official file because that one is gated). It sits in `data/models/stable-audio/joeriben__stable-audio-open-small/` (git-ignored data) and is not offered by anything shipped. T5-base was already in the Hugging Face cache.
-
-**Install (what it took).** `.venvs/tts_webui_extension.stable_audio`, Python 3.10.11, torch 2.11.0+cu126 (the app's row for a GTX 1070), extension installed editable from a local clone at `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio` (committed locally, not pushed). A plain `uv pip install` of the extension **fails to resolve**: the fork wheel `stable-audio-tools 0.0.23` needs `descript-audio-codec==1.0.0`, which needs the original `descript-audiotools` (protobuf below 3.20), while the extension pins `protobuf==4.25.3`. It resolved only with `--override protobuf==...`; and the result then needed two more changes to import and run: `protobuf` 6.33.6 (tensorboard's generated code needs 6.x; 4.25.3 and 5.29.5 both fail on import) and `wandb` 0.22.3 (the pinned 0.15.4 breaks under protobuf 6 when `aeiou` imports it). The app's installer has no override, so a fresh install from the catalog entry would fail the same way: this is **not fixed** (needs either a fork of `descript-audio-codec` that depends on `tts-webui.descript-audiotools`, or the extension's `requirements` string carrying the override). Also found: `torchaudio.save` in torch 2.11 goes through torchcodec and needs FFmpeg DLLs on PATH (it raised in a bare run), so the extension now writes the wav with scipy.
-
-**Code fixes in the extension (local commit `72b008e` plus a follow-up, repo `tts_webui_extension.stable_audio`):** sample rate and window come from the loaded model's config (Open Small: 44100 Hz, `sample_size` 524288 = 11.9 s; the old hardcoded 32000/1920000 is gone, so the likely sample-rate bug from section 2 is fixed; the old code was never run, so the slow-playback effect itself was not observed); the generation window follows `seconds_total` and the output is trimmed to it; the sampler defaults come from the model (Open Small config: rectified flow, `pingpong`, 8 steps, CFG 1, sigma_max 1; Open 1.0 keeps `dpmpp-3m-sde`, 100 steps, CFG 7), and `pingpong` was added to the sampler list; conditioning only sends `seconds_start` when the model has it; unload really frees the model; new endpoints `stable_audio_status`, `stable_audio_load_model` (with `api_name`), `stable_audio_unload_model`; half precision defaults to on only for compute capability 7.0 or newer; each run records its timing and peak GPU memory.
-
-**Repo fixes (commit on `epic/sfx`):** the React page has Model select, Load (applies the model's defaults and window in the same click), Unload, Refresh, a status line with the last run's timing and memory, a repository and token field with a Download button and the licence note; host routes for status/load/unload; `/api/go-data/model-download` takes an optional `files` list (array or comma-separated string; 4.85 GB instead of 15.7 GB for Open 1.0, 1.68 GB for Open Small, plus the config) and its gated error now says to accept the terms on the model page and paste a read token; it was added to the extension-page allowlist (`ext_pages.go`), which lets any installed extension page start a Hub download, a decision for Rob. Lite Go tests for the downloader pass. **Not run live:** the page against a running app (the shared app is Rob's running binary; I did not start a second instance), the Go routes against the engine, and the gated download itself (no token).
-
-**Generation, 3 clips and a repeat, GTX 1070 8 GB, sampler `pingpong`, 8 steps, CFG 1, fixed seeds, run alone under the shared GPU lock (torch 2.11.0+cu126):**
-
-| Clip (prompt, requested seconds) | Output | fp32 compute s (RTF) | fp32 peak GPU | fp16 compute s (RTF) | fp16 peak GPU |
-|---|---|---|---|---|---|
-| dog barking next to a waterfall, 6 s, first call (cold kernels) | 6.00 s, 44.1 kHz, stereo | 1.54 s (0.256) | 2.79 GB | 1.38 s (0.230) | 2.11 GB |
-| the same, second call (warm) | 6.00 s | 0.77 s (0.129) | 2.79 GB | 0.70 s (0.116) | 2.11 GB |
-| tight snare drum hit, 2 s | 2.00 s | 0.52 s (0.257) | 2.31 GB | 0.49 s (0.243) | 1.63 GB |
-| rain on a tin roof with distant thunder, 10 s | 10.00 s | 1.08 s (0.108) | 3.26 GB | 1.00 s (0.100) | 2.58 GB |
-
-RTF here is compute seconds per audio second (lower is faster), measured around `generate_cond` (T5, 8 diffusion steps, decode, trim, wav write), model already loaded. Weights on the GPU after load: **1.68 GB fp32, 1.00 GB fp16**. Model load time (disk to GPU, T5 included): 22.6 to 29.6 s. All six wavs are valid (frames match the requested length, 44.1 kHz stereo, no NaN, non-silent: RMS about 4,600 to 4,900 for the 6 s and 10 s clips, 1,186 for the 2 s one). I did not listen to them; the clips are in the session scratchpad, not in the repo.
-
-**What this says against section 5's estimates:** Open Small is faster than I estimated (0.1 to 0.13 against 0.1 to 0.2) and peaks at **3.26 GB fp32 for 10 s, 2.58 GB fp16** (published H100 figure: 4.06 GB; the window here follows the requested length, which the paper's runs did not). **fp16 was not slower on the 1070**: 7 to 10 % faster, and 0.7 GB smaller, so the dtype choice matters for memory, not for speed, on this card; the extension's compute-capability default (fp32 on a 1070) is therefore conservative, and the page toggle exists. A 2 s clip costs about 0.5 s, so a fixed overhead of roughly 0.4 s (T5 and decode) dominates short sound effects. Host RAM was not measured. Open 1.0 was not run.
+**Not part of this, noticed:** `frontend/node_modules` in the shared checkout lacks `@emotion/react`, so `vite build` fails there and the running dev server answered 504 for the engine page; `npm ci` in `frontend/` should fix it. `frontend/out` dates from 2026-11-30.
 
 ## Sources
 

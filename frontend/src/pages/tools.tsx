@@ -44,6 +44,12 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
         href: "/tools/daw",
         tags: ["Editor"],
       },
+      {
+        title: "Synth",
+        description: "Play and render instruments: notes or a MIDI file on a SoundFont, or a Tone.js patch.",
+        href: "/tools/synth",
+        tags: ["Generator"],
+      },
     ],
   },
   {

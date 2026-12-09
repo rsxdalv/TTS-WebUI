@@ -110,6 +110,12 @@ def _get_mapped_args(inputs: dict, list_args):
 
 
 def dictionarize(fn, inputs: dict, outputs: dict, **kwargs):
+    # The call boundary applies seed, naming, wav, metadata (generation/effects.py);
+    # a function a legacy decorator stack already finished passes through.
+    from tts_webui.generation import with_effects
+
+    fn = with_effects(fn)
+
     def unmap_outputs(result_dict):
         return {v: result_dict[k] for k, v in outputs.items()}
 
@@ -184,6 +190,11 @@ def _apply_sig_with_defaults(fn, input_dict, original_fn=None):
 
 
 def dictionarize_wraps(fn, inputs: dict, outputs: dict, **kwargs):
+    from tts_webui.generation import with_effects
+
+    original_fn = fn
+    fn = with_effects(fn)
+
     def unmap_outputs(result_dict):
         return {v: result_dict[k] for k, v in outputs.items()}
 
@@ -198,7 +209,7 @@ def dictionarize_wraps(fn, inputs: dict, outputs: dict, **kwargs):
                 ):
                     yield unmap_outputs(result_dict)
 
-            return _apply_sig_with_defaults(gen_wrapper, inputs, original_fn=fn)
+            return _apply_sig_with_defaults(gen_wrapper, inputs, original_fn=original_fn)
         else:
             # @functools.wraps(fn)
             def wrapper(*list_args):
@@ -207,7 +218,7 @@ def dictionarize_wraps(fn, inputs: dict, outputs: dict, **kwargs):
                 result_dict = fn(**_get_mapped_args(inputs, list_args), outputs=outputs)
                 return unmap_outputs(result_dict)
 
-            return _apply_sig_with_defaults(wrapper, inputs, original_fn=fn)
+            return _apply_sig_with_defaults(wrapper, inputs, original_fn=original_fn)
 
     return {
         "fn": get_wrapper(),

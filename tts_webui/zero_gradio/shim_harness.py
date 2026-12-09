@@ -134,6 +134,10 @@ def make_app(blocks) -> FastAPI:
         )
     runs: dict[str, "queue.Queue"] = {}
 
+    from tts_webui.generation import models
+
+    models.register(app)  # GET /models, POST /models/unload
+
     @app.get("/config")
     def config():
         return blocks.config()

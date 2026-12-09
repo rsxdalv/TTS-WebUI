@@ -133,7 +133,7 @@ class _Block:
         return {
             "id": self._id,
             "type": self._type,
-            "props": _jsonable({**self._config_defaults, **_clean(self.props)}),
+            "props": _jsonable(_config_props({**self._config_defaults, **_clean(self.props)})),
         }
 
     def as_update(self) -> dict:
@@ -154,6 +154,20 @@ def _clean(props: dict) -> dict:
         out["choices"] = [
             list(c) if isinstance(c, (tuple, list)) else [c, c] for c in out["choices"]
         ]
+    return out
+
+
+# props Gradio stores as a list when the caller passed one string
+_LIST_PROPS = ("elem_classes", "sources")
+
+
+def _config_props(props: dict) -> dict:
+    """What Gradio's /config holds for the props a caller passed: a prop that is None is left out, and a string given for a
+    list prop is a one-item list. (as_update keeps None: a handler that returns gr.Dropdown(value=None) means "set it to None".)"""
+    out = {k: v for k, v in props.items() if v is not None}
+    for k in _LIST_PROPS:
+        if isinstance(out.get(k), str):
+            out[k] = [out[k]]
     return out
 
 
@@ -321,12 +335,17 @@ class Blocks(_Container):
 
     def __enter__(self):
         global _current_blocks
-        _current_blocks = self
+        # A `with gr.Blocks():` inside another one (cosyvoice builds each sub-tab that way) is transparent in Gradio: its
+        # components and events belong to the outer Blocks, under whatever container is open. Leave the outer one current.
+        self._nested = _current_blocks is not None and _current_blocks is not self
+        if not self._nested:
+            _current_blocks = self
         return self
 
     def __exit__(self, *exc):
         global _current_blocks
-        _current_blocks = None
+        if not getattr(self, "_nested", False):
+            _current_blocks = None
         return False
 
     def launch(self, *a, **k):  # the real one starts a server

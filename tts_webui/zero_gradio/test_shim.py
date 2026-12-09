@@ -201,6 +201,55 @@ class ShimConfig(unittest.TestCase):
             out["update"], {"__type__": "update", "value": "Interrupt next chunk"}
         )
 
+    def test_a_blocks_inside_a_blocks_is_transparent_like_gradios(self):
+        # cosyvoice builds each sub-tab with its own `with gr.Blocks():` inside the outer one
+        out = run_shim(
+            """
+            def inner(n):
+                with gr.Blocks():
+                    t = gr.Textbox(label=f"in{n}")
+                    btn = gr.Button("go")
+                    btn.click(lambda x: x, t, t, api_name=f"go{n}")
+            with gr.Blocks() as app:
+                gr.Markdown("top")
+                with gr.Tabs():
+                    with gr.Tab("a"):
+                        inner(1)
+                    with gr.Tab("b"):
+                        inner(2)
+                gr.Markdown("bottom")
+            cfg = app.config()
+            types = {c["id"]: (c["type"], c["props"].get("label") or c["props"].get("value")) for c in cfg["components"]}
+            def walk(n):
+                return [types.get(n["id"])] + [walk(k) for k in n.get("children", [])]
+            print(json.dumps({"tree": walk(cfg["layout"]), "api": [d["api_name"] for d in cfg["dependencies"]],
+                              "after": gr._current_blocks is None}))
+            """
+        )
+        flat = json.dumps(out["tree"])
+        self.assertLess(flat.index('"in1"'), flat.index('"in2"'))
+        self.assertLess(flat.index('"in2"'), flat.index('"bottom"'))
+        self.assertEqual(out["api"], ["go1", "go2"])
+        self.assertTrue(out["after"])  # leaving the outer Blocks ends the build
+
+    def test_config_props_are_normalized_like_gradios(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b3:
+                a = gr.Audio(label="A", sources="upload", elem_classes="x", value=None)
+                d = gr.Dropdown(["p", "q"], label="D", info=None)
+                btn = gr.Button("B", elem_classes=["q", "r"])
+            comps = {c["id"]: c["props"] for c in b3.config()["components"]}
+            print(json.dumps({"a": comps[a._id], "d": comps[d._id], "b": comps[btn._id], "upd": d.as_update()}))
+            """
+        )
+        self.assertEqual(out["a"]["sources"], ["upload"])
+        self.assertEqual(out["a"]["elem_classes"], ["x"])
+        self.assertNotIn("value", out["a"])  # None props are left out, as Gradio's /config does
+        self.assertNotIn("info", out["d"])
+        self.assertEqual(out["b"]["elem_classes"], ["q", "r"])
+        self.assertIn("info", out["upd"])  # but an update keeps an explicit None
+
     def test_an_icon_button_is_an_iconbutton_like_gradios_config(self):
         out = run_shim(
             """

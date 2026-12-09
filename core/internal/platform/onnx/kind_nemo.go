@@ -24,7 +24,7 @@ func init() {
 		Match: func(e modelcatalog.Entry) bool {
 			return strings.HasPrefix(e.Kind, "nemo-") && !IsStreaming(e.Name)
 		},
-		Refuse:    refuseFP16,
+		Refuse:    refuseFP16Nemo,
 		Program:   "sherpa-onnx-offline",
 		InputRate: 16000,
 		Mono:      true,

@@ -47,9 +47,7 @@ func TestStreamingMatchesTheStreamingAssets(t *testing.T) {
 			t.Errorf("%s: kind %q, want %q", name, got, want)
 		}
 	}
-	if n := NeedForEntry(modelcatalog.NewEntry("asr-models", "sherpa-onnx-streaming-zipformer-zh-fp16-2025-06-30.tar.bz2")); n.Runnable || n.Reason == "" {
-		t.Errorf("fp16 should be refused with a reason: %+v", n)
-	}
+	// the fp16 streaming builds run (kind_fp16_asr_test.go)
 }
 
 // The files of each way of loading, in a folder named as the installer names it,

@@ -119,10 +119,11 @@ func asrKind(name string, match func(modelcatalog.Entry) bool) Kind {
 	}
 }
 
-// refuseFP16Asr: the fp16 builds are not tried on the CPU runtime.
+// refuseFP16Asr: an fp16 build runs only where it was tried on the CPU runtime (see
+// kind_fp16_asr.go): FunASR-nano fp16 did; FireRed large fp16 (2 GB) was not run.
 func refuseFP16Asr(e modelcatalog.Entry) string {
-	if strings.Contains(strings.ToLower(e.Name), "-fp16-") {
-		return "fp16 models are not tried on the CPU runtime: use the int8 or default one"
+	if isFP16Asr(e) && !strings.Contains(strings.ToLower(e.Name), "funasr-nano") {
+		return refuseFP16FireRed(e)
 	}
 	return ""
 }

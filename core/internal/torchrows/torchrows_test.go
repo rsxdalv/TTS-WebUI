@@ -47,7 +47,7 @@ func TestOnlyNVIDIAGetsXformers(t *testing.T) {
 }
 
 func TestChoicesPerOS(t *testing.T) {
-	if got := Choices("windows"); !reflect.DeepEqual(got, []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom}) {
+	if got := Choices("windows"); !reflect.DeepEqual(got, []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.NVIDIAKepler, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom}) {
 		// Apple's default row is pypi, which exists on every OS: the choice is
 		// offered (and the detector only proposes it on Apple silicon).
 		t.Errorf("windows: %v", got)
@@ -161,5 +161,125 @@ func TestNVIDIALegacyInstallsCu126WithoutXformers(t *testing.T) {
 	}
 	if found != 2 {
 		t.Errorf("choices %v", Choices("windows"))
+	}
+}
+
+// Detect decides from the CUDA compatibility table: the main row's build, else the
+// legacy row's, else CPU.
+func TestDetectFollowsTheCompatibilityTable(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	cases := []struct {
+		name, smiLine string
+		want          gpu.Label
+		reason        string // a part of the reason, if one is checked
+	}{
+		{"Tesla K80 (3.7): a GPU fallback that may be broken", "NVIDIA Tesla K80, 3.7", gpu.NVIDIAKepler, "best-effort fallback and may be broken; CPU is the safe choice"},
+		{"Kepler 3.5: no build, use the CPU", "NVIDIA GeForce GTX 780, 3.5", gpu.CPU, "GTX 780 (Kepler, compute capability 3.5): CUDA is not supported for this card"},
+		{"Kepler GT 710", "NVIDIA GeForce GT 710, 3.5", gpu.CPU, "so use the CPU"},
+		{"Kepler 3.0", "NVIDIA GeForce GTX 680, 3.0", gpu.CPU, "compute capability 3.0"},
+		{"Fermi", "NVIDIA GeForce GTX 580, 2.0", gpu.CPU, "no torch CUDA build has kernels for it, so CPU is proposed"},
+		{"Maxwell", "NVIDIA GeForce GTX 980, 5.2", gpu.NVIDIALegacy, "GTX 980 (Maxwell): cu128 has no kernels for it, so torch cu126 is proposed"},
+		{"Pascal", "NVIDIA GeForce GTX 1070, 6.1", gpu.NVIDIALegacy, ""},
+		{"Volta", "NVIDIA TITAN V, 7.0", gpu.NVIDIALegacy, ""},
+		{"Turing", "NVIDIA GeForce RTX 2070, 7.5", gpu.NVIDIA, ""},
+		{"A100", "NVIDIA A100-SXM4-40GB, 8.0", gpu.NVIDIA, ""},
+		{"RTX 3090", "NVIDIA GeForce RTX 3090, 8.6", gpu.NVIDIA, ""},
+		{"RTX 4090", "NVIDIA GeForce RTX 4090, 8.9", gpu.NVIDIA, ""},
+		{"H100", "NVIDIA H100 80GB HBM3, 9.0", gpu.NVIDIA, ""},
+		{"B200", "NVIDIA B200, 10.0", gpu.NVIDIA, ""},
+		{"RTX 5090", "NVIDIA GeForce RTX 5090, 12.0", gpu.NVIDIA, ""},
+		{"nvidia-smi prints [N/A]", "NVIDIA GeForce RTX 3060, [N/A]", gpu.NVIDIA, ""},
+	}
+	for _, c := range cases {
+		stubSMI(t, map[string]string{"name,compute_cap": c.smiLine + "\n"})
+		d := Detect(context.Background(), "windows", "amd64", smi)
+		if d.Label != c.want {
+			t.Errorf("%s: got %v, want %s", c.name, d, c.want)
+		}
+		if !strings.Contains(d.Reason, c.reason) {
+			t.Errorf("%s: reason %q lacks %q", c.name, d.Reason, c.reason)
+		}
+	}
+}
+
+// Whatever Detect proposes for a card must be a choice the OS can install, and for
+// the NVIDIA ones a row whose build covers the card.
+func TestDetectedNVIDIARowsCoverTheCard(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	for _, cap := range []string{"5.0", "6.1", "7.0", "7.5", "8.0", "8.6", "8.9", "9.0", "10.0", "12.0", "12.1"} {
+		stubSMI(t, map[string]string{"name,compute_cap": "NVIDIA test card, " + cap + "\n"})
+		d := Detect(context.Background(), "linux", "amd64", smi)
+		row, err := Default(d.Label, "linux")
+		if err != nil {
+			t.Errorf("cap %s: %s has no row: %v", cap, d.Label, err)
+			continue
+		}
+		b, ok := CUDABuildByTag(row.Name)
+		if !ok || !b.Supports(mustCap(t, cap)) {
+			t.Errorf("cap %s: row %s does not cover the card", cap, row.Name)
+		}
+	}
+}
+
+// Drivers too old to answer compute_cap (the last Kepler branch may be one) leave only
+// the name: a Tesla K80 is the fallback row, the other Kepler cards are CPU, and the
+// names that only look like Kepler keep what they had.
+func TestDetectKeplerByName(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	cases := map[string]gpu.Label{
+		"Tesla K80":                      gpu.NVIDIAKepler,
+		"NVIDIA Tesla K40c":              gpu.CPU,
+		"Tesla K20m":                     gpu.CPU,
+		"NVIDIA GeForce GTX 780 Ti":      gpu.CPU,
+		"NVIDIA GeForce GTX 770":         gpu.CPU,
+		"NVIDIA GeForce GTX TITAN":       gpu.CPU,
+		"NVIDIA GeForce GTX TITAN Black": gpu.CPU,
+		"NVIDIA GeForce GT 710":          gpu.CPU,
+		"NVIDIA GeForce GTX 750 Ti":      gpu.NVIDIALegacy, // Maxwell, not Kepler
+		"NVIDIA GeForce GTX TITAN X":     gpu.NVIDIALegacy, // Maxwell
+		"NVIDIA GeForce GTX 1070":        gpu.NVIDIALegacy,
+		"NVIDIA GeForce GTX 1650":        gpu.NVIDIA,
+		"NVIDIA GeForce GTX 1660":        gpu.NVIDIA,
+		"NVIDIA GeForce RTX 3090":        gpu.NVIDIA,
+	}
+	for name, want := range cases {
+		stubSMI(t, map[string]string{"name": name + "\n"})
+		if d := Detect(context.Background(), "linux", "amd64", smi); d.Label != want {
+			t.Errorf("%s: got %v, want %s", name, d, want)
+		}
+	}
+}
+
+func TestKeplerRow(t *testing.T) {
+	for _, goos := range []string{"windows", "linux"} {
+		r, err := Default(gpu.NVIDIAKepler, goos)
+		if err != nil {
+			t.Fatalf("%s: %v", goos, err)
+		}
+		want := "torch==2.7.1+cu118 torchvision torchaudio==2.7.1+cu118 --index-url https://download.pytorch.org/whl/cu118"
+		if got := strings.Join(r.InstallArgs(), " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", goos, got, want)
+		}
+		if r.Xformers != "" || r.Torchcodec != "0.5.0" || r.TorchcodecArg() != "torchcodec==0.5.0" {
+			t.Errorf("%s: xformers %q torchcodec %q", goos, r.Xformers, r.Torchcodec)
+		}
+	}
+	if _, err := Default(gpu.NVIDIAKepler, "darwin"); err == nil {
+		t.Error("no cu118 on darwin")
+	}
+	// Every other row takes the newest torchcodec, as it always did.
+	for _, r := range Rows("linux") {
+		if r.Name != "cu118" && r.TorchcodecArg() != "torchcodec" {
+			t.Errorf("row %s pins torchcodec %q", r.Name, r.Torchcodec)
+		}
+	}
+}
+
+// Each row's packages name the torch version the row says it installs.
+func TestRowPackagesNameTheirTorch(t *testing.T) {
+	for _, r := range rows {
+		if r.Torch == "" || !strings.HasPrefix(r.Packages[0], "torch=="+r.Torch) {
+			t.Errorf("row %s: torch %q, packages %v", r.Name, r.Torch, r.Packages)
+		}
 	}
 }

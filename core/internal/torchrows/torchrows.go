@@ -18,11 +18,18 @@ import (
 
 // The versions.
 const (
-	TorchVersion    = "2.11.0"
-	CUDAVersion     = "12.8"
-	CUDATag         = "cu128"
-	ROCmTag         = "rocm7.2" // ROCM_VERSION_TAG["2.11.0"]
-	XformersVersion = "0.0.35"  // NVIDIA only
+	TorchVersion  = "2.11.0"
+	CUDAVersion   = "12.8"
+	CUDATag       = "cu128"
+	LegacyCUDATag = "cu126" // the build of the NVIDIALegacy row: Maxwell, Pascal and Volta
+	KeplerCUDATag = "cu118" // the build of the NVIDIAKepler row: the last with sm_37 (a Tesla K80)
+	// KeplerTorchVersion is the newest torch on cu118 (the index ends there), and
+	// KeplerTorchcodec the torchcodec that loads against it: 0.5.0 decodes audio with torch
+	// 2.7.1, while 0.11.0 and newer fail with an undefined symbol (checked 2026-12-09).
+	KeplerTorchVersion = "2.7.1"
+	KeplerTorchcodec   = "0.5.0"
+	ROCmTag            = "rocm7.2" // ROCM_VERSION_TAG["2.11.0"]
+	XformersVersion    = "0.0.35"  // NVIDIA only
 
 	// TorchcodecIndex is where torchcodec comes from on every row.
 	TorchcodecIndex = "https://download.pytorch.org/whl/cpu"
@@ -30,9 +37,12 @@ const (
 
 // Row is one torch build.
 type Row struct {
-	Name     string   // "cu128", "cpu", "rocm7.2", "xpu", "pypi"
-	Packages []string // torch, torchvision, torchaudio with their pins
-	IndexURL string   // "" means the default index
+	Name  string // "cu128", "cpu", "rocm7.2", "xpu", "pypi"
+	Torch string // the torch version the row installs
+	// Torchcodec pins the torchcodec that goes with this row's torch; "" takes the newest.
+	Torchcodec string
+	Packages   []string // torch, torchvision, torchaudio with their pins
+	IndexURL   string   // "" means the default index
 	// Xformers is the requirement installed after torch ("" = none).
 	Xformers string
 	// OS lists the GOOS values the row exists for.
@@ -44,7 +54,7 @@ type Row struct {
 
 var rows = []Row{
 	{
-		Name: CUDATag,
+		Name: CUDATag, Torch: TorchVersion,
 		Packages: []string{"torch==" + TorchVersion + "+" + CUDATag, "torchvision",
 			"torchaudio==" + TorchVersion + "+" + CUDATag},
 		IndexURL: "https://download.pytorch.org/whl/" + CUDATag,
@@ -59,36 +69,48 @@ var rows = []Row{
 		// (cards below compute capability 7.5, which Detect proposes for them), and an
 		// entry can ask for it with "torch": "cu126" in extensions.json. No xformers:
 		// its wheel is for cu128.
-		Name: "cu126",
-		Packages: []string{"torch==" + TorchVersion + "+cu126", "torchvision",
-			"torchaudio==" + TorchVersion + "+cu126"},
-		IndexURL: "https://download.pytorch.org/whl/cu126",
+		Name: LegacyCUDATag, Torch: TorchVersion,
+		Packages: []string{"torch==" + TorchVersion + "+" + LegacyCUDATag, "torchvision",
+			"torchaudio==" + TorchVersion + "+" + LegacyCUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + LegacyCUDATag,
 		OS:       []string{"windows", "linux"},
 		ApproxMB: 3000,
 	},
 	{
-		Name:     "cpu",
+		// A best-effort GPU fallback for a Tesla K80 (3.7), which no current torch has
+		// kernels for: torch 2.7.1 on cu118, the newest on that index. It may be broken:
+		// engines are written for torch 2.11, and nothing here has run on a K80. It is the
+		// default of the gpu.NVIDIAKepler choice only. No xformers.
+		Name: KeplerCUDATag, Torch: KeplerTorchVersion, Torchcodec: KeplerTorchcodec,
+		Packages: []string{"torch==" + KeplerTorchVersion + "+" + KeplerCUDATag, "torchvision",
+			"torchaudio==" + KeplerTorchVersion + "+" + KeplerCUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + KeplerCUDATag,
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 3000,
+	},
+	{
+		Name: "cpu", Torch: TorchVersion,
 		Packages: []string{"torch==" + TorchVersion + "+cpu", "torchvision", "torchaudio==" + TorchVersion},
 		IndexURL: "https://download.pytorch.org/whl/cpu",
 		OS:       []string{"windows", "linux"},
 		ApproxMB: 400,
 	},
 	{
-		Name:     "rocm" + strings.TrimPrefix(ROCmTag, "rocm"),
+		Name: "rocm" + strings.TrimPrefix(ROCmTag, "rocm"), Torch: TorchVersion,
 		Packages: []string{"torch==" + TorchVersion, "torchvision", "torchaudio==" + TorchVersion},
 		IndexURL: "https://download.pytorch.org/whl/" + ROCmTag,
 		OS:       []string{"linux"},
 		ApproxMB: 6000,
 	},
 	{
-		Name:     "xpu",
+		Name: "xpu", Torch: TorchVersion,
 		Packages: []string{"torch==" + TorchVersion, "torchvision", "torchaudio==" + TorchVersion},
 		IndexURL: "https://download.pytorch.org/whl/test/xpu",
 		OS:       []string{"windows", "linux"},
 		ApproxMB: 2500,
 	},
 	{
-		Name:     "pypi",
+		Name: "pypi", Torch: TorchVersion,
 		Packages: []string{"torch==" + TorchVersion, "torchvision", "torchaudio==" + TorchVersion},
 		OS:       []string{"windows", "linux", "darwin"},
 		ApproxMB: 900,
@@ -139,7 +161,9 @@ func Default(l gpu.Label, goos string) (Row, error) {
 	case gpu.NVIDIA:
 		name = CUDATag
 	case gpu.NVIDIALegacy:
-		name = "cu126"
+		name = LegacyCUDATag
+	case gpu.NVIDIAKepler:
+		name = KeplerCUDATag
 	case gpu.CPU:
 		name = "cpu"
 		if goos == "darwin" {
@@ -164,7 +188,7 @@ func Default(l gpu.Label, goos string) (Row, error) {
 // Choices are the GPU choices that have a default row on an OS.
 func Choices(goos string) []gpu.Label {
 	var out []gpu.Label
-	for _, l := range []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.AMD, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom} {
+	for _, l := range []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.NVIDIAKepler, gpu.AMD, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom} {
 		if _, err := Default(l, goos); err == nil {
 			out = append(out, l)
 		}
@@ -179,6 +203,15 @@ func (r Row) InstallArgs() []string {
 		args = append(args, "--index-url", r.IndexURL)
 	}
 	return args
+}
+
+// TorchcodecArg is the requirement that installs the row's torchcodec: the newest, or
+// the one pinned for the row's torch.
+func (r Row) TorchcodecArg() string {
+	if r.Torchcodec == "" {
+		return "torchcodec"
+	}
+	return "torchcodec==" + r.Torchcodec
 }
 
 // Detected is what Detect found.
@@ -216,25 +249,28 @@ var smiQuery = func(ctx context.Context, smi, fields string) (string, error) {
 	return string(out), err
 }
 
-// detectNVIDIA reads the first GPU. It decides "older than Turing" from the
-// compute capability nvidia-smi reports (compute_cap, drivers since about 2022);
-// when the driver is too old to answer, from the card's name.
+// detectNVIDIA reads the first GPU. It decides from the compute capability
+// nvidia-smi reports (compute_cap, drivers since about 2022) and the CUDA
+// compatibility table (cudabuilds.go); when the driver is too old to answer, from
+// the card's name.
 func detectNVIDIA(ctx context.Context, smi string) (Detected, bool) {
 	if out, err := smiQuery(ctx, smi, "name,compute_cap"); err == nil {
 		line := strings.TrimSpace(strings.SplitN(out, "\n", 2)[0])
 		if i := strings.LastIndex(line, ","); i > 0 {
 			name, cap := strings.TrimSpace(line[:i]), strings.TrimSpace(line[i+1:])
 			if name != "" {
-				if gpu.ComputeCapBelowCU128(cap) {
-					return legacy(name, gpu.Family(cap)), true
-				}
-				return Detected{gpu.NVIDIA, name}, true
+				return detectByCap(name, cap), true
 			}
 		}
 	}
 	if out, err := smiQuery(ctx, smi, "name"); err == nil {
 		if name := strings.TrimSpace(strings.SplitN(out, "\n", 2)[0]); name != "" {
-			if gpu.NameBelowCU128(name) {
+			switch {
+			case gpu.NameIsTeslaK80(name):
+				return keplerFallback(name), true
+			case gpu.NameIsOtherKepler(name):
+				return noKeplerBuild(name, "3.0 or 3.5"), true
+			case gpu.NameBelowCU128(name):
 				return legacy(name, "older than Turing"), true
 			}
 			return Detected{gpu.NVIDIA, name}, true
@@ -243,8 +279,47 @@ func detectNVIDIA(ctx context.Context, smi string) (Detected, bool) {
 	return Detected{}, false
 }
 
+// detectByCap proposes the row whose CUDA build has kernels for the card: the main
+// row's, else the legacy row's, else none. A card no build covers (Kepler) gets CPU,
+// not a torch that reports CUDA as available and then fails on the first kernel.
+// A capability that is not a number (nvidia-smi prints [N/A] on some setups) is not
+// held against the card: it gets the main row, as it always did.
+func detectByCap(name, cap string) Detected {
+	c, ok := ParseCap(cap)
+	if !ok {
+		return Detected{gpu.NVIDIA, name}
+	}
+	if main, ok := CUDABuildByTag(CUDATag); ok && main.Supports(c) {
+		return Detected{gpu.NVIDIA, name}
+	}
+	if old, ok := CUDABuildByTag(LegacyCUDATag); ok && old.Supports(c) {
+		return legacy(name, gpu.Family(cap))
+	}
+	if k, ok := CUDABuildByTag(KeplerCUDATag); ok && k.Supports(c) {
+		return keplerFallback(name)
+	}
+	if gpu.Family(cap) == "Kepler" {
+		return noKeplerBuild(name, cap)
+	}
+	return Detected{gpu.CPU, fmt.Sprintf("%s (compute capability %s): no torch CUDA build has kernels for it, so CPU is proposed", name, cap)}
+}
+
+// keplerFallback is the proposal for a Tesla K80: GPU, said to be a fallback that may
+// be broken.
+func keplerFallback(name string) Detected {
+	return Detected{gpu.NVIDIAKepler, fmt.Sprintf("%s (Kepler, compute capability 3.7): only an older torch (%s on %s) has kernels for it. "+
+		"That is a best-effort fallback and may be broken; CPU is the safe choice", name, KeplerTorchVersion, KeplerCUDATag)}
+}
+
+// noKeplerBuild is the proposal for a Kepler card of compute capability 3.0 or 3.5: CPU,
+// with why. No torch CUDA build has kernels for it, the oldest wheels carry only 3.7.
+func noKeplerBuild(name, cap string) Detected {
+	return Detected{gpu.CPU, fmt.Sprintf("%s (Kepler, compute capability %s): CUDA is not supported for this card. "+
+		"No PyTorch build has kernels for it any more (the oldest still carry only 3.7, a Tesla K80), so use the CPU", name, cap)}
+}
+
 func legacy(name, family string) Detected {
-	return Detected{gpu.NVIDIALegacy, fmt.Sprintf("%s (%s): cu128 has no kernels for it, so torch cu126 is proposed", name, family)}
+	return Detected{gpu.NVIDIALegacy, fmt.Sprintf("%s (%s): "+CUDATag+" has no kernels for it, so torch %s is proposed", name, family, LegacyCUDATag)}
 }
 
 // DetectHere is Detect for this machine.

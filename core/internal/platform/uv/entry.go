@@ -148,7 +148,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	steps = append(steps,
 		uvStep{"venv", append([]string{"venv", venv, "--python", py, "--managed-python", "--no-python-downloads", "--allow-existing"}, cache...)},
 		uvStep{"torch", append(append([]string{}, pip...), row.InstallArgs()...)},
-		uvStep{"torch", append(append([]string{}, pip...), "torchcodec", "--index-url="+torchrows.TorchcodecIndex)},
+		uvStep{"torch", append(append([]string{}, pip...), row.TorchcodecArg(), "--index-url="+torchrows.TorchcodecIndex)},
 	)
 	if row.Xformers != "" { // only the cu128 row: the wheel is built for cu128
 		steps = append(steps, uvStep{"torch", append(append([]string{}, pip...), row.Xformers)})
@@ -158,7 +158,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	id := func(group string) string { return e.Package + ":" + group }
 	// The plan is the caller's; a caller that made none is shown the steps as
 	// they come (the page adds an unknown id).
-	platform.Step(ctx, platform.StepEvent{ID: id("torch"), Label: fmt.Sprintf("Install torch %s (%s)", torchrows.TorchVersion, row.Name)})
+	platform.Step(ctx, platform.StepEvent{ID: id("torch"), Label: fmt.Sprintf("Install torch %s (%s)", row.Torch, row.Name)})
 	// While torch downloads, the requirements' wheels are fetched into the cache
 	// (prefetch.go); the requirements step waits for that to end.
 	wheels := id("wheels")

@@ -42,7 +42,7 @@ CORS_ORIGINS = [
 # Generated audio lives in a folder of this process only, removed when it exits.
 AUDIO_DIR = Path(tempfile.mkdtemp(prefix="tts-webui-shim-"))
 atexit.register(shutil.rmtree, AUDIO_DIR, ignore_errors=True)
-_files: dict[str, Path] = {}
+_files: dict[str, tuple[Path, str]] = {}  # id -> (file, media type)
 
 # Files the page uploads (a tokenizer, a reference clip) live in a folder of this process too. A call may name only a path
 # this route returned: the shim turns the page's FileData into that path for the extension's function (gr._from_wire).
@@ -93,19 +93,45 @@ def build_blocks(package: str):
     return blocks
 
 
-def _audio_sink(data: bytes, name: str) -> dict:
+# Types the page may show inline. Anything else (html, svg, scripts, ...) is stored as a plain download: a file an extension made
+# is served from the app's own origin and must never run there.
+_INLINE = (
+    "audio/",
+    "video/",
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+)
+
+
+def _safe_mime(mime: str) -> str:
+    return mime if mime.startswith(_INLINE) else "application/octet-stream"
+
+
+def _file_sink(data: bytes, name: str, mime: str = "audio/wav") -> dict:
+    """Keep a file the extension made (a clip, an image, a download) under an id and say where the page can fetch it."""
     fid = uuid.uuid4().hex
-    path = AUDIO_DIR / f"{fid}.wav"
+    suffix = "".join(ch for ch in Path(name or "").suffix if ch.isalnum() or ch == ".")[
+        :12
+    ]
+    path = AUDIO_DIR / f"{fid}{suffix}"
     path.write_bytes(data)
-    _files[fid] = path
+    mime = _safe_mime(mime)
+    _files[fid] = (path, mime)
     resolved = str(path.resolve())
     _uploads.add(resolved)  # an output may be the input of the next call
     return {
         "path": resolved,
         "url": f"/gradio_api/file/{fid}/{name}",
         "orig_name": name,
-        "mime_type": "audio/wav",
+        "mime_type": mime,
     }
+
+
+def _audio_sink(data: bytes, name: str) -> dict:
+    return _file_sink(data, name, "audio/wav")
 
 
 def _chunks(item, size: int = 1 << 20):
@@ -211,10 +237,19 @@ def make_app(blocks) -> FastAPI:
 
     @app.get("/gradio_api/file/{fid}/{name}")
     def file(fid: str, name: str):
-        path = _files.get(fid)
-        if path is None:
+        entry = _files.get(fid)
+        if entry is None:
             raise HTTPException(404)
-        return FileResponse(path, media_type="audio/wav")
+        path, mime = entry
+        inline = mime != "application/octet-stream"
+        return FileResponse(
+            path,
+            media_type=mime,
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                **({} if inline else {"Content-Disposition": "attachment"}),
+            },
+        )
 
     return app
 
@@ -227,6 +262,7 @@ def main() -> None:
     if not PORT:
         raise SystemExit("GRADIO_SERVER_PORT is not set")
     gr.audio_sink = _audio_sink
+    gr.file_sink = _file_sink
     app = make_app(build_blocks(PKG))
     uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
 

@@ -217,11 +217,16 @@ export const Rendered = ({ base }: { base: string }) => {
     let live = true;
     setError("");
     engine.load().then(
-      () => live && setLoaded(engine),
+      () => {
+        if (!live) return;
+        setLoaded(engine);
+        engine.start(); // the page is open: its load events run and its timers tick
+      },
       (e) => live && setError(String(e?.message ?? e))
     );
     return () => {
       live = false;
+      engine.stop();
     };
   }, [engine]);
   if (error) return <div className="p-3 text-sm text-red-600">{error}</div>;

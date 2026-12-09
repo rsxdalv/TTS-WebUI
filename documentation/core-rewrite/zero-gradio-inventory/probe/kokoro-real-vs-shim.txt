@@ -1,0 +1,22 @@
+types real : {'markdown': 2, 'row': 5, 'column': 2, 'textbox': 5, 'button': 4, 'dropdown': 3, 'form': 7, 'slider': 1, 'accordion': 3, 'group': 1, 'checkbox': 1, 'audio': 1, 'json': 1}
+types shim : {'markdown': 2, 'row': 5, 'column': 2, 'textbox': 5, 'button': 4, 'dropdown': 3, 'slider': 1, 'accordion': 3, 'group': 1, 'checkbox': 1, 'audio': 1, 'json': 1}
+REAL deps
+  ('lambda', ['button:Unload Model/click'], 0, 1, None, False)
+  ('kokoro_unload_model', ['none/then'], 0, 0, 0, False)
+  ('lambda_1', ['none/then'], 0, 1, 1, False)
+  ('download_unidic', ['button:Download UniDic Dict/click'], 0, 1, None, False)
+  ('tokenize_first', ['button:Tokenize/click'], 2, 1, None, False)
+  ('randomize_seed', ['button:Generate/click'], 2, 1, None, False)
+  ('kokoro', ['none/then'], 6, 4, 5, False)
+  ('call', ['none/load'], 0, 1, None, False)
+SHIM deps
+  ('lambda', ['button:Unload Model/click'], 0, 1, None, False)
+  ('kokoro_unload_model', ['none/then'], 0, 0, 0, False)
+  ('lambda_1', ['none/then'], 0, 1, 1, False)
+  ('download_unidic', ['button:Download UniDic Dict/click'], 0, 1, None, False)
+  ('tokenize_first', ['button:Tokenize/click'], 2, 1, None, False)
+  ('randomize_seed', ['button:Generate/click'], 2, 1, None, False)
+  ('kokoro', ['none/then'], 6, 4, 5, False)
+only real: []
+only shim: []
+0 prop value diffs; props only in real (keys): ['_selectable', 'allow_custom_value', 'autofocus', 'autoscroll', 'container', 'editable', 'elem_classes', 'equal_height', 'filterable', 'header_links', 'interactive', 'latex_delimiters', 'line_breaks', 'lines', 'loop', 'max_height', 'min_width', 'name', 'open', 'padding', 'preserved_by_key', 'recording', 'rtl', 'sanitize_html', 'scale', 'show_copy_button', 'show_indices', 'show_label', 'show_progress', 'show_reset_button', 'show_share_button', 'sources', 'stop_btn', 'streamable', 'streaming', 'submit_btn', 'type', 'variant', 'visible', 'waveform_options']

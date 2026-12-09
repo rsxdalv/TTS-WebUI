@@ -56,11 +56,14 @@ export class Engine {
       this.comps.set(c.id, c);
       if ("value" in c.props && c.props.value != null) this.values.set(c.id, c.props.value);
       else if (c.type === "textbox") this.values.set(c.id, ""); // an empty Gradio textbox sends "" not null
+      else if (c.type === "checkboxgroup") this.values.set(c.id, []); // and an empty group sends [] not null
     }
     this.bump();
   }
 
   comp = (id: number) => this.comps.get(id)!;
+  /** A `gr.State` is in a dependency's inputs and outputs, but the call API neither takes nor returns it: the backend keeps it. */
+  private isState = (id: number) => this.comps.get(id)?.type === "state";
   prop = (id: number, name: string) => {
     const o = this.overrides.get(id);
     return o && name in o ? o[name] : this.comp(id)?.props[name];
@@ -84,6 +87,30 @@ export class Engine {
     this.fire(id, "change");
   }
 
+  private timers: ReturnType<typeof setInterval>[] = [];
+
+  /**
+   * What Gradio does when a page opens: run the events that fire on `load` (a function given as a component's `value`), and tick
+   * the events of a `timer` (what `every=` makes) while it is active. `stop` ends the ticking.
+   */
+  start() {
+    this.stop();
+    for (const d of this.config.dependencies) {
+      if (d.targets.some(([, ev]) => ev === "load")) void this.run(d);
+      for (const [t, ev] of d.targets) {
+        if (ev !== "tick" || t == null || this.comp(t)?.type !== "timer") continue;
+        const secs = Number(this.prop(t, "value"));
+        if (!(secs > 0) || this.prop(t, "active") === false) continue;
+        this.timers.push(setInterval(() => !this.busy.has(d.id) && void this.run(d), secs * 1000));
+      }
+    }
+  }
+
+  stop() {
+    this.timers.forEach(clearInterval);
+    this.timers = [];
+  }
+
   fire(compId: number, event: string) {
     for (const d of this.config.dependencies)
       if (d.targets.some(([t, e]) => t === compId && e === event)) void this.run(d);
@@ -99,7 +126,7 @@ export class Engine {
     this.busy.add(dep.id);
     this.progress.delete(dep.id);
     this.bump();
-    const data = dep.inputs.map((i) => this.values.get(i));
+    const data = dep.inputs.filter((i) => !this.isState(i)).map((i) => this.values.get(i));
     let ok = true;
     try {
       this.log(dep.api_name, "->", JSON.stringify(data));
@@ -162,7 +189,7 @@ export class Engine {
   }
 
   private apply(dep: Dep, outs: any[]) {
-    dep.outputs.forEach((id, k) => {
+    dep.outputs.filter((id) => !this.isState(id)).forEach((id, k) => {
       const v = outs[k];
       if (v && typeof v === "object" && v.__type__ === "update") {
         const { __type__, value, ...rest } = v;

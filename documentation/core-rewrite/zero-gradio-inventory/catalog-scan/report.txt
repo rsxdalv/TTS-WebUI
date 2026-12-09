@@ -1,0 +1,172 @@
+repos 55 with gradio 55 with bundled ui/page.json 12
+
+== gradio names (repos using; S=shim, R=renderer)
+  Blocks                 53 S-
+  Button                 53 SR
+  Row                    51 SR
+  Markdown               50 SR
+  Audio                  48 SR
+  Column                 48 SR
+  Textbox                46 SR
+  Tab                    38 SR
+  Dropdown               35 SR
+  Slider                 32 SR
+  JSON                   24 SR
+  Accordion              21 SR
+  Checkbox               19 SR
+  Radio                  15 SR
+  Tabs                   15 SR
+  Error                  13 S-
+  Number                 11 SR
+  Progress               10 S-
+  update                  9 S-
+  File                    6 SR
+  Group                   6 SR
+  HTML                    5 SR
+  Image                   5 --
+  Info                    4 S-
+  State                   4 --
+  Warning                 4 S-
+  Dataframe               3 --
+  Examples                3 --
+  Files                   2 --
+  Gallery                 2 -R
+  TabItem                 2 SR
+  TextArea                2 --
+  CheckboxGroup           1 --
+  Code                    1 --
+  ColorPicker             1 --
+  DownloadButton          1 --
+  Label                   1 --
+  List                    1 --
+  SelectData              1 --
+  Text                    1 --
+  Video                   1 --
+  make_waveform           1 --
+  themes                  1 --
+
+== events
+  click            46 shim
+  then             24 shim
+  change           18 shim
+  blur              1 shim
+  select            1 shim
+  submit            1 shim
+  upload            1 shim
+
+== event kwargs
+  show_progress         3
+  preprocess            2
+  queue                 2
+  batch                 1
+  concurrency_limit     1
+  max_batch_size        1
+
+== flags
+  launch()             54
+  Blocks()             53
+  gr.Error             13
+  .load(               11
+  Progress             10
+  gr.update             9
+  Info/Warning          7
+  elem_id               6
+  elem_classes          5
+  queue()               5
+  State                 4
+  Examples              3
+  css=                  2
+  decorator_fn          2
+  component **kwargs    1
+
+== handler kinds {'def': 138, 'ref': 28, 'lambda': 60, 'none': 32}
+generators: 8
+   ('tts_webui_extension.demucs', 'tts_webui_extension/demucs/main.py', 'demucs_audio')
+   ('tts_webui_extension.gpt_sovits', 'tts_webui_extension/gpt_sovits/gradio_app.py', 'download_gpt_sovits_models')
+   ('tts_webui_extension.gpt_sovits', 'tts_webui_extension/gpt_sovits/gradio_app.py', 'download_trained_models')
+   ('tts_webui_extension.gpt_sovits', 'tts_webui_extension/gpt_sovits/gradio_app.py', 'get_audio')
+   ('tts_webui_extension.pip_install_ui', 'tts_webui_extension/pip_install_ui/main.py', 'install_package')
+   ('tts_webui_extension.pip_install_ui', 'tts_webui_extension/pip_install_ui/main.py', 'uninstall_package')
+   ('tts_webui_extension.vibevoice', 'tts_webui_extension/vibevoice/main.py', 'generate_podcast_wrapper')
+   ('tts_webui_extension.vibevoice', 'tts_webui_extension/vibevoice/main.py', 'download_voices')
+
+== custom gradio_* packages {'gradio_app': 15, 'gradio_interface': 1, 'gradio_dict_decorator': 15, 'gradio_iconbutton': 7, 'gradio_module': 3, 'gradio_builder': 1, 'gradio_components': 1, 'gradio_port': 1, 'gradio_api': 3, 'gradio_client': 3, 'gradio_process': 3, 'gradio_server_running': 2, 'gradio_ui': 1, 'gradio_progress': 1}
+
+== most-used component kwargs
+  Audio.label                    48
+  Textbox.label                  45
+  Button.variant                 41
+  Audio.type                     39
+  Dropdown.choices               33
+  Dropdown.label                 33
+  Slider.label                   32
+  Dropdown.value                 31
+  Slider.step                    31
+  Slider.value                   31
+  Textbox.lines                  31
+  Slider.maximum                 30
+  Slider.minimum                 30
+  Textbox.placeholder            29
+  Accordion.open                 21
+  JSON.visible                   21
+  Textbox.visible                21
+  Textbox.value                  20
+  Checkbox.label                 19
+  Checkbox.value                 19
+  Tab.id                         19
+  Radio.label                    15
+  Radio.value                    15
+  Textbox.interactive            13
+  Audio.sources                  12
+  Button.value                   11
+  Column.scale                   11
+  Number.label                   11
+  Number.value                   11
+  Row.equal_height               10
+  Audio.interactive               9
+  Slider.info                     9
+  Dropdown.interactive            8
+  JSON.label                      8
+  Radio.choices                   8
+  Audio.autoplay                  7
+  Dropdown.allow_custom_value     7
+  Textbox.info                    7
+  Audio.visible                   6
+  Button.size                     6
+  Checkbox.info                   6
+  File.label                      6
+  Button.scale                    5
+  Button.visible                  5
+  Dropdown.info                   5
+  Image.label                     5
+  Audio.elem_id                   4
+  Dropdown.show_label             4
+  Dropdown.type                   4
+  Number.minimum                  4
+  Number.precision                4
+  Radio.info                      4
+  Radio.type                      4
+  Row.visible                     4
+  Audio.elem_classes              3
+  Audio.streaming                 3
+  Button.elem_classes             3
+  Button.interactive              3
+  Dataframe.headers               3
+  Dropdown.container              3
+
+== arity mismatches (static) 12
+  ('OUTPUT-ARITY', 'ace_step', 'tts_webui_extension/ace_step/components.py', 893, 'sample_data', 'outputs=22 returns=[1]')
+  ('OUTPUT-ARITY', 'ace_step', 'tts_webui_extension/ace_step/components.py', 928, 'load_data', 'outputs=22 returns=[1]')
+  ('OUTPUT-ARITY', 'audiocraft_plus', 'tts_webui_extension/audiocraft_plus/main.py', 1778, 'predict_batched', 'outputs=2 returns=[1]')
+  ('OUTPUT-ARITY', 'bark', 'tts_webui_extension/bark/vocos_tab_bark.py', 63, 'get_audio', 'outputs=2 returns=[1]')
+  ('OUTPUT-ARITY', 'bark', 'tts_webui_extension/bark/voices/voices_tab.py', 177, 'rename_voice', 'outputs=3 returns=[1]')
+  ('OUTPUT-ARITY', 'bark', 'tts_webui_extension/bark/voices/voices_tab.py', 182, 'delete_voice', 'outputs=2 returns=[1]')
+  ('INPUT-ARITY', 'bark', 'tts_webui_extension/bark/voices/voices_tab.py', 247, 'select', 'inputs=1 params=2 required=2')
+  ('INPUT-ARITY', 'bark', 'tts_webui_extension/bark/voices/voices_tab.py', 263, 'select_gallery', 'inputs=1 params=2 required=2')
+  ('OUTPUT-ARITY', 'bark', 'tts_webui_extension/bark/voices/edit_metadata_ui.py', 28, 'save_metadata', 'outputs=2 returns=[1]')
+  ('OUTPUT-ARITY', 'fireredtts2', 'tts_webui_extension/fireredtts2/dialogue_ui.py', 111, '_change_prompt_input_visibility', 'outputs=4 returns=[1]')
+  ('OUTPUT-ARITY', 'riffusion', 'tts_webui_extension/riffusion/main.py', 257, 'predict', 'outputs=2 returns=[1]')
+  ('OUTPUT-ARITY', 'stable_audio', 'tts_webui_extension/stable_audio/main.py', 999, 'generate_cond_lazy', 'outputs=2 returns=[1]')
+
+== repos without gradio files: []
+== has_entry false (gradio but no extension__tts_generation_webui): []

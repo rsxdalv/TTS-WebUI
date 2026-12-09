@@ -1,9 +1,13 @@
-name: Update Full Repository Zip
+name: Update Installer Zip
 
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
+  # A pull request that changes this workflow builds and checks the zip and uploads
+  # it as a run artifact; only main publishes it.
+  pull_request:
+    paths: [".github/workflows/update-full-repo-zip.yaml"]
 
 jobs:
   update-zip:
@@ -11,29 +15,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout repository with full history
+      - name: Checkout repository
         uses: actions/checkout@v5
         with:
-          ref: main
-          fetch-depth: 0 # This ensures we get the full git history
-          # Do not write the job token into .git/config: the archive carries .git and is
-          # published. Nothing after this step needs git credentials (the release steps
-          # pass secrets.GITHUB_TOKEN to the GitHub API themselves).
+          # main, except for a pull request, which builds its own head.
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || 'main' }}
+          # Nothing after this step needs git credentials (the release steps pass
+          # secrets.GITHUB_TOKEN to the GitHub API themselves).
           persist-credentials: false
-
-      - name: Clear git settings
-        run: |
-          # Remove the [gc] section
-          git config --unset gc.auto || true
-          
-          # Remove the [http "https://github.com/"] section
-          git config --unset-all http.https://github.com/.extraheader || true
-          
-          # Verify the changes
-          git config --list
-
-          # Stop file mode changes from being included in the zip
-          # git config core.fileMode false
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -66,8 +55,8 @@ jobs:
 
       - name: Build the React UI export (frontend/out)
         # D32: the archive ships the export, so a new install needs no Node. build-static.js
-        # records this checkout's commit in out/_tts-export.json; the archive carries the
-        # same checkout's .git, so the launcher does not call the export stale.
+        # records this checkout's commit in out/_tts-export.json; the launcher compares it
+        # with archive.json's, so it does not call the export stale.
         working-directory: frontend
         run: |
           npm install
@@ -82,31 +71,35 @@ jobs:
           cat archive.json
           cp archive.json tts-webui-installer.json
 
-      - name: Refuse to publish credentials in .git
+      - name: Create the installer zip (what an install runs, not the repository)
+        # The launchers, the React UI export, the files the launcher and the engines read
+        # from the install folder, and the license notices. Not .git, the Go and React
+        # sources, the docs, tests or Docker files: an install is updated from this zip
+        # (core/internal/launcher/archive.go), never with git. A path added here must be
+        # one an install reads; a clone has the rest.
         run: |
           set -eu
-          # The archive carries .git, with the origin remote in .git/config, and it is
-          # published. Fail the job, rather than publish, if anything the job
-          # authenticated with is in there.
-          bad=0
-          if git config --local --list | grep -qiE 'extraheader|authorization|x-access-token|ghs_|ghp_|github_pat_|includeif'; then
-            echo "::error::.git/config carries credentials or a credential include"
-            bad=1
-          fi
-          # Everything of .git except the object store (binary, and content is public).
-          if grep -rIlE -i 'x-access-token|authorization: *(basic|bearer)|ghs_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}' --exclude-dir=objects .git; then
-            echo "::error::a credential is in the .git folder that goes into the archive"
-            bad=1
-          fi
-          [ "$bad" = 0 ] || exit 1
-          echo "No credentials in .git"
+          paths="LICENSE README.md archive.json start_tts_webui.command
+            tts-webui.exe tts-webui-linux-amd64 tts-webui-linux-arm64 tts-webui-macos-amd64 tts-webui-macos-arm64
+            core/THIRD_PARTY_NOTICES.md core/third_party/licenses
+            frontend/out frontend/public
+            tts_webui extensions engine-repos installer_scripts
+            data voices collections outputs-rvc"
+          for p in $paths; do
+            [ -e "$p" ] || { echo "::error::$p is not in the checkout, so it cannot go into the zip"; exit 1; }
+          done
+          zip -r -q tts-webui-installer.zip $paths -x "*/__pycache__/*"
+          unzip -l tts-webui-installer.zip | tail -1
+          ls -l tts-webui-installer.zip
 
-      - name: Create zip file with full git history
+      - name: Check the zip carries no repository files
         run: |
-          # The repository including .git (with .git/config, which holds the origin
-          # remote), the launchers, frontend/out and archive.json.
-          # Not the Node dependencies of the build, nor the published copy of archive.json.
-          zip -r tts-webui-installer.zip . -x "frontend/node_modules/*" "tts-webui-installer.json"
+          set -eu
+          if unzip -Z1 tts-webui-installer.zip | grep -E '^(\.git/|\.github/|core/(cmd|internal|react_ui_backend)/|frontend/(src|node_modules)/|documentation/|tests/)'; then
+            echo "::error::the installer zip carries repository files (above)"
+            exit 1
+          fi
+          echo "No repository files in the zip"
 
       - name: Check the license notices are in the archive
         # The launchers in this archive embed third-party code (core/THIRD_PARTY_NOTICES.md,
@@ -118,7 +111,40 @@ jobs:
           done
           echo "License notices are in the archive"
 
+      - name: Start the app from the extracted zip
+        # The zip alone has to run: extract it into an empty folder, start the Linux
+        # launcher and ask for the React UI's home page.
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/smoke"
+          mkdir -p "$dir"
+          unzip -q tts-webui-installer.zip -d "$dir"
+          cd "$dir"
+          ./tts-webui-linux-amd64 launch --start --no-browser > launcher.log 2>&1 &
+          pid=$!
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:7770/ -o home.html; then ok=1; break; fi
+            sleep 1
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          cat launcher.log
+          [ "$ok" = 1 ] || { echo "::error::the app did not answer on port 7770"; exit 1; }
+          grep -qi '<html' home.html || { echo "::error::port 7770 did not serve the React UI"; exit 1; }
+          echo "The extracted zip starts and serves the React UI"
+
+      - name: Upload the zip for review (pull request)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-webui-installer
+          path: |
+            tts-webui-installer.zip
+            tts-webui-installer.json
+
       - name: Delete existing asset if it exists
+        if: github.event_name != 'pull_request'
         uses: actions/github-script@v6
         continue-on-error: true
         with:
@@ -151,6 +177,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload ZIP to GitHub Release
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           files: |

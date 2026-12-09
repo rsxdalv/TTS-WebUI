@@ -51,9 +51,9 @@ type reactUIPlan struct {
 }
 
 // exportStale reports whether the static export comes from another commit than
-// the install's HEAD, for example after an Update that pulled new sources but
-// did not rebuild the export (R2-6). An export that recorded no commit, or an
-// install whose HEAD is unknown, is never called stale.
+// the install, for example after an Update that pulled new sources but did not
+// rebuild the export (R2-6). An export that recorded no commit, or an install
+// whose commit is unknown, is never called stale.
 func exportStale(root paths.Root) bool {
 	if !react_ui_backend.HasExport(root.Dir()) {
 		return false
@@ -63,8 +63,19 @@ func exportStale(root paths.Root) bool {
 	if !ok {
 		return false
 	}
-	head := gitHead(root)
+	head := installCommit(root)
 	return head != "" && commit != head
+}
+
+// installCommit is the commit the install's files come from: archive.json's for
+// an archive install, else git's HEAD. archive.json comes first because the
+// installer zip no longer carries .git: an install from an older zip keeps its
+// old .git after an Update, and its HEAD would call the new export stale.
+func installCommit(root paths.Root) string {
+	if a, ok := readArchiveInfo(root); ok {
+		return a.Commit
+	}
+	return gitHead(root)
 }
 
 // buildCommit reads the "commit" a build recorded (out/_tts-export.json). ok is

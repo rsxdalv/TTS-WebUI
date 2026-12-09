@@ -14,7 +14,7 @@ import (
 // committed asr-models list).
 func TestAsrTailMatches(t *testing.T) {
 	want := map[string]int{
-		"asr-dolphin": 4, "asr-omnilingual": 6, "asr-medasr": 3, "asr-telespeech": 2, "asr-zipa": 2,
+		"asr-dolphin": 4, "asr-omnilingual": 6, "asr-medasr": 2, "asr-w2v-bert": 1, "asr-telespeech": 2, "asr-zipa": 2,
 		"asr-tdnn": 1, "asr-firered-ctc": 1, "asr-firered": 3, "asr-funasr-nano": 3, "asr-qwen3": 3,
 		"asr-cohere": 1, "asr-icefall": 2,
 	}
@@ -115,8 +115,19 @@ func TestAsrTailRunArgsAndRefusals(t *testing.T) {
 		t.Error("the fp16 build is refused")
 	}
 	w2v := modelcatalog.NewEntry("asr-models", "sherpa-onnx-w2v-bert-ctc-gl-int8-2026-11-20.tar.bz2")
-	if r := asrTailKind(t, "asr-medasr").Refuse(w2v); !strings.Contains(r, RuntimeVersion) {
-		t.Errorf("w2v-bert: reason %q names no runtime", r)
+	// w2v-bert runs on v2.0.4 only: v1.13.8 and v2.0.3 reject it (testdata/help-v2)
+	wk := asrTailKind(t, "asr-w2v-bert")
+	if wk.Refuse(w2v) != "" || len(wk.Engines) != 1 || wk.Engines[0] != "v2.0.4" || !wk.Match(w2v) || asrTailKind(t, "asr-medasr").Match(w2v) {
+		t.Errorf("w2v-bert: refused %q, engines %v", wk.Refuse(w2v), wk.Engines)
+	}
+	if _, err := EngineArchive(wk.Engines[0], "windows", "amd64"); err != nil {
+		t.Errorf("the engine of w2v-bert is not pinned for Windows: %v", err)
+	}
+	if n := NeedForEntry(w2v); !n.Runnable || n.Engine != "v2.0.4" || n.Kind != "asr-w2v-bert" {
+		t.Errorf("w2v-bert need: %+v", n)
+	}
+	if got := wk.Args("d", Layout{RoleModel: "model.int8.onnx", RoleTokens: "tokens.txt"}); len(got) != 2 || !strings.HasPrefix(got[0], "--w2v-bert-ctc=") {
+		t.Errorf("w2v-bert args: %v", got)
 	}
 	if r := asrTailKind(t, "asr-medasr").Refuse(modelcatalog.NewEntry("asr-models", "sherpa-onnx-medasr-ctc-en-int8-2025-12-25.tar.bz2")); r != "" {
 		t.Errorf("medasr runs: %q", r)

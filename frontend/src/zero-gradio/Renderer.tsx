@@ -21,6 +21,7 @@ import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAud
 export const SUPPORTED_TYPES = new Set([
   "row", "column", "group", "form", "accordion", "tabs", "tabitem", "markdown", "textbox", "number",
   "slider", "checkbox", "dropdown", "radio", "button", "iconbutton", "audio", "file", "json", "html", "gallery",
+  "image", "video", "checkboxgroup", "label", "code", "colorpicker", "downloadbutton", "dataframe", "dataset", "state",
 ]);
 
 /** One thing a `gallery` shows: the file, what kind it is, and its caption. */
@@ -208,6 +209,205 @@ function AudioField({ id }: { id: number }) {
   );
 }
 
+/** An `image` or `video` component: the picture or clip for an output; a file picker with a preview for an input. */
+function MediaField({ id, kind }: { id: number; kind: "image" | "video" }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  const [mine, setMine] = React.useState<{ path: string; url: string }>();
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState("");
+  React.useEffect(() => () => void (mine && URL.revokeObjectURL(mine.url)), [mine]);
+  const val = e.values.get(id) as Partial<FileData> | null | undefined;
+  const url = (mine && val?.path === mine.path ? mine.url : e.fileUrl(val)) ?? undefined;
+  // an upload has a path on the backend but no address to show it from: the browser's own copy is shown
+  const input = isAudioInput(e.config, id, e.prop(id, "interactive"), e.comp(id).props.value);
+  const shownMedia = url ? (
+    kind === "image" ? (
+      <img src={url} alt={String(e.prop(id, "label") ?? "image")} className="max-h-96 w-full rounded-md border object-contain" />
+    ) : (
+      <video controls src={url} className="max-h-96 w-full rounded-md border" />
+    )
+  ) : (
+    <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no {kind} yet</div>
+  );
+  return (
+    <Field id={id}>
+      {shownMedia}
+      {input ? (
+        <div className="flex flex-col gap-1.5">
+          <Input
+            id={`c${id}`}
+            type="file"
+            accept={`${kind}/*`}
+            disabled={busy}
+            onChange={async (ev) => {
+              const picked = ev.target.files?.[0];
+              ev.target.value = "";
+              if (!picked) return;
+              setBusy(true);
+              setError("");
+              try {
+                const sent = await e.upload(picked);
+                setMine({ path: sent.path, url: URL.createObjectURL(picked) });
+                e.setValue(id, sent);
+                e.fire(id, "upload");
+              } catch (x) {
+                setError(x instanceof Error ? x.message : String(x));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          {val ? (
+            <Button size="sm" variant="ghost" className="h-6 w-fit px-2" onClick={() => (e.setValue(id, null), e.fire(id, "clear"))}>
+              Clear
+            </Button>
+          ) : null}
+          {error ? <p className="text-xs text-destructive">{error}</p> : null}
+        </div>
+      ) : null}
+    </Field>
+  );
+}
+
+type Table = { headers: string[]; data: unknown[][] };
+/** A `dataframe` value as a table: Gradio 5 sends {headers, data}; a bare list of rows is read too. */
+export const tableOf = (v: unknown): Table => {
+  if (Array.isArray(v)) return { headers: [], data: v.map((r) => (Array.isArray(r) ? r : [r])) };
+  if (v && typeof v === "object" && Array.isArray((v as Table).data)) {
+    const t = v as Partial<Table>;
+    return { headers: Array.isArray(t.headers) ? t.headers.map(String) : [], data: t.data!.map((r) => (Array.isArray(r) ? r : [r])) };
+  }
+  return { headers: [], data: [] };
+};
+
+/** A `dataframe`: a table. Editable where the tab reads it as an input; a cell typed as a number stays a number. */
+function DataframeField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  const t = tableOf(e.values.get(id));
+  const editable = e.prop(id, "interactive") !== false && e.config.dependencies.some((d) => d.inputs.includes(id));
+  const set = (r: number, c: number, text: string) => {
+    const was = t.data[r][c];
+    const data = t.data.map((row, i) => (i === r ? row.map((cell, j) => (j === c ? (typeof was === "number" && text.trim() !== "" && !Number.isNaN(Number(text)) ? Number(text) : text) : cell)) : row));
+    e.setValue(id, { headers: t.headers, data, metadata: null });
+  };
+  return (
+    <Field id={id}>
+      {t.data.length || t.headers.length ? (
+        <div className="max-h-96 overflow-auto rounded-md border">
+          <table className="w-full text-sm" data-testid="dataframe">
+            {t.headers.length ? (
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  {t.headers.map((h, i) => (
+                    <th key={i} className="px-2 py-1 font-medium">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            ) : null}
+            <tbody>
+              {t.data.map((row, r) => (
+                <tr key={r} className="border-t">
+                  {row.map((cell, c) => (
+                    <td key={c} className="px-2 py-1">
+                      {editable ? (
+                        <input className="w-full bg-transparent" value={String(cell ?? "")} onChange={(ev) => set(r, c, ev.target.value)} />
+                      ) : (
+                        String(cell ?? "")
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no rows</div>
+      )}
+    </Field>
+  );
+}
+
+/** A `dataset` (what `gr.Examples` makes): a table of samples; picking one fills the inputs, through the `load_example` event it carries. */
+function DatasetField({ id }: { id: number }) {
+  const e = useEngine();
+  useSyncExternalStore(e.subscribe, e.snapshot, e.snapshot);
+  const [page, setPage] = React.useState(0);
+  const samples = (Array.isArray(e.prop(id, "samples")) ? e.prop(id, "samples") : []) as unknown[][];
+  const headers = (Array.isArray(e.prop(id, "headers")) ? e.prop(id, "headers") : []) as (string | null)[];
+  const per = Math.max(1, Number(e.prop(id, "samples_per_page")) || 10);
+  const pages = Math.max(1, Math.ceil(samples.length / per));
+  const from = Math.min(page, pages - 1) * per;
+  const text = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  return (
+    <div className="flex flex-col gap-1.5" data-testid="dataset">
+      <Label>{String(e.prop(id, "label") ?? "Examples")}</Label>
+      <div className="overflow-auto rounded-md border">
+        <table className="w-full text-sm">
+          {headers.some(Boolean) ? (
+            <thead className="bg-muted/50 text-left">
+              <tr>
+                {headers.map((h, i) => (
+                  <th key={i} className="px-2 py-1 font-medium">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+          ) : null}
+          <tbody>
+            {samples.slice(from, from + per).map((row, i) => (
+              <tr
+                key={from + i}
+                tabIndex={0}
+                className="cursor-pointer border-t hover:bg-muted/50"
+                onClick={() => (e.setValue(id, from + i), e.fire(id, "click"))}
+                onKeyDown={(ev) => (ev.key === "Enter" || ev.key === " ") && (ev.preventDefault(), e.setValue(id, from + i), e.fire(id, "click"))}
+              >
+                {row.map((cell, j) => (
+                  <td key={j} className="max-w-xs truncate px-2 py-1">
+                    {text(cell)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {pages > 1 ? (
+        <div className="flex items-center gap-2 text-xs">
+          <Button size="sm" variant="ghost" className="h-6 px-2" disabled={from === 0} onClick={() => setPage(Math.max(0, from / per - 1))}>
+            Previous
+          </Button>
+          <span>
+            {from / per + 1} / {pages}
+          </span>
+          <Button size="sm" variant="ghost" className="h-6 px-2" disabled={from / per + 1 >= pages} onClick={() => setPage(from / per + 1)}>
+            Next
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The value of a `label`: Gradio 5 sends {label, confidences: [{label, confidence}]}; a plain string is read as the label. */
+export const labelOf = (v: unknown): { label: string; confidences: { label: string; confidence: number }[] } => {
+  if (typeof v === "string") return { label: v, confidences: [] };
+  const o = (v && typeof v === "object" ? v : {}) as { label?: unknown; confidences?: unknown };
+  const conf = Array.isArray(o.confidences) ? o.confidences : [];
+  return {
+    label: o.label == null ? "" : String(o.label),
+    confidences: conf
+      .filter((c): c is { label: unknown; confidence: unknown } => !!c && typeof c === "object")
+      .map((c) => ({ label: String(c.label), confidence: Math.max(0, Math.min(1, Number(c.confidence) || 0)) })),
+  };
+};
+
 /**
  * What a `gr.HTML` shows: the engine's markup in an iframe with an opaque origin (`sandbox=""`: no scripts, no forms, no same-origin)
  * under a policy that loads nothing from outside (no network, only inline styles and data: images). It never enters this page.
@@ -281,7 +481,7 @@ const CONTAINERS = new Set(["row", "column", "group", "form", "accordion", "tabs
 /** Is there anything to draw for this node? A container whose children are all hidden is hidden too, as in Gradio (a `form` of one hidden textbox is no column). */
 function shown(e: Engine, n: Node): boolean {
   const c = e.comp(n.id);
-  if (!c || e.prop(c.id, "visible") === false) return false;
+  if (!c || e.prop(c.id, "visible") === false || c.type === "state") return false; // a gr.State holds a value and draws nothing
   return CONTAINERS.has(c.type) ? (n.children ?? []).some((k) => shown(e, k)) : true;
 }
 
@@ -504,6 +704,86 @@ function Block({ node }: { node: Node }) {
             <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">no images yet</div>
           )}
         </Field>
+      );
+    }
+    case "state":
+      return null;
+    case "image":
+    case "video":
+      return <MediaField id={c.id} kind={c.type} />;
+    case "dataframe":
+      return <DataframeField id={c.id} />;
+    case "dataset":
+      return <DatasetField id={c.id} />;
+    case "checkboxgroup": {
+      const choices: [string, any][] = e.prop(c.id, "choices") ?? [];
+      const picked: unknown[] = Array.isArray(val) ? val : [];
+      return (
+        <Field id={c.id}>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {choices.map(([label, value], i) => (
+              <label key={i} className="flex items-center gap-1.5 text-sm">
+                <input
+                  type="checkbox"
+                  disabled={interactive === false}
+                  checked={picked.includes(value)}
+                  onChange={(ev) => e.setValue(c.id, ev.target.checked ? [...picked, value] : picked.filter((x) => x !== value))}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </Field>
+      );
+    }
+    case "label": {
+      const l = labelOf(val);
+      return (
+        <Field id={c.id}>
+          {e.prop(c.id, "show_heading") !== false && l.label ? <div className="text-lg font-semibold">{l.label}</div> : null}
+          {l.confidences.map((k, i) => (
+            <div key={i} className="flex items-center gap-2 text-sm">
+              <span className="w-32 truncate">{k.label}</span>
+              <Progress value={k.confidence * 100} />
+              <span className="w-12 text-right tabular-nums">{Math.round(k.confidence * 100)}%</span>
+            </div>
+          ))}
+        </Field>
+      );
+    }
+    case "code":
+      return (
+        <Field id={c.id}>
+          <Textarea
+            id={`c${c.id}`}
+            className="font-mono text-xs"
+            rows={Math.max(3, Math.min(30, Number(e.prop(c.id, "lines") ?? 5)))}
+            readOnly={interactive === false}
+            value={val ?? ""}
+            onChange={(ev) => e.setValue(c.id, ev.target.value)}
+          />
+        </Field>
+      );
+    case "colorpicker":
+      return (
+        <Field id={c.id}>
+          <input id={`c${c.id}`} type="color" disabled={interactive === false} value={typeof val === "string" && /^#[0-9a-f]{6}$/i.test(val) ? val : "#000000"} onChange={(ev) => e.setValue(c.id, ev.target.value)} />
+        </Field>
+      );
+    case "downloadbutton": {
+      const url = e.fileUrl(val);
+      const name = (val as Partial<FileData> | null | undefined)?.orig_name;
+      const label = String(e.prop(c.id, "label") ?? e.prop(c.id, "value") ?? "Download");
+      return url ? (
+        <Button asChild className="w-full" variant={e.prop(c.id, "variant") === "primary" ? "default" : "secondary"}>
+          <a href={url} download={name} onClick={() => e.fire(c.id, "click")}>
+            {label}
+          </a>
+        </Button>
+      ) : (
+        <Button className="w-full" variant="secondary" disabled>
+          {label}
+        </Button>
       );
     }
     case "json":

@@ -324,13 +324,13 @@ class ShimConfig(unittest.TestCase):
         out = run_shim(
             """
             try:
-                gr.Gallery()
+                gr.Timer()
                 print(json.dumps({"err": ""}))
             except AttributeError as e:
                 print(json.dumps({"err": str(e)}))
             """
         )
-        self.assertIn("Gallery", out["err"])
+        self.assertIn("Timer", out["err"])
         self.assertIn("shim", out["err"])
 
 
@@ -374,6 +374,195 @@ class ShimCalls(unittest.TestCase):
         self.assertEqual(
             out["last"], [{"__type__": "update", "value": "Busy", "interactive": True}]
         )
+
+
+# the components the catalog's tabs use that the shim did not have (found by the zero-gradio build-parity matrix)
+COMPONENTS_EXTENSION = """
+import gradio as gr
+
+def extension__tts_generation_webui():
+    gr.Markdown("# Components")
+    area = gr.TextArea(label="Area")
+    text = gr.Text(label="Text")
+    many = gr.Files(label="Many")
+    group = gr.CheckboxGroup(["a", ("Bee", "b")], value=["a"], label="Group")
+    label = gr.Label(value={"cat": 0.25, "dog": 0.75}, label="Label")
+    code = gr.Code("print(1)", language="python", label="Code")
+    color = gr.ColorPicker("#ff0000", label="Color")
+    frame = gr.Dataframe(value=[[1, "x"], [2, "y"]], headers=["n", "s"], label="Frame")
+    image = gr.Image(label="Image", type="filepath")
+    video = gr.Video(label="Video")
+    gallery = gr.Gallery(label="Gallery")
+    dl = gr.DownloadButton("Get it")
+    counter = gr.State(0)
+    shown = gr.Textbox(label="Shown")
+    go = gr.Button("Count")
+
+    def count(n, t):
+        return n + 1, f"{t}:{n + 1}"
+
+    go.click(count, [counter, shown], [counter, shown], api_name="count")
+    gr.Examples([["hello", __file__], ["bye", __file__]], inputs=[shown, gr.Audio(label="Clip")])
+    gr.Examples(["solo one", "solo two"], inputs=area)
+    return {"package_name": "fake_components"}
+"""
+
+
+class ShimComponents(unittest.TestCase):
+    def test_each_new_component_has_the_type_and_props_gradios_config_has(self):
+        out = run_shim(
+            """
+            by = {c["props"].get("label"): c for c in cfg["components"] if c["props"].get("label")}
+            print(json.dumps({k: [c["type"], c["props"]] for k, c in by.items()}))
+            """,
+            COMPONENTS_EXTENSION,
+        )
+        self.assertEqual(out["Area"][0], "textbox")
+        self.assertEqual((out["Area"][1]["lines"], out["Area"][1]["max_lines"]), (7, 20))
+        self.assertEqual(out["Text"][0], "textbox")
+        self.assertEqual((out["Many"][0], out["Many"][1]["file_count"]), ("file", "multiple"))
+        self.assertEqual(out["Group"][0], "checkboxgroup")
+        self.assertEqual(out["Group"][1]["choices"], [["a", "a"], ["Bee", "b"]])
+        self.assertEqual(out["Group"][1]["value"], ["a"])
+        self.assertEqual(out["Label"][0], "label")
+        self.assertEqual(out["Label"][1]["value"]["label"], "dog")
+        self.assertEqual(out["Label"][1]["value"]["confidences"], [{"label": "dog", "confidence": 0.75}, {"label": "cat", "confidence": 0.25}])
+        self.assertEqual((out["Code"][0], out["Code"][1]["language"], out["Code"][1]["value"]), ("code", "python", "print(1)"))
+        self.assertEqual((out["Color"][0], out["Color"][1]["value"]), ("colorpicker", "#ff0000"))
+        self.assertEqual(out["Frame"][0], "dataframe")
+        self.assertEqual(out["Frame"][1]["value"], {"headers": ["n", "s"], "data": [[1, "x"], [2, "y"]], "metadata": None})
+        for label, kind in (("Image", "image"), ("Video", "video"), ("Gallery", "gallery")):
+            self.assertEqual(out[label][0], kind)
+
+    def test_a_download_button_is_a_button_with_gradios_defaults(self):
+        out = run_shim(
+            """
+            c = next(c for c in cfg["components"] if c["type"] == "downloadbutton")
+            print(json.dumps(c["props"]))
+            """,
+            COMPONENTS_EXTENSION,
+        )
+        self.assertEqual(out["label"], "Get it")
+        self.assertEqual((out["variant"], out["size"]), ("secondary", "lg"))
+
+    def test_a_state_is_in_config_and_the_events_but_not_in_the_call(self):
+        out = run_shim(
+            """
+            c = {x["id"]: x for x in cfg["components"]}
+            d = dep("count")
+            state_id = next(i for i in d["inputs"] if c[i]["type"] == "state")
+            first = gr.run_dependency(blocks, d["id"], ["a"])
+            second = gr.run_dependency(blocks, d["id"], ["b"])
+            ids = []
+            def walk(n):
+                ids.append(n["id"])
+                [walk(k) for k in n.get("children", [])]
+            walk(cfg["layout"])
+            in_layout = state_id in ids
+            print(json.dumps({"first": first, "second": second, "inputs": len(d["inputs"]), "outputs": len(d["outputs"]),
+                              "state_props": c[state_id]["props"], "in_layout": in_layout, "stored": blocks.state[state_id]}))
+            """,
+            COMPONENTS_EXTENSION,
+        )
+        self.assertEqual((out["inputs"], out["outputs"]), (2, 2))  # the state is one of each...
+        self.assertEqual(out["first"], ["a:1"])  # ...and not in the data or the answer
+        self.assertEqual(out["second"], ["b:2"])  # it carried over
+        self.assertEqual(out["stored"], 2)
+        self.assertEqual(out["state_props"], {})
+        self.assertTrue(out["in_layout"])  # where it was made, as in Gradio's config; the renderer draws nothing for it
+
+    def test_examples_are_a_dataset_and_a_load_example_event(self):
+        out = run_shim(
+            """
+            c = {x["id"]: x for x in cfg["components"]}
+            sets = [x for x in cfg["components"] if x["type"] == "dataset"]
+            deps = [d for d in blocks.dependencies if d["api_name"].startswith("load_example")]
+            gr.file_sink = lambda data, name, mime: {"url": "/f/" + name}
+            two = gr.run_dependency(blocks, deps[0]["id"], [1])
+            solo = gr.run_dependency(blocks, deps[1]["id"], [0])
+            print(json.dumps({"samples": [s["props"]["samples"] for s in sets], "headers": [s["props"]["headers"] for s in sets],
+                              "components": [s["props"]["components"] for s in sets], "names": [d["api_name"] for d in deps],
+                              "targets": [d["targets"][0][1] for d in deps], "show_api": [d["show_api"] for d in deps],
+                              "two": two, "solo": solo, "inputs": [len(d["inputs"]) for d in deps], "outputs": [len(d["outputs"]) for d in deps]}))
+            """,
+            COMPONENTS_EXTENSION,
+        )
+        self.assertEqual(out["samples"][0], [["hello", "main.py"], ["bye", "main.py"]])  # a file is shown by its name
+        self.assertEqual(out["samples"][1], [["solo one"], ["solo two"]])  # one input: plain values are one-item samples
+        self.assertEqual(out["components"], [["textbox", "audio"], ["textbox"]])
+        self.assertEqual(out["names"], ["load_example", "load_example_1"])
+        self.assertEqual(out["targets"], ["click", "click"])
+        self.assertEqual(out["show_api"], [False, False])
+        self.assertEqual((out["inputs"], out["outputs"]), ([1, 1], [2, 1]))
+        self.assertEqual(out["solo"], ["solo one"])
+        self.assertEqual(out["two"][0], "bye")
+
+    def test_themes_are_accepted_and_ignored(self):
+        out = run_shim(
+            """
+            with gr.Blocks(theme=gr.themes.Soft(primary_hue="blue").set(body_background_fill="white"), css="a {}") as b7:
+                gr.Markdown("x")
+            print(json.dumps({"n": len(b7.config()["components"]), "sub": type(gr.themes.colors.blue).__name__,
+                              "custom": type(gr.themes.Base(font=[gr.themes.GoogleFont("Inter")])).__name__}))
+            """
+        )
+        self.assertEqual(out["n"], 1)
+
+    def test_outputs_become_what_the_page_reads(self):
+        out = run_shim(
+            """
+            import os, tempfile
+            made = []
+            gr.file_sink = lambda data, name, mime: made.append((name, mime, len(data))) or {"url": "/f/" + name, "mime_type": mime}
+            c = {x["props"].get("label"): x["id"] for x in cfg["components"] if x["props"].get("label")}
+            comp = lambda label: blocks.components[c[label]]
+            with tempfile.TemporaryDirectory() as tmp:
+                zip_path = os.path.join(tmp, "out.zip")
+                open(zip_path, "wb").write(b"PK123")
+                png = os.path.join(tmp, "a.png")
+                open(png, "wb").write(b"PNGDATA")
+                got = {
+                    "label": gr._to_wire(comp("Label"), {"x": 0.1, "y": 0.9}),
+                    "frame": gr._to_wire(comp("Frame"), [[1, 2]]),
+                    "download": gr._to_wire(blocks.components[next(x["id"] for x in cfg["components"] if x["type"] == "downloadbutton")], zip_path),
+                    "image": gr._to_wire(comp("Image"), png),
+                    "gallery": gr._to_wire(comp("Gallery"), [png, (png, "cap")]),
+                    "update": gr._to_wire(comp("Label"), {"__type__": "update", "visible": False}),
+                }
+            print(json.dumps({"got": got, "made": made}))
+            """,
+            COMPONENTS_EXTENSION,
+        )
+        got = out["got"]
+        self.assertEqual(got["label"]["label"], "y")
+        self.assertEqual(got["frame"], {"headers": ["1", "2"], "data": [[1, 2]], "metadata": None})
+        self.assertEqual(got["download"]["mime_type"], "application/zip")
+        self.assertEqual(got["image"]["mime_type"], "image/png")
+        self.assertEqual([g["caption"] for g in got["gallery"]], [None, "cap"])
+        self.assertEqual(got["gallery"][0]["image"]["mime_type"], "image/png")
+        self.assertEqual(got["update"], {"__type__": "update", "visible": False})
+        self.assertEqual(len(out["made"]), 4)
+
+    def test_a_dataframe_input_is_rows_and_a_select_event_gets_empty_event_data(self):
+        out = run_shim(
+            """
+            frame = gr.Dataframe(type="array", label="rows")
+            seen = {}
+            def handler(rows, evt: gr.SelectData):
+                seen["rows"] = rows
+                seen["evt"] = [evt.index, evt.value]
+                return "ok"
+            with gr.Blocks() as b8:
+                f = gr.Dataframe(type="array")
+                o = gr.Textbox()
+                f.select(handler, f, o, api_name="pick")
+            d = next(d for d in b8.dependencies if d["api_name"] == "pick")
+            result = gr.run_dependency(b8, d["id"], [{"headers": ["a", "b"], "data": [[1, 2]]}])
+            print(json.dumps({"result": result, "seen": seen}))
+            """
+        )
+        self.assertEqual(out["result"], ["ok"])
+        self.assertEqual(out["seen"], {"rows": [[1, 2]], "evt": [None, None]})
 
 
 def has_http_stack() -> bool:

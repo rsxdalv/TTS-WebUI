@@ -28,7 +28,7 @@ func TestNeedFor(t *testing.T) {
 		"vits-piper-en_US-amy-low-int8.tar.bz2": {"vits", "v1.13.8", true},
 		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "v1.13.8", true},
 		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "", false},
-		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "", false},
+		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "v1.13.8", true},
 		"matcha-icefall-en_US-ljspeech.tar.bz2": {"matcha", "", false},
 		"vits-mms-spa.tar.bz2":                  {"vits", "v1.13.8", true},
 		"vits-coqui-uk-mai.tar.bz2":             {"vits", "v1.13.8", true},
@@ -193,7 +193,7 @@ func TestInstallModelRefusals(t *testing.T) {
 		"path in the name": func(s *ModelSpec) { s.Name = "../vits-piper-en_US-amy-low.tar.bz2" },
 		"not an archive":   func(s *ModelSpec) { s.Name = "model.onnx" },
 		"too large":        func(s *ModelSpec) { s.Size = 2 << 30 },
-		"kind not wired":   func(s *ModelSpec) { s.Name = "kokoro-en-v0_19.tar.bz2"; s.URL = d.srv.URL + "/tts-models/" + s.Name },
+		"kind not wired":   func(s *ModelSpec) { s.Name = "unknown-model-en.tar.bz2"; s.URL = d.srv.URL + "/tts-models/" + s.Name },
 	} {
 		s := good
 		mod(&s)

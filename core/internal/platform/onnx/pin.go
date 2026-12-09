@@ -8,7 +8,7 @@ import "fmt"
 //
 // More than one engine can be installed side by side. v2.x dropped espeak-ng, and
 // the Kitten and Piper packages fail there ("No lexicon available", run on
-// 2026-11-25), so those stay on v1.x; the model kinds (kinds.go) say which engine
+// 2026-11-25), so those stay on v1.x; the model kinds (registry.go) say which engine
 // each one is known to run on. Moving them to 2.x needs a lexicon or an external
 // phonemizer.
 const RuntimeVersion = "v1.13.8"
@@ -86,7 +86,7 @@ type Model struct {
 	Package string // the catalog entry's package_name
 	Dir     string // folder name under platforms/onnx/models (short, Windows paths)
 	Title   string
-	Kind    string // "kitten", "vits": which runtime options name the files (kinds.go)
+	Kind    string // "kitten", "vits": the registered kind (registry.go)
 	// Engine is the sherpa-onnx release the model runs on ("" = RuntimeVersion).
 	Engine  string
 	Archive Archive

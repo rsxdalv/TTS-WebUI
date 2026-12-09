@@ -1,0 +1,44 @@
+
+Spoken language identification with sherpa-onnx.
+
+Usage:
+
+(1) Use a whisper multilingual model
+
+wget https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-tiny.tar.bz2
+tar xvf sherpa-onnx-whisper-tiny.tar.bz2
+rm sherpa-onnx-whisper-tiny.tar.bz2
+
+We only use the int8.onnx models below.
+
+./bin/sherpa-onnx-offline-spoken-language-identification \
+  --whisper-encoder=sherpa-onnx-whisper-tiny/tiny-encoder.int8.onnx \
+  --whisper-decoder=sherpa-onnx-whisper-tiny/tiny-decoder.int8.onnx \
+  --num-threads=1 \
+  /path/to/foo.wav
+
+foo.wav should be of single channel, 16-bit PCM encoded wave file; its
+sampling rate can be arbitrary and does not need to be 16kHz.
+You can find test waves for different languages at
+https://hf-mirror.com/spaces/k2-fsa/spoken-language-identification/tree/main/test_wavs
+
+Please refer to
+https://k2-fsa.github.io/sherpa/onnx/pretrained_models/whisper/index.html
+Note that only whisper multilingual models are supported. For instance,
+"tiny" is supported but "tiny.en" is not.
+for a list of pre-trained models to download.
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --whisper-tail-paddings     : Suggested value: 300 for multilingual models. Since we have removed the 30-second constraint, we need to add some tail padding frames so that whisper can detect the eot token. Leave it to -1 to use 1000 (int, default = -1)
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --whisper-decoder           : Path to the decoder of a whisper multilingual model. Support only tiny, base, small, medium, large. (string, default = "")
+  --whisper-encoder           : Path to then encoder of a whisper multilingual model. Support only tiny, base, small, medium, large. (string, default = "")
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

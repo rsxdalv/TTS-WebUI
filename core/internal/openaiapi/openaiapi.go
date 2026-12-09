@@ -103,6 +103,9 @@ type Options struct {
 	// STT is the engine that serves /v1/audio/transcriptions. Nil: none does and,
 	// without a Transcriber that has a model, the route answers 503.
 	STT STT
+	// Speaker serves /v1/audio/speech with models of this process (ONNX), for a
+	// name no engine claims (speech_local.go). Nil: none.
+	Speaker Speaker
 	// Transcriber serves the same route with models of this process (audio.cpp),
 	// chosen by model name (transcriptions_local.go). Nil: none.
 	Transcriber Transcriber

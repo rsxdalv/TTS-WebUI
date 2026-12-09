@@ -451,10 +451,12 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusInternalServerError, "the speech API address is not valid")
 		return
 	}
-	// Besides the two speech tools, the capability tools reach every installed audio.cpp model and
-	// Python extension (speech, sound effects, music, speech to text) without a tool per model.
+	// Besides the two speech tools, the capability tools reach every installed audio.cpp model,
+	// Python extension and ONNX speech model (speech, sound effects, music, speech to text)
+	// without a tool per model.
 	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Clips: appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")}, Providers: []mcp.Provider{
 		mcp.AudioCPPProvider(coreControl{a.d.Core}),
+		mcp.ONNXProvider(coreControl{a.d.Core}),
 		mcp.PagesProvider(enginePages{root: a.d.Root, auth: a.d.GradioAuth, core: a.d.Core}),
 	}})
 	tools, err := assistant.OpenMCP(r.Context(), srv, a.store(), assistant.AllowedTools)

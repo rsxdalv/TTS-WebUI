@@ -5,6 +5,7 @@ import { PrivilegeNotice } from "../components/PrivilegeNotice";
 import { usePrivileges } from "../functions/privileges";
 import { errorText, goGetJson } from "../functions/goData";
 import { OnnxEngine, refreshOnnxEngines } from "../functions/onnxEngines";
+import { onnxModelHref } from "../functions/onnxRun";
 
 /**
  * The ONNX model searcher: a page for the standalone catalog server
@@ -251,9 +252,9 @@ const OnnxSearchPage = () => {
           <p className="text-sm text-gray-600">
             ONNX speech and audio models, searched live in the sherpa-onnx releases (text to speech, speech to text,
             voice activity, separation…) and on Hugging Face (also music generation and voice conversion). Searching downloads
-            nothing. A sherpa-onnx text-to-speech model this app can run has an Install button: it is installed on
-            demand, with the sherpa-onnx version it needs (the Runs on column). The others are listed with the reason
-            they cannot run yet.
+            nothing. A sherpa-onnx model this app can run has an Install button: it is installed on demand, with the
+            sherpa-onnx version it needs (the Runs on column), and Open goes to the page that runs it. The others are
+            listed with the reason they cannot run yet.
           </p>
         </header>
 
@@ -361,7 +362,7 @@ const OnnxSearchPage = () => {
                     <span className="flex gap-1">
                       {e.package && installed[e.package] ? (
                         <>
-                          <Link className={button} to={`/onnx/${encodeURIComponent(e.package)}`}>
+                          <Link className={button} to={onnxModelHref(installed[e.package])}>
                             Open
                           </Link>
                           {installed[e.package].user && (

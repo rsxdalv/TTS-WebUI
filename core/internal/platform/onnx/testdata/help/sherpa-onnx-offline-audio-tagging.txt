@@ -1,0 +1,36 @@
+
+Audio tagging from a file.
+
+Usage:
+
+wget https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/sherpa-onnx-zipformer-audio-tagging-2024-04-09.tar.bz2
+tar xvf sherpa-onnx-zipformer-audio-tagging-2024-04-09.tar.bz2
+rm sherpa-onnx-zipformer-audio-tagging-2024-04-09.tar.bz2
+
+./bin/sherpa-onnx-offline-audio-tagging \
+  --zipformer-model=./sherpa-onnx-zipformer-audio-tagging-2024-04-09/model.onnx \
+  --labels=./sherpa-onnx-zipformer-audio-tagging-2024-04-09/class_labels_indices.csv \
+  sherpa-onnx-zipformer-audio-tagging-2024-04-09/test_wavs/0.wav
+
+Input wave files should be of single channel, 16-bit PCM encoded wave file; its
+sampling rate can be arbitrary and does not need to be 16kHz.
+
+Please see
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/audio-tagging-models
+for more models.
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --ced-model                 : Path to CED model. Only need to pass one of --zipformer-model or --ced-model (string, default = "")
+  --zipformer-model           : Path to zipformer model for audio tagging (string, default = "")
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+  --labels                    : Event label file (string, default = "")
+  --top-k                     : Top k events to return in the result (int, default = 5)
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import { errorText, goGetJson } from "../functions/goData";
-import { onnxEngineHref, type OnnxEngine } from "../functions/onnxEngines";
-import { onnxGroups } from "../functions/onnxOverview";
+import { onnxHref, type OnnxEngine } from "../functions/onnxEngines";
+import { onnxShapeGroups, type OnnxFamilyGroup } from "../functions/onnxOverview";
 
 const facts = (e: OnnxEngine) =>
   [
@@ -22,7 +22,7 @@ const Row = ({ e }: { e: OnnxEngine }) => (
   <li className="flex flex-col gap-0.5 py-1.5">
     <div className="flex flex-wrap items-baseline gap-x-3">
       {e.installed ? (
-        <Link className="font-medium underline-offset-2 hover:underline" to={onnxEngineHref(e.package)}>
+        <Link className="font-medium underline-offset-2 hover:underline" to={onnxHref(e)}>
           {e.name}
         </Link>
       ) : (
@@ -38,6 +38,39 @@ const Row = ({ e }: { e: OnnxEngine }) => (
   </li>
 );
 
+/** One family: a flat list, or a folder per language. */
+const Family = ({ g }: { g: OnnxFamilyGroup }) => (
+    <section className="flex flex-col gap-1 rounded-sm border p-3">
+      <h3 className="font-semibold">
+        {g.title}{" "}
+        <span className="text-xs font-normal text-gray-500">
+          {g.installed} of {g.total} installed
+        </span>
+      </h3>
+      {g.languages.map((l) =>
+        // one language (Kitten): a flat list; several (Piper): a folder each, so hundreds of voices stay short
+        g.languages.length === 1 ? (
+          <ul key={l.language} className="divide-y">
+            {l.engines.map((e) => (
+              <Row key={e.package} e={e} />
+            ))}
+          </ul>
+        ) : (
+          <details key={l.language} className="border-t first:border-t-0">
+            <summary className="cursor-pointer py-1.5 text-sm">
+              {l.language} <span className="text-xs text-gray-500">({l.engines.length})</span>
+            </summary>
+            <ul className="divide-y pl-3">
+              {l.engines.map((e) => (
+                <Row key={e.package} e={e} />
+              ))}
+            </ul>
+          </details>
+        )
+      )}
+    </section>
+);
+
 /**
  * /onnx: what the ONNX platform has, as a listing. The models by family and language, each with what is known
  * about it and a link to its page (/onnx/<package>), where it is run. Models are installed on the launcher's
@@ -51,7 +84,7 @@ const OnnxOverview = () => {
       .then(setEngines)
       .catch((e) => setError(errorText(e)));
   }, []);
-  const groups = engines ? onnxGroups(engines) : [];
+  const shapes = engines ? onnxShapeGroups(engines) : [];
   const ready = engines?.some((e) => e.platform_ready);
 
   return (
@@ -60,13 +93,13 @@ const OnnxOverview = () => {
         <header className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold">ONNX</h1>
           <p className="text-sm text-gray-600">
-            Speech models run by a native ONNX runtime (sherpa-onnx) on the CPU, with no Python. The pinned model is
+            Speech and audio models run by a native ONNX runtime (sherpa-onnx) on the CPU, with no Python. The pinned model is
             installed on the <LauncherExtensionsLink text="launcher's Extensions page" />; any other from the sherpa-onnx
             catalog on the{" "}
             <Link className="underline" to="/onnx-search">
               Onnx searcher
             </Link>
-            . Open a model to generate speech with it.
+            . Open a model to run it.
           </p>
           {engines && engines.length > 0 && (
             <p className="text-xs text-gray-500">
@@ -77,36 +110,20 @@ const OnnxOverview = () => {
         </header>
         {error && <div className="text-red-600">{error}</div>}
         {engines && engines.length === 0 && <p>No ONNX model is known.</p>}
-        {groups.map((g) => (
-          <section key={g.family} className="flex flex-col gap-1 rounded-sm border p-3">
-            <h2 className="font-semibold">
-              {g.title}{" "}
-              <span className="text-xs font-normal text-gray-500">
-                {g.installed} of {g.total} installed
-              </span>
+        {shapes.map((s) => (
+          <div key={s.shape} className="flex flex-col gap-2">
+            <h2 className="flex flex-wrap items-baseline gap-x-3 text-lg font-bold">
+              {s.title}
+              {s.shape !== "speech" && (
+                <Link className="text-xs font-normal underline" to={`/onnx-${s.shape}`}>
+                  open the page
+                </Link>
+              )}
             </h2>
-            {g.languages.map((l) =>
-              // one language (Kitten): a flat list; several (Piper): a folder each, so hundreds of voices stay short
-              g.languages.length === 1 ? (
-                <ul key={l.language} className="divide-y">
-                  {l.engines.map((e) => (
-                    <Row key={e.package} e={e} />
-                  ))}
-                </ul>
-              ) : (
-                <details key={l.language} className="border-t first:border-t-0">
-                  <summary className="cursor-pointer py-1.5 text-sm">
-                    {l.language} <span className="text-xs text-gray-500">({l.engines.length})</span>
-                  </summary>
-                  <ul className="divide-y pl-3">
-                    {l.engines.map((e) => (
-                      <Row key={e.package} e={e} />
-                    ))}
-                  </ul>
-                </details>
-              )
-            )}
-          </section>
+            {s.groups.map((g) => (
+              <Family key={g.family} g={g} />
+            ))}
+          </div>
         ))}
       </div>
     </Template>

@@ -302,7 +302,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
         setHistory,
         setData,
         setError,
-        fetch: (...a) => fetch(...a),
+        fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
       }),
     [page, options, setStateRaw, setHistory]
   );

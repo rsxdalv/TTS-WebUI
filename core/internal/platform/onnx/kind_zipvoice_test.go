@@ -113,3 +113,36 @@ func TestZipvoiceRunArgs(t *testing.T) {
 		t.Errorf("a bad option got through: %q", a)
 	}
 }
+
+// runtimev2: what the v2 runtimes' --help says (testdata/help-v2, read on 2026-12-09).
+func TestRuntimeV2HelpMatchesTheKinds(t *testing.T) {
+	read := func(name string) string {
+		b, err := os.ReadFile(filepath.Join("testdata", "help-v2", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	if strings.Contains(read("sherpa-onnx-offline.v2.0.3.txt"), "w2v-bert") {
+		t.Error("v2.0.3 has an option for w2v-BERT: give the kind engine v2.0.3 or move to v2.0.4")
+	}
+	if !strings.Contains(read("sherpa-onnx-offline.v2.0.4.txt"), "--w2v-bert-ctc ") {
+		t.Error("v2.0.4 has no --w2v-bert-ctc")
+	}
+	// the old ZipVoice layout has no option of its own in any runtime: the files go to the same ones
+	for _, v := range []string{"v2.0.3", "v2.0.4"} {
+		h := read("sherpa-onnx-offline-tts." + v + ".txt")
+		for _, o := range []string{"--zipvoice-encoder ", "--zipvoice-decoder ", "--zipvoice-lexicon ", "--zipvoice-tokens "} {
+			if !strings.Contains(h, o) {
+				t.Errorf("%s: no %s", v, o)
+			}
+		}
+		if strings.Contains(h, "pinyin") {
+			t.Errorf("%s reads pinyin.raw", v)
+		}
+	}
+	e := modelcatalog.NewEntry("tts-models", "sherpa-onnx-zipvoice-zh-en-emilia.tar.bz2")
+	if r := refuseZipvoiceOld(e); !strings.Contains(r, "lexicon-en-us.txt") {
+		t.Errorf("the old zipvoice reason does not say why: %q", r)
+	}
+}

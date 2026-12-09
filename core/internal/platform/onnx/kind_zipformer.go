@@ -44,7 +44,7 @@ func init() {
 		Shape:      ShapeTranscribe,
 		Releases:   []string{"asr-models"},
 		Match:      isZipformer,
-		Refuse:     refuseFP16,
+		Refuse:     refuseFP16Zipformer,
 		Program:    "sherpa-onnx-offline",
 		InputRate:  16000,
 		Mono:       true,

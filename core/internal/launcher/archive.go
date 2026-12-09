@@ -1,9 +1,10 @@
 package launcher
 
 // Updating an install that came from the archive (D32): the installer zip CI
-// publishes (.github/workflows/update-full-repo-zip.yaml) holds the repo with
-// .git, the launchers and frontend/out, and archive.json at its root says which
-// commit it was built from. CI publishes the same file next to the zip as
+// publishes (.github/workflows/update-full-repo-zip.yaml) holds what an install
+// runs: the launchers, frontend/out and the files read from the install folder,
+// not .git or the sources. archive.json at its root says which commit it was
+// built from. CI publishes the same file next to the zip as
 // tts-webui-installer.json, so a check is one small request and needs no git.
 // Updating downloads the zip and extracts it over the install; the running
 // launcher binary is written as <name>.new and swapped in on the next start

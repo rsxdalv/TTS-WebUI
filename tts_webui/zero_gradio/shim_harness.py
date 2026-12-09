@@ -95,7 +95,15 @@ def build_blocks(package: str):
 
 # Types the page may show inline. Anything else (html, svg, scripts, ...) is stored as a plain download: a file an extension made
 # is served from the app's own origin and must never run there.
-_INLINE = ("audio/", "video/", "image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp")
+_INLINE = (
+    "audio/",
+    "video/",
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/webp",
+    "image/bmp",
+)
 
 
 def _safe_mime(mime: str) -> str:
@@ -105,7 +113,9 @@ def _safe_mime(mime: str) -> str:
 def _file_sink(data: bytes, name: str, mime: str = "audio/wav") -> dict:
     """Keep a file the extension made (a clip, an image, a download) under an id and say where the page can fetch it."""
     fid = uuid.uuid4().hex
-    suffix = "".join(ch for ch in Path(name or "").suffix if ch.isalnum() or ch == ".")[:12]
+    suffix = "".join(ch for ch in Path(name or "").suffix if ch.isalnum() or ch == ".")[
+        :12
+    ]
     path = AUDIO_DIR / f"{fid}{suffix}"
     path.write_bytes(data)
     mime = _safe_mime(mime)
@@ -235,7 +245,10 @@ def make_app(blocks) -> FastAPI:
         return FileResponse(
             path,
             media_type=mime,
-            headers={"X-Content-Type-Options": "nosniff", **({} if inline else {"Content-Disposition": "attachment"})},
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                **({} if inline else {"Content-Disposition": "attachment"}),
+            },
         )
 
     return app

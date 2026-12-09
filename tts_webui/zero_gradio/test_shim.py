@@ -205,7 +205,13 @@ class ShimConfig(unittest.TestCase):
         t, m = "tabitem", ["markdown"]
         self.assertEqual(
             out["tree"],
-            [None, ["tabs", [t, m], [t, m]], m, ["tabs", [t, m]], ["column", ["tabs", [t, m]]]],
+            [
+                None,
+                ["tabs", [t, m], [t, m]],
+                m,
+                ["tabs", [t, m]],
+                ["column", ["tabs", [t, m]]],
+            ],
         )
         self.assertTrue(out["unique"])
 
@@ -303,7 +309,9 @@ class ShimConfig(unittest.TestCase):
         )
         self.assertEqual(out["a"]["sources"], ["upload"])
         self.assertEqual(out["a"]["elem_classes"], ["x"])
-        self.assertNotIn("value", out["a"])  # None props are left out, as Gradio's /config does
+        self.assertNotIn(
+            "value", out["a"]
+        )  # None props are left out, as Gradio's /config does
         self.assertNotIn("info", out["d"])
         self.assertEqual(out["b"]["elem_classes"], ["q", "r"])
         self.assertIn("info", out["upd"])  # but an update keeps an explicit None
@@ -418,20 +426,42 @@ class ShimComponents(unittest.TestCase):
             COMPONENTS_EXTENSION,
         )
         self.assertEqual(out["Area"][0], "textbox")
-        self.assertEqual((out["Area"][1]["lines"], out["Area"][1]["max_lines"]), (7, 20))
+        self.assertEqual(
+            (out["Area"][1]["lines"], out["Area"][1]["max_lines"]), (7, 20)
+        )
         self.assertEqual(out["Text"][0], "textbox")
-        self.assertEqual((out["Many"][0], out["Many"][1]["file_count"]), ("file", "multiple"))
+        self.assertEqual(
+            (out["Many"][0], out["Many"][1]["file_count"]), ("file", "multiple")
+        )
         self.assertEqual(out["Group"][0], "checkboxgroup")
         self.assertEqual(out["Group"][1]["choices"], [["a", "a"], ["Bee", "b"]])
         self.assertEqual(out["Group"][1]["value"], ["a"])
         self.assertEqual(out["Label"][0], "label")
         self.assertEqual(out["Label"][1]["value"]["label"], "dog")
-        self.assertEqual(out["Label"][1]["value"]["confidences"], [{"label": "dog", "confidence": 0.75}, {"label": "cat", "confidence": 0.25}])
-        self.assertEqual((out["Code"][0], out["Code"][1]["language"], out["Code"][1]["value"]), ("code", "python", "print(1)"))
-        self.assertEqual((out["Color"][0], out["Color"][1]["value"]), ("colorpicker", "#ff0000"))
+        self.assertEqual(
+            out["Label"][1]["value"]["confidences"],
+            [
+                {"label": "dog", "confidence": 0.75},
+                {"label": "cat", "confidence": 0.25},
+            ],
+        )
+        self.assertEqual(
+            (out["Code"][0], out["Code"][1]["language"], out["Code"][1]["value"]),
+            ("code", "python", "print(1)"),
+        )
+        self.assertEqual(
+            (out["Color"][0], out["Color"][1]["value"]), ("colorpicker", "#ff0000")
+        )
         self.assertEqual(out["Frame"][0], "dataframe")
-        self.assertEqual(out["Frame"][1]["value"], {"headers": ["n", "s"], "data": [[1, "x"], [2, "y"]], "metadata": None})
-        for label, kind in (("Image", "image"), ("Video", "video"), ("Gallery", "gallery")):
+        self.assertEqual(
+            out["Frame"][1]["value"],
+            {"headers": ["n", "s"], "data": [[1, "x"], [2, "y"]], "metadata": None},
+        )
+        for label, kind in (
+            ("Image", "image"),
+            ("Video", "video"),
+            ("Gallery", "gallery"),
+        ):
             self.assertEqual(out[label][0], kind)
 
     def test_a_download_button_is_a_button_with_gradios_defaults(self):
@@ -464,12 +494,16 @@ class ShimComponents(unittest.TestCase):
             """,
             COMPONENTS_EXTENSION,
         )
-        self.assertEqual((out["inputs"], out["outputs"]), (2, 2))  # the state is one of each...
+        self.assertEqual(
+            (out["inputs"], out["outputs"]), (2, 2)
+        )  # the state is one of each...
         self.assertEqual(out["first"], ["a:1"])  # ...and not in the data or the answer
         self.assertEqual(out["second"], ["b:2"])  # it carried over
         self.assertEqual(out["stored"], 2)
         self.assertEqual(out["state_props"], {})
-        self.assertTrue(out["in_layout"])  # where it was made, as in Gradio's config; the renderer draws nothing for it
+        self.assertTrue(
+            out["in_layout"]
+        )  # where it was made, as in Gradio's config; the renderer draws nothing for it
 
     def test_examples_are_a_dataset_and_a_load_example_event(self):
         out = run_shim(
@@ -487,8 +521,12 @@ class ShimComponents(unittest.TestCase):
             """,
             COMPONENTS_EXTENSION,
         )
-        self.assertEqual(out["samples"][0], [["hello", "main.py"], ["bye", "main.py"]])  # a file is shown by its name
-        self.assertEqual(out["samples"][1], [["solo one"], ["solo two"]])  # one input: plain values are one-item samples
+        self.assertEqual(
+            out["samples"][0], [["hello", "main.py"], ["bye", "main.py"]]
+        )  # a file is shown by its name
+        self.assertEqual(
+            out["samples"][1], [["solo one"], ["solo two"]]
+        )  # one input: plain values are one-item samples
         self.assertEqual(out["components"], [["textbox", "audio"], ["textbox"]])
         self.assertEqual(out["names"], ["load_example", "load_example_1"])
         self.assertEqual(out["targets"], ["click", "click"])
@@ -497,7 +535,9 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(out["solo"], ["solo one"])
         self.assertEqual(out["two"][0], "bye")
 
-    def test_a_function_as_value_is_called_for_the_first_value_and_again_on_load_like_gradios(self):
+    def test_a_function_as_value_is_called_for_the_first_value_and_again_on_load_like_gradios(
+        self,
+    ):
         out = run_shim(
             """
             calls = []
@@ -519,7 +559,9 @@ class ShimComponents(unittest.TestCase):
                               "again": again, "col_count": kinds[c._id]["props"]["col_count"], "calls": calls}))
             """
         )
-        self.assertEqual(out["values"], ["0.0.0.0", "log text"])  # called once, for the first value
+        self.assertEqual(
+            out["values"], ["0.0.0.0", "log text"]
+        )  # called once, for the first value
         self.assertFalse(out["every"])
         self.assertEqual(out["timer"], [{"value": 2, "active": True}])
         a, b = out["ids"]
@@ -527,14 +569,26 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(
             out["deps"],
             [
-                {"api": "host", "targets": [[None, "load"]], "outputs": [a], "inputs": []},
-                {"api": "logs", "targets": [[timer, "tick"], [0, "load"]], "outputs": [b], "inputs": []},
+                {
+                    "api": "host",
+                    "targets": [[None, "load"]],
+                    "outputs": [a],
+                    "inputs": [],
+                },
+                {
+                    "api": "logs",
+                    "targets": [[timer, "tick"], [0, "load"]],
+                    "outputs": [b],
+                    "inputs": [],
+                },
             ],
         )
         self.assertEqual(out["again"], ["log text"])
         self.assertEqual(out["col_count"], [5, "dynamic"])
 
-    def test_load_events_come_after_the_other_events_and_a_state_can_be_a_function_too(self):
+    def test_load_events_come_after_the_other_events_and_a_state_can_be_a_function_too(
+        self,
+    ):
         out = run_shim(
             """
             with gr.Blocks() as b10:
@@ -546,7 +600,9 @@ class ShimComponents(unittest.TestCase):
                               "state": b10.state[s._id]}))
             """
         )
-        self.assertEqual(out["names"], ["lambda", "lambda_1", "lambda_2"])  # the click's, then the two load events
+        self.assertEqual(
+            out["names"], ["lambda", "lambda_1", "lambda_2"]
+        )  # the click's, then the two load events
         self.assertEqual(out["targets"], ["click", "load", "load"])
         self.assertEqual(out["state"], 41)
 
@@ -588,7 +644,9 @@ class ShimComponents(unittest.TestCase):
         )
         got = out["got"]
         self.assertEqual(got["label"]["label"], "y")
-        self.assertEqual(got["frame"], {"headers": ["1", "2"], "data": [[1, 2]], "metadata": None})
+        self.assertEqual(
+            got["frame"], {"headers": ["1", "2"], "data": [[1, 2]], "metadata": None}
+        )
         self.assertEqual(got["download"]["mime_type"], "application/zip")
         self.assertEqual(got["image"]["mime_type"], "image/png")
         self.assertEqual([g["caption"] for g in got["gallery"]], [None, "cap"])

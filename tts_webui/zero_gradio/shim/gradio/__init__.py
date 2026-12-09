@@ -120,7 +120,9 @@ class _Block:
             parent = _stack[-1] if _stack else b
             parent.children.append(self)
             self.children: list[_Block] = []
-            if callable(self.props.get("value")) and not isinstance(self.props["value"], (type, _Block)):
+            if callable(self.props.get("value")) and not isinstance(
+                self.props["value"], (type, _Block)
+            ):
                 self._value_from_function(b)
 
     def _value_from_function(self, b: "Blocks") -> None:
@@ -136,7 +138,9 @@ class _Block:
         if every:
             timer = Timer(value=every, active=True)
             targets = [(timer._id, "tick"), (0, "load")]
-        b._pending_loads.append((fn, self, targets))  # Gradio adds these when the Blocks closes, after every other event
+        b._pending_loads.append(
+            (fn, self, targets)
+        )  # Gradio adds these when the Blocks closes, after every other event
 
     # `with gr.Row():`
     def __enter__(self):
@@ -151,7 +155,13 @@ class _Block:
         return {
             "id": self._id,
             "type": self._type,
-            "props": _jsonable(_config_props(_typed_props(self._type, {**self._config_defaults, **_clean(self.props)}))),
+            "props": _jsonable(
+                _config_props(
+                    _typed_props(
+                        self._type, {**self._config_defaults, **_clean(self.props)}
+                    )
+                )
+            ),
         }
 
     def as_update(self) -> dict:
@@ -177,9 +187,19 @@ def _clean(props: dict) -> dict:
 
 def _typed_props(kind: str, props: dict) -> dict:
     if kind == "dataframe":
-        props = {**props, **{k: [props[k], "dynamic"] for k in ("row_count", "col_count") if isinstance(props.get(k), int)}}
+        props = {
+            **props,
+            **{
+                k: [props[k], "dynamic"]
+                for k in ("row_count", "col_count")
+                if isinstance(props.get(k), int)
+            },
+        }
         if props.get("value") is not None:
-            return {**props, "value": _dataframe_value(props["value"], props.get("headers"))}
+            return {
+                **props,
+                "value": _dataframe_value(props["value"], props.get("headers")),
+            }
     if kind == "label" and props.get("value") is not None:
         return {**props, "value": _label_value(props["value"])}
     return props
@@ -192,9 +212,17 @@ _LIST_PROPS = ("elem_classes", "sources")
 def _dataframe_value(v, headers=None):
     """A Dataframe's value as /config holds it: {headers, data, metadata}."""
     if isinstance(v, dict) and "data" in v:
-        return {"headers": v.get("headers") or headers or [], "data": v["data"], "metadata": v.get("metadata")}
+        return {
+            "headers": v.get("headers") or headers or [],
+            "data": v["data"],
+            "metadata": v.get("metadata"),
+        }
     if hasattr(v, "columns") and hasattr(v, "values"):  # a pandas DataFrame
-        return {"headers": [str(c) for c in v.columns], "data": v.values.tolist(), "metadata": None}
+        return {
+            "headers": [str(c) for c in v.columns],
+            "data": v.values.tolist(),
+            "metadata": None,
+        }
     if hasattr(v, "tolist"):  # a numpy array
         v = v.tolist()
     rows = [list(r) if isinstance(r, (list, tuple)) else [r] for r in (v or [])]
@@ -208,8 +236,13 @@ def _label_value(v):
     if isinstance(v, dict) and "label" in v:
         return v
     if isinstance(v, dict):
-        pairs = sorted(((str(k), float(c)) for k, c in v.items()), key=lambda kv: -kv[1])
-        return {"label": pairs[0][0] if pairs else None, "confidences": [{"label": k, "confidence": c} for k, c in pairs]}
+        pairs = sorted(
+            ((str(k), float(c)) for k, c in v.items()), key=lambda kv: -kv[1]
+        )
+        return {
+            "label": pairs[0][0] if pairs else None,
+            "confidences": [{"label": k, "confidence": c} for k, c in pairs],
+        }
     return {"label": None if v is None else str(v), "confidences": None}
 
 
@@ -340,7 +373,9 @@ Dataframe = _component("Dataframe")
 Image = _component("Image")
 Video = _component("Video")
 Gallery = _component("Gallery")
-Timer = _component("Timer")  # what `every=` adds: ticks every `value` seconds while `active`
+Timer = _component(
+    "Timer"
+)  # what `every=` adds: ticks every `value` seconds while `active`
 Button = _component("Button")
 Button._config_defaults = {"variant": "secondary", "size": "lg"}
 Row = _component("Row", container=True)
@@ -366,7 +401,9 @@ class State(_Block):
         super().__init__()  # an id, and a place in the layout; the value is not a prop (it can be any Python object)
         b = _blocks()
         if b is not None:
-            if callable(value) and not isinstance(value, (type, _Block)):  # a function: its first value, and a load event, as for any component
+            if callable(value) and not isinstance(
+                value, (type, _Block)
+            ):  # a function: its first value, and a load event, as for any component
                 self.props = {"value": value}
                 self._value_from_function(b)
                 value = self.props.pop("value")
@@ -384,7 +421,12 @@ class SelectData:
     """The event data of a `.select`: what was picked. The shim's call API carries none, so a handler that asks gets Nones."""
 
     def __init__(self, target=None, data=None, index=None, value=None, selected=True):
-        self.target, self.index, self.value, self.selected = target, index, value, selected
+        self.target, self.index, self.value, self.selected = (
+            target,
+            index,
+            value,
+            selected,
+        )
 
 
 EventData = SelectData  # gr.EventData: the same plain holder
@@ -393,14 +435,29 @@ EventData = SelectData  # gr.EventData: the same plain holder
 _FILE_LIKE = {"audio", "file", "image", "video"}
 
 
-def Examples(examples=None, inputs=None, outputs=None, fn=None, cache_examples=None, cache_mode=None, examples_per_page=10, label="Examples", elem_id=None, run_on_click=False, **_):
+def Examples(
+    examples=None,
+    inputs=None,
+    outputs=None,
+    fn=None,
+    cache_examples=None,
+    cache_mode=None,
+    examples_per_page=10,
+    label="Examples",
+    elem_id=None,
+    run_on_click=False,
+    **_,
+):
     """A table of samples; clicking one fills `inputs` (Gradio's `load_example`). `fn`, caching and `run_on_click` are not run."""
     b = _blocks()
     if b is None:
         raise RuntimeError("gr.Examples outside gr.Blocks()")
     comps = [inputs] if isinstance(inputs, _Block) else list(inputs or [])
     if isinstance(examples, (str, os.PathLike)):
-        raise NotImplementedError("gr.Examples from a folder is not supported by the shim")
+        raise NotImplementedError(
+            "gr.Examples from a folder is not supported by the shim"
+        )
+
     def as_row(r):
         if len(comps) == 1:
             return list(r) if isinstance(r, (list, tuple)) and len(r) == 1 else [r]
@@ -409,10 +466,14 @@ def Examples(examples=None, inputs=None, outputs=None, fn=None, cache_examples=N
     rows = [as_row(r) for r in (examples or [])]
 
     def cell(c, v):
-        return os.path.basename(v) if c._type in _FILE_LIKE and isinstance(v, str) else v
+        return (
+            os.path.basename(v) if c._type in _FILE_LIKE and isinstance(v, str) else v
+        )
 
     ds = Dataset(
-        label=None if label == "Examples" else label,  # Gradio's /config has no label for the default
+        label=None
+        if label == "Examples"
+        else label,  # Gradio's /config has no label for the default
         samples=[[cell(c, v) for c, v in zip(comps, r)] for r in rows],
         headers=[c.props.get("label") for c in comps],
         components=[c._type for c in comps],
@@ -579,9 +640,15 @@ class Blocks(_Container):
         if api_name is False:
             name = None
         else:
-            derived = (getattr(fn, "__name__", None) or type(fn).__name__ if fn is not None else "fn").replace("<lambda>", "lambda")
+            derived = (
+                getattr(fn, "__name__", None) or type(fn).__name__
+                if fn is not None
+                else "fn"
+            ).replace("<lambda>", "lambda")
             # Gradio drops what is not a word character, space or hyphen from a name it derives ("a.b!" is "ab")
-            name = self._unique(api_name or re.sub(r"[^\w\s-]", "", derived))  # a callable object (chatterbox's Pipeline) is named by its class, as Gradio does
+            name = self._unique(
+                api_name or re.sub(r"[^\w\s-]", "", derived)
+            )  # a callable object (chatterbox's Pipeline) is named by its class, as Gradio does
         dep = {
             "id": dep_id,
             "api_name": name,
@@ -662,7 +729,12 @@ def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     if fn is None:
         return [None] * len([i for i in dep["outputs"] if not is_state(i)])
     wire = iter(data)
-    args = [blocks.state.get(i) if is_state(i) else _from_wire(comps.get(i), next(wire, None)) for i in dep["inputs"]]
+    args = [
+        blocks.state.get(i)
+        if is_state(i)
+        else _from_wire(comps.get(i), next(wire, None))
+        for i in dep["inputs"]
+    ]
     if blocks.dict_inputs.get(dep_id):
         result = fn({comps[i]: v for i, v in zip(dep["inputs"], args)})
     else:
@@ -685,7 +757,9 @@ def _with_event_data(fn, args: list) -> list:
 
     def wants_event(prm) -> bool:
         ann = prm.annotation
-        return (ann if isinstance(ann, str) else getattr(ann, "__name__", "")).split(".")[-1] in ("SelectData", "EventData")
+        return (ann if isinstance(ann, str) else getattr(ann, "__name__", "")).split(
+            "."
+        )[-1] in ("SelectData", "EventData")
 
     if not any(wants_event(p) for p in params):
         return args
@@ -851,7 +925,16 @@ def _from_wire(comp: "_Block | None", v: Any):
 
 
 # what a handler's value becomes on the wire, by component type (the others go through _jsonable)
-_OUT_KINDS = {"audio", "image", "video", "downloadbutton", "gallery", "file", "dataframe", "label"}
+_OUT_KINDS = {
+    "audio",
+    "image",
+    "video",
+    "downloadbutton",
+    "gallery",
+    "file",
+    "dataframe",
+    "label",
+}
 
 
 def _to_wire(comp: "_Block | None", v: Any):
@@ -862,7 +945,11 @@ def _to_wire(comp: "_Block | None", v: Any):
         # gr.Audio(value=path), a picked voice say: the page needs a file it can play and send back
         value = v.get("value")
         if kind in _OUT_KINDS and value is not None:
-            if isinstance(value, str) and kind in _FILE_LIKE | {"downloadbutton"} and not os.path.isfile(value):
+            if (
+                isinstance(value, str)
+                and kind in _FILE_LIKE | {"downloadbutton"}
+                and not os.path.isfile(value)
+            ):
                 return v
             return {**v, "value": _convert_out(kind, value)}
         return v
@@ -879,7 +966,9 @@ def _convert_out(kind: str, v: Any):
     if kind in ("video", "downloadbutton"):
         return _file_out(v)
     if kind == "file":
-        return [_file_out(x) for x in v] if isinstance(v, (list, tuple)) else _file_out(v)
+        return (
+            [_file_out(x) for x in v] if isinstance(v, (list, tuple)) else _file_out(v)
+        )
     if kind == "gallery":
         return _gallery_items(v)
     if kind == "dataframe":
@@ -906,7 +995,11 @@ def _file_out(path) -> dict:
     path = os.fspath(path)
     with open(path, "rb") as f:
         data = f.read()
-    return _sink(data, os.path.basename(path), mimetypes.guess_type(path)[0] or "application/octet-stream")
+    return _sink(
+        data,
+        os.path.basename(path),
+        mimetypes.guess_type(path)[0] or "application/octet-stream",
+    )
 
 
 def _image_file(v) -> dict:
@@ -931,11 +1024,23 @@ def _image_file(v) -> dict:
 def _gallery_items(v) -> list:
     """Gradio 5's gallery value: [{image | video: FileData, caption}]."""
     out = []
-    for x in v if isinstance(v, (list, tuple)) and not (len(v) == 2 and isinstance(v[1], str) and not isinstance(v[0], str) and hasattr(v[0], "save")) else [v]:
+    for x in (
+        v
+        if isinstance(v, (list, tuple))
+        and not (
+            len(v) == 2
+            and isinstance(v[1], str)
+            and not isinstance(v[0], str)
+            and hasattr(v[0], "save")
+        )
+        else [v]
+    ):
         caption = None
         if isinstance(x, (tuple, list)) and len(x) == 2:
             x, caption = x
-        if isinstance(x, (str, os.PathLike)) and os.fspath(x).lower().endswith((".mp4", ".webm", ".mov", ".mkv")):
+        if isinstance(x, (str, os.PathLike)) and os.fspath(x).lower().endswith(
+            (".mp4", ".webm", ".mov", ".mkv")
+        ):
             out.append({"video": _file_out(x), "caption": caption})
         else:
             out.append({"image": _image_file(x), "caption": caption})
@@ -970,7 +1075,11 @@ def _audio_file(v) -> dict:
         with open(v, "rb") as f:
             data = f.read()
         name = str(v).replace("\\", "/").rsplit("/", 1)[-1]
-    return _sink(data, name, "audio/wav") if file_sink is not None or audio_sink is None else audio_sink(data, name)
+    return (
+        _sink(data, name, "audio/wav")
+        if file_sink is not None or audio_sink is None
+        else audio_sink(data, name)
+    )
 
 
 def __getattr__(name: str):

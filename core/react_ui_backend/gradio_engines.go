@@ -21,6 +21,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -186,13 +187,12 @@ func engineOwnerPkgs() map[string]bool {
 }
 
 // logEngineTail writes the last lines of an engine's output to the launcher
-// log after one of its calls failed: the browser only gets "Internal Server
-// Error", and the engine's own error is otherwise only on the token-only
-// control API.
-func logEngineTail(ctx context.Context, core *Core, pkg string) {
+// log after one of its calls failed, and returns them: the engine's own error
+// is otherwise only on the token-only control API.
+func logEngineTail(ctx context.Context, core *Core, pkg string) []string {
 	resp, err := core.do(ctx, http.MethodGet, "/api/extensions/"+pkg+"/logs?tail=40", nil, "")
 	if err != nil {
-		return
+		return nil
 	}
 	defer resp.Body.Close()
 	var out struct {
@@ -200,7 +200,38 @@ func logEngineTail(ctx context.Context, core *Core, pkg string) {
 	}
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if json.Unmarshal(raw, &out) != nil || len(out.Lines) == 0 {
-		return
+		return nil
 	}
 	slog.Warn("engine output after a failed call", "pkg", pkg, "tail", strings.Join(out.Lines, "\n"))
+	return out.Lines
+}
+
+// pythonErrorLine matches the last line of a Python traceback ("ImportError: ...").
+var pythonErrorLine = regexp.MustCompile(`(?:^|\s)((?:[A-Za-z_]\w*\.)*\w*(?:Error|Exception): .+)$`)
+
+// engineErrorMessage is what the page may show of a call the engine rejected: Gradio's own message when it has one
+// (a gr.Error), else the exception line of the traceback in the engine's output. Only that one line, cut short; ""
+// for a failure that is not the engine rejecting the call.
+func engineErrorMessage(err error, tail []string) string {
+	var rejected errReject
+	if !errors.As(err, &rejected) {
+		return ""
+	}
+	msg, _ := rejected.reason.(string)
+	if status, ok := rejected.reason.(*gradioObject); ok {
+		msg, _ = status.get("message").(string)
+	}
+	if msg == "" || msg == "An Unexpected Error Occurred!" {
+		msg = ""
+		for i := len(tail) - 1; i >= 0; i-- {
+			if m := pythonErrorLine.FindStringSubmatch(strings.TrimSpace(tail[i])); m != nil {
+				msg = m[1]
+				break
+			}
+		}
+	}
+	if r := []rune(msg); len(r) > 300 {
+		msg = string(r[:300]) + "..."
+	}
+	return msg
 }

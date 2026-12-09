@@ -116,7 +116,11 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		slog.Warn("gradio route", "name", name, "err", err)
 		if route.engine != "" {
-			logEngineTail(call.ctx, route.core, route.engine)
+			tail := logEngineTail(call.ctx, route.core, route.engine)
+			// A header, not a body: the built-in pages parse whatever body they get as a result.
+			if msg := engineErrorMessage(err, tail); msg != "" {
+				w.Header().Set("X-Engine-Error", url.PathEscape(msg))
+			}
 		}
 		sendNextError(w, http.StatusInternalServerError, "Internal Server Error")
 	}

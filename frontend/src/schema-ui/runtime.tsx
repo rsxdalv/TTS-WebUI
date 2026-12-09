@@ -113,7 +113,11 @@ export function makeActions(d: ActionDeps) {
     // The app's own engines take a missing field, not a null one (the built-in pages send undefined as nothing).
     const sent = Object.fromEntries(Object.entries(body ?? d.getState()).filter(([k, v]) => !(ep.omit ?? []).includes(k) && !(ep.legacy && v === null)));
     const res = await d.fetch(ep.url, { method, body: method === "GET" ? undefined : JSON.stringify(sent) });
-    if (!res.ok) throw new Error(`ext:${fn}: ${res.status} ${res.statusText}`.trim());
+    if (!res.ok) {
+      // The host's engine routes say what the engine said in a header (URL-encoded).
+      const said = res.headers?.get("X-Engine-Error");
+      throw new Error(`ext:${fn}: ${said ? decodeURIComponent(said) : `${res.status} ${res.statusText}`}`.trim());
+    }
     const text = await res.text();
     const json: unknown = text ? JSON.parse(text) : null;
     if (ep.legacy) return { history: json };

@@ -65,6 +65,8 @@
     "react-router-dom": "^6.30.6",
     "remark-gfm": "^4.0.1",
     "sonner": "^1.5.0",
+    "spessasynth_core": "4.4.16",
+    "spessasynth_lib": "4.4.13",
     "styled-components": "6.7.0",
     "tailwind-merge": "^2.5.2",
     "tailwindcss": "^4.3.5",

@@ -33,6 +33,9 @@ const slug = (s) =>
 /** A JSX attribute value: plain text as it is, anything with a quote, brace or newline as an expression. */
 const str = (v) => (/^[^"\\{}<>&\n]*$/.test(v) ? `"${v}"` : `{${J(v)}}`);
 
+// what an icon button's name says, as the Mirror stage's icon table titles it (zero-gradio/Renderer.tsx)
+const ICON_LABEL = { refresh: "Refresh", folder_open: "Open folder", delete: "Delete" };
+
 export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
   const diagnostics = [];
   const comp = new Map(cfg.components.map((c) => [c.id, c]));
@@ -59,7 +62,7 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
     for (const [target, event] of d.targets) {
       if (target == null) continue;
       const c = comp.get(target);
-      if (c?.type === "button" && event === "click") {
+      if ((c?.type === "button" || c?.type === "iconbutton") && event === "click") {
         const steps = chainOf(d).filter((s) => !feedback(s) && s.api_name);
         if (steps.length) chains.push({ button: c, steps });
         else diagnostics.push(`button ${target} has nothing to call once its feedback steps are dropped`);
@@ -77,7 +80,7 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
   // ---- fields: the components the page keeps state for
   const inputIds = new Set(chains.flatMap((c) => c.steps.flatMap((s) => s.inputs)));
   const outputIds = new Set(chains.flatMap((c) => c.steps.flatMap((s) => s.outputs)));
-  const stateful = (c) => !CONTAINERS.has(c.type) && c.type !== "button" && c.type !== "markdown";
+  const stateful = (c) => !CONTAINERS.has(c.type) && c.type !== "button" && c.type !== "iconbutton" && c.type !== "markdown";
   const kept = (c) => stateful(c) && (!hidden(c) || inputIds.has(c.id));
   const fieldOf = new Map();
   const used = new Set(["working"]);
@@ -96,6 +99,9 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
     used.add(n);
     fieldOf.set(c.id, n);
   }
+  // inputs of a type the page has no editable tag for (a file, an image, a checkbox group, ...) send the component's own value, as
+  // the Gradio page does until the user changes it; an answer a step gave such a field (an audio clip) is passed on as it came
+  const PAGEABLE = new Set(["textbox", "number", "slider", "checkbox", "dropdown", "radio"]);
   const kindOf = (c) => (c.type === "audio" ? "audio" : c.type === "json" ? "json" : c.type === "slider" || c.type === "number" ? "number" : c.type === "checkbox" ? "bool" : "text");
 
   const choicesOf = (c) => (c.props.choices ?? []).map((ch) => (Array.isArray(ch) ? { label: String(ch[0]), value: ch[1] } : { label: String(ch), value: ch }));
@@ -106,12 +112,25 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
     const v = c.props.value;
     if (c.type === "dropdown" || c.type === "radio") {
       const ch = choicesOf(c);
-      initial[n] = String(v ?? ch[0]?.value ?? "");
-      if (ch.some((x) => typeof x.value !== "string")) conv[n] = Object.fromEntries(ch.map((x) => [String(x.value), x.value]));
-    } else if (c.type === "slider" || c.type === "number") initial[n] = Number(v ?? c.props.minimum ?? 0);
+      // Gradio's page starts on the component's own value, which may be none: the engine then gets null, not "" and not a choice.
+      // The page holds "" for it, or a zero-width space when "" is a choice of its own; a value of "" is a value and stays "".
+      const emptyIsChoice = ch.some((x) => x.value === "");
+      const NONE = v == null ? (emptyIsChoice ? "\u200b" : "") : null;
+      initial[n] = v == null ? NONE : String(v);
+      const map = ch.some((x) => typeof x.value !== "string") ? Object.fromEntries(ch.map((x) => [String(x.value), x.value])) : {};
+      if (v == null) map[NONE] = null;
+      if (Object.keys(map).length) conv[n] = map;
+    } else if (c.type === "slider") initial[n] = Number(v ?? c.props.minimum ?? 0);
+    else if (c.type === "number") initial[n] = v == null ? null : Number(v); // an empty number is null, as Gradio sends it
     else if (c.type === "checkbox") initial[n] = !!v;
     else if (c.type === "audio" || c.type === "json") initial[n] = null;
     else initial[n] = v == null ? "" : String(v);
+  }
+
+  const fixed = {}; // field -> what the engine gets for it when no earlier step answered it
+  for (const [cid, n] of fieldOf) {
+    const c = comp.get(cid);
+    if (!PAGEABLE.has(c.type) && inputIds.has(cid)) fixed[n] = c.props.value === undefined ? (c.type === "checkboxgroup" ? [] : null) : c.props.value;
   }
 
   // ---- the page
@@ -159,10 +178,27 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
         w(d, `<Accordion${attrs([["title", str(String(c.props.label ?? ""))], ["open", c.props.open ? "{true}" : undefined]])}>`);
         kids();
         return w(d, "</Accordion>");
-      case "tabs":
-        w(d, "<Tabs>");
-        kids();
-        return w(d, "</Tabs>");
+      case "tabs": {
+        // a <Tabs> holds <Tab>s only; anything else Gradio put in a Tabs (a markdown, a button) goes beside them, in order
+        let run = [];
+        const flush = () => {
+          if (!run.length) return;
+          w(d, "<Tabs>");
+          run.forEach((k) => emit(k, d + 1));
+          w(d, "</Tabs>");
+          run = [];
+        };
+        for (const k of n.children ?? []) {
+          const kc = comp.get(k.id);
+          if (kc?.type === "tabitem") {
+            if (!hidden(kc)) run.push(k);
+          } else {
+            flush();
+            emit(k, d);
+          }
+        }
+        return flush();
+      }
       case "tabitem":
         w(d, `<Tab${attrs([["id", str(String(c.id))], ["label", str(String(c.props.label ?? `Tab ${c.id}`))]])}>`);
         kids();
@@ -192,6 +228,7 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
         const opts = choicesOf(c).map((x) => ({ value: String(x.value), label: x.label }));
         return w(d, `<${c.type === "radio" ? "Radio" : "Select"}${attrs([["bind", str(bind)], ["label", label(c)], ["info", info(c)], ["options", `{${J(opts)}}`]])} />`);
       }
+      case "iconbutton": // Gradio's icon button holds an icon name where a button holds its label
       case "button": {
         const fn = buttonFn.get(c.id);
         if (!fn) return w(d, `{/* button ${c.id} "${c.props.value}": nothing to call (see the eject notes) */}`);
@@ -199,7 +236,8 @@ export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {
         const args = Object.fromEntries(argsOf(chain).map((f) => [f, f]));
         const action = `{call: ${J("logic:" + fn)}, args: ${J(args)}${hasAudioOut(chain) ? `, then: [{ call: "host:history.add" }]` : ""}}`;
         const variant = { primary: undefined, secondary: "secondary", stop: "destructive" }[c.props.variant];
-        return w(d, `<Button${attrs([["variant", variant ? `"${variant}"` : undefined], ["onClick", `{${action}}`], ["disabled", '"$logic.working == true"']])}>${String(c.props.value ?? "Run")}</Button>`);
+        const text = c.type === "iconbutton" ? ICON_LABEL[c.props.value] ?? String(c.props.value ?? "Run") : String(c.props.value ?? "Run");
+        return w(d, `<Button${attrs([["variant", variant ? `"${variant}"` : c.type === "iconbutton" ? '"secondary"' : undefined], ["onClick", `{${action}}`], ["disabled", '"$logic.working == true"']])}>${text}</Button>`);
       }
       case "audio": {
         if (!bind) return;
@@ -253,7 +291,7 @@ ${needsHistory ? "      <History />\n" : ""}    </div>
       const steps = ch.steps
         .map((s) => {
           const ins = s.inputs.map((i) => fieldOf.get(i)).filter(Boolean);
-          const outs = s.outputs.map((o) => (fieldOf.has(o) && !hidden(comp.get(o)) ? [fieldOf.get(o), kindOf(comp.get(o))] : null));
+          const outs = s.outputs.map((o) => (fieldOf.has(o) && (!hidden(comp.get(o)) || inputIds.has(o)) ? [fieldOf.get(o), kindOf(comp.get(o))] : null));
           return `      await step(ctx, ${J(s.api_name)}, ${J(ins)}, ${J(outs)}, cur, changed);`;
         })
         .join("\n");
@@ -279,6 +317,8 @@ ${steps.replace(/^ {6}/gm, "        ")}${hist.replace(/^ {6}/gm, "        ")}
 
 // Choices whose values are not text (the page holds the text, the engine wants the value).
 const CONV = ${J(conv)};
+// Inputs the page cannot edit send the component's own value; an answer given to one in this run (a clip) goes on as it came.
+const FIXED = ${J(fixed)};
 
 const conv = (field, v) => (CONV[field] && Object.prototype.hasOwnProperty.call(CONV[field], v) ? CONV[field][v] : v);
 const pick = (o, keys) => Object.fromEntries(keys.map((k) => [k, o[k]]));
@@ -287,19 +327,23 @@ const local = (u) => String(u).replace(/^https?:\\/\\/[^/]+/, "");
 
 function answer(kind, v) {
   if (v && typeof v === "object" && v.__type__ === "update") v = v.value;
-  if (v === null || v === undefined) return kind === "number" ? 0 : kind === "bool" ? false : kind === "audio" ? null : "";
+  if (v === null || v === undefined) return kind === "number" ? null : kind === "bool" ? false : kind === "audio" ? null : "";
   if (kind === "audio") return v.url ? local(v.url) : null;
   if (kind === "number") return Number(v);
   if (kind === "bool") return !!v;
   return typeof v === "string" ? v : JSON.stringify(v);
 }
 
+const raw = {}; // the answers given to fields the page cannot edit, as the engine gave them
+
 // One call of the engine: the inputs from the fields (and what earlier steps of the button put there), the outputs into fields.
 async function step(ctx, fn, inputs, outputs, cur, changed) {
-  const res = await ctx.cap("ext.call", { fn, body: { data: inputs.map((f) => conv(f, cur[f])) } });
+  const value = (f) => (Object.prototype.hasOwnProperty.call(FIXED, f) ? (f in raw ? raw[f] : FIXED[f]) : conv(f, cur[f]));
+  const res = await ctx.cap("ext.call", { fn, body: { data: inputs.map(value) } });
   const data = (res && res.data) || [];
   outputs.forEach((o, i) => {
     if (o && i < data.length) {
+      if (Object.prototype.hasOwnProperty.call(FIXED, o[0])) raw[o[0]] = data[i];
       cur[o[0]] = answer(o[1], data[i]);
       changed[o[0]] = cur[o[0]];
     }
@@ -325,6 +369,8 @@ ${fnSrc}
     files: { "page.tsx": page, "logic.js": logic, "extension.json": J(record, null, 2) + "\n", "views.json": J(views, null, 2) + "\n" },
     diagnostics,
     fields: Object.fromEntries([...fieldOf].map(([cid, n]) => [n, cid])),
+    buttons: Object.fromEntries([...buttonFn]), // button component id -> the name of its function in logic.js
+    initial, // the page's state when it opens
   };
 }
 

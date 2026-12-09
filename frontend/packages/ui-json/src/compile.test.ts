@@ -117,6 +117,9 @@ describe("compile: what it refuses", () => {
     expectError(page([n("TextInput", { bind: "nope" })]), /not declared/);
     expectError(page([n("Slider", { bind: "text", min: 0, max: 1 })]), /needs a number/);
     expectError(page([n("Toggle", { bind: "temp" })]), /needs true or false/);
+    // an empty number box is a number input that starts as null; a slider has no such state
+    expect(errors(page([n("NumberInput", { bind: "empty" })], { ...STATE, empty: null }))).toEqual([]);
+    expectError(page([n("Slider", { bind: "empty", min: 0, max: 1 })], { ...STATE, empty: null }), /needs a number/);
     expectError(page([n("TextInput", { bind: "on" })]), /needs text/);
     expectError(page([n("TextInput", { bind: "a b" })]), /must name a state field/);
     expectError(page([n("TextInput", { bind: "__proto__" })]), /must name a state field|not declared|not allowed/);

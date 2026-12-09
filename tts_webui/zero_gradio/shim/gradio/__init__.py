@@ -23,6 +23,7 @@ import contextvars
 import inspect
 import itertools
 import os
+import re
 import threading
 from typing import Any, Callable
 
@@ -385,10 +386,9 @@ class Blocks(_Container):
         if api_name is False:
             name = None
         else:
-            name = self._unique(
-                api_name
-                or (getattr(fn, "__name__", None) or type(fn).__name__ if fn is not None else "fn").replace("<lambda>", "lambda")
-            )  # a callable object (chatterbox's Pipeline) is named by its class, as Gradio does
+            derived = (getattr(fn, "__name__", None) or type(fn).__name__ if fn is not None else "fn").replace("<lambda>", "lambda")
+            # Gradio drops what is not a word character, space or hyphen from a name it derives ("a.b!" is "ab")
+            name = self._unique(api_name or re.sub(r"[^\w\s-]", "", derived))  # a callable object (chatterbox's Pipeline) is named by its class, as Gradio does
         dep = {
             "id": dep_id,
             "api_name": name,

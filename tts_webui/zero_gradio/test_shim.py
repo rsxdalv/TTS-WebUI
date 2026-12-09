@@ -223,6 +223,21 @@ class ShimConfig(unittest.TestCase):
         )
         self.assertEqual(out, ["Pipeline"])
 
+    def test_a_derived_api_name_drops_what_gradio_drops(self):
+        out = run_shim(
+            """
+            def f(x):
+                return x
+            f.__name__ = "we.ird na-me!"
+            with gr.Blocks() as b6:
+                t = gr.Textbox()
+                gr.Button("x").click(f, t, t)
+                gr.Button("y").click(f, t, t, api_name="kept.as-is")
+            print(json.dumps([d["api_name"] for d in b6.config()["dependencies"]]))
+            """
+        )
+        self.assertEqual(out, ["weird na-me", "kept.as-is"])
+
     def test_a_button_has_gradios_default_variant_and_a_positional_label_wins(self):
         out = run_shim(
             """

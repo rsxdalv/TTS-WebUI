@@ -36,7 +36,6 @@ func init() {
 		Match: func(e modelcatalog.Entry) bool {
 			return IsStreaming(e.Name) || strings.HasPrefix(e.Name, "sherpa-onnx-lstm-")
 		},
-		Refuse:    refuseFP16,
 		Program:   "sherpa-onnx",
 		InputRate: 16000,
 		Mono:      true,

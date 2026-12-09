@@ -111,8 +111,8 @@ func TestAsrTailRunArgsAndRefusals(t *testing.T) {
 		t.Errorf("tdnn yesno wants 8 kHz, has %d", k.InputRate)
 	}
 	e := modelcatalog.NewEntry("asr-models", "sherpa-onnx-funasr-nano-fp16-2025-12-30.tar.bz2")
-	if asrTailKind(t, "asr-funasr-nano").Refuse(e) == "" {
-		t.Error("the fp16 build is refused")
+	if asrTailKind(t, "asr-funasr-nano").Refuse(e) != "" {
+		t.Error("the fp16 build ran and is not refused")
 	}
 	w2v := modelcatalog.NewEntry("asr-models", "sherpa-onnx-w2v-bert-ctc-gl-int8-2026-11-20.tar.bz2")
 	if r := asrTailKind(t, "asr-medasr").Refuse(w2v); !strings.Contains(r, RuntimeVersion) {

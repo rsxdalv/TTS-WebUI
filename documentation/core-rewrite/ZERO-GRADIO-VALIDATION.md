@@ -70,6 +70,31 @@ The static handler-arity check (inputs against parameters, outputs against retur
 Treat that list as triage for a type-aware version, not as findings. Real arity checking needs the signature and the injected parameters, and for returns,
 either a cassette or Gradio's own runtime warning.
 
+## Where it stands (2026-12-09, after the first matrix runs)
+
+CI in [rsxdalv/zero-gradio](https://github.com/rsxdalv/zero-gradio) builds every public extension's tab under real Gradio 5 and under the shim (no handler run) and
+compares them (L0 census, L1 build parity). Progress of the matrix over the day, 74 catalog entries of which 19 have no public repo:
+
+| run | pass | diff | shim-gap | shim-error | both-error |
+|---|---|---|---|---|---|
+| first | 21 | 9 | 6 | 8 | 11 |
+| + stub and build-time fakes, nested `Blocks`, prop normalization, implicit `tabs` | 39 | 1 | 13 | 0 | 2 |
+| + the missing components | 50 | 3 | 0 | 0 | 1 (+1 implicit-load) |
+| + function-valued `value=`, load order, `State(fn)`, JSON fake | **55 of 55 buildable** | 0 | 0 | 0 | 0 |
+
+What the shim and the Mirror/Lite renderer gained for it (`tts_webui/zero_gradio`, `frontend/src/zero-gradio`): `State` (kept by the harness, in an event's inputs and
+outputs but not in the call data), `Examples` (a `dataset` and a `load_example` event), `Image`, `Video`, `Gallery`, `Dataframe`, `Label`, `Code`, `ColorPicker`,
+`DownloadButton`, `CheckboxGroup`, `TextArea`/`Text`/`Files`, `gr.themes.*` (accepted and ignored), a function as `value=` (its first value at build, a `load` event added when the
+Blocks closes, a `Timer` for `every=`; the engine runs load events when a page opens and ticks timers), nested `gr.Blocks()` (transparent), the implicit `tabs` wrapper,
+`/config` props as Gradio holds them, derived api names. Output files go through one file sink that serves only audio, video and raster images inline.
+
+**What a pass means, and does not.** L1 is structure: same components, layout and event wiring. It does not run a handler, so the new conversions at the call boundary
+(images, galleries, dataframes, downloads, `State`) are covered by the shim's unit tests (26) and the renderer's (10 new), not by a comparison against real Gradio
+(that is L2/L3). Not checked in a browser: the new components were rendered to markup in tests only. Known differences kept on purpose: `State` is one value for the
+process, not one per browser session; `SelectData` handlers get an empty event (the call API carries none); `Examples` ignores `fn`, caching and `run_on_click`;
+`gr.make_waveform` does not exist in Gradio 5.50 either. 6 of the passes were built with permissive stubs (bark, gpt_sovits, index_tts, mms, parakeet, piper_tts):
+a stub that is callable can look like a callable `value=`, so those rows are the first to re-check with the real model libraries. Some passes are small tabs.
+
 ## Design: functional IO
 
 The existing pieces already have the right seams; they need to be named and made data.

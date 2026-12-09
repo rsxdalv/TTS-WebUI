@@ -31,6 +31,8 @@ type SpeechRequest struct {
 	Reference     string            `json:"reference,omitempty"`
 	ReferenceText string            `json:"reference_text,omitempty"`
 	Options       map[string]string `json:"options,omitempty"`
+	// Inline answers an InlineClip and saves nothing.
+	Inline bool `json:"inline,omitempty"`
 }
 
 // AudioRequest is the body of POST transcribe, process and analyze.
@@ -193,6 +195,10 @@ func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wav := out.Files[0].Wav
+	if in.Inline {
+		writeInline(w, wav)
+		return
+	}
 	sv, secs, err := openai.SaveClip(h.p.root.Dir(), h.now(), label(ShapeSpeech, out.Model.Dir), titleText(in.Input), out.Model.Title, voiceName(in.Voice), wav)
 	if err != nil {
 		h.saveFailed(w, in.Package, err)

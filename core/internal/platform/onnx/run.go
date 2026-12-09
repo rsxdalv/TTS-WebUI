@@ -57,6 +57,10 @@ type Output struct {
 	// (audio shapes).
 	Input   []byte
 	Seconds float64
+	// RunSeconds is how long the program ran (not download or install) and
+	// PeakMemMB its peak resident set; 0 where the system does not say (Windows).
+	RunSeconds float64
+	PeakMemMB  float64
 }
 
 // ErrInvalid marks a request the caller got wrong (HTTP 400).
@@ -235,7 +239,7 @@ func (p *Platform) Run(ctx context.Context, r Request) (Output, error) {
 		return Output{}, err
 	}
 	var lines []string
-	runErr := platform.Run(ctx, c, func(l string) { lines = append(lines, l) })
+	stats, runErr := platform.RunMeasured(ctx, c, func(l string) { lines = append(lines, l) })
 	if ctx.Err() != nil {
 		return Output{}, ctx.Err()
 	}
@@ -248,7 +252,8 @@ func (p *Platform) Run(ctx context.Context, r Request) (Output, error) {
 			return Output{}, fmt.Errorf("%w: %s", err, trimTail(lines, 3))
 		}
 	}
-	out := Output{Model: m, Shape: k.Shape, Text: res.Text, Segments: res.Segments, Labels: res.Labels, Input: input, Seconds: in.Seconds}
+	out := Output{Model: m, Shape: k.Shape, Text: res.Text, Segments: res.Segments, Labels: res.Labels, Input: input, Seconds: in.Seconds,
+		RunSeconds: stats.Wall.Seconds(), PeakMemMB: float64(stats.PeakMemKB) / 1024}
 	if k.Shape == ShapeSpeech || k.Shape == ShapeProcess {
 		files := res.Files
 		if len(files) == 0 {

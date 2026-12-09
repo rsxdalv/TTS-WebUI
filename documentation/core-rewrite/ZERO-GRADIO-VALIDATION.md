@@ -136,6 +136,25 @@ the first L3 run's slider bug would have been caught there.
 playable clip, not a stream), and a Dropdown/Radio value outside its choices (L2). **Not covered:** the real model, side effects, `queue` and `concurrency_limit` behavior, `Video` inputs
 (they need ffmpeg to convert), cancellation, `gr.Request`/`gr.SelectData` data (the call API carries none), several browser sessions at once (the shim has one `State` per process).
 
+### L4, page parity (2026-12-09)
+
+`frontend/src/ext-pages/pageParity.ts` takes a tab's real Gradio `/config`, converts it with the ejector (`scripts/zero-gradio/eject-page.mjs`), builds the result as an untrusted page and
+checks it as the app does (`buildPage`, `prepareExtPage`), then presses every button twice, with the page's own initial values and with edited ones, in two ways with the same answers:
+the page's `logic.js` (the sandbox's `ext.call` answered by a stub) and the Mirror stage's `Engine`, which runs a click and what follows it as Gradio's page does. It compares the calls (the
+engine function and the data list, position by position) and the fields that change. The `zero-gradio` matrix runs it over every extension (`pages` job). The reference is our own engine, not a
+browser: it is tested against real Gradio only through L3 (the call API it speaks) and L2, not as a frontend.
+
+The first run (55 tabs, 205 buttons): **33 pass, 16 differ, 2 do not build, 4 have no button**. Everything it found was the converter's:
+an input the page cannot edit (a file, an image, a checkbox group) was sent as an empty text where Gradio sends its own value (`null`, `[]`); a dropdown with nothing picked sent `""` or its
+first choice where Gradio sends `null`; an answer written to a hidden component was dropped though the next step reads it (`log_viewer`'s status); an audio answer was passed on as a URL where the
+next step wants the file (`stable_audio`'s save step); a `Tabs` that also holds a markdown or a button did not build (`gpt_sovits`, `omnivoice`); a `Number` with no value started at 0 (the page
+format now lets `<NumberInput>` start `null`, an empty box). All fixed in the converter, each with a test that fails on the old converter. Icon buttons (27 events) are now converted too.
+
+Now: **51 pass, 0 differ, 4 have nothing to convert; 240 buttons compared; the converter turns 277 of 371 events into page functions (75%)**, and 27 tabs convert every event they have.
+**What is not converted** (and so not compared): `change` events on inputs (47: the page format has no handler on an input), `load` events (9), components with no tag in the page format
+(`file`, `html`, `image`, `colorpicker`, `label`, `state`, ...), buttons that only change a label. A pass means: for what the converter converts, the page makes the calls the Gradio
+page makes, in order, with the same values, and fills the same fields.
+
 ## Design: functional IO
 
 The existing pieces already have the right seams; they need to be named and made data.

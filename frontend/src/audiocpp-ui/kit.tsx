@@ -700,10 +700,12 @@ export const OutputPanel = ({ run, label = "Generated audio" }: { run: Run; labe
       </div>
     );
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       {take.files.map((f) => (
         <AudioOutput
           key={f.url}
+          // The player's header (label, Use Parameters, Send to) wraps instead of pushing out of a narrow column.
+          className="min-w-0 [&>div:first-child]:flex-wrap [&>div:first-child>div]:flex-wrap"
           label={take.files.length > 1 ? f.name : label}
           audioOutput={{ url: f.url, data: f.url, name: f.name }}
           funcs={{ useParameters: () => run.reuse(take) }}

@@ -13,6 +13,9 @@ import "fmt"
 // phonemizer.
 const RuntimeVersion = "v1.13.8"
 
+// runtimeV204 is the engine of the kinds that need an option only v2.0.4 has (w2v-BERT).
+const runtimeV204 = "v2.0.4"
+
 // Archive is a downloadable archive and its checksum.
 type Archive struct {
 	URL    string
@@ -48,6 +51,18 @@ var engines = []EngineSpec{
 			URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-v2.0.3-win-x64-shared-MT-Release.tar.bz2",
 			SHA256: "1d2414ac8921f718ba3188782f80475f525a3d82eeb59cef75ceb9360fbf8182",
 			Size:   32180449,
+		},
+	}},
+	{Version: "v2.0.4", Archives: map[string]Archive{
+		"windows/amd64": {
+			URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release.tar.bz2",
+			SHA256: "111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc",
+			Size:   33731595,
+		},
+		"linux/amd64": {
+			URL:    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-v2.0.4-linux-x64-shared.tar.bz2",
+			SHA256: "941e4d2617bd6cc7a57c0b5db13d1066cecaf1972c500e885bbfd754d441f4d0",
+			Size:   45551496,
 		},
 	}},
 }

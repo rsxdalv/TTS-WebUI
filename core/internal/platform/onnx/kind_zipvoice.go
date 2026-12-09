@@ -86,10 +86,15 @@ func init() {
 // refuseZipvoiceOld: the two archives from August 2025 (no int8 or fp32 in the
 // name) hold fm_decoder.onnx, text_encoder.onnx and pinyin.raw. Runtime v1.13.8
 // takes --zipvoice-encoder, -decoder, -lexicon and -data-dir (testdata/help) and
-// no pinyin file, so it cannot load them.
+// no pinyin file, so it cannot load them. v2.0.3 and v2.0.4 load the files
+// (--zipvoice-encoder=text_encoder.onnx --zipvoice-decoder=fm_decoder.onnx) and
+// speak English, but only with --zipvoice-lexicon=lexicon-en-us.txt, an asset of
+// the tts-models release that the committed list has no entry or checksum for, and
+// they cannot read pinyin.raw: no Chinese. Run on 2026-12-09 with the program
+// directly, not through the install path. So they stay refused.
 func refuseZipvoiceOld(e modelcatalog.Entry) string {
 	if e.Precision == "" {
-		return "this is the first ZipVoice archive (fm_decoder, text_encoder, pinyin.raw): sherpa-onnx " + RuntimeVersion + " loads the int8 and fp32 ones"
+		return "this is the first ZipVoice archive (fm_decoder, text_encoder, pinyin.raw): sherpa-onnx " + RuntimeVersion + " cannot load it, and the newer runtimes need a lexicon-en-us.txt this catalog does not list and read no Chinese from it"
 	}
 	return refuseFP16(e)
 }

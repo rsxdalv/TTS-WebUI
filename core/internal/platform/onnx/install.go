@@ -33,7 +33,7 @@ var DefaultModelPrefixes = func() []string {
 // maxModelBytes refuses a model whose stated size is larger than this (it is
 // unpacked on disk). Only the stated size is checked, not the bytes downloaded or
 // unpacked.
-const maxModelBytes = 1 << 30
+const maxModelBytes = 2 << 30 // 2 GiB (2147483648)
 
 var sha256Re = regexp.MustCompile(`^[0-9a-fA-F]{64}$`)
 
@@ -107,7 +107,7 @@ func (p *Platform) checkSpec(s ModelSpec) (Need, error) {
 	case !sha256Re.MatchString(s.SHA256):
 		return Need{}, invalidf("%s has no sha256 listed: it is not installed without a checksum", s.Name)
 	case s.Size < 0 || s.Size > maxModelBytes:
-		return Need{}, invalidf("%s is larger than %d MB", s.Name, maxModelBytes>>20)
+		return Need{}, invalidf("%s is larger than %d GiB", s.Name, maxModelBytes>>30)
 	}
 	ok := false
 	for _, pre := range p.prefixes {

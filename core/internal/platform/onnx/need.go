@@ -72,7 +72,7 @@ func Annotate(e *modelcatalog.Entry) {
 	}
 	e.Runnable, e.RunNote = n.Runnable, n.Reason
 	if n.Runnable && e.Size > maxModelBytes {
-		e.Runnable, e.RunNote = false, "larger than the 1 GB a model may be"
+		e.Runnable, e.RunNote = false, "larger than the 2 GiB a model may be"
 		return
 	}
 	if n.Engine != "" {

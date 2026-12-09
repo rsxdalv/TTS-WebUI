@@ -77,7 +77,7 @@ func TestZipformerLayouts(t *testing.T) {
 		},
 	} {
 		dir := t.TempDir()
-		writeFiles(t, dir, c.files)
+		writeZipformerFiles(t, dir, c.files)
 		l, err := k.Discover(dir)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -108,7 +108,7 @@ func TestZipformerLayouts(t *testing.T) {
 		"no model":  {"tokens.txt": "t"},
 	} {
 		dir := t.TempDir()
-		writeFiles(t, dir, files)
+		writeZipformerFiles(t, dir, files)
 		if _, err := k.Discover(dir); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
@@ -129,7 +129,7 @@ func TestZipformerRuns(t *testing.T) {
 	}
 }
 
-func writeFiles(t *testing.T, dir string, files map[string]string) {
+func writeZipformerFiles(t *testing.T, dir string, files map[string]string) {
 	t.Helper()
 	for name, body := range files {
 		p := filepath.Join(dir, filepath.FromSlash(name))

@@ -29,7 +29,7 @@ func TestVitsMatchesTheCollections(t *testing.T) {
 	}
 }
 
-func writeFiles(t *testing.T, dir string, names ...string) {
+func writeVITSFiles(t *testing.T, dir string, names ...string) {
 	t.Helper()
 	for _, n := range names {
 		p := filepath.Join(dir, filepath.FromSlash(n))
@@ -67,7 +67,7 @@ func TestVitsDiscoverAndArgs(t *testing.T) {
 			[]string{"--tts-rule-fsts=", "--tts-rule-fars="}, nil},
 	} {
 		dir := t.TempDir()
-		writeFiles(t, dir, c.files...)
+		writeVITSFiles(t, dir, c.files...)
 		l, err := k.Discover(dir)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
@@ -89,7 +89,7 @@ func TestVitsDiscoverAndArgs(t *testing.T) {
 		}
 	}
 	dir := t.TempDir()
-	writeFiles(t, dir, "model.onnx")
+	writeVITSFiles(t, dir, "model.onnx")
 	if _, err := k.Discover(dir); err == nil {
 		t.Error("a model without tokens.txt was accepted")
 	}

@@ -26,7 +26,7 @@ func TestKWSMatchesTheFiveAssets(t *testing.T) {
 	}
 }
 
-func touchAll(t *testing.T, dir string, names ...string) {
+func touchKWSFiles(t *testing.T, dir string, names ...string) {
 	t.Helper()
 	for _, n := range names {
 		p := filepath.Join(dir, filepath.FromSlash(n))
@@ -82,7 +82,7 @@ func TestKWSDiscover(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
-			touchAll(t, dir, tc.files...)
+			touchKWSFiles(t, dir, tc.files...)
 			got, err := discoverKWS(dir)
 			if err != nil {
 				t.Fatal(err)

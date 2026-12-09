@@ -18,8 +18,8 @@ func TestFP16AsrOffers(t *testing.T) {
 		"sherpa-onnx-streaming-zipformer-ctc-multi-zh-hans-fp16-2023-12-13.tar.bz2": {"streaming", true},
 		"sherpa-onnx-streaming-zipformer-zh-fp16-2025-06-30.tar.bz2":                {"streaming", true},
 		"sherpa-onnx-streaming-zipformer-ctc-zh-fp16-2025-06-30.tar.bz2":            {"streaming", true},
-		"sherpa-onnx-streaming-zipformer-zh-xlarge-fp16-2025-06-30.tar.bz2":         {"streaming", false}, // 1.3 GB
-		"sherpa-onnx-streaming-zipformer-ctc-zh-xlarge-fp16-2025-06-30.tar.bz2":     {"streaming", false}, // 1.3 GB
+		"sherpa-onnx-streaming-zipformer-zh-xlarge-fp16-2025-06-30.tar.bz2":         {"streaming", true}, // 1.3 GB, under the 2 GiB limit; not run itself
+		"sherpa-onnx-streaming-zipformer-ctc-zh-xlarge-fp16-2025-06-30.tar.bz2":     {"streaming", true}, // 1.3 GB, under the 2 GiB limit; not run itself
 		"sherpa-onnx-funasr-nano-fp16-2025-12-30.tar.bz2":                           {"asr-funasr-nano", true},
 		"sherpa-onnx-zipformer-ctc-small-zh-fp16-2025-07-16.tar.bz2":                {"zipformer", false},   // crashes
 		"sherpa-onnx-zipformer-ctc-zh-fp16-2025-07-03.tar.bz2":                      {"zipformer", false},   // crashes

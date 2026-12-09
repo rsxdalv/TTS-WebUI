@@ -11,7 +11,7 @@ import (
 )
 
 // The zipformer kind takes the offline Zipformer assets of asr-models: 39 names,
-// of which the fp16 builds are listed but refused (the 1 GB cap is applied on the
+// of which the fp16 builds are listed but refused (the 2 GiB cap is applied on the
 // catalog entry's size, not here).
 func TestZipformerTakesTheOfflineOnes(t *testing.T) {
 	var matched, runnable int

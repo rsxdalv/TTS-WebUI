@@ -192,7 +192,7 @@ func TestInstallModelRefusals(t *testing.T) {
 		"another file":     func(s *ModelSpec) { s.URL = d.srv.URL + "/tts-models/other.tar.bz2" },
 		"path in the name": func(s *ModelSpec) { s.Name = "../vits-piper-en_US-amy-low.tar.bz2" },
 		"not an archive":   func(s *ModelSpec) { s.Name = "model.onnx" },
-		"too large":        func(s *ModelSpec) { s.Size = 2 << 30 },
+		"too large":        func(s *ModelSpec) { s.Size = 2<<30 + 1 },
 		"kind not wired":   func(s *ModelSpec) { s.Name = "unknown-model-en.tar.bz2"; s.URL = d.srv.URL + "/tts-models/" + s.Name },
 	} {
 		s := good

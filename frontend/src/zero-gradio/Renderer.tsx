@@ -217,7 +217,9 @@ function MediaField({ id, kind }: { id: number; kind: "image" | "video" }) {
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   React.useEffect(() => () => void (mine && URL.revokeObjectURL(mine.url)), [mine]);
-  const val = e.values.get(id) as Partial<FileData> | null | undefined;
+  // Gradio 5 holds a video as {video: FileData, subtitles}; an image as the FileData itself
+  const held = e.values.get(id) as (Partial<FileData> & { video?: Partial<FileData> }) | null | undefined;
+  const val = kind === "video" && held && "video" in held ? held.video : held;
   const url = (mine && val?.path === mine.path ? mine.url : e.fileUrl(val)) ?? undefined;
   // an upload has a path on the backend but no address to show it from: the browser's own copy is shown
   const input = isAudioInput(e.config, id, e.prop(id, "interactive"), e.comp(id).props.value);
@@ -249,7 +251,7 @@ function MediaField({ id, kind }: { id: number; kind: "image" | "video" }) {
               try {
                 const sent = await e.upload(picked);
                 setMine({ path: sent.path, url: URL.createObjectURL(picked) });
-                e.setValue(id, sent);
+                e.setValue(id, kind === "video" ? { video: sent, subtitles: null } : sent);
                 e.fire(id, "upload");
               } catch (x) {
                 setError(x instanceof Error ? x.message : String(x));

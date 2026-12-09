@@ -645,10 +645,12 @@ class ShimComponents(unittest.TestCase):
         got = out["got"]
         self.assertEqual(got["label"]["label"], "y")
         self.assertEqual(
-            got["frame"], {"headers": ["1", "2"], "data": [[1, 2]], "metadata": None}
+            got["frame"], {"headers": ["n", "s"], "data": [[1, 2]], "metadata": None}
         )
         self.assertEqual(got["download"]["mime_type"], "application/zip")
-        self.assertEqual(got["image"]["mime_type"], "image/png")
+        self.assertEqual(
+            got["image"]["mime_type"], "image/png"
+        )  # a path stays the file it is
         self.assertEqual([g["caption"] for g in got["gallery"]], [None, "cap"])
         self.assertEqual(got["gallery"][0]["image"]["mime_type"], "image/png")
         self.assertEqual(got["update"], {"__type__": "update", "visible": False})

@@ -73,3 +73,17 @@ func TestFP16AsrReasons(t *testing.T) {
 		t.Error("an int8 zipformer is not refused")
 	}
 }
+
+// coverage unit, round 2: Haas-ja does not load on v1.13.8, so it is not offered.
+func TestNemoHaasJaIsRefused(t *testing.T) {
+	e := modelcatalog.NewEntry("asr-models", "sherpa-onnx-nemo-haas-ja-v1.0-int8.tar.bz2")
+	e.Origin = "sherpa-onnx"
+	k, ok := kindFor(e)
+	if !ok || k.Name != "nemo" {
+		t.Fatalf("kind %q", k.Name)
+	}
+	Annotate(&e)
+	if e.Runnable || !strings.Contains(e.RunNote, "newer sherpa-onnx") {
+		t.Fatalf("runnable %v: %q", e.Runnable, e.RunNote)
+	}
+}

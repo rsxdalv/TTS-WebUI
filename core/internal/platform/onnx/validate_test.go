@@ -38,6 +38,10 @@ type validation struct {
 	Labels  []Label   `json:"labels,omitempty"`
 	Error   string    `json:"error,omitempty"`
 	LogTail []string  `json:"log,omitempty"`
+	// the program's wall time in seconds (not download or install) and, on Linux,
+	// its peak resident set in MB
+	RunSeconds float64 `json:"run_seconds,omitempty"`
+	PeakMemMB  float64 `json:"peak_mem_mb,omitempty"`
 }
 
 // TestValidateModels installs each named asset through the app's own install
@@ -157,6 +161,7 @@ func validate(t *testing.T, p *Platform, asset string) (v validation) {
 		return fail("%v", err)
 	}
 	v.Text, v.Found, v.Labels = out.Text, out.Segments, out.Labels
+	v.RunSeconds, v.PeakMemMB = out.RunSeconds, out.PeakMemMB
 	switch k.Shape {
 	case ShapeSpeech, ShapeProcess:
 		for _, f := range out.Files {

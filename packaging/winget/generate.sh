@@ -32,7 +32,8 @@ SHA_ARM64=$(sha_of tts-webui-windows-arm64.exe)
 RELEASE_DATE=$(date -u +%Y-%m-%d)
 
 mkdir -p "$OUT"
-for t in version installer locale.en-US; do
+# The version manifest is named <PackageIdentifier>.yaml (no ".version"); the validator rejects the other name.
+for t in "" .installer .locale.en-US; do
   sed \
     -e "s|@VERSION@|$VERSION|g" \
     -e "s|@TAG@|$TAG|g" \
@@ -41,6 +42,6 @@ for t in version installer locale.en-US; do
     -e "s|@SHA_ARM64@|$SHA_ARM64|g" \
     -e "s|@RELEASE_DATE@|$RELEASE_DATE|g" \
     -e "s|@REPO_URL@|$REPO_URL|g" \
-    "$HERE/templates/TTS-WebUI.Ignition.$t.yaml.in" > "$OUT/TTS-WebUI.Ignition.$t.yaml"
+    "$HERE/templates/TTS-WebUI.Ignition$t.yaml.in" > "$OUT/TTS-WebUI.Ignition$t.yaml"
 done
-echo "wrote $OUT/TTS-WebUI.Ignition.{version,installer,locale.en-US}.yaml for $VERSION"
+echo "wrote $OUT/TTS-WebUI.Ignition{,.installer,.locale.en-US}.yaml for $VERSION"

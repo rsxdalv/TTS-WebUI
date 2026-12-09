@@ -11,19 +11,20 @@ authors = [{name = "rsxdalv"}]
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: Other/Proprietary License",
+    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
 # The upstream package pins torch==2.4.0, transformers==4.44.0 and diffusers==0.30.0, so this
-# extension lives in its own venv (no other engine shares torch with it).
+# extension lives in its own venv (no other engine shares torch with it). On Windows PyPI's torch 2.4.0 is CPU-only:
+# for a GPU also ask for torch==2.4.0 with the cu121 index (see README).
 dependencies = [
-    "tangoflux @ git+https://github.com/declare-lab/TangoFlux",
+    "tangoflux @ git+https://github.com/declare-lab/TangoFlux@164420faa2b3f8a28bb013ccde7006422a616fc7",
     "numpy<2",
     "gradio",
 ]
 
 [project.urls]
-Homepage = "https://github.com/declare-lab/TangoFlux"
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.tangoflux"
 
 [tool.setuptools]
 include-package-data = true

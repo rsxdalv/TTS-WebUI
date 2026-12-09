@@ -460,7 +460,7 @@
             {
                 "package_name": "tts_webui_extension.tangoflux",
                 "name": "TangoFlux",
-                "requirements": "engine-repos/tts_webui_extension.tangoflux",
+                "requirements": "engine-repos/tts_webui_extension.tangoflux torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match",
                 "description": "TangoFlux makes 44.1 kHz stereo sound effects and soundscapes (1 to 30 s) from text. Weights are for non-commercial research use only (Stability AI Community License, academic-only data).",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",

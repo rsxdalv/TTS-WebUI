@@ -85,9 +85,17 @@ The 11 GB peak is larger than the card's 8 GB, yet nothing failed. The likely re
 
 Published A40 figure for the same 30 s / 50 steps case: 3.7 s (RTF 0.12). So the GTX 1070 is about 6.3 times slower, a bit slower than my 3 to 6 times estimate (which gave RTF 0.4 to 0.75; the real 0.78 is just outside it). Because the cost is almost flat in the duration, RTF is only meaningful for the 30 s case; a 3 s sound effect takes about 14 s here (about 9 s of it outside the sampling loop: text encoding, VAE decode, the spill-over).
 
-### Does it fit Rob's GTX 1070 (8 GB, Pascal)?
+### Does it fit Rob's GTX 1070 (8 GB, Pascal)? Yes, since 2026-12-09
 
-It runs, in fp32, and the audio is valid, but only by borrowing system memory: 11 GB peak on an 8 GB card, 9 GB of system RAM while loading, 14 to 23 s per clip whatever its length. fp16 would not help on Pascal and the upstream code has no such path. The cheap fix I would try next is to move the T5 encoder to the CPU after encoding and to decode the VAE in chunks (extension code, not upstream); not tried.
+The 11 GB peak above was the VAE decoding all 30 s of latents in one piece. Measured phase by phase (torch allocator): loaded weights 3.85 GB, sampling 3.94 GB, **one-shot VAE decode 10.77 GB**, decode in 64-frame chunks with 16 frames of context **5.14 GB** (128-frame chunks 5.80 GB). The chunked output differs from the one-shot output by at most 7e-6. The extension (`infer.py`, `decode_chunked`) now decodes in 64-frame chunks and only as far as the requested length. T5 offload was not needed.
+
+Run through the host harness (`tts_webui.extensions_loader.proxy_harness`, Gradio API `/tangoflux_generate`, decorators empty): `nvidia-smi` peaked at **7.87 GB** total on the card, with about 1.7 GB already in use by other things before the model loaded. 3 s / 10 steps: 61 s for the first call (loads the model), then 4.1 s; 30 s / 25 steps: 12.2 s (RTF 0.41). Output 44.1 kHz stereo, not silent. This replaces the 14 s for a short clip above.
+
+Two faults found and fixed by that run: upstream's `TangoFluxInference.generate` never passes the seed to the sampler (every clip used seed 0), and the tab was missing the `metadata` the history needs (every call failed with `KeyError: 'metadata'`).
+
+**Install:** upstream pins `torch==2.4.0`, and PyPI's build is CPU-only on Windows, so a plain install would have replaced the app's GPU torch with a CPU one (dry run confirmed). The catalog `requirements` now add `torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match` (dry run resolves `2.4.0+cu121`). Installing through the app itself has not been run. On a Mac or AMD GPU these pins have not been tried.
+
+**Publishing:** the folder is ready for `rsxdalv/tts_webui_extension.tangoflux` (MIT `LICENSE` for the extension code, README with the research-only and "Powered by Stability AI" notice, upstream pinned to commit `164420fa`, scanned for secrets and local paths). The repo has **not** been created: it needs Rob's own confirmation. After publishing, the `requirements` in `extensions.json` and in `main.py` change from the `engine-repos/...` path to the git URL.
 
 ### The local extension
 

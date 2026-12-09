@@ -475,14 +475,14 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(out["label"], "Get it")
         self.assertEqual((out["variant"], out["size"]), ("secondary", "lg"))
 
-    def test_a_state_is_in_config_and_the_events_but_not_in_the_call(self):
+    def test_a_state_is_a_placeholder_in_the_call_and_a_null_in_the_answer(self):
         out = run_shim(
             """
             c = {x["id"]: x for x in cfg["components"]}
             d = dep("count")
             state_id = next(i for i in d["inputs"] if c[i]["type"] == "state")
-            first = gr.run_dependency(blocks, d["id"], ["a"])
-            second = gr.run_dependency(blocks, d["id"], ["b"])
+            first = gr.run_dependency(blocks, d["id"], [None, "a"])
+            second = gr.run_dependency(blocks, d["id"], [None, "b"])
             ids = []
             def walk(n):
                 ids.append(n["id"])
@@ -497,8 +497,9 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(
             (out["inputs"], out["outputs"]), (2, 2)
         )  # the state is one of each...
-        self.assertEqual(out["first"], ["a:1"])  # ...and not in the data or the answer
-        self.assertEqual(out["second"], ["b:2"])  # it carried over
+        # ...a placeholder in the data and a null in the answer, as Gradio's own call API has it
+        self.assertEqual(out["first"], [None, "a:1"])
+        self.assertEqual(out["second"], [None, "b:2"])  # and its value carried over
         self.assertEqual(out["stored"], 2)
         self.assertEqual(out["state_props"], {})
         self.assertTrue(
@@ -605,6 +606,136 @@ class ShimComponents(unittest.TestCase):
         )  # the click's, then the two load events
         self.assertEqual(out["targets"], ["click", "load", "load"])
         self.assertEqual(out["state"], 41)
+
+    def test_components_with_several_positional_arguments_keep_all_of_them(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b11:
+                s = gr.Slider(2, 10, 5, label="S")
+                c = gr.Code("x = 1", "python", label="C")
+                d = gr.DownloadButton("Get", "/tmp/f.zip")
+                t = gr.Tab("T", False, True)
+            comps = {x["id"]: x["props"] for x in b11.config()["components"]}
+            print(json.dumps([comps[s._id], comps[c._id], comps[d._id], comps[t._id]]))
+            """
+        )
+        self.assertEqual(
+            (out[0]["minimum"], out[0]["maximum"], out[0]["value"]), (2, 10, 5)
+        )
+        self.assertEqual((out[1]["value"], out[1]["language"]), ("x = 1", "python"))
+        self.assertEqual((out[2]["label"], out[2]["value"]), ("Get", "/tmp/f.zip"))
+        self.assertEqual(
+            (out[3]["label"], out[3]["visible"], out[3]["interactive"]),
+            ("T", False, True),
+        )
+
+    def test_a_generator_streams_every_yield_and_the_last_is_the_answer(self):
+        out = run_shim(
+            """
+            events = []
+            gr._events.set(events.append)
+            with gr.Blocks() as b12:
+                t = gr.Textbox()
+                o = gr.Textbox()
+                n = gr.Number()
+                def gen(x):
+                    yield "a", 1
+                    yield "b", 2
+                t2 = gr.Button("go")
+                t2.click(gen, t, [o, n], api_name="gen")
+                def nothing():
+                    return
+                    yield
+
+                t2.click(nothing, None, [o, n], api_name="empty")
+            d = next(d for d in b12.dependencies if d["api_name"] == "gen")
+            result = gr.run_dependency(b12, d["id"], ["x"])
+            e = next(d for d in b12.dependencies if d["api_name"] == "empty")
+            empty = gr.run_dependency(b12, e["id"], [])
+            print(json.dumps({"result": result, "events": [x for x in events if x["type"] == "generating"], "empty": empty}))
+            """
+        )
+        self.assertEqual(out["result"], ["b", 2])
+        self.assertEqual([e["data"] for e in out["events"]][:2], [["a", 1], ["b", 2]])
+        self.assertEqual(
+            out["empty"], [None, None]
+        )  # a generator that yields nothing answers nothing
+
+    def test_preprocess_false_hands_the_function_the_wire_value_but_files_must_be_uploaded_ones(
+        self,
+    ):
+        out = run_shim(
+            """
+            import tempfile, os
+            seen = {}
+            with gr.Blocks() as b13:
+                a = gr.Audio(type="numpy")
+                o = gr.Textbox()
+                def raw(x):
+                    seen["x"] = x
+                    return "ok"
+                gr.Button("go").click(raw, a, o, api_name="raw", preprocess=False)
+                gr.Examples([["s"]], inputs=gr.Textbox(), visible=False)
+            d = next(d for d in b13.dependencies if d["api_name"] == "raw")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "a.wav")
+                open(path, "wb").write(b"RIFF")
+                gr.upload_check = lambda p: p == path
+                good = gr.run_dependency(b13, d["id"], [{"path": path, "meta": {"_type": "gradio.FileData"}}])
+                try:
+                    gr.run_dependency(b13, d["id"], [{"path": "/etc/passwd"}])
+                    bad = "accepted"
+                except ValueError as e:
+                    bad = str(e)
+            ds = [c for c in b13.config()["components"] if c["type"] == "dataset"][0]
+            print(json.dumps({"good": good, "seen": seen["x"], "bad": bad, "visible": ds["props"].get("visible"),
+                              "flag": d["preprocess"]}))
+            """
+        )
+        self.assertEqual(out["good"], ["ok"])
+        self.assertEqual(
+            out["seen"]["path"].endswith("a.wav"), True
+        )  # the dict as the page sent it, not (rate, samples)
+        self.assertIn("not uploaded", out["bad"])
+        self.assertIs(out["visible"], False)
+        self.assertIs(out["flag"], False)
+
+    def test_file_types_and_number_ranges_are_refused_as_gradio_refuses_them(self):
+        out = run_shim(
+            """
+            import tempfile, os
+            gr.upload_check = lambda p: True
+            with tempfile.TemporaryDirectory() as tmp:
+                txt, npz = os.path.join(tmp, "a.txt"), os.path.join(tmp, "a.npz")
+                open(txt, "w").write("x"); open(npz, "wb").write(b"x")
+                f = gr.File(file_types=[".npz"])
+                g = gr.File(file_types=["text"])
+                n = gr.Number(minimum=5, maximum=10)
+                def refused(fn):
+                    try:
+                        fn()
+                        return None
+                    except ValueError as e:
+                        return str(e)
+                print(json.dumps({
+                    "txt_as_npz": refused(lambda: gr._from_wire(f, {"path": txt})),
+                    "npz": gr._from_wire(f, {"path": npz}).endswith("a.npz"),
+                    "kind_text": gr._from_wire(g, {"path": txt}).endswith("a.txt"),
+                    "low": refused(lambda: gr._from_wire(n, 1)),
+                    "high": refused(lambda: gr._from_wire(n, 11)),
+                    "ok": gr._from_wire(n, 7),
+                    "headers": gr._to_wire(gr.Dataframe(type="array", headers=["a", "b", "c"]), [[1, 2]])["headers"],
+                }))
+            """
+        )
+        self.assertIn("Invalid file type", out["txt_as_npz"])
+        self.assertTrue(out["npz"] and out["kind_text"])
+        self.assertIn("less than minimum", out["low"])
+        self.assertIn("greater than maximum", out["high"])
+        self.assertEqual(out["ok"], 7)
+        self.assertEqual(
+            out["headers"], ["a", "b"]
+        )  # no more headers than the data has columns
 
     def test_themes_are_accepted_and_ignored(self):
         out = run_shim(

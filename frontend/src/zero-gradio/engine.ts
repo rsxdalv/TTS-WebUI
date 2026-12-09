@@ -62,7 +62,7 @@ export class Engine {
   }
 
   comp = (id: number) => this.comps.get(id)!;
-  /** A `gr.State` is in a dependency's inputs and outputs, but the call API neither takes nor returns it: the backend keeps it. */
+  /** A `gr.State` is in a dependency's inputs and outputs: the call has a placeholder for it and the answer a null, the backend keeps the value. */
   private isState = (id: number) => this.comps.get(id)?.type === "state";
   prop = (id: number, name: string) => {
     const o = this.overrides.get(id);
@@ -126,7 +126,7 @@ export class Engine {
     this.busy.add(dep.id);
     this.progress.delete(dep.id);
     this.bump();
-    const data = dep.inputs.filter((i) => !this.isState(i)).map((i) => this.values.get(i));
+    const data = dep.inputs.map((i) => (this.isState(i) ? null : this.values.get(i)));
     let ok = true;
     try {
       this.log(dep.api_name, "->", JSON.stringify(data));
@@ -174,6 +174,8 @@ export class Engine {
           this.log(dep.api_name!, "<-", JSON.stringify(payload));
           this.apply(dep, payload);
           return;
+        } else if (ev === "generating") {
+          this.apply(dep, payload); // a generator's partial answer: shown now, replaced by the next one and by the last
         } else if (ev === "error") {
           throw new Error(typeof payload === "string" ? payload : JSON.stringify(payload));
         } else if (ev === "progress") {
@@ -189,7 +191,8 @@ export class Engine {
   }
 
   private apply(dep: Dep, outs: any[]) {
-    dep.outputs.filter((id) => !this.isState(id)).forEach((id, k) => {
+    dep.outputs.forEach((id, k) => {
+      if (this.isState(id)) return; // the answer has a null in its place; the backend holds the value
       const v = outs[k];
       if (v && typeof v === "object" && v.__type__ === "update") {
         const { __type__, value, ...rest } = v;

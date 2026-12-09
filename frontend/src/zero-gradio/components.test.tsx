@@ -46,7 +46,7 @@ const loaded = async () => {
 };
 afterEach(() => vi.unstubAllGlobals());
 
-// a call API that answers one value per non-state output, as the shim does
+// a call API that answers one value per output, null for a state, as Gradio's and the shim's do
 const callApi = (answer: unknown[]) => {
   const sent: unknown[] = [];
   vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
@@ -117,14 +117,14 @@ describe("the components the shim gained", () => {
   });
 });
 
-describe("a gr.State is in the wiring but not on the wire", () => {
-  it("is left out of what is sent and what is applied", async () => {
+describe("a gr.State is in the wiring and a placeholder on the wire", () => {
+  it("is a null placeholder in what is sent and what is applied", async () => {
     const e = await loaded();
-    const sent = callApi(["one:1"]); // the shim answers one value per non-state output
+    const sent = callApi([null, "one:1"]); // Gradio: a null where the state is
     e.values.set(2, "one");
     await e.run(config.dependencies[0]);
-    expect(sent).toEqual([["one"]]); // not [undefined, "one"]
-    expect(e.values.get(2)).toBe("one:1"); // the answer went to the textbox, not to the state's slot
+    expect(sent).toEqual([[null, "one"]]);
+    expect(e.values.get(2)).toBe("one:1"); // the answer went to the textbox; the state's null was not stored
     expect(e.values.has(1)).toBe(false);
   });
 });
@@ -209,5 +209,24 @@ describe("a page opening and a timer ticking, as in Gradio", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a generator's partial answers", () => {
+  it("are applied as they arrive, and the last one stays", async () => {
+    const e = await loaded();
+    const parts = [[null, "first"], [null, "second"]];
+    vi.stubGlobal("fetch", async (url: string, init?: { body?: string }) => {
+      if (init?.body) return { ok: true, json: async () => ({ event_id: "e1" }) };
+      const text = [...parts.map((p) => `event: generating\ndata: ${JSON.stringify(p)}\n\n`), `event: complete\ndata: ${JSON.stringify(parts[1])}\n\n`].join("");
+      const sse = new TextEncoder().encode(text);
+      let done = false;
+      return { ok: true, body: { getReader: () => ({ read: async () => (done ? { done: true } : ((done = true), { done: false, value: sse })) }) } };
+    });
+    const seen: unknown[] = [];
+    e.subscribe(() => seen.push(e.values.get(2)));
+    await e.run(config.dependencies[0]);
+    expect(seen).toContain("first"); // the partial answer was on the page before the final one
+    expect(e.values.get(2)).toBe("second");
   });
 });

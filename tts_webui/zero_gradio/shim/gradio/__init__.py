@@ -229,6 +229,10 @@ def _dataframe_value(v, headers=None, ncols=None):
     if headers is None:
         n = len(rows[0]) if rows else (ncols or 0)
         headers = [str(i + 1) for i in range(n)]
+    elif rows:
+        headers = list(headers)[
+            : len(rows[0])
+        ]  # Gradio shows no more headers than the data has columns
     return {"headers": list(headers), "data": rows, "metadata": None}
 
 
@@ -320,12 +324,22 @@ _FIRST_ARG = {
 }
 
 
+# the components that take more than one positional argument, in Gradio 5's order (the rest take one: _FIRST_ARG)
+_POSITIONAL = {
+    "Slider": ["minimum", "maximum", "value"],
+    "Code": ["value", "language"],
+    "DownloadButton": ["label", "value"],
+    "Tab": ["label", "visible", "interactive"],
+}
+
+
 def _positional(name, args, kw, defaults):
     kw = {**defaults, **kw}
-    if args:
-        # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
-        # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
-        kw[_FIRST_ARG.get(name, "value")] = args[0]
+    # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
+    # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
+    names = _POSITIONAL.get(name) or [_FIRST_ARG.get(name, "value")]
+    for key, value in zip(names, args):
+        kw[key] = value
     return kw
 
 
@@ -447,6 +461,8 @@ def Examples(
     label="Examples",
     elem_id=None,
     run_on_click=False,
+    visible=True,
+    example_labels=None,
     **_,
 ):
     """A table of samples; clicking one fills `inputs` (Gradio's `load_example`). `fn`, caching and `run_on_click` are not run."""
@@ -480,7 +496,8 @@ def Examples(
         components=[c._type for c in comps],
         type="tuple",
         samples_per_page=examples_per_page,
-        sample_labels=None,
+        sample_labels=example_labels,
+        visible=visible,
     )
 
     def load(index):
@@ -662,6 +679,9 @@ class Blocks(_Container):
             "trigger_only_on_success": only_success,
             "show_progress": kw.get("show_progress", "full"),
             "queue": True,
+            # preprocess=False: the function gets what the page sent; postprocess=False: what it returns goes out as it is
+            "preprocess": kw.get("preprocess", True),
+            "postprocess": kw.get("postprocess", True),
         }
         self.dependencies.append(dep)
         if fn is not None:
@@ -722,30 +742,47 @@ class Blocks(_Container):
 def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     """Call the python fn of one dependency with the values the page sent, and
     return one value per output component (Gradio's call-API result shape).
-    A gr.State is in the dependency's inputs and outputs but not in `data` or in the result: it is kept in `blocks.state`."""
+    A gr.State is an input and an output like any other in the wiring and the call: the page sends a placeholder for it and gets
+    null back (what Gradio's own call API does), while its value is kept in `blocks.state`."""
     dep = blocks.dependencies[dep_id]
     fn = blocks.fns.get(dep_id)
     comps = blocks.components
     is_state = lambda i: getattr(comps.get(i), "_type", None) == "state"  # noqa: E731
     if fn is None:
-        return [None] * len([i for i in dep["outputs"] if not is_state(i)])
-    wire = iter(data)
+        return [None] * len(dep["outputs"])
+    sent = list(data) + [None] * (len(dep["inputs"]) - len(data))
+    raw = dep.get("preprocess") is False
     args = [
         blocks.state.get(i)
         if is_state(i)
-        else _from_wire(comps.get(i), next(wire, None))
-        for i in dep["inputs"]
+        else _raw_input(comps.get(i), v)
+        if raw
+        else _from_wire(comps.get(i), v)
+        for i, v in zip(dep["inputs"], sent)
     ]
     if blocks.dict_inputs.get(dep_id):
         result = fn({comps[i]: v for i, v in zip(dep["inputs"], args)})
     else:
         result = fn(*_with_event_data(fn, args))
-    if inspect.isgenerator(result):  # keep the last yield, like a final value
-        last = None
-        for last in result:
-            pass
-        result = last
+    if inspect.isgenerator(result):
+        # every yield is a partial answer the page shows as it comes (Gradio's `generating` event); the last one is the answer
+        posted = [None] * len(dep["outputs"])
+        for value in result:
+            posted = _post(blocks, dep, value)
+            _emit({"type": "generating", "data": posted})
+        return posted
     return _post(blocks, dep, result)
+
+
+def _raw_input(comp: "_Block | None", v: Any):
+    """preprocess=False: the function gets the wire value itself. A file it names still has to be one the upload route stored."""
+    if (
+        getattr(comp, "_type", None) in {"audio", "image", "video", "file"}
+        and v is not None
+    ):
+        for f in v if isinstance(v, list) else [v]:
+            _checked_path(comp, f, "a file")
+    return v
 
 
 def _with_event_data(fn, args: list) -> list:
@@ -789,12 +826,17 @@ def _post(blocks: Blocks, dep: dict, result: Any) -> list:
         values = [result]
     else:
         values = list(result)
+    raw = dep.get("postprocess") is False
     wire = []
     for i, v in zip(outs, values):
         comp = blocks.components.get(i)
+        if raw and getattr(comp, "_type", None) != "state":
+            wire.append(_jsonable(v))
+            continue
         if getattr(comp, "_type", None) == "state":
             if not (isinstance(v, dict) and v.get("__type__") == "update"):
                 blocks.state[i] = v
+            wire.append(None)  # the value stays here; the page gets a null in its place
             continue
         wire.append(_to_wire(comp, v))
     return wire
@@ -892,6 +934,20 @@ def _dataframe_input(comp: "_Block", v: Any):
     return pd.DataFrame(rows, columns=headers or None)
 
 
+def _valid_file_type(path: str, types) -> bool:
+    """Gradio's file_types: an extension (".npz") or a kind ("image", "audio", "video", "text", "file")."""
+    import mimetypes  # noqa: PLC0415
+
+    mime = (mimetypes.guess_type(path)[0] or "").lower()
+    for t in types if isinstance(types, (list, tuple)) else [types]:
+        t = str(t).lower()
+        if t == "file" or (t.startswith(".") and path.lower().endswith(t)):
+            return True
+        if t in ("image", "audio", "video", "text") and mime.startswith(t + "/"):
+            return True
+    return False
+
+
 def _from_wire(comp: "_Block | None", v: Any):
     """A call's input as the function takes it. `file`, `audio`, `image`, `video` and `dataframe` change: FileData -> its path (a
     list of paths for file_count="multiple") or, for audio and image, its samples or pixels, and only for a path the upload
@@ -900,6 +956,11 @@ def _from_wire(comp: "_Block | None", v: Any):
     if v is None:
         return v
     if kind == "number":
+        lo, hi = comp.props.get("minimum"), comp.props.get("maximum")
+        if lo is not None and v < lo:
+            raise ValueError(f"Value {v} is less than minimum value {lo}.")
+        if hi is not None and v > hi:
+            raise ValueError(f"Value {v} is greater than maximum value {hi}.")
         return _round_to_precision(v, comp.props.get("precision"))
     if kind in ("dropdown", "radio") and comp.props.get("type") == "index":
         values = [
@@ -930,6 +991,11 @@ def _from_wire(comp: "_Block | None", v: Any):
             raise ValueError("a file input must be the FileData an upload returned")
         if upload_check is None or not upload_check(path):
             raise ValueError("that file was not uploaded to this page")
+        types = comp.props.get("file_types")
+        if types and not _valid_file_type(path, types):
+            raise ValueError(
+                f"Invalid file type. Please upload a file that is one of these formats: {types}"
+            )
         paths.append(path)
     if comp.props.get("file_count") == "multiple":
         return paths

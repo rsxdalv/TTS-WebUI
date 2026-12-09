@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeWavChannels } from "./onnxRun";
+import { encodeWavChannels, onnxModelHref, onnxOptionFields, onnxOptions } from "./onnxRun";
 import { isSpeech, onnxShapeHref, type OnnxEngine } from "./onnxEngines";
 
 describe("onnx run", () => {
@@ -17,5 +17,20 @@ describe("onnx run", () => {
     expect(isSpeech({} as OnnxEngine)).toBe(true);
     expect(isSpeech({ shape: "transcribe" } as OnnxEngine)).toBe(false);
     expect(onnxShapeHref("transcribe", "onnx:whisper")).toBe("/onnx-transcribe?model=onnx%3Awhisper");
+  });
+
+  it("offers the options of a model's kind and sends only the filled ones", () => {
+    const fields = onnxOptionFields({ kind: "whisper", package: "onnx:whisper", options: ["language", "task"] });
+    expect(fields.map((f) => f.type)).toEqual(["text", "choice"]);
+    expect(onnxOptions(fields, { language: " de ", task: "", other: "x" })).toEqual({ language: "de" });
+    expect(onnxOptions(fields, {})).toBeUndefined();
+    const nemo = { kind: "nemo", options: ["language", "target_language"] };
+    expect(onnxOptionFields({ ...nemo, package: "onnx:sherpa-onnx-nemo-ctc-en" })).toEqual([]);
+    expect(onnxOptionFields({ ...nemo, package: "onnx:sherpa-onnx-nemo-canary-180m" })).toHaveLength(2);
+  });
+
+  it("links an installed model to the page of its shape", () => {
+    expect(onnxModelHref({ package: "onnx:piper" } as OnnxEngine)).toBe("/onnx/onnx%3Apiper");
+    expect(onnxModelHref({ package: "onnx:vad", shape: "analyze" } as OnnxEngine)).toBe("/onnx-analyze?model=onnx%3Avad");
   });
 });

@@ -3,7 +3,7 @@
  * (core/internal/platform/onnx/handler_run.go) and how a picked file becomes the
  * WAV it wants.
  */
-import type { OnnxShape } from "./onnxEngines";
+import { isSpeech, onnxEngineHref, onnxShapeHref, type OnnxEngine, type OnnxShape } from "./onnxEngines";
 import { referenceClip, toBase64 } from "./referenceWav";
 
 export type OnnxSegment = { start: number; end: number; label?: string; text?: string };
@@ -103,4 +103,73 @@ export const audioForOnnx = async (file: File, shape: OnnxRunShape): Promise<{ b
   } finally {
     void ctx.close();
   }
+};
+
+/** The page that runs an installed model. */
+export const onnxModelHref = (e: OnnxEngine) =>
+  isSpeech(e) ? onnxEngineHref(e.package) : onnxShapeHref(e.shape!, e.package);
+
+/** The field of one named option. With `choices` it is a list; empty is never sent, so the model's default applies. */
+export type OnnxOptionField = {
+  name: string;
+  label: string;
+  type: "text" | "number" | "lines" | "choice";
+  choices?: [value: string, label: string][];
+  hint?: string;
+};
+
+const same = (values: string[]): [string, string][] => values.map((v) => [v, v]);
+const CANARY = same(["en", "de", "es", "fr"]);
+
+const optionField = (kind: string, name: string): OnnxOptionField => {
+  const text = (label: string, hint?: string): OnnxOptionField => ({ name, label, type: "text", hint });
+  const number = (label: string, hint?: string): OnnxOptionField => ({ name, label, type: "number", hint });
+  const choice = (label: string, choices: [string, string][], hint?: string): OnnxOptionField => ({ name, label, type: "choice", choices, hint });
+  switch (name) {
+    case "language":
+      if (kind === "sense-voice") return choice("Language", same(["auto", "zh", "en", "ja", "ko", "yue"]));
+      if (kind === "nemo") return choice("Spoken language", CANARY, "Empty: en.");
+      if (kind === "asr-cohere") return text("Language", "A code such as en or de. Empty: en.");
+      return text("Language", "A code such as en or de. Empty: the model decides.");
+    case "target_language":
+      return choice("Write in", CANARY, "Empty: en.");
+    case "task":
+      return choice("Task", [["transcribe", "transcribe"], ["translate", "translate to English"]], "English-only models only transcribe.");
+    case "itn":
+      return choice("Write numbers as digits", [["true", "yes"], ["false", "no"]]);
+    case "hotwords":
+      return text("Hotwords", "Words to expect, separated by commas.");
+    case "num_speakers":
+      return number("Number of speakers", "Empty: found from the clip.");
+    case "threshold":
+      return kind === "kws"
+        ? number("Detection threshold", "Empty: 0.25.")
+        : number("Clustering threshold", "Used when the number of speakers is empty. Smaller finds more speakers. Empty: 0.5.");
+    case "score":
+      return number("Keyword boost", "Empty: 1.");
+    case "keywords":
+      return {
+        name,
+        label: "Keywords",
+        type: "lines",
+        hint: "One phrase per line, split into the model's own pieces as in its keywords.txt. Empty: the model's example list.",
+      };
+    case "top_k":
+      return number("Number of tags", "1 to 50. Empty: 5.");
+    default:
+      return text(name);
+  }
+};
+
+/** The option fields of a model: what the Go side says its kind takes. */
+export const onnxOptionFields = (e: Pick<OnnxEngine, "kind" | "package" | "options">): OnnxOptionField[] => {
+  // of the NeMo models only Canary reads the languages
+  if (e.kind === "nemo" && !e.package.includes("canary")) return [];
+  return (e.options ?? []).map((name) => optionField(e.kind ?? "", name));
+};
+
+/** What to send: only the filled fields of this model, or undefined. */
+export const onnxOptions = (fields: OnnxOptionField[], values: Record<string, string>): Record<string, string> | undefined => {
+  const filled = fields.map((f) => [f.name, (values[f.name] ?? "").trim()]).filter(([, v]) => v !== "");
+  return filled.length ? Object.fromEntries(filled) : undefined;
 };

@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Template } from "../Template";
 import { errorText, goGetJson } from "../../functions/goData";
 import type { OnnxEngine } from "../../functions/onnxEngines";
-import { audioForOnnx, runOnnx, type OnnxResults, type OnnxRunShape } from "../../functions/onnxRun";
+import { audioForOnnx, onnxOptionFields, onnxOptions, runOnnx, type OnnxResults, type OnnxRunShape } from "../../functions/onnxRun";
+import { OnnxOptions } from "./OnnxOptions";
 
 const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
 const primary = "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
@@ -33,6 +34,8 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
   const [note, setNote] = React.useState("");
   const [result, setResult] = React.useState<OnnxResults[S] | null>(null);
   const abort = React.useRef<AbortController | null>(null);
+  // kept per model, so a value typed for one is never sent to another
+  const [values, setValues] = React.useState<Record<string, Record<string, string>>>({});
 
   React.useEffect(() => {
     goGetJson<OnnxEngine[]>("/api/go-data/onnx/engines")
@@ -43,6 +46,8 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
   const mine = (engines ?? []).filter((e) => e.shape === shape && e.installed);
   const engine = mine.find((e) => e.package === params.get("model")) ?? mine[0];
   const takesText = shape === "punctuate";
+  const fields = engine ? onnxOptionFields(engine) : [];
+  const mineValues = (engine && values[engine.package]) || {};
   const ready = !!engine && !busy && (takesText ? text.trim() !== "" : !!file);
 
   const run = async () => {
@@ -54,11 +59,12 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
     setNote("");
     setResult(null);
     try {
-      let body: Parameters<typeof runOnnx>[1] = { package: engine.package, input: text };
+      const options = onnxOptions(fields, mineValues);
+      let body: Parameters<typeof runOnnx>[1] = { package: engine.package, input: text, options };
       if (!takesText) {
         const audio = await audioForOnnx(file!, shape);
         if (audio.cut) setNote("The clip is long: only its beginning was sent.");
-        body = { package: engine.package, audio: audio.base64 };
+        body = { package: engine.package, audio: audio.base64, options };
       }
       setResult(await runOnnx(shape, body, ctl.signal));
     } catch (e) {
@@ -106,6 +112,11 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
                 <input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
             )}
+            <OnnxOptions
+              fields={fields}
+              values={mineValues}
+              onChange={(name, value) => setValues((all) => ({ ...all, [engine.package]: { ...all[engine.package], [name]: value } }))}
+            />
             <div className="flex items-center gap-2">
               <button className={primary} disabled={!ready} onClick={run}>
                 {busy ? "Running..." : "Run"}

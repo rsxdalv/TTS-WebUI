@@ -18,8 +18,8 @@ const OnnxAnalyzePage = () => (
         )}
         {r.segments.length > 0 && (
           <ul className="font-mono text-sm">
-            {r.segments.map((s) => (
-              <li key={`${s.start}-${s.end}`}>
+            {r.segments.map((s, i) => (
+              <li key={i}>
                 {s.start.toFixed(2)} – {s.end.toFixed(2)} s {s.label} {s.text}
               </li>
             ))}

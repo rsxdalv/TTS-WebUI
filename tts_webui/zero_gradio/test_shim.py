@@ -661,6 +661,82 @@ class ShimComponents(unittest.TestCase):
             out["empty"], [None, None]
         )  # a generator that yields nothing answers nothing
 
+    def test_preprocess_false_hands_the_function_the_wire_value_but_files_must_be_uploaded_ones(
+        self,
+    ):
+        out = run_shim(
+            """
+            import tempfile, os
+            seen = {}
+            with gr.Blocks() as b13:
+                a = gr.Audio(type="numpy")
+                o = gr.Textbox()
+                def raw(x):
+                    seen["x"] = x
+                    return "ok"
+                gr.Button("go").click(raw, a, o, api_name="raw", preprocess=False)
+                gr.Examples([["s"]], inputs=gr.Textbox(), visible=False)
+            d = next(d for d in b13.dependencies if d["api_name"] == "raw")
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, "a.wav")
+                open(path, "wb").write(b"RIFF")
+                gr.upload_check = lambda p: p == path
+                good = gr.run_dependency(b13, d["id"], [{"path": path, "meta": {"_type": "gradio.FileData"}}])
+                try:
+                    gr.run_dependency(b13, d["id"], [{"path": "/etc/passwd"}])
+                    bad = "accepted"
+                except ValueError as e:
+                    bad = str(e)
+            ds = [c for c in b13.config()["components"] if c["type"] == "dataset"][0]
+            print(json.dumps({"good": good, "seen": seen["x"], "bad": bad, "visible": ds["props"].get("visible"),
+                              "flag": d["preprocess"]}))
+            """
+        )
+        self.assertEqual(out["good"], ["ok"])
+        self.assertEqual(
+            out["seen"]["path"].endswith("a.wav"), True
+        )  # the dict as the page sent it, not (rate, samples)
+        self.assertIn("not uploaded", out["bad"])
+        self.assertIs(out["visible"], False)
+        self.assertIs(out["flag"], False)
+
+    def test_file_types_and_number_ranges_are_refused_as_gradio_refuses_them(self):
+        out = run_shim(
+            """
+            import tempfile, os
+            gr.upload_check = lambda p: True
+            with tempfile.TemporaryDirectory() as tmp:
+                txt, npz = os.path.join(tmp, "a.txt"), os.path.join(tmp, "a.npz")
+                open(txt, "w").write("x"); open(npz, "wb").write(b"x")
+                f = gr.File(file_types=[".npz"])
+                g = gr.File(file_types=["text"])
+                n = gr.Number(minimum=5, maximum=10)
+                def refused(fn):
+                    try:
+                        fn()
+                        return None
+                    except ValueError as e:
+                        return str(e)
+                print(json.dumps({
+                    "txt_as_npz": refused(lambda: gr._from_wire(f, {"path": txt})),
+                    "npz": gr._from_wire(f, {"path": npz}).endswith("a.npz"),
+                    "kind_text": gr._from_wire(g, {"path": txt}).endswith("a.txt"),
+                    "low": refused(lambda: gr._from_wire(n, 1)),
+                    "high": refused(lambda: gr._from_wire(n, 11)),
+                    "ok": gr._from_wire(n, 7),
+                    "headers": gr._to_wire(gr.Dataframe(type="array", headers=["a", "b", "c"]), [[1, 2]])["headers"],
+                }))
+            """
+        )
+        self.assertIn("Invalid file type", out["txt_as_npz"])
+        self.assertTrue(out["npz"] and out["kind_text"])
+        self.assertIn("less than minimum", out["low"])
+        self.assertIn("greater than maximum", out["high"])
+        self.assertEqual(out["ok"], 7)
+        self.assertEqual(
+            out["headers"], ["a", "b"]
+        )  # no more headers than the data has columns
+
     def test_themes_are_accepted_and_ignored(self):
         out = run_shim(
             """

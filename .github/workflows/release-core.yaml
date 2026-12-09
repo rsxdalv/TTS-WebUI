@@ -1,0 +1,106 @@
+name: Release core (tts-webui.exe)
+
+# Builds the Go core for every platform and attaches the binaries to a GitHub release.
+# Tag with `core-v<semver>`, e.g. `git tag core-v3.0.0 && git push origin core-v3.0.0`.
+# It also generates the winget manifests (packaging/winget) as a workflow artifact.
+# Nothing is submitted to winget from here: that is a manual PR, see packaging/winget/README.md.
+#
+# The release is created with make_latest=false so it does not replace the Python
+# release (Create Release, v1.5.x) as the repo's "Latest".
+on:
+  push:
+    tags:
+      - "core-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. core-v3.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Version from tag
+        id: v
+        run: |
+          VERSION="${TAG#core-v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "tag '$TAG' is not core-v<major>.<minor>.<patch>" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$(echo "$VERSION" | grep -q -- '-' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+
+      - name: gofmt, vet, test
+        working-directory: core
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
+      - name: Build all platforms
+        working-directory: core
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for target in windows/amd64/.exe windows/arm64/.exe linux/amd64/ linux/arm64/ darwin/amd64/ darwin/arm64/; do
+            IFS=/ read -r goos goarch ext <<<"$target"
+            GOOS=$goos GOARCH=$goarch go build -trimpath \
+              -ldflags "-s -w \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Version=${{ steps.v.outputs.version }} \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Commit=${{ github.sha }} \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Date=$DATE" \
+              -o "dist/tts-webui-${goos}-${goarch}${ext}" \
+              ./cmd/tts-webui
+          done
+          cp THIRD_PARTY_NOTICES.md dist/
+          (cd dist && sha256sum tts-webui-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Generate winget manifests
+        run: |
+          bash packaging/winget/generate.sh \
+            "${{ steps.v.outputs.version }}" \
+            "$TAG" \
+            core/dist \
+            winget-manifests
+
+      - name: Upload winget manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ steps.v.outputs.version }}
+          path: winget-manifests/
+          if-no-files-found: error
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: TTS WebUI ${{ steps.v.outputs.version }} (tts-webui.exe)
+          prerelease: ${{ steps.v.outputs.prerelease }}
+          make_latest: "false"
+          generate_release_notes: true
+          files: |
+            core/dist/tts-webui-*
+            core/dist/SHA256SUMS.txt
+            core/dist/THIRD_PARTY_NOTICES.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

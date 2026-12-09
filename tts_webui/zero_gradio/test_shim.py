@@ -534,6 +534,22 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(out["again"], ["log text"])
         self.assertEqual(out["col_count"], [5, "dynamic"])
 
+    def test_load_events_come_after_the_other_events_and_a_state_can_be_a_function_too(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b10:
+                t = gr.Textbox(value=lambda: "a", label="first")
+                s = gr.State(lambda: 41)
+                go = gr.Button("go")
+                go.click(lambda x: x, t, t)
+            print(json.dumps({"names": [d["api_name"] for d in b10.dependencies], "targets": [d["targets"][0][1] for d in b10.dependencies],
+                              "state": b10.state[s._id]}))
+            """
+        )
+        self.assertEqual(out["names"], ["lambda", "lambda_1", "lambda_2"])  # the click's, then the two load events
+        self.assertEqual(out["targets"], ["click", "load", "load"])
+        self.assertEqual(out["state"], 41)
+
     def test_themes_are_accepted_and_ignored(self):
         out = run_shim(
             """

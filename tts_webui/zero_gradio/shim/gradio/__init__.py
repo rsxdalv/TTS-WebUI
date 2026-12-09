@@ -136,7 +136,7 @@ class _Block:
         if every:
             timer = Timer(value=every, active=True)
             targets = [(timer._id, "tick"), (0, "load")]
-        b._add(fn, None, [self], None, targets)
+        b._pending_loads.append((fn, self, targets))  # Gradio adds these when the Blocks closes, after every other event
 
     # `with gr.Row():`
     def __enter__(self):
@@ -366,6 +366,10 @@ class State(_Block):
         super().__init__()  # an id, and a place in the layout; the value is not a prop (it can be any Python object)
         b = _blocks()
         if b is not None:
+            if callable(value) and not isinstance(value, (type, _Block)):  # a function: its first value, and a load event, as for any component
+                self.props = {"value": value}
+                self._value_from_function(b)
+                value = self.props.pop("value")
             b.state[self._id] = copy.deepcopy(value)
 
     def to_config(self) -> dict:
@@ -512,6 +516,7 @@ class Blocks(_Container):
         self.fns: dict[int, Callable] = {}
         self.dict_inputs: dict[int, bool] = {}
         self.state: dict[int, Any] = {}  # gr.State values, by component id
+        self._pending_loads: list = []  # (fn, component, targets) of a function given as value=, added when the Blocks closes
         self._counter = itertools.count(1)
         self._api_names: dict[str, int] = {}
         self._id = 0
@@ -532,6 +537,9 @@ class Blocks(_Container):
         global _current_blocks
         if not getattr(self, "_nested", False):
             _current_blocks = None
+            pending, self._pending_loads = self._pending_loads, []
+            for fn, comp, targets in pending:
+                self._add(fn, None, [comp], None, targets)
         return False
 
     def launch(self, *a, **k):  # the real one starts a server

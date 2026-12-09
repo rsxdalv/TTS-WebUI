@@ -7,6 +7,12 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
+/** `file?url` is the address the built file is served at. */
+declare module "*?url" {
+  const url: string;
+  export default url;
+}
+
 /**
  * An imported image file is `{ src, width, height }`: the icon components read
  * the size from it. The svgAsAsset plugin in vite.config.ts builds that

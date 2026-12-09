@@ -1,5 +1,5 @@
-// Package history writes a mixed-down DAW project into History (unit 3 of the
-// DAW build).
+// Package history writes audio made in the browser into History: a mixed-down
+// DAW project (unit 3 of the DAW build) or a render of the Synth page.
 //
 // An entry is outputs/<dir>/<dir>.wav and outputs/<dir>/<dir>.json, with
 // <dir> = "YYYY-MM-DD_HH-MM-SS__daw__<slug>". The JSON carries what the other
@@ -37,6 +37,11 @@ type Entry struct {
 	// Duration in seconds; SampleRate in Hz.
 	Duration   float64
 	SampleRate int
+	// Model is "model_name" and part of the folder name: "daw" when empty. The
+	// server sets it, never the browser.
+	Model string
+	// Params, a JSON object, is saved as "params": how the audio was made.
+	Params json.RawMessage
 }
 
 // Saved says where the mix went.
@@ -83,7 +88,11 @@ func Slug(name string) string {
 
 // DirName is the folder name for an export made at now.
 func DirName(now time.Time, slug string) string {
-	return now.Format("2006-01-02_15-04-05") + "__daw__" + slug
+	return dirName(now, "daw", slug)
+}
+
+func dirName(now time.Time, model, slug string) string {
+	return now.Format("2006-01-02_15-04-05") + "__" + model + "__" + slug
 }
 
 // meta is the JSON written next to the WAV.
@@ -97,6 +106,8 @@ type meta struct {
 	SampleRate  int     `json:"sample_rate"`
 	Date        string  `json:"date"`
 	Hash        string  `json:"hash"`
+
+	Params json.RawMessage `json:"params,omitempty"`
 }
 
 // Write streams the WAV from wav (at most daw.MaxAudioBytes) into
@@ -132,16 +143,21 @@ func Write(outputsDir string, now time.Time, e Entry, wav io.Reader) (Saved, err
 		_, size := utf8.DecodeLastRuneInString(text)
 		text = text[:len(text)-size]
 	}
+	model := e.Model
+	if model == "" {
+		model = "daw"
+	}
 	m := meta{
 		Version:     "0.0.1",
 		HashVersion: "0.0.2",
 		Text:        text,
-		ModelName:   "daw",
+		ModelName:   model,
 		ProjectID:   e.ProjectID,
 		Duration:    e.Duration,
 		SampleRate:  e.SampleRate,
 		Date:        now.Format("2006-01-02 15:04:05.000000"),
 		Hash:        hash,
+		Params:      e.Params,
 	}
 	var js bytes.Buffer
 	enc := json.NewEncoder(&js)
@@ -151,7 +167,7 @@ func Write(outputsDir string, now time.Time, e Entry, wav io.Reader) (Saved, err
 		return Saved{}, err
 	}
 
-	base := DirName(now, Slug(e.Name))
+	base := dirName(now, model, Slug(e.Name))
 	for i := 1; i <= maxAttempts; i++ {
 		dir := base
 		if i > 1 {

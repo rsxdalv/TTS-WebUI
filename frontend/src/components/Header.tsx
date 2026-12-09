@@ -129,6 +129,8 @@ export const routes: Route[] = [
       { href: "/chains", text: "Chains" },
       // Lightweight multitrack editor: edit, record, mix, save to History.
       { href: "/tools/daw", text: "DAW" },
+      // SoundFont instruments and a Tone.js synth: notes or MIDI in, audio out.
+      { href: "/tools/synth", text: "Synth" },
       // audio in, audio out with the audio.cpp models: voice conversion and stem separation
       { href: "/audiocpp-process", text: "Convert and separate" },
       // the ONNX models that are not speech: audio to text, to audio, to segments and labels; text to text

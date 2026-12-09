@@ -2,7 +2,7 @@
 
 Researched 2026-12-06, run in the app on 2026-12-09.
 
-**Verdict: Open Small works in the app through the Python extension `tts_webui_extension.stable_audio` 0.3.0 (download, load, generate, unload, gated message), verified on a GTX 1070. One thing is left before a fresh install gets it: 0.3.0 is committed locally and not yet pushed, so the catalog entry still installs 0.2.0, which does not resolve with uv.** Open 1.0 is the same extension with another checkpoint and was not run.
+**Verdict: Open Small works in the app through the Python extension `tts_webui_extension.stable_audio` 0.3.0 (download, load, generate, unload, gated message), verified on a GTX 1070. 0.3.0 is on GitHub `main` (`286412b`), and a clean venv installed from the catalog requirement resolves and generates.** Open 1.0 is the same extension with another checkpoint and was not run.
 
 ## 1. Licence
 
@@ -24,7 +24,7 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 
 | Piece | Where |
 |---|---|
-| Extension | repo `rsxdalv/tts_webui_extension.stable_audio`, local clone `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio`, version 0.3.0 (5 commits ahead of `origin/main`, not pushed). Built on the fork wheel `stable-audio-tools 0.0.23`; pins `tensorboard<2.17` and `sentry-sdk<2` |
+| Extension | repo `rsxdalv/tts_webui_extension.stable_audio`, local clone `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio`, version 0.3.0, on GitHub `main` at `286412b`. Built on the fork wheel `stable-audio-tools 0.0.23`; pins `tensorboard<2.17` and `sentry-sdk<2` |
 | Catalog entry | `extensions.json` (`requirements`: the extension's `@main` on GitHub) |
 | Host routes | `/api/gradio/stable_audio_{generate,status,load_model,unload_model,download}` (`gradio.go`, `gradio_engines.go`, allowlist in `ext_pages.go`) |
 | Page | shipped by the extension (`ui/`), source also in `frontend/examples/ext-page-stable-audio-react/`: model list, Load (applies the model's steps, CFG, sampler and length), Unload, half precision, status and last-run line, repository and token with Download, licence note with "Powered by Stability AI" |
@@ -45,7 +45,7 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 
 ## 4. Still open
 
-1. Push 0.3.0 of the extension (needs Rob's go), then install it once from the catalog entry on a clean venv.
+1. The install from the catalog requirement was made with the app's uv steps from a shell, not by clicking Install in the Extension Installer.
 2. A real gated download with a token of an account that accepted the terms was not tried.
 3. Open 1.0 was not run. Its checkpoint is 4.85 GB, and the published decode peak for the full 47 s window is 14.5 GB (section 5), so check long clips on an 8 GB card; chunked decoding is not exposed.
 4. No progress bar during a download from the page.
@@ -109,7 +109,7 @@ Weights on the GPU after load: 1.68 GB fp32, 1.00 GB fp16. Load time 23 to 38 s.
 
 A second instance of the app built from `epic/sfx`, loopback only, ports 7881 and 7882, in a throwaway root that reached `.venvs`, `data` and `platforms` through junctions.
 
-- **Install:** a fresh venv built with the app's own uv steps (torch cu126, torchcodec, extension plus compatibility packages) from the local clone resolved and imports (protobuf 3.19.6, tensorboard 2.16.2); `sentry-sdk<2` was added after that first install showed it was needed. The install was not made through the Extension Installer page, because the catalog entry points at GitHub.
+- **Install:** after the push, a clean venv built with the app's own uv steps (torch cu126, torchcodec, the catalog's `git+...@main` requirement plus compatibility packages) installed 0.3.0 with the page files, imported, and generated 6, 2 and 10 s clips (protobuf 3.19.6, tensorboard 2.16.2). The route and page checks below used the same code installed from the local clone.
 - **Routes:** status (starts the engine on demand), load, three generations (random seed, fixed seed, a 20 s request capped at 11.9 s), unload. The wavs fetched through the file proxy were 4.0, 8.0 and 11.9 s, 44.1 kHz stereo, not silent. Nobody listened to them.
 - **Page:** Start, model dropdown, Load, Generate (11 s clip with waveform), Unload and Download without a token (gated message shown). The page was installed with `frontend/examples/install-page.mjs`, the same build as the extension's `ui/`, because the app rightly refuses a bundled page that a junction places outside its root.
 - **Found and fixed by this run:** a random seed crashed on Windows (`high is out of bounds for int32`); the page's Download got 415 from the JSON-only Hub downloader (it now uses the engine's); the generic downloader's gated message named the file and not the repository, and left an empty model folder; the status line was blank; the token would have been saved with the page settings.

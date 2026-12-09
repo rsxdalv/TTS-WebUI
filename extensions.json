@@ -460,7 +460,7 @@
             {
                 "package_name": "tts_webui_extension.tangoflux",
                 "name": "TangoFlux",
-                "requirements": "engine-repos/tts_webui_extension.tangoflux torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tangoflux@main torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match",
                 "description": "TangoFlux makes 44.1 kHz stereo sound effects and soundscapes (1 to 30 s) from text. Weights are for non-commercial research use only (Stability AI Community License, academic-only data).",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -475,7 +475,7 @@
             {
                 "package_name": "tts_webui_extension.mmaudio",
                 "name": "MMAudio",
-                "requirements": "engine-repos/tts_webui_extension.mmaudio",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mmaudio@main",
                 "description": "MMAudio makes sound effects from a text description (a video input is not built yet). The weights are CC BY-NC 4.0: non-commercial use only.",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -483,7 +483,7 @@
                 "extension_author": "rsxdalv",
                 "license": "MIT code, CC BY-NC 4.0 weights",
                 "website": "https://github.com/hkchengrex/MMAudio",
-                "extension_website": "https://github.com/hkchengrex/MMAudio",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mmaudio",
                 "extension_platform_version": "0.0.2",
                 "proxy": "native"
             },

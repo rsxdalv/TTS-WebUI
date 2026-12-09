@@ -47,7 +47,7 @@ func TestOnlyNVIDIAGetsXformers(t *testing.T) {
 }
 
 func TestChoicesPerOS(t *testing.T) {
-	if got := Choices("windows"); !reflect.DeepEqual(got, []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom}) {
+	if got := Choices("windows"); !reflect.DeepEqual(got, []gpu.Label{gpu.NVIDIA, gpu.NVIDIALegacy, gpu.NVIDIAKepler, gpu.Apple, gpu.Intel, gpu.CPU, gpu.Custom}) {
 		// Apple's default row is pypi, which exists on every OS: the choice is
 		// offered (and the detector only proposes it on Apple silicon).
 		t.Errorf("windows: %v", got)
@@ -173,8 +173,11 @@ func TestDetectFollowsTheCompatibilityTable(t *testing.T) {
 		want          gpu.Label
 		reason        string // a part of the reason, if one is checked
 	}{
-		{"Kepler has no build at all", "NVIDIA Tesla K80, 3.7", gpu.CPU, "Tesla K80 (Kepler, compute capability 3.7): no torch CUDA build has kernels for it, so CPU is proposed"},
-		{"Kepler GT 710", "NVIDIA GeForce GT 710, 3.5", gpu.CPU, "Kepler"},
+		{"Tesla K80 (3.7): a GPU fallback that may be broken", "NVIDIA Tesla K80, 3.7", gpu.NVIDIAKepler, "best-effort fallback and may be broken; CPU is the safe choice"},
+		{"Kepler 3.5: no build, use the CPU", "NVIDIA GeForce GTX 780, 3.5", gpu.CPU, "GTX 780 (Kepler, compute capability 3.5): CUDA is not supported for this card"},
+		{"Kepler GT 710", "NVIDIA GeForce GT 710, 3.5", gpu.CPU, "so use the CPU"},
+		{"Kepler 3.0", "NVIDIA GeForce GTX 680, 3.0", gpu.CPU, "compute capability 3.0"},
+		{"Fermi", "NVIDIA GeForce GTX 580, 2.0", gpu.CPU, "no torch CUDA build has kernels for it, so CPU is proposed"},
 		{"Maxwell", "NVIDIA GeForce GTX 980, 5.2", gpu.NVIDIALegacy, "GTX 980 (Maxwell): cu128 has no kernels for it, so torch cu126 is proposed"},
 		{"Pascal", "NVIDIA GeForce GTX 1070, 6.1", gpu.NVIDIALegacy, ""},
 		{"Volta", "NVIDIA TITAN V, 7.0", gpu.NVIDIALegacy, ""},
@@ -214,6 +217,69 @@ func TestDetectedNVIDIARowsCoverTheCard(t *testing.T) {
 		b, ok := CUDABuildByTag(row.Name)
 		if !ok || !b.Supports(mustCap(t, cap)) {
 			t.Errorf("cap %s: row %s does not cover the card", cap, row.Name)
+		}
+	}
+}
+
+// Drivers too old to answer compute_cap (the last Kepler branch may be one) leave only
+// the name: a Tesla K80 is the fallback row, the other Kepler cards are CPU, and the
+// names that only look like Kepler keep what they had.
+func TestDetectKeplerByName(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	cases := map[string]gpu.Label{
+		"Tesla K80":                      gpu.NVIDIAKepler,
+		"NVIDIA Tesla K40c":              gpu.CPU,
+		"Tesla K20m":                     gpu.CPU,
+		"NVIDIA GeForce GTX 780 Ti":      gpu.CPU,
+		"NVIDIA GeForce GTX 770":         gpu.CPU,
+		"NVIDIA GeForce GTX TITAN":       gpu.CPU,
+		"NVIDIA GeForce GTX TITAN Black": gpu.CPU,
+		"NVIDIA GeForce GT 710":          gpu.CPU,
+		"NVIDIA GeForce GTX 750 Ti":      gpu.NVIDIALegacy, // Maxwell, not Kepler
+		"NVIDIA GeForce GTX TITAN X":     gpu.NVIDIALegacy, // Maxwell
+		"NVIDIA GeForce GTX 1070":        gpu.NVIDIALegacy,
+		"NVIDIA GeForce GTX 1650":        gpu.NVIDIA,
+		"NVIDIA GeForce GTX 1660":        gpu.NVIDIA,
+		"NVIDIA GeForce RTX 3090":        gpu.NVIDIA,
+	}
+	for name, want := range cases {
+		stubSMI(t, map[string]string{"name": name + "\n"})
+		if d := Detect(context.Background(), "linux", "amd64", smi); d.Label != want {
+			t.Errorf("%s: got %v, want %s", name, d, want)
+		}
+	}
+}
+
+func TestKeplerRow(t *testing.T) {
+	for _, goos := range []string{"windows", "linux"} {
+		r, err := Default(gpu.NVIDIAKepler, goos)
+		if err != nil {
+			t.Fatalf("%s: %v", goos, err)
+		}
+		want := "torch==2.7.1+cu118 torchvision torchaudio==2.7.1+cu118 --index-url https://download.pytorch.org/whl/cu118"
+		if got := strings.Join(r.InstallArgs(), " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", goos, got, want)
+		}
+		if r.Xformers != "" || r.Torchcodec != "0.5.0" || r.TorchcodecArg() != "torchcodec==0.5.0" {
+			t.Errorf("%s: xformers %q torchcodec %q", goos, r.Xformers, r.Torchcodec)
+		}
+	}
+	if _, err := Default(gpu.NVIDIAKepler, "darwin"); err == nil {
+		t.Error("no cu118 on darwin")
+	}
+	// Every other row takes the newest torchcodec, as it always did.
+	for _, r := range Rows("linux") {
+		if r.Name != "cu118" && r.TorchcodecArg() != "torchcodec" {
+			t.Errorf("row %s pins torchcodec %q", r.Name, r.Torchcodec)
+		}
+	}
+}
+
+// Each row's packages name the torch version the row says it installs.
+func TestRowPackagesNameTheirTorch(t *testing.T) {
+	for _, r := range rows {
+		if r.Torch == "" || !strings.HasPrefix(r.Packages[0], "torch=="+r.Torch) {
+			t.Errorf("row %s: torch %q, packages %v", r.Name, r.Torch, r.Packages)
 		}
 	}
 }

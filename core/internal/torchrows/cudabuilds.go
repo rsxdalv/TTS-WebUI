@@ -19,13 +19,14 @@ import (
 //   - Cubins: the architecture list compiled into torch/lib/libtorch_python.so (the
 //     string torch.cuda.get_arch_list() returns), read with scripts/torch-arch-list.py.
 //     It was the same for every torch version measured of a tag: cu126 2.11.0, 2.13.0,
-//     2.14.1; cu128 2.11.0; cu129 2.13.0; cu130 2.11.0, 2.13.0, 2.14.1; cu132 2.13.0.
-//   - Torch: the versions from 2.11.0 up that the index lists for the tag.
+//     2.14.1; cu128 2.11.0; cu129 2.13.0; cu130 2.11.0, 2.13.0, 2.14.1; cu132 2.13.0; cu118 2.7.1.
+//   - Torch: the versions from 2.11.0 up that the index lists for the tag. cu118 is the
+//     exception: its index ends at 2.7.1, the torch of the Kepler row.
 //
 // Kepler, measured the same way on older wheels (cp310, torch 1.11.0 to 2.7.1, tags cu102,
 // cu113, cu116, cu117, cu118): none carries sm_35. They carry sm_37, so an older torch
-// (cu118, up to 2.7.1) would run a Tesla K80 (3.7) but not the common Kepler cards, which
-// are 3.5 (GTX 770/780/Titan, GT 710/730, K20/K40): a 3.7 cubin does not run on a 3.5 card.
+// (cu118, up to 2.7.1: the NVIDIAKepler row) runs a Tesla K80 (3.7) but not the common
+// Kepler cards, which are 3.5 (GTX 770/780/Titan, GT 710/730, K20/K40): a 3.7 cubin does not run on a 3.5 card.
 // A torch old enough to carry sm_35 has no cp310 wheel, and the venvs run Python 3.10.
 //
 // Not in the table, because it was not measured: the minimum NVIDIA driver of each
@@ -115,6 +116,14 @@ var CUDABuilds = []CUDABuild{
 		Tag: "cu126", CUDA: "12.6",
 		Cubins: caps(5.0, 6.0, 7.0, 7.5, 8.0, 8.6, 9.0),
 		Torch:  []string{"2.11.0", "2.12.0", "2.12.1", "2.13.0", "2.14.0", "2.14.1"},
+	},
+	{
+		// The last build with Kepler, and only 3.7: sm_37 runs a Tesla K80, not the 3.5
+		// cards. The index ends at torch 2.7.1, which is all this entry lists: it is here
+		// for the NVIDIAKepler row, not as a build for a current torch.
+		Tag: "cu118", CUDA: "11.8",
+		Cubins: caps(3.7, 5.0, 6.0, 7.0, 7.5, 8.0, 8.6, 9.0),
+		Torch:  []string{"2.7.1"},
 	},
 }
 

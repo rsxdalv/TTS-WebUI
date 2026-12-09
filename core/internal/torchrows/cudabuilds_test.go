@@ -124,17 +124,33 @@ func TestAgreesWithTheLegacyDetector(t *testing.T) {
 }
 
 // The check that would have caught the 2.13 problem: every CUDA row of rows must
-// name a torch version its build has. Bump TorchVersion past a build's index and
-// this says which row to move.
+// name a torch version its build has. Bump a row past its build's index and this
+// says which row to move (bump TorchVersion to 2.13.0 and it names cu128).
 func TestRowsPointAtTorchVersionsTheirBuildHas(t *testing.T) {
 	for _, r := range rows {
 		b, isCUDA := CUDABuildByTag(r.Name)
 		if !isCUDA {
 			continue
 		}
-		if !b.HasTorch(TorchVersion) {
+		if !b.HasTorch(r.Torch) {
 			t.Errorf("row %s installs torch %s but the %s index does not carry it (it has %s)",
-				r.Name, TorchVersion, b.Tag, strings.Join(b.Torch, ", "))
+				r.Name, r.Torch, b.Tag, strings.Join(b.Torch, ", "))
 		}
+	}
+}
+
+// Kepler: the oldest torch (cu118, 2.7.1) has sm_37 only, so a Tesla K80 (3.7) has a build
+// and the 3.5 cards do not.
+func TestKeplerBuilds(t *testing.T) {
+	if got := Tags(BuildsFor(mustCap(t, "3.7"), KeplerTorchVersion)); got != "cu118" {
+		t.Errorf("Tesla K80 on %s: %q", KeplerTorchVersion, got)
+	}
+	for _, c := range []string{"3.0", "3.5"} {
+		if got := BuildsFor(mustCap(t, c), KeplerTorchVersion); len(got) != 0 {
+			t.Errorf("compute capability %s has builds %s, a 3.7 cubin does not run on it", c, Tags(got))
+		}
+	}
+	if got := BuildsFor(mustCap(t, "3.7"), TorchVersion); len(got) != 0 {
+		t.Errorf("no build of torch %s has Kepler: %s", TorchVersion, Tags(got))
 	}
 }

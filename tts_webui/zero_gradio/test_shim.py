@@ -475,14 +475,14 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(out["label"], "Get it")
         self.assertEqual((out["variant"], out["size"]), ("secondary", "lg"))
 
-    def test_a_state_is_in_config_and_the_events_but_not_in_the_call(self):
+    def test_a_state_is_a_placeholder_in_the_call_and_a_null_in_the_answer(self):
         out = run_shim(
             """
             c = {x["id"]: x for x in cfg["components"]}
             d = dep("count")
             state_id = next(i for i in d["inputs"] if c[i]["type"] == "state")
-            first = gr.run_dependency(blocks, d["id"], ["a"])
-            second = gr.run_dependency(blocks, d["id"], ["b"])
+            first = gr.run_dependency(blocks, d["id"], [None, "a"])
+            second = gr.run_dependency(blocks, d["id"], [None, "b"])
             ids = []
             def walk(n):
                 ids.append(n["id"])
@@ -497,8 +497,9 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual(
             (out["inputs"], out["outputs"]), (2, 2)
         )  # the state is one of each...
-        self.assertEqual(out["first"], ["a:1"])  # ...and not in the data or the answer
-        self.assertEqual(out["second"], ["b:2"])  # it carried over
+        # ...a placeholder in the data and a null in the answer, as Gradio's own call API has it
+        self.assertEqual(out["first"], [None, "a:1"])
+        self.assertEqual(out["second"], [None, "b:2"])  # and its value carried over
         self.assertEqual(out["stored"], 2)
         self.assertEqual(out["state_props"], {})
         self.assertTrue(
@@ -605,6 +606,60 @@ class ShimComponents(unittest.TestCase):
         )  # the click's, then the two load events
         self.assertEqual(out["targets"], ["click", "load", "load"])
         self.assertEqual(out["state"], 41)
+
+    def test_components_with_several_positional_arguments_keep_all_of_them(self):
+        out = run_shim(
+            """
+            with gr.Blocks() as b11:
+                s = gr.Slider(2, 10, 5, label="S")
+                c = gr.Code("x = 1", "python", label="C")
+                d = gr.DownloadButton("Get", "/tmp/f.zip")
+                t = gr.Tab("T", False, True)
+            comps = {x["id"]: x["props"] for x in b11.config()["components"]}
+            print(json.dumps([comps[s._id], comps[c._id], comps[d._id], comps[t._id]]))
+            """
+        )
+        self.assertEqual(
+            (out[0]["minimum"], out[0]["maximum"], out[0]["value"]), (2, 10, 5)
+        )
+        self.assertEqual((out[1]["value"], out[1]["language"]), ("x = 1", "python"))
+        self.assertEqual((out[2]["label"], out[2]["value"]), ("Get", "/tmp/f.zip"))
+        self.assertEqual(
+            (out[3]["label"], out[3]["visible"], out[3]["interactive"]),
+            ("T", False, True),
+        )
+
+    def test_a_generator_streams_every_yield_and_the_last_is_the_answer(self):
+        out = run_shim(
+            """
+            events = []
+            gr._events.set(events.append)
+            with gr.Blocks() as b12:
+                t = gr.Textbox()
+                o = gr.Textbox()
+                n = gr.Number()
+                def gen(x):
+                    yield "a", 1
+                    yield "b", 2
+                t2 = gr.Button("go")
+                t2.click(gen, t, [o, n], api_name="gen")
+                def nothing():
+                    return
+                    yield
+
+                t2.click(nothing, None, [o, n], api_name="empty")
+            d = next(d for d in b12.dependencies if d["api_name"] == "gen")
+            result = gr.run_dependency(b12, d["id"], ["x"])
+            e = next(d for d in b12.dependencies if d["api_name"] == "empty")
+            empty = gr.run_dependency(b12, e["id"], [])
+            print(json.dumps({"result": result, "events": [x for x in events if x["type"] == "generating"], "empty": empty}))
+            """
+        )
+        self.assertEqual(out["result"], ["b", 2])
+        self.assertEqual([e["data"] for e in out["events"]][:2], [["a", 1], ["b", 2]])
+        self.assertEqual(
+            out["empty"], [None, None]
+        )  # a generator that yields nothing answers nothing
 
     def test_themes_are_accepted_and_ignored(self):
         out = run_shim(

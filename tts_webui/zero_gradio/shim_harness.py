@@ -210,7 +210,9 @@ def make_app(blocks) -> FastAPI:
                     yield "event: heartbeat\ndata: null\n\n"
                     continue
                 kind = ev.pop("type")
-                payload = ev["data"] if kind in ("complete", "error") else ev
+                payload = (
+                    ev["data"] if kind in ("complete", "error", "generating") else ev
+                )
                 yield f"event: {kind}\ndata: {json.dumps(payload)}\n\n"
                 if kind in ("complete", "error"):
                     runs.pop(event_id, None)

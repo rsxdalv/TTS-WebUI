@@ -320,12 +320,22 @@ _FIRST_ARG = {
 }
 
 
+# the components that take more than one positional argument, in Gradio 5's order (the rest take one: _FIRST_ARG)
+_POSITIONAL = {
+    "Slider": ["minimum", "maximum", "value"],
+    "Code": ["value", "language"],
+    "DownloadButton": ["label", "value"],
+    "Tab": ["label", "visible", "interactive"],
+}
+
+
 def _positional(name, args, kw, defaults):
     kw = {**defaults, **kw}
-    if args:
-        # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
-        # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
-        kw[_FIRST_ARG.get(name, "value")] = args[0]
+    # Gradio turns positional arguments into keywords and lets them win over a keyword of the same name
+    # (blocks.updateable): gr.Button("A", value="B") is "A", which InterruptButton(value="Interrupt") relies on
+    names = _POSITIONAL.get(name) or [_FIRST_ARG.get(name, "value")]
+    for key, value in zip(names, args):
+        kw[key] = value
     return kw
 
 
@@ -722,29 +732,30 @@ class Blocks(_Container):
 def run_dependency(blocks: Blocks, dep_id: int, data: list) -> list:
     """Call the python fn of one dependency with the values the page sent, and
     return one value per output component (Gradio's call-API result shape).
-    A gr.State is in the dependency's inputs and outputs but not in `data` or in the result: it is kept in `blocks.state`."""
+    A gr.State is an input and an output like any other in the wiring and the call: the page sends a placeholder for it and gets
+    null back (what Gradio's own call API does), while its value is kept in `blocks.state`."""
     dep = blocks.dependencies[dep_id]
     fn = blocks.fns.get(dep_id)
     comps = blocks.components
     is_state = lambda i: getattr(comps.get(i), "_type", None) == "state"  # noqa: E731
     if fn is None:
-        return [None] * len([i for i in dep["outputs"] if not is_state(i)])
-    wire = iter(data)
+        return [None] * len(dep["outputs"])
+    sent = list(data) + [None] * (len(dep["inputs"]) - len(data))
     args = [
-        blocks.state.get(i)
-        if is_state(i)
-        else _from_wire(comps.get(i), next(wire, None))
-        for i in dep["inputs"]
+        blocks.state.get(i) if is_state(i) else _from_wire(comps.get(i), v)
+        for i, v in zip(dep["inputs"], sent)
     ]
     if blocks.dict_inputs.get(dep_id):
         result = fn({comps[i]: v for i, v in zip(dep["inputs"], args)})
     else:
         result = fn(*_with_event_data(fn, args))
-    if inspect.isgenerator(result):  # keep the last yield, like a final value
-        last = None
-        for last in result:
-            pass
-        result = last
+    if inspect.isgenerator(result):
+        # every yield is a partial answer the page shows as it comes (Gradio's `generating` event); the last one is the answer
+        posted = [None] * len(dep["outputs"])
+        for value in result:
+            posted = _post(blocks, dep, value)
+            _emit({"type": "generating", "data": posted})
+        return posted
     return _post(blocks, dep, result)
 
 
@@ -795,6 +806,7 @@ def _post(blocks: Blocks, dep: dict, result: Any) -> list:
         if getattr(comp, "_type", None) == "state":
             if not (isinstance(v, dict) and v.get("__type__") == "update"):
                 blocks.state[i] = v
+            wire.append(None)  # the value stays here; the page gets a null in its place
             continue
         wire.append(_to_wire(comp, v))
     return wire

@@ -17,6 +17,11 @@ const (
 	// it installs torch cu126, the last CUDA build with kernels for those cards. The
 	// legacy installer (installer_scripts/.gpu) has no such choice.
 	NVIDIALegacy Label = "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)"
+	// NVIDIAKepler is a Tesla K80 (compute capability 3.7, the one Kepler the oldest torch
+	// wheels still have kernels for). Experimental: torch 2.7.1 on cu118, a best-effort GPU
+	// fallback that may be broken. Other Kepler cards (3.0 and 3.5) have no torch CUDA build
+	// at all and are proposed CPU. Only the uv platform knows it.
+	NVIDIAKepler Label = "NVIDIA GPU, Tesla K80 (Kepler 3.7), experimental"
 	AMD          Label = "AMD GPU (ROCM, Linux only)"
 	Apple        Label = "Apple M Series Chip"
 	Intel        Label = "Intel GPU (XPU)"
@@ -24,7 +29,7 @@ const (
 	Custom       Label = "Custom (Manual torch install)"
 )
 
-var allLabels = []Label{NVIDIA, NVIDIALegacy, AMD, Apple, Intel, CPU, Custom}
+var allLabels = []Label{NVIDIA, NVIDIALegacy, NVIDIAKepler, AMD, Apple, Intel, CPU, Custom}
 
 // Parse returns the Label for s, or an error if s is not a valid label.
 // An unknown label is never silently accepted.
@@ -83,4 +88,38 @@ func Family(cap string) string {
 		return "Kepler"
 	}
 	return "older than Turing"
+}
+
+// NameIsTeslaK80 reports whether a product name is a Tesla K80, the one Kepler card
+// of compute capability 3.7 (GK210). It is for drivers too old to answer compute_cap:
+// the last driver branch for Kepler (R470) may be one of them.
+func NameIsTeslaK80(name string) bool {
+	return strings.Contains(strings.ToUpper(name), "TESLA K80")
+}
+
+// keplerNameMarks are product-name fragments of Kepler cards other than the K80:
+// compute capability 3.0 and 3.5, which no torch CUDA build has kernels for. Only
+// names that are Kepler and nothing else: a GTX 750 is Maxwell, a GTX TITAN X is
+// Maxwell, a Quadro K2200 is Maxwell.
+var keplerNameMarks = []string{"TESLA K10", "TESLA K20", "TESLA K40", "GRID K",
+	"GTX 780", "GTX 770", "GTX 760", "GTX 690", "GTX 680", "GTX 670", "GTX 660", "GTX 650",
+	"GT 710", "GT 720", "GT 730", "GT 740"}
+
+// NameIsOtherKepler reports whether a product name is a Kepler card of compute
+// capability 3.0 or 3.5 (a GTX 780, a Tesla K40, a GT 710). The first GTX TITAN, Black
+// and Z are Kepler too; "GTX TITAN X" is not.
+func NameIsOtherKepler(name string) bool {
+	u := strings.ToUpper(name)
+	if strings.Contains(u, "TESLA K80") {
+		return false
+	}
+	if strings.Contains(u, "GTX TITAN") && !strings.Contains(u, "TITAN X") {
+		return true
+	}
+	for _, m := range keplerNameMarks {
+		if strings.Contains(u, m) {
+			return true
+		}
+	}
+	return false
 }

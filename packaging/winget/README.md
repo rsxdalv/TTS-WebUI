@@ -16,8 +16,11 @@ so users type `winget install tts-webui`. The last Ignition version was 2.2.0.0;
 4. Once merged (the bot validates, then a moderator approves), change the README install section to
    `winget install tts-webui` and add the "retired" note to the `tts-webui-ignition` repo.
 
-Later versions: run the same release. The first submission is reviewed by hand; automation
-(e.g. a `winget-releaser` action with a token secret) is worth adding only after it merges.
+Later versions: run the same release. The id already exists, so these are plain version updates; automation
+(e.g. a `winget-releaser` action with a token secret) can be added once one has merged.
+
+File names matter to the validator: the version manifest is `TTS-WebUI.Ignition.yaml`, the others are
+`.installer.yaml` and `.locale.en-US.yaml`. `winget validate` does not check this.
 
 ## Try the generator locally
 

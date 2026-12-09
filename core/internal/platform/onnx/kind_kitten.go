@@ -19,7 +19,6 @@ func init() {
 		Shape:    ShapeSpeech,
 		Releases: []string{"tts-models"},
 		Match:    func(e modelcatalog.Entry) bool { return e.Kind == "kitten" },
-		Refuse:   refuseFP16,
 		Program:  "sherpa-onnx-offline-tts",
 		Voices:   8, // as the pinned nano: not verified for micro and mini
 

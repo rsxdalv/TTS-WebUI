@@ -12,7 +12,7 @@ def extension__tts_generation_webui():
     return {
         "package_name": "tts_webui_extension.tangoflux",
         "name": "TangoFlux",
-        "requirements": "engine-repos/tts_webui_extension.tangoflux",
+        "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tangoflux@main",
         "description": "TangoFlux makes 44.1 kHz stereo sound effects and soundscapes (1 to 30 s) from text. Weights are for non-commercial research use only.",
         "extension_type": "interface",
         "extension_class": "audio-music-generation",

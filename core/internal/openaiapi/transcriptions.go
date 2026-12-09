@@ -90,7 +90,7 @@ func (s *Server) transcriptions(w http.ResponseWriter, r *http.Request) {
 	eng, haveEngine := s.sttEngine()
 	local := s.localModels(r.Context())
 	if !haveEngine && len(local) == 0 {
-		apiError(w, http.StatusServiceUnavailable, "server_error", "no transcription engine is installed: install the Whisper engine or an audio.cpp speech-to-text model")
+		apiError(w, http.StatusServiceUnavailable, "server_error", "no transcription engine is installed: install the Whisper engine, or an audio.cpp or ONNX speech-to-text model")
 		return
 	}
 	form, err := parseTranscription(r.Header.Get("Content-Type"), body)

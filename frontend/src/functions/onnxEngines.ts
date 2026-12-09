@@ -25,10 +25,52 @@ export type OnnxEngine = {
   size?: string;
   /** The extension package of the Python model this is another build of, as the platform says. */
   build_of?: string;
+  /** What it takes and gives: which page runs it. Absent means speech. */
+  shape?: OnnxShape;
+  /** A speech model that speaks in the voice of a reference clip (and needs its words). */
+  reference?: boolean;
+  reference_text?: boolean;
+  /** Languages a run may choose, and the named options it may send. */
+  languages?: string[];
+  options?: string[];
 };
+
+export type OnnxShape = "speech" | "transcribe" | "process" | "analyze" | "punctuate";
+
+export const isSpeech = (e: OnnxEngine) => (e.shape ?? "speech") === "speech";
+
+/** The page of a model that is not speech, with that model chosen. */
+export const onnxShapeHref = (shape: OnnxShape, pkg: string) => `/onnx-${shape}?model=${encodeURIComponent(pkg)}`;
 
 /** The page of one engine: /onnx/<package>. */
 export const onnxEngineHref = (pkg: string) => `/onnx/${encodeURIComponent(pkg)}`;
+
+/** Where a model is run: its own page for speech, else the page of its shape. */
+export const onnxHref = (e: OnnxEngine) =>
+  isSpeech(e) ? onnxEngineHref(e.package) : onnxShapeHref(e.shape!, e.package);
+
+const FAMILY_TITLES: Record<string, string> = {
+  mms: "MMS",
+  vits: "VITS",
+  melo: "MeloTTS",
+  mimic3: "Mimic 3",
+  zipvoice: "ZipVoice",
+  "pocket-tts": "Pocket TTS",
+  "sense-voice": "SenseVoice",
+  wenet: "WeNet",
+  nemo: "NeMo",
+  vad: "VAD",
+  silero: "Silero",
+  uvr: "UVR",
+};
+
+/** A family as a heading: "piper" -> "Piper", "nemo-parakeet" -> "NeMo parakeet". */
+export const familyTitle = (family: string) => {
+  if (FAMILY_TITLES[family]) return FAMILY_TITLES[family];
+  const [first, ...rest] = family.split(/[-_]/);
+  const head = FAMILY_TITLES[first] ?? first.slice(0, 1).toUpperCase() + first.slice(1);
+  return [head, ...rest].join(" ");
+};
 
 /** One request per page load; a failure is asked again by the next page. */
 let pending: Promise<OnnxEngine[]> | null = null;
@@ -47,13 +89,13 @@ export const refreshOnnxEngines = () => {
   pending = null;
 };
 
-/** The engines the menu lists under ONNX, or null while unknown (loading, or the Go server did not answer). */
+/** The speech engines the menu and the model lists show, or null while unknown (loading, or the Go server did not answer). */
 export const useOnnxEngines = (): OnnxEngine[] | null => {
   const [engines, setEngines] = React.useState<OnnxEngine[] | null>(null);
   React.useEffect(() => {
     let live = true;
     askOnce()
-      .then((e) => live && setEngines(e))
+      .then((e) => live && setEngines(e.filter(isSpeech)))
       .catch(() => undefined);
     return () => {
       live = false;

@@ -1,4 +1,4 @@
-import type { OnnxEngine } from "./onnxEngines";
+import { familyTitle, type OnnxEngine, type OnnxShape } from "./onnxEngines";
 
 /** One family of the overview (Kitten, Piper, ...): its models by language. */
 export type OnnxFamilyGroup = {
@@ -10,10 +10,26 @@ export type OnnxFamilyGroup = {
   total: number;
 };
 
-const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
+/** What a shape is called on the listing, in the order shown; the models of the last four run on a page per shape. */
+const SHAPES: { shape: OnnxShape; title: string }[] = [
+  { shape: "speech", title: "Speech" },
+  { shape: "transcribe", title: "Transcribe" },
+  { shape: "process", title: "Enhance and separate" },
+  { shape: "analyze", title: "Analyze audio" },
+  { shape: "punctuate", title: "Punctuate" },
+];
+
+export type OnnxShapeGroup = { shape: OnnxShape; title: string; groups: OnnxFamilyGroup[] };
+
+/** The listing of /onnx: by what a model does, then by family and language. A shape with no model is left out. */
+export const onnxShapeGroups = (engines: OnnxEngine[]): OnnxShapeGroup[] =>
+  SHAPES.flatMap(({ shape, title }) => {
+    const list = engines.filter((e) => (e.shape ?? "speech") === shape);
+    return list.length ? [{ shape, title, groups: onnxGroups(list) }] : [];
+  });
 
 /**
- * The listing of /onnx: the models by family (pinned and installed from the catalog together, in the order the
+ * The models of one shape by family (pinned and installed from the catalog together, in the order the
  * platform lists them, families by name with "Other" last), and in a family by language. Nothing is dropped:
  * a model not installed (the pinned one, before it is installed) is listed too, and says so.
  */
@@ -27,7 +43,7 @@ export const onnxGroups = (engines: OnnxEngine[]): OnnxFamilyGroup[] => {
       for (const e of list) langs.set(e.language || "other", [...(langs.get(e.language || "other") ?? []), e]);
       return {
         family,
-        title: family ? cap(family) : "Other",
+        title: family ? familyTitle(family) : "Other",
         languages: [...langs.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([language, engines]) => ({ language, engines })),

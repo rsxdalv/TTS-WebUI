@@ -14,6 +14,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"log"
@@ -34,7 +35,15 @@ func main() {
 	releases := flag.String("releases", allTags(), "comma separated sherpa-onnx release tags to list (\"\" = none)")
 	noHF := flag.Bool("no-hf", false, "do not ask Hugging Face")
 	hfLimit := flag.Int("hf-limit", 1000, "Hugging Face: models per pipeline (most downloaded first, at most 1000)")
+	snapshot := flag.String("snapshot", "", "write the committed copy of the release lists into this folder and exit")
 	flag.Parse()
+
+	if *snapshot != "" {
+		if err := modelcatalog.WriteSnapshot(context.Background(), *snapshot, os.Getenv("GITHUB_TOKEN"), log.Printf); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 
 	cache := func(name string) string {
 		if *cacheDir == "" {

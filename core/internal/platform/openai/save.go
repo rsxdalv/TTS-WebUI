@@ -48,6 +48,12 @@ func pageOf(label string) string {
 		return "/react/text-to-speech/minimax-tts"
 	case strings.HasPrefix(label, "openai_"):
 		return "/openai"
+	case strings.HasPrefix(label, "onnx_transcribe_"):
+		return "/onnx-transcribe"
+	case strings.HasPrefix(label, "onnx_process_"):
+		return "/onnx-process"
+	case strings.HasPrefix(label, "onnx_analyze_"):
+		return "/onnx-analyze"
 	case strings.HasPrefix(label, "onnx_"):
 		return "/onnx"
 	case strings.HasPrefix(label, "audiocpp_proc_"):

@@ -1,0 +1,60 @@
+
+Non-streaming speech denoising with sherpa-onnx.
+
+Please visit
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+to download models.
+
+Usage:
+
+(1) Use gtcrn models
+
+wget https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/gtcrn_simple.onnx
+./bin/sherpa-onnx-offline-denoiser \
+  --speech-denoiser-gtcrn-model=gtcrn_simple.onnx \
+  --input-wav=input.wav \
+  --output-wav=output_16k.wav
+
+(2) Use DPDFNet models at 8, 16, or 48 kHz
+
+# Download DPDFNet models from either:
+#   https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+#   https://huggingface.co/Ceva-IP/DPDFNet
+
+./bin/sherpa-onnx-offline-denoiser \
+  --speech-denoiser-dpdfnet-model=dpdfnet4.onnx \
+  --speech-denoiser-dpdfnet-attenuation-limit-db=12 \
+  --input-wav=input.wav \
+  --output-wav=output_16k.wav
+
+# You can also use other 16 kHz DPDFNet models such as:
+#   dpdfnet_baseline.onnx
+#   dpdfnet2.onnx
+#   dpdfnet8.onnx
+# Or the 8 kHz DPDFNet models:
+#   dpdfnet2_8khz.onnx
+#   dpdfnet8_8khz.onnx
+
+./bin/sherpa-onnx-offline-denoiser \
+  --speech-denoiser-dpdfnet-model=dpdfnet2_48khz_hr.onnx \
+  --input-wav=input.wav \
+  --output-wav=output_48k.wav
+
+# For the highest-quality 48 kHz model, use dpdfnet8_48khz_hr.onnx.
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --speech-denoiser-gtcrn-model : Path to the gtcrn model for speech denoising (string, default = "")
+  --speech-denoiser-dpdfnet-model : Path to a DPDFNet ONNX model for speech denoising, e.g. baseline/dpdfnet2/dpdfnet4/dpdfnet8 (16 kHz), dpdfnet2_8khz/dpdfnet8_8khz (8 kHz), or dpdfnet2_48khz_hr/dpdfnet8_48khz_hr (48 kHz). Download DPDFNet models from the sherpa-onnx GitHub release or the official Hugging Face hub: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models or https://huggingface.co/Ceva-IP/DPDFNet (string, default = "")
+  --output-wav                : Path to output wav (string, default = "")
+  --speech-denoiser-dpdfnet-attenuation-limit-db : Offline-only DPDFNet attenuation limit in dB. Values greater than 0 limit suppression by blending aligned noisy spectra into the enhanced spectra. The maximum finite value is 100. 0 or infinity disables the limit. (float, default = 0)
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+  --input-wav                 : Path to input wav. (string, default = "")
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

@@ -108,7 +108,7 @@ Typical use: `list_capabilities {kind:"sfx"}` finds `audiocpp:stable_audio_3_sma
 
 | # | Decision | Why |
 |---|---|---|
-| M7 | **Ids are `<provider>:<id>`**, one provider per source of models (`audiocpp`, `ext`, `speech-api`; later `onnx`). The generic layer (`core/internal/mcp/capability.go`) knows no engine: a `Provider` has `List`, `Describe`, `Run`. | A new engine is one provider, not a new tool or a change to the model's instructions. |
+| M7 | **Ids are `<provider>:<id>`**, one provider per source of models (`audiocpp`, `onnx`, `ext`, `speech-api`). The generic layer (`core/internal/mcp/capability.go`) knows no engine: a `Provider` has `List`, `Describe`, `Run`. | A new engine is one provider, not a new tool or a change to the model's instructions. |
 | M8 | **The parameter vocabulary is the audio.cpp spec's:** `int`, `float`, `bool`, `string`, `enum`, with `min`, `max`, `default`, `required`. Unknown names, wrong types, values out of range and missing required parameters are refused in the generic layer with a message that names the parameter and what is allowed. | The first error is then useful to a model, and every engine gets the same checks. The engine checks again. |
 | M9 | **Installed models only by default.** Models that are not installed are counted ("N matching models are not installed") and listed only with `include_not_installed`. `run_capability` refuses one, saying the user installs it in the app. **No install tool.** | Installing is a multi-GB download, so it stays the user's decision (M3 keeps the control API's process-starting routes out of MCP). The default list is short and changes by itself as models are installed. |
 | M10 | **Speech to text is kind `asr`:** `run_capability` takes `audio`, the NAME of a clip the host holds (`mcp.Clips`: the Assistant's clips and the Outputs history, `react_ui_backend/mcp_clips.go`), and answers text. `describe_capability` lists the newest names. Voice conversion and separation are still not offered. | A tool argument carries no clip and no path. |
@@ -157,7 +157,7 @@ so `describe_capability` tells the model to warn the user. If that is not enough
 
 **Next, in order of value**
 1. A real run through `run_capability` for each engine, and loading a model for the engines that need one (Stable Audio).
-2. ONNX as a provider (TTS only today: `POST /api/onnx/speech`).
+2. ~~ONNX as a provider~~ Done 2026-12-09, speech models only (`provider_onnx.go`: `POST /api/onnx/speech` with `inline`; models that need a reference clip are left out). Not run with a real model.
 3. The other audio input kinds (vc, sep), and a way for the user to attach a recording to the Assistant (today it can transcribe only clips the app already holds, M10).
 4. `tts-webui mcp` (stdio and HTTP) with the capability tools: it needs the control API's token, which M3 keeps out; decide first whether the standalone server may hold it.
 5. Capability resources (`resources/templates`) for clients that prefer them to tools; add only if a client asks (M6).

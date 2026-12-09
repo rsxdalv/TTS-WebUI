@@ -1,0 +1,31 @@
+
+Add punctuations to the input text.
+
+The input text can contain English words.
+
+Usage:
+
+Please download the model from:
+https://github.com/k2-fsa/sherpa-onnx/releases/download/punctuation-models/sherpa-onnx-online-punct-en-2024-08-06.tar.bz2
+
+./bin/Release/sherpa-onnx-online-punctuation \
+  --cnn-bilstm=/path/to/model.onnx \
+  --bpe-vocab=/path/to/bpe.vocab \
+  "how are you i am fine thank you"
+
+The output text should look like below:
+  "How are you? I am fine. Thank you."
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --cnn-bilstm                : Path to the light-weight CNN-BiLSTM model (string, default = "")
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --bpe-vocab                 : Path to the bpe vocab file (string, default = "")
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

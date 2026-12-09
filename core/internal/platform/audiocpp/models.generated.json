@@ -550,6 +550,238 @@
       ]
     },
     {
+      "family": "audio_flamingo",
+      "name": "Audio Flamingo 3 / Next / Music Flamingo",
+      "description": "Audio Flamingo 3, Audio Flamingo Next, and Music Flamingo for transcription, captioning, and audio questions, with optional PEFT LoRA and SpotSound temporal grounding.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "instruct",
+          "type": "string",
+          "description": "Question or instruction about the input audio.",
+          "default": "Transcribe the input speech."
+        },
+        {
+          "name": "template_name",
+          "type": "enum",
+          "description": "Prompt layout. temporal_grounding uses SpotSound timestamp-interleaved audio tokens and wraps instruct or text as an event query; requires Audio Flamingo 3 and at least one second of audio. Use with its matching adapter.",
+          "default": "default",
+          "values": [
+            "default",
+            "temporal_grounding"
+          ]
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated response tokens. Defaults to checkpoint generation configuration (2048 fallback); prompt plus output budget must fit model positions.",
+          "min": 1
+        },
+        {
+          "name": "do_sample",
+          "type": "bool",
+          "description": "Sample tokens instead of greedy decoding.",
+          "default": false
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Sampling temperature. Used only when do_sample=true; must be positive when sampling.",
+          "default": 1
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Sampling candidate count; zero disables top-k filtering. Used only when sampling; nonpositive values disable top-k filtering.",
+          "default": 50
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus sampling probability. Used only when sampling; zero is accepted and values \u003e=1 disable nucleus filtering.",
+          "default": 1
+        },
+        {
+          "name": "repetition_penalty",
+          "type": "float",
+          "description": "Token repetition penalty. Must be positive.",
+          "default": 1
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed. Parsed as a signed integer and converted to uint32.",
+          "default": 42
+        }
+      ],
+      "license": "NVIDIA OneWay Noncommercial",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/nvidia/audio-flamingo-3-hf",
+      "third_party": true,
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "audio_flamingo_next_q4_k",
+          "name": "Audio Flamingo Next GGUF Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "audio-flamingo-next-q4_k.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-next-q4_k.gguf",
+              "path": "audio-flamingo-next-q4_k.gguf",
+              "sha256": "f285a520fff439c249a61a2a2535b2e962c0df02697a4cc54b19385ab3be7ce8",
+              "size": 5455139584
+            }
+          ],
+          "size_mb": 5202,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": true
+        },
+        {
+          "id": "audio_flamingo_next_q8_0",
+          "name": "Audio Flamingo Next GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "audio-flamingo-next-q8_0.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-next-q8_0.gguf",
+              "path": "audio-flamingo-next-q8_0.gguf",
+              "sha256": "124969625d2bd14af1a732de58ca53c2711fdb68e02f5504d408ccf637f1eb0a",
+              "size": 9312869120
+            }
+          ],
+          "size_mb": 8881,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "audio_flamingo_next_bf16",
+          "name": "Audio Flamingo Next GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "audio-flamingo-next-bf16.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-next-bf16.gguf",
+              "path": "audio-flamingo-next-bf16.gguf",
+              "sha256": "8c983ebb563ac41dc6b84ba800479a47cd2588aa9392dccb69371102543aa770",
+              "size": 16546111968
+            }
+          ],
+          "size_mb": 15779,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "audio_flamingo_3_q4_k",
+          "name": "Audio Flamingo 3 GGUF Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "audio-flamingo-3-q4_k.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-3-q4_k.gguf",
+              "path": "audio-flamingo-3-q4_k.gguf",
+              "sha256": "87b85d1093be30d45571c7664f531aaa4872d9fd09ef0e1c989f61007e42fc11",
+              "size": 5459592448
+            }
+          ],
+          "size_mb": 5206,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "audio_flamingo_3_q8_0",
+          "name": "Audio Flamingo 3 GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "audio-flamingo-3-q8_0.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-3-q8_0.gguf",
+              "path": "audio-flamingo-3-q8_0.gguf",
+              "sha256": "5325029ad5b955fb9db3d8f3fd06b4de567693c5990635c05486369d3414b464",
+              "size": 9317321984
+            }
+          ],
+          "size_mb": 8885,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "audio_flamingo_3_bf16",
+          "name": "Audio Flamingo 3 GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "audio-flamingo-3-bf16.gguf",
+          "files": [
+            {
+              "rel": "audio-flamingo-3-bf16.gguf",
+              "path": "audio-flamingo-3-bf16.gguf",
+              "sha256": "a970e1fa32a8904e37150bac57a1b198667bd69ecb5eeb1b28fdc93d0c4579f9",
+              "size": 16550564800
+            }
+          ],
+          "size_mb": 15783,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "music_flamingo_2601_q8_0",
+          "name": "Music Flamingo 2601 GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "music-flamingo-2601-q8_0.gguf",
+          "files": [
+            {
+              "rel": "music-flamingo-2601-q8_0.gguf",
+              "path": "music-flamingo-2601-q8_0.gguf",
+              "sha256": "a0ed853b8dee8c932d17976f345a3161a887042e4b246f3a542d6bb86c5e2e34",
+              "size": 9312778080
+            }
+          ],
+          "size_mb": 8881,
+          "repo": "audio-cpp/Audio-Flamingo-GGUF",
+          "revision": "66729357574c7bbe27667620ce23dc17b0397035",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "auk",
       "name": "AuK",
       "description": "Tencent AuK base and AuK-Flash speech generation and editing models.",
@@ -1236,6 +1468,116 @@
       ]
     },
     {
+      "family": "canary_asr",
+      "name": "Canary 180M Flash",
+      "description": "NVIDIA Canary multilingual speech recognition and speech translation.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "de",
+        "es",
+        "fr"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Input audio language.",
+          "default": "en"
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "description": "Output language: en, de, es, or fr. Defaults to the input language for transcription."
+        },
+        {
+          "name": "punc",
+          "type": "bool",
+          "description": "Generate punctuation and capitalization.",
+          "default": true
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per chunk; zero uses the reference encoder-length-based limit.",
+          "default": 0,
+          "min": 0,
+          "max": 1015
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum duration of each audio chunk in seconds.",
+          "default": 40,
+          "min": 0.02,
+          "max": 40
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/nvidia/canary-180m-flash",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "canary_180m_flash_f32",
+          "name": "Canary 180M Flash GGUF F32",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "canary-180m-flash-f32.gguf",
+          "files": [
+            {
+              "rel": "canary-180m-flash-f32.gguf",
+              "path": "Canary-180M-Flash-GGUF/canary-180m-flash-f32.gguf",
+              "sha256": "ab14b923714968161aa3bc317e9216ac168a8d493ec1f19137c52a690ea67593",
+              "size": 757871968
+            }
+          ],
+          "size_mb": 722,
+          "offer": true
+        },
+        {
+          "id": "canary_180m_flash_q8_0",
+          "name": "Canary 180M Flash GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "canary-180m-flash-q8_0.gguf",
+          "files": [
+            {
+              "rel": "canary-180m-flash-q8_0.gguf",
+              "path": "Canary-180M-Flash-GGUF/canary-180m-flash-q8_0.gguf",
+              "sha256": "fa751a543aa0db02ce6f0487ed836f95255f09a34db021cd4c280ed301089517",
+              "size": 249496928
+            }
+          ],
+          "size_mb": 237,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "chatterbox",
       "name": "Chatterbox",
       "description": "Open-source Chatterbox family for expressive TTS and voice conversion, with emotion exaggeration control, fast generation, zero-shot voice cloning, and an integrated multilingual TTS path.",
@@ -1504,6 +1846,325 @@
           ],
           "offer": false,
           "why_not": "the listing has no Chatterbox-Turbo-GGUF/chatterbox-turbo-f16.gguf"
+        }
+      ]
+    },
+    {
+      "family": "citrinet_asr",
+      "name": "Citrinet ASR",
+      "description": "NVIDIA CitriNet-family end-to-end English ASR model using a convolutional CTC architecture optimized for transcribing speech segments to text.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/nvidia/stt_en_citrinet_256_ls",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "citrinet_asr_q8_0",
+          "name": "Citrinet ASR Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "citrinet-asr-q8_0.gguf",
+          "files": [
+            {
+              "rel": "citrinet-asr-q8_0.gguf",
+              "path": "Citrinet-ASR-GGUF/citrinet-asr-q8_0.gguf",
+              "sha256": "a32cd178dcc6c52a999d56d33db9dd54f1b932ee0b3d4ac1d2a2d2623bcc36ff",
+              "size": 40575520
+            }
+          ],
+          "size_mb": 38,
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "cohere_asr",
+      "name": "Cohere Transcribe",
+      "description": "Cohere multilingual speech transcription with punctuation control.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "el",
+        "ar",
+        "ja",
+        "zh",
+        "vi",
+        "ko"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Input audio language.",
+          "default": "en"
+        },
+        {
+          "name": "punc",
+          "type": "bool",
+          "description": "Generate punctuation and capitalization.",
+          "default": true
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per audio chunk.",
+          "default": 256,
+          "min": 1,
+          "max": 1014
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "quiet_energy",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum duration of each audio chunk in seconds.",
+          "default": 35,
+          "min": 0.04,
+          "max": 35
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "cohere_transcribe_bf16",
+          "name": "Cohere Transcribe GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "cohere-transcribe-03-2026-bf16.gguf",
+          "files": [
+            {
+              "rel": "cohere-transcribe-03-2026-bf16.gguf",
+              "path": "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-bf16.gguf",
+              "sha256": "974a1d735e40fd63192c64dc79ba38ba4b65215f3bdc361820f0e19c4d931e07",
+              "size": 4134853376
+            }
+          ],
+          "size_mb": 3943,
+          "offer": true
+        },
+        {
+          "id": "cohere_transcribe_q8_0",
+          "name": "Cohere Transcribe GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "cohere-transcribe-03-2026-q8_0.gguf",
+          "files": [
+            {
+              "rel": "cohere-transcribe-03-2026-q8_0.gguf",
+              "path": "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q8_0.gguf",
+              "sha256": "b892857b820f0f937500ebd0bc4dc73f57e69a7ca548b63132e688b316193813",
+              "size": 2438863616
+            }
+          ],
+          "size_mb": 2325,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "cohere_transcribe_q4_0",
+          "name": "Cohere Transcribe GGUF Q4_0",
+          "precision": "q4_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "cohere-transcribe-03-2026-q4_0.gguf",
+          "files": [
+            {
+              "rel": "cohere-transcribe-03-2026-q4_0.gguf",
+              "path": "Cohere-Transcribe-GGUF/cohere-transcribe-03-2026-q4_0.gguf",
+              "sha256": "dcceb99cae7f0eb7a9bc742fed1b4fecfbd8a333fa2bcf7a4d7e1541422b03b4",
+              "size": 1534335744
+            }
+          ],
+          "size_mb": 1463,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "confucius4_r2t2",
+      "name": "Confucius4-R2T2",
+      "description": "NetEase Youdao Confucius4-R2T2 real-time ASR: a Qwen3-ASR fine-tune with Longest Stable Prefix (LSP) streaming. Low-latency append-only streaming from 80 ms to 2 s chunks, context and hotword prompts, 30 languages.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "fil",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Recognition language: ISO-639 code (zh/en/ja/...) or canonical name (Chinese/English/...), or Auto for detection.",
+          "default": "Auto"
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Offline decode budget. Must be positive. Offline omission uses checkpoint configuration (512 fallback).",
+          "min": 1
+        }
+      ],
+      "license": "NetEase Youdao Model License",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/netease-youdao/Confucius4-R2T2",
+      "third_party": true,
+      "tags": [
+        "commercial-conditional",
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "confucius4_r2t2_q8_0",
+          "name": "Confucius4-R2T2 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "r2t2-q8_0.gguf",
+          "files": [
+            {
+              "rel": "r2t2-q8_0.gguf",
+              "path": "r2t2-q8_0.gguf",
+              "sha256": "19f5ccd624484bcb5d44301437de41560b0ecc40c430e8850dfeefefbe82ccf5",
+              "size": 2477512064
+            }
+          ],
+          "size_mb": 2362,
+          "repo": "davidxifeng/Confucius4-R2T2-gguf",
+          "revision": "a8e6b385d7df7eae9519363e07034a209004797a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "confucius4_r2t2_f16",
+          "name": "Confucius4-R2T2 F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "r2t2-f16.gguf",
+          "files": [
+            {
+              "rel": "r2t2-f16.gguf",
+              "path": "r2t2-f16.gguf",
+              "sha256": "d1b531ceaf5640d98352d3a9180238d99d36d393e160afd4692031077e7bae2c",
+              "size": 4092155264
+            }
+          ],
+          "size_mb": 3902,
+          "repo": "davidxifeng/Confucius4-R2T2-gguf",
+          "revision": "a8e6b385d7df7eae9519363e07034a209004797a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "confucius4_r2t2_q4_k_m",
+          "name": "Confucius4-R2T2 Q4_K_M GGUF",
+          "precision": "q4_k_m",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "r2t2-q4_k_m.gguf",
+          "files": [
+            {
+              "rel": "r2t2-q4_k_m.gguf",
+              "path": "r2t2-q4_k_m.gguf",
+              "sha256": "d740d6636f2ea2f3736800c3c88a6e22ecb6c0f26c567fe22b0572ae9c2c4ec8",
+              "size": 1186939968
+            }
+          ],
+          "size_mb": 1131,
+          "repo": "Nairod785/Confucius4-R2T2-Q4_K_M-GGUF",
+          "revision": "b1ea19256fb77a8d8ab7b091dc75378e15952605",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -1819,6 +2480,243 @@
             }
           ],
           "size_mb": 6670,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "crisperwhisper",
+      "name": "CrisperWhisper 2.0",
+      "description": "Whisper-based verbatim and intended speech transcription.",
+      "status": "supported",
+      "tasks": [
+        "asr",
+        "align"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "af",
+        "am",
+        "ar",
+        "as",
+        "az",
+        "ba",
+        "be",
+        "bg",
+        "bn",
+        "bo",
+        "br",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "eu",
+        "fa",
+        "fi",
+        "fo",
+        "fr",
+        "gl",
+        "gu",
+        "ha",
+        "haw",
+        "he",
+        "hi",
+        "hr",
+        "ht",
+        "hu",
+        "hy",
+        "id",
+        "is",
+        "it",
+        "ja",
+        "jw",
+        "ka",
+        "kk",
+        "km",
+        "kn",
+        "ko",
+        "la",
+        "lb",
+        "ln",
+        "lo",
+        "lt",
+        "lv",
+        "mg",
+        "mi",
+        "mk",
+        "ml",
+        "mn",
+        "mr",
+        "ms",
+        "mt",
+        "my",
+        "ne",
+        "nl",
+        "nn",
+        "no",
+        "oc",
+        "pa",
+        "pl",
+        "ps",
+        "pt",
+        "ro",
+        "ru",
+        "sa",
+        "sd",
+        "si",
+        "sk",
+        "sl",
+        "sn",
+        "so",
+        "sq",
+        "sr",
+        "su",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "tg",
+        "th",
+        "tk",
+        "tl",
+        "tr",
+        "tt",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "yi",
+        "yo",
+        "zh"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Return word-level timestamps.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Continuation window planning. None requires audio no longer than 30 seconds.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Duration of each encoder window in seconds. Must be positive and greater than overlap.",
+          "default": 30,
+          "max": 30
+        },
+        {
+          "name": "audio_chunk_overlap_sec",
+          "type": "float",
+          "description": "Audio overlap between continuation windows in seconds. Must be smaller than chunk duration.",
+          "default": 4,
+          "min": 0
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Audio language code.",
+          "default": "en"
+        },
+        {
+          "name": "transcription_mode",
+          "type": "enum",
+          "description": "Verbatim speech, intended clean text, or transcript-conditioned verbatimize.",
+          "default": "verbatim",
+          "values": [
+            "verbatim",
+            "intended"
+          ]
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per window. Positive budget, additionally bounded by remaining checkpoint text positions after the prompt.",
+          "default": 256,
+          "min": 1
+        }
+      ],
+      "license": "nyra health Non-Commercial Research License",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/nyralabs/CrisperWhisper2.0_large",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "crisperwhisper_2_large_bf16",
+          "name": "CrisperWhisper 2.0 Large GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "crisperwhisper-2-large-bf16.gguf",
+          "files": [
+            {
+              "rel": "crisperwhisper-2-large-bf16.gguf",
+              "path": "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-bf16.gguf",
+              "sha256": "7f2ddc0fc5a419441fcf2be713696cc5d6bcd8a8db65b4acbea4879534e47c1b",
+              "size": 3092563712
+            }
+          ],
+          "size_mb": 2949,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "crisperwhisper_2_large_q8_0",
+          "name": "CrisperWhisper 2.0 Large GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "crisperwhisper-2-large-q8_0.gguf",
+          "files": [
+            {
+              "rel": "crisperwhisper-2-large-q8_0.gguf",
+              "path": "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q8_0.gguf",
+              "sha256": "392e636876d6d5ae8716f0f98b78480b61bb8c199d63f20523e95308b3425c2e",
+              "size": 1716306528
+            }
+          ],
+          "size_mb": 1636,
+          "offer": true
+        },
+        {
+          "id": "crisperwhisper_2_large_q4_k",
+          "name": "CrisperWhisper 2.0 Large GGUF Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "crisperwhisper-2-large-q4_k.gguf",
+          "files": [
+            {
+              "rel": "crisperwhisper-2-large-q4_k.gguf",
+              "path": "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q4_k.gguf",
+              "sha256": "13399e818dfe966e613dc0ba3db73d27bf9dd23ff63d7d946c77c75dd0ee1913",
+              "size": 982302624
+            }
+          ],
+          "size_mb": 936,
           "offer": false,
           "why_not": "a variant of the family's default package"
         }
@@ -3421,6 +4319,327 @@
       ]
     },
     {
+      "family": "fun_asr_nano",
+      "name": "Fun-ASR-Nano",
+      "description": "Offline multilingual speech recognition with the FunAudioLLM Fun-ASR-Nano-2512 model.",
+      "status": "wip",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "auto",
+        "zh",
+        "en",
+        "ja"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Recognition language, or auto to let the model infer it.",
+          "default": "auto"
+        },
+        {
+          "name": "enable_itn",
+          "type": "bool",
+          "description": "Enable inverse text normalization in the transcription prompt.",
+          "default": true
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum number of generated transcript tokens.",
+          "default": 512,
+          "min": 1
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Audio chunking mode: auto, fixed, or none.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Fixed chunk duration in seconds. Must be finite and positive, rounding to at least one input sample.",
+          "default": 30
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512",
+      "third_party": true,
+      "tags": [
+        "third-party",
+        "wip"
+      ],
+      "packages": [
+        {
+          "id": "fun_asr_nano_2512_q8_0",
+          "name": "Fun-ASR-Nano-2512 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "fun-asr-nano-2512-q8_0.gguf",
+          "files": [
+            {
+              "rel": "fun-asr-nano-2512-q8_0.gguf",
+              "path": "fun-asr-nano-2512-q8_0.gguf",
+              "sha256": "4d727357574b079b7f43336b2930f39da086ca02f5d8d50872090b4c1c3d5e0a",
+              "size": 1045334432
+            }
+          ],
+          "size_mb": 996,
+          "repo": "FunAudioLLM/Fun-ASR-Nano-2512-GGUF",
+          "revision": "ce72677f84900f0dc57f498ace253bfb3c9155b6",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "fun_asr_nano_2512_f16",
+          "name": "Fun-ASR-Nano-2512 F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "fun-asr-nano-2512-f16.gguf",
+          "files": [
+            {
+              "rel": "fun-asr-nano-2512-f16.gguf",
+              "path": "fun-asr-nano-2512-f16.gguf",
+              "sha256": "3d906c3ccfed07efef88ff53d6cc94b788b9d2edf1492a5679d041b43e98c5be",
+              "size": 1675708832
+            }
+          ],
+          "size_mb": 1598,
+          "repo": "FunAudioLLM/Fun-ASR-Nano-2512-GGUF",
+          "revision": "ce72677f84900f0dc57f498ace253bfb3c9155b6",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "gigaam_asr",
+      "name": "GigaAM ASR",
+      "description": "GigaAM v3 and Multilingual Conformer speech recognition with CTC or RNN-T decoding.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "ru",
+        "kk",
+        "ky",
+        "uz",
+        "en"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Return word timestamps derived from decoder token emission frames.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "quiet_energy",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum duration of each audio chunk in seconds.",
+          "default": 25,
+          "min": 0.02,
+          "max": 25
+        }
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ai-sage/GigaAM-v3",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "gigaam_v3_ctc_f16",
+          "name": "GigaAM v3 CTC F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "gigaam-v3-ctc-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-v3-ctc-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-v3-ctc-f16.gguf",
+              "sha256": "da89e41a9bd7dbc06097dda4478db7de1a999bd8bb937341ed5b2f13461a0b84",
+              "size": 441594240
+            }
+          ],
+          "size_mb": 421,
+          "offer": true
+        },
+        {
+          "id": "gigaam_v3_rnnt_f16",
+          "name": "GigaAM v3 RNN-T F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-v3-rnnt-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-v3-rnnt-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf",
+              "sha256": "d848bf6d70c649c8898e5cbec84494c2c7106da442f9f207aa26422f2a6a6b40",
+              "size": 446260224
+            }
+          ],
+          "size_mb": 425,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_v3_e2e_ctc_f16",
+          "name": "GigaAM v3 E2E CTC F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-v3-e2e-ctc-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-v3-e2e-ctc-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-v3-e2e-ctc-f16.gguf",
+              "sha256": "3e7d33020a5c09bf30d6fb58570cd72e82b93ee2a66cbe10c838d9559d3206a6",
+              "size": 442520704
+            }
+          ],
+          "size_mb": 422,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_v3_e2e_rnnt_f16",
+          "name": "GigaAM v3 E2E RNN-T F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-v3-e2e-rnnt-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-v3-e2e-rnnt-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-v3-e2e-rnnt-f16.gguf",
+              "sha256": "e226e58e8815918fe074bcaf0499b26d5f9028b1291ded192cfad0ef2eb6689a",
+              "size": 449056064
+            }
+          ],
+          "size_mb": 428,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_multilingual_ctc_f32",
+          "name": "GigaAM Multilingual CTC F32 GGUF",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-multilingual-ctc-f32.gguf",
+          "files": [
+            {
+              "rel": "gigaam-multilingual-ctc-f32.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f32.gguf",
+              "sha256": "f235886f9f9f0899a2b612c448cb60c4e8b6756f88ee931aeee20e9118c162ed",
+              "size": 883071840
+            }
+          ],
+          "size_mb": 842,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_multilingual_ctc_f16",
+          "name": "GigaAM Multilingual CTC F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-multilingual-ctc-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-multilingual-ctc-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-multilingual-ctc-f16.gguf",
+              "sha256": "4d61a1acebd6bbb3c75356191b668bf3d2ee60722bffcda9fbb85fdd2ae3b1cd",
+              "size": 442339680
+            }
+          ],
+          "size_mb": 421,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_multilingual_large_ctc_f32",
+          "name": "GigaAM Multilingual Large CTC F32 GGUF",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-multilingual-large-ctc-f32.gguf",
+          "files": [
+            {
+              "rel": "gigaam-multilingual-large-ctc-f32.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f32.gguf",
+              "sha256": "f18e21380ff5bd3788b804a365ba5c583ef8e58fe2d8463192bc1b11148694aa",
+              "size": 2341443040
+            }
+          ],
+          "size_mb": 2232,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "gigaam_multilingual_large_ctc_f16",
+          "name": "GigaAM Multilingual Large CTC F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "gigaam-multilingual-large-ctc-f16.gguf",
+          "files": [
+            {
+              "rel": "gigaam-multilingual-large-ctc-f16.gguf",
+              "path": "GigaAM-ASR-GGUF/gigaam-multilingual-large-ctc-f16.gguf",
+              "sha256": "39d1d2235fdd68cd25876e8e6392e93eae2f85578dae5a5aa59706c810a17c09",
+              "size": 1172282848
+            }
+          ],
+          "size_mb": 1117,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "glm_tts",
       "name": "GLM-TTS",
       "description": "Community Chinese-English zero-shot speech synthesis and voice cloning with native Llama, Whisper-VQ, Flow/DiT, CAMPPlus, and HiFT execution.",
@@ -3631,6 +4850,365 @@
             "third-party"
           ],
           "offer": true
+        }
+      ]
+    },
+    {
+      "family": "granite5asr",
+      "name": "Granite Speech 5.0 470M TurboCTC",
+      "description": "IBM Granite Speech 5.0 TurboCTC 470M parameter Conformer CTC model. The current checkpoint transcribes English, French, German, Spanish, Portuguese, Italian, and Japanese with punctuation and capitalization. An older English-only checkpoint still loads.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "pt",
+        "it",
+        "ja"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Accepted and ignored. Granite has no language input. A result is labelled en unless decoding emits a trained language token such as \u003c|fr|\u003e.",
+          "default": "en"
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline chunk mode: auto, fixed, vad, or none. VAD requires a regular model file; otherwise fixed chunks are used.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Positive maximum audio chunk duration for fixed and VAD chunking.",
+          "default": 30,
+          "min": 0.001
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ibm-granite/granite-speech-5.0-470m-turboctc",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "granite5asr_q8_0",
+          "name": "Granite Speech 5.0 470M TurboCTC Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "granite-speech-5.0-470m-turboctc-q8_0.gguf",
+          "files": [
+            {
+              "rel": "granite-speech-5.0-470m-turboctc-q8_0.gguf",
+              "path": "Granite-Speech-5.0-470M-TurboCTC-GGUF/granite-speech-5.0-470m-turboctc-q8_0.gguf",
+              "sha256": "f23ebc82c208f40e1defc65a28f34e7ac96241ad387589ff6055068e87c80cc6",
+              "size": 504717376
+            }
+          ],
+          "size_mb": 481,
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "granite_speech5",
+      "name": "Granite Speech 5.0 2B",
+      "description": "IBM Granite Speech 5.0 2B autoregressive multilingual ASR (Conformer encoder, Q-Former projector, Granite text decoder). Transcribes English, French, German, Spanish, Portuguese, and Japanese with punctuation and capitalization.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "pt",
+        "ja"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Source language hint: en, fr, de, es, pt, or ja (case-insensitive ASCII). The explicit request option wins over text_input.language. Blank (or omitted) means automatic recognition: no hint text and no language label."
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "description": "Translation target: en, fr, de, es, pt, ja, it, or zh (case-insensitive ASCII; Italian and Mandarin render as Italian and Mandarin in the prompt). Blank (or omitted) means ASR transcription; setting a target selects speech translation. Source speech is described by language; keyword biasing terms travel in text_input.text (CLI --text, JSON text, multipart prompt|text) and combine with either mode."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per audio chunk. The processor-derived context bound prompt_len + max_tokens \u003c= 16384 (from actual token IDs and resampled audio) is enforced per chunk; hitting the budget returns the generated prefix.",
+          "default": 512,
+          "min": 1,
+          "max": 16383
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline chunk mode: auto (short inputs whole, long inputs VAD when a VAD model is configured, else fixed), fixed, vad (requires granite_speech5.vad_model_path), or none.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Positive maximum audio chunk duration in seconds, in (0, 120]. Ignored in none mode.",
+          "default": 120,
+          "max": 120
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ibm-granite/granite-speech-5.0-2b",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "granite_speech5_2b_q8_0",
+          "name": "Granite Speech 5.0 2B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "granite-speech-5.0-2b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "granite-speech-5.0-2b-q8_0.gguf",
+              "path": "Granite-Speech-5.0-2B-GGUF/granite-speech-5.0-2b-q8_0.gguf",
+              "sha256": "42705a0d44df492275e56262a88bb8997a87769aad99ca4bccd232481fc331b6",
+              "size": 3296803168
+            }
+          ],
+          "size_mb": 3144,
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "haas_asr",
+      "name": "Haas-ja-v1.0",
+      "description": "Japanese FastConformer-TDT ASR with a Kimi Delta Attention predictor, using the shared Parakeet implementation.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "ja"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Accepted for CLI --words-out compatibility. Word timestamps are always returned, including when false or omitted."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum TDT generated tokens; 0 or omitted uses the model-derived limit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "keep_language_tags",
+          "type": "bool",
+          "description": "Keep language tag tokens in decoded text; default false.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline audio chunking mode. fixed selects overlapping long-form windows regardless of offline_mode; vad uses the configured VAD model (Silero by default) to skip silence; auto follows offline_mode. Offline input is downmixed and resampled as needed.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "VAD maximum chunk duration; omitted inherits the session duration. Fixed/long_form windows use the session setting, not this request override.",
+          "min": 0.001
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/third-intelligence/Haas-ja-v1.0/tree/660728d39019e5e065046154beca44ac9a66a540",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "haas_ja_v1_q8_0",
+          "name": "Haas-ja-v1.0 Q8_0 GGUF (Japanese KDA-TDT)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "haas-ja-v1.0-q8_0.gguf",
+          "files": [
+            {
+              "rel": "haas-ja-v1.0-q8_0.gguf",
+              "path": "Haas-ja-v1.0-GGUF/haas-ja-v1.0-q8_0.gguf",
+              "sha256": "a9112e512a93067161440e4f096066a739f885f13b9b271ebdafb70438a17ef0",
+              "size": 880730576
+            }
+          ],
+          "size_mb": 839,
+          "offer": true
+        },
+        {
+          "id": "haas_ja_v1_f16",
+          "name": "Haas-ja-v1.0 F16 GGUF (Japanese KDA-TDT)",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "haas-ja-v1.0-f16.gguf",
+          "files": [
+            {
+              "rel": "haas-ja-v1.0-f16.gguf",
+              "path": "Haas-ja-v1.0-GGUF/haas-ja-v1.0-f16.gguf",
+              "sha256": "b283c8ca3fcf50d06026f7caa309f5f7cddd0e6fc9fbc5889eb1b66f8a310edc",
+              "size": 1232193568
+            }
+          ],
+          "size_mb": 1175,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "higgs_audio_stt",
+      "name": "Higgs Audio v3 STT",
+      "description": "Boson AI English speech-to-text model combining a Whisper Large v3 speech encoder with a Qwen decoder for robust ASR.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Transcript language code metadata; English is used when omitted."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens; default 1024.",
+          "default": 1024,
+          "min": 1
+        },
+        {
+          "name": "enable_thinking",
+          "type": "bool",
+          "description": "Enable the model thinking prompt; default true.",
+          "default": true
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Audio chunking mode; default auto uses fixed chunks.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Fixed audio chunk duration in seconds; must be \u003e 0 when set; default 4.",
+          "default": 4,
+          "min": 0
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/bosonai/higgs-audio-v3-stt",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "higgs_audio_stt_q8_0",
+          "name": "Higgs Audio v3 STT Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "higgs-audio-v3-stt-q8_0.gguf",
+          "files": [
+            {
+              "rel": "higgs-audio-v3-stt-q8_0.gguf",
+              "path": "Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-q8_0.gguf",
+              "sha256": "4149e682017512daa2ef6d3e63ea3e1e4d1ddc650f5e0a8a922adb3d873bd849",
+              "size": 3158310848
+            }
+          ],
+          "size_mb": 3011,
+          "offer": true
+        },
+        {
+          "id": "higgs_audio_stt_f16",
+          "name": "Higgs Audio v3 STT F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "higgs-audio-v3-stt-f16.gguf",
+          "files": [
+            {
+              "rel": "higgs-audio-v3-stt-f16.gguf",
+              "path": "Higgs-Audio-v3-STT-GGUF/higgs-audio-v3-stt-f16.gguf",
+              "sha256": "1deab3267267f3d3e6d474ed14c2bd999e07b666b4765d30f53e90618b2d0c29",
+              "size": 5367453248
+            }
+          ],
+          "size_mb": 5118,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -3903,6 +5481,464 @@
             }
           ],
           "size_mb": 52,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "hviske_asr",
+      "name": "Hviske ASR",
+      "description": "Danish-optimized Conformer encoder-decoder ASR model fine-tuned from the Hviske v5 family, with selectable Cohere ASR language prompts.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "ar",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "ja",
+        "ko",
+        "nl",
+        "pl",
+        "pt",
+        "vi",
+        "zh"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "ASR language code; default da.",
+          "default": "da"
+        },
+        {
+          "name": "punc",
+          "type": "bool",
+          "description": "Request punctuation and capitalization together through decoder prompt tokens; default true.",
+          "default": true
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens; defaults to the model config.",
+          "min": 1
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Beam-search beam count; default 1 uses greedy or sampling decode.",
+          "default": 1,
+          "min": 1
+        },
+        {
+          "name": "length_penalty",
+          "type": "float",
+          "description": "Beam-search length penalty; must be positive when set; default 1.0.",
+          "default": 1,
+          "min": 0.000001
+        },
+        {
+          "name": "do_sample",
+          "type": "bool",
+          "description": "Enable sampling instead of greedy decode when num_beams is 1; default false.",
+          "default": false
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Decoder sampling temperature; must be positive when set; default 1.0.",
+          "default": 1,
+          "min": 0.000001
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Top-k sampling limit; default 50, 0 disables top-k.",
+          "default": 50,
+          "min": 0
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus sampling limit in (0, 1]; default 1.0.",
+          "default": 1,
+          "min": 0.000001,
+          "max": 1
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Decoder sampling seed; default 0.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Audio chunking mode; default auto uses quiet-energy splitting only when audio exceeds the model clip window.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "quiet_energy",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum audio chunk duration in seconds; defaults to the model clip window.",
+          "min": 0.000001
+        }
+      ],
+      "license": "CC-BY-NC-4.0",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/syvai/hviske-v5.3",
+      "third_party": true,
+      "tags": [
+        "noncommercial",
+        "supported",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "hviske_asr_q8_0",
+          "name": "Hviske v5.3 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "hviske-v5.3_Q8.gguf",
+          "files": [
+            {
+              "rel": "hviske-v5.3_Q8.gguf",
+              "path": "Audio to text (ASR)/hviske-v5.3_Q8.gguf",
+              "sha256": "8a2bde5862e10e99ed249261b8d3edf68aadd9c3abf7ee1eb76966705a3b1df4",
+              "size": 2436359808
+            }
+          ],
+          "size_mb": 2323,
+          "repo": "mirek190/audio.cpp",
+          "revision": "94bbade143c5f62c0c842ef5b2119f7880fa9ee4",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
+        }
+      ]
+    },
+    {
+      "family": "hviske_asr_v6",
+      "name": "Hviske v6",
+      "description": "Danish speech recognition with a rotary Whisper encoder and Qwen3 decoder.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "da"
+      ],
+      "options": [
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "auto preserves silence splitting above 30 seconds; silence splits above the configured duration at silence boundaries; fixed splits at the configured duration; none disables splitting and accepts at most 30 seconds.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "silence",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum chunk duration when splitting. In auto mode the 30-second trigger remains unchanged.",
+          "default": 28,
+          "min": 0.001,
+          "max": 30
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per chunk, also capped to eight tokens per audio second plus twelve.",
+          "default": 440,
+          "min": 1
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Beam-search width. One selects greedy decoding.",
+          "default": 2,
+          "min": 1
+        },
+        {
+          "name": "length_penalty",
+          "type": "float",
+          "description": "Exponent used to normalize beam scores by generated length.",
+          "default": 1
+        },
+        {
+          "name": "cased",
+          "type": "bool",
+          "description": "Request casing separately from punctuation. Both cased and punc must be provided to override automatic formatting."
+        },
+        {
+          "name": "punc",
+          "type": "bool",
+          "description": "Request punctuation only, unlike the combined punctuation/casing control in Canary, Cohere and original Hviske. Both cased and punc must be provided to override automatic formatting."
+        }
+      ],
+      "license": "CC-BY-NC-4.0",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/syvai/hviske-v6",
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "hviske_asr_v6_bf16",
+          "name": "Hviske v6 BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "hviske-v6-bf16.gguf",
+          "files": [
+            {
+              "rel": "hviske-v6-bf16.gguf",
+              "path": "Hviske-v6-GGUF/hviske-v6-bf16.gguf",
+              "sha256": "274dfea66bbe213da4ce348031a6602aaa85a61b9f27b5cdcc1c50829a906f42",
+              "size": 2803839744
+            }
+          ],
+          "size_mb": 2673,
+          "offer": true
+        },
+        {
+          "id": "hviske_asr_v6_q8_0",
+          "name": "Hviske v6 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "hviske-v6-q8_0.gguf",
+          "files": [
+            {
+              "rel": "hviske-v6-q8_0.gguf",
+              "path": "Hviske-v6-GGUF/hviske-v6-q8_0.gguf",
+              "sha256": "eadae78112a82cefb62daa23242f01216a6df1086487d211bbc86bf1a8d660ce",
+              "size": 1650365184
+            }
+          ],
+          "size_mb": 1573,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "index_echo",
+      "name": "Index-Echo-S2TT",
+      "description": "Index-Echo speech-to-text translation with bilingual timestamped subtitles.",
+      "status": "experimental",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "es",
+        "ja"
+      ],
+      "options": [
+        {
+          "name": "target_language",
+          "type": "enum",
+          "description": "Translation language for Chinese input audio.",
+          "default": "en",
+          "values": [
+            "en",
+            "es",
+            "ja"
+          ]
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum translated text tokens per window.",
+          "default": 2000,
+          "min": 1
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Sampling temperature; zero selects greedy decoding.",
+          "default": 0,
+          "min": 0,
+          "max": 2
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed when temperature is positive.",
+          "default": 0,
+          "min": 0,
+          "max": 2147483647
+        },
+        {
+          "name": "glossary",
+          "type": "string",
+          "description": "Translation glossary entries."
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio windowing mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "quiet_energy",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum audio-window duration.",
+          "default": 60,
+          "min": 1,
+          "max": 60
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/IndexTeam/Index-Echo-S2TT-2B",
+      "third_party": true,
+      "tags": [
+        "experimental"
+      ],
+      "packages": [
+        {
+          "id": "index_echo_s2tt_2b_orig",
+          "name": "Index-Echo-S2TT 2B Original",
+          "precision": "orig",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "index-echo-s2tt-2b-orig.gguf",
+          "files": [
+            {
+              "rel": "index-echo-s2tt-2b-orig.gguf",
+              "path": "index-echo-s2tt-2b-orig.gguf",
+              "sha256": "4fa12cac0c8dbab647ab8fa402e3dd666ca5569d868e5164c6d9acc040718ade",
+              "size": 5106065312
+            }
+          ],
+          "size_mb": 4869,
+          "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
+          "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
+          "offer": true
+        },
+        {
+          "id": "index_echo_s2tt_2b_q8_0",
+          "name": "Index-Echo-S2TT 2B Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "index-echo-s2tt-2b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "index-echo-s2tt-2b-q8_0.gguf",
+              "path": "index-echo-s2tt-2b-q8_0.gguf",
+              "sha256": "2a1fad49d8e1d1858e008c6dd530dd17a1baf984bbc43c0484a51128b35365cd",
+              "size": 3191468640
+            }
+          ],
+          "size_mb": 3043,
+          "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
+          "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "index_echo_s2tt_2b_q4_k",
+          "name": "Index-Echo-S2TT 2B Q4_K (experimental)",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "index-echo-s2tt-2b-q4_k.gguf",
+          "files": [
+            {
+              "rel": "index-echo-s2tt-2b-q4_k.gguf",
+              "path": "index-echo-s2tt-2b-q4_k.gguf",
+              "sha256": "3580e1c8c3232178878e87085eb5494098683ea5b2ab32f8baaab1cb15e66f1c",
+              "size": 2292544096
+            }
+          ],
+          "size_mb": 2186,
+          "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
+          "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "index_echo_s2tt_9b_orig",
+          "name": "Index-Echo-S2TT 9B Original",
+          "precision": "orig",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "index-echo-s2tt-9b-orig.gguf",
+          "files": [
+            {
+              "rel": "index-echo-s2tt-9b-orig.gguf",
+              "path": "index-echo-s2tt-9b-orig.gguf",
+              "sha256": "290d5cdb9a6b4b5a52b94001cc96360ff933fc638004b3e7a6652834fa92ca21",
+              "size": 19272908512
+            }
+          ],
+          "size_mb": 18380,
+          "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
+          "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "index_echo_s2tt_9b_q8_0",
+          "name": "Index-Echo-S2TT 9B Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "index-echo-s2tt-9b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "index-echo-s2tt-9b-q8_0.gguf",
+              "path": "index-echo-s2tt-9b-q8_0.gguf",
+              "sha256": "2ee5dfbcb01e5020faca22b54d34f9f3890b7206ebd6a08538aee9063ff7fe25",
+              "size": 11205586016
+            }
+          ],
+          "size_mb": 10686,
+          "repo": "audio-cpp/Index-Echo-S2TT-GGUF",
+          "revision": "08c2fc8e3fc87da1d848c5c75aeba1b761d2624e",
           "offer": false,
           "why_not": "a variant of the family's default package"
         }
@@ -5443,6 +7479,130 @@
       ]
     },
     {
+      "family": "kroko_asr",
+      "name": "Kroko Community ASR",
+      "description": "Native Zipformer2 RNN-T transcription for the public free Kroko Community single-language packages, with offline and stateful streaming inference, greedy and modified beam decoding, hotwords, endpoint segments, partial results, and word timestamps.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "de",
+        "en",
+        "es",
+        "fr",
+        "it",
+        "he",
+        "nl",
+        "pt",
+        "sv",
+        "tr"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Language code matching the selected single-language Kroko package; default auto uses the package language.",
+          "default": "auto"
+        },
+        {
+          "name": "decoding_method",
+          "type": "enum",
+          "description": "RNN-T decoding method; greedy search remains the parity-tested default.",
+          "default": "greedy_search",
+          "values": [
+            "greedy_search",
+            "modified_beam_search"
+          ]
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Maximum active hypotheses retained by modified beam search.",
+          "default": 4,
+          "min": 1,
+          "max": 64
+        },
+        {
+          "name": "blank_penalty",
+          "type": "float",
+          "description": "Non-negative score subtracted from the RNN-T blank logit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "hotwords",
+          "type": "string",
+          "description": "Slash- or newline-separated natural-text phrases; requires modified beam search."
+        },
+        {
+          "name": "hotwords_score",
+          "type": "float",
+          "description": "Non-negative per-token context boost for hotword phrases.",
+          "default": 1.5,
+          "min": 0
+        },
+        {
+          "name": "enable_endpoint",
+          "type": "bool",
+          "description": "Enable automatic endpoint speech segments.",
+          "default": false
+        },
+        {
+          "name": "rule1_min_trailing_silence_sec",
+          "type": "float",
+          "description": "Endpoint timeout in seconds even when no speech token was decoded.",
+          "default": 2.4,
+          "min": 0
+        },
+        {
+          "name": "rule2_min_trailing_silence_sec",
+          "type": "float",
+          "description": "Endpoint silence in seconds after a speech token was decoded.",
+          "default": 1.2,
+          "min": 0
+        },
+        {
+          "name": "rule3_min_utterance_length_sec",
+          "type": "float",
+          "description": "Maximum utterance duration in seconds before an endpoint.",
+          "default": 20,
+          "min": 0
+        }
+      ],
+      "license": "CC-BY-SA",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Banafo/Kroko-ASR",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "kroko_asr_community_q8_0",
+          "name": "Kroko Community ASR Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "kroko-en-community-64-l-q8_0.gguf",
+          "files": [
+            {
+              "rel": "kroko-en-community-64-l-q8_0.gguf",
+              "path": "Kroko-ASR-GGUF/kroko-en-community-64-l-q8_0.gguf",
+              "sha256": "596c749fcb6c582f2d7aaa9aefcff2929e405867a4d04864a55b2c9c2963baa5",
+              "size": 167756928
+            }
+          ],
+          "size_mb": 159,
+          "offer": true
+        }
+      ]
+    },
+    {
       "family": "kugelaudio",
       "name": "KugelAudio-0-Open",
       "description": "KugelAudio text-to-speech with preset voices, optional acoustic-encoder reference-audio cloning, and incremental output.",
@@ -5668,7 +7828,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -6187,7 +8346,6 @@
           "values": [
             "auto",
             "fixed",
-            "vad",
             "none"
           ]
         },
@@ -8651,6 +10809,112 @@
       ]
     },
     {
+      "family": "moonshine_asr",
+      "name": "Moonshine Streaming ASR",
+      "description": "Moonshine tiny/small/medium streaming English speech recognition models.",
+      "status": "experimental",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens. Defaults to audio-duration derived limit. Nonpositive values select the automatic budget.",
+          "default": 0
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum duration of each audio chunk in seconds. Must be positive and round to a nonempty sample count.",
+          "default": 60
+        }
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/moonshine-ai/moonshine-streaming-tiny",
+      "tags": [
+        "experimental"
+      ],
+      "packages": [
+        {
+          "id": "moonshine_streaming_tiny_q8_0",
+          "name": "Moonshine Streaming Tiny Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "moonshine-streaming-tiny-q8_0.gguf",
+          "files": [
+            {
+              "rel": "moonshine-streaming-tiny-q8_0.gguf",
+              "path": "Moonshine-Streaming-GGUF/moonshine-streaming-tiny-q8_0.gguf",
+              "sha256": "0f795f14924dbfe40d2ee0e220382c9b23cd9e89064c6ffb97e236d81f1d7020",
+              "size": 60409088
+            }
+          ],
+          "size_mb": 57,
+          "offer": true
+        },
+        {
+          "id": "moonshine_streaming_small_q8_0",
+          "name": "Moonshine Streaming Small Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "moonshine-streaming-small-q8_0.gguf",
+          "files": [
+            {
+              "rel": "moonshine-streaming-small-q8_0.gguf",
+              "path": "Moonshine-Streaming-GGUF/moonshine-streaming-small-q8_0.gguf",
+              "sha256": "98731a08788a6dacc5dc56f32f36153f3373629adc7163ac83498a2702f210a9",
+              "size": 300622464
+            }
+          ],
+          "size_mb": 286,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "moonshine_streaming_medium_q8_0",
+          "name": "Moonshine Streaming Medium Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "moonshine-streaming-medium-q8_0.gguf",
+          "files": [
+            {
+              "rel": "moonshine-streaming-medium-q8_0.gguf",
+              "path": "Moonshine-Streaming-GGUF/moonshine-streaming-medium-q8_0.gguf",
+              "sha256": "65922c50b8e66eeb70423a989b282959340088777498e15d12ffcba821335e37",
+              "size": 315584864
+            }
+          ],
+          "size_mb": 300,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "moss_soundeffect",
       "name": "MOSS-SoundEffect v2",
       "description": "English and Chinese text-to-sound-effects generation with a Qwen3 text encoder, Wan audio DiT and continuous DAC decoder.",
@@ -8757,6 +11021,101 @@
             }
           ],
           "size_mb": 6320,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "moss_transcribe_diarize",
+      "name": "MOSS-Transcribe-Diarize",
+      "description": "Joint transcription, speaker diarization, and timestamps across 50+ languages with a Whisper encoder and Qwen3 decoder.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "auto",
+        "50+ languages"
+      ],
+      "options": [
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens. Defaults to checkpoint generation_config.max_new_tokens; must be positive.",
+          "min": 1
+        },
+        {
+          "name": "instruct",
+          "type": "string",
+          "description": "Transcription instruction; empty uses the upstream diarization prompt."
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "moss_transcribe_diarize_bf16",
+          "name": "MOSS-Transcribe-Diarize GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "moss-transcribe-diarize-bf16.gguf",
+          "files": [
+            {
+              "rel": "moss-transcribe-diarize-bf16.gguf",
+              "path": "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-bf16.gguf",
+              "sha256": "5bc627289e2586fc2d9269afda15a305e545a4ff3512c902889be71d58e56ad5",
+              "size": 1833018080
+            }
+          ],
+          "size_mb": 1748,
+          "offer": true
+        },
+        {
+          "id": "moss_transcribe_diarize_q8_0",
+          "name": "MOSS-Transcribe-Diarize GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "moss-transcribe-diarize-q8_0.gguf",
+          "files": [
+            {
+              "rel": "moss-transcribe-diarize-q8_0.gguf",
+              "path": "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q8_0.gguf",
+              "sha256": "93eea5865615e270b827752945f2dfd0f522ed673f4f551675e9013170173679",
+              "size": 1132110560
+            }
+          ],
+          "size_mb": 1079,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "moss_transcribe_diarize_q4_k",
+          "name": "MOSS-Transcribe-Diarize GGUF Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "moss-transcribe-diarize-q4_k.gguf",
+          "files": [
+            {
+              "rel": "moss-transcribe-diarize-q4_k.gguf",
+              "path": "MOSS-Transcribe-Diarize-GGUF/moss-transcribe-diarize-q4_k.gguf",
+              "sha256": "4e3020379ff592bbb22a4e3d47a7cd6709951cc5d451c561b69df955b5f0a220",
+              "size": 758293216
+            }
+          ],
+          "size_mb": 723,
           "offer": false,
           "why_not": "a variant of the family's default package"
         }
@@ -9565,6 +11924,438 @@
       ]
     },
     {
+      "family": "nemotron_asr",
+      "name": "Nemotron 3.5 ASR",
+      "description": "NVIDIA 600M streaming ASR model for low-latency and batch transcription across 40 language-locales, with native punctuation, capitalization, automatic language detection, and configurable chunk sizes.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "ar-AR",
+        "bg-BG",
+        "cs-CZ",
+        "da-DK",
+        "de-DE",
+        "el-GR",
+        "en-GB",
+        "en-US",
+        "es-ES",
+        "es-US",
+        "et-EE",
+        "fi-FI",
+        "fr-CA",
+        "fr-FR",
+        "he-IL",
+        "hi-IN",
+        "hr-HR",
+        "hu-HU",
+        "it-IT",
+        "ja-JP",
+        "ko-KR",
+        "lt-LT",
+        "lv-LV",
+        "mt-MT",
+        "nb-NO",
+        "nl-NL",
+        "nn-NO",
+        "pl-PL",
+        "pt-BR",
+        "pt-PT",
+        "ro-RO",
+        "ru-RU",
+        "sk-SK",
+        "sl-SI",
+        "sv-SE",
+        "th-TH",
+        "tr-TR",
+        "uk-UA",
+        "vi-VN",
+        "zh-CN"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "ASR prompt language such as en-US, da-DK, or auto; default is the model's default prompt."
+        },
+        {
+          "name": "lookahead_tokens",
+          "type": "int",
+          "description": "Chunk-limited encoder right context in 80 ms frames; supported values and the default come from processor_config (0, 3, 6 or 13; default 3 for the published model). In masked speaker mode, omission derives lookahead from diarizer geometry (13 fallback).",
+          "min": 0
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum RNNT generated tokens; 0 or omitted uses the model-derived limit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "keep_language_tags",
+          "type": "bool",
+          "description": "Keep language tag tokens in decoded text; default false.",
+          "default": false
+        },
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Compatibility/advisory flag; false does not suppress decoder token timestamps.",
+          "default": false
+        },
+        {
+          "name": "speaker_mode",
+          "type": "enum",
+          "description": "masked runs one ASR stream per active speaker on speaker-masked features (NeMo masked multitalker ASR) and transcribes overlapping speech; attribution assigns each word of one transcript to the most active speaker and is cheaper.",
+          "default": "masked",
+          "values": [
+            "masked",
+            "attribution"
+          ]
+        },
+        {
+          "name": "speaker_mask",
+          "type": "enum",
+          "description": "Masked mode only: mask log-mel features (NeMo mask_features) or zero the waveform of inactive 80 ms frames.",
+          "default": "mel",
+          "values": [
+            "mel",
+            "audio"
+          ]
+        },
+        {
+          "name": "speaker_segment_gap_sec",
+          "type": "float",
+          "description": "Start a new segment for a speaker after a pause longer than this; default 1.0 (NeMo sent_break_sec).",
+          "default": 1,
+          "min": 0
+        },
+        {
+          "name": "speaker_segment_max_sec",
+          "type": "float",
+          "description": "Streaming only: force-close a speaker-turn event after this many seconds; the final result keeps the full segments. Default 10. Must be positive.",
+          "default": 10
+        }
+      ],
+      "license": "OpenMDW-1.1",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "nemotron_asr_q8_0",
+          "name": "Nemotron 3.5 ASR Streaming 0.6B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+              "path": "Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-q8_0.gguf",
+              "sha256": "c58b62c1bdd6c5d7b14b08126c5bd16c1289fee6e0d6ac0761dbd3aa6d714935",
+              "size": 930625888
+            }
+          ],
+          "size_mb": 887,
+          "offer": true
+        },
+        {
+          "id": "nemotron_asr_f16",
+          "name": "Nemotron 3.5 ASR Streaming 0.6B F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "nemotron-3.5-asr-streaming-0.6b-f16.gguf",
+          "files": [
+            {
+              "rel": "nemotron-3.5-asr-streaming-0.6b-f16.gguf",
+              "path": "Nemotron-3.5-ASR-Streaming-0.6B-GGUF/nemotron-3.5-asr-streaming-0.6b-f16.gguf",
+              "sha256": "f02bb2fa14ad74b1deb2c63c36777fd81b546a696df096cd29ea3fe271b05c09",
+              "size": 1277716512
+            }
+          ],
+          "size_mb": 1218,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "nemotron_transcribe",
+      "name": "NVIDIA Nemotron 3.5 Transcribe 30B-A4B",
+      "description": "Experimental community port of the Nemotron-H speech language model for offline transcription, translation, audio questions, language identification, word timestamps and speaker labels.",
+      "status": "experimental",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "auto"
+      ],
+      "options": [
+        {
+          "name": "instruct",
+          "type": "string",
+          "description": "Audio instruction or question. Replaces the template instruction; defaults to text_input when present. Chat controls and audio locators are rejected."
+        },
+        {
+          "name": "template_name",
+          "type": "enum",
+          "description": "Instruction template. Audio Q\u0026A requires instruct or text_input. Timestamps and speakers require the default transcription template.",
+          "default": "default",
+          "values": [
+            "default",
+            "translation",
+            "audio_qa",
+            "language_id"
+          ]
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Source language hint for the default transcription prompt. An explicit instruct replaces this prompt, including its language hint.",
+          "default": "auto"
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "description": "Target language for the translation template.",
+          "default": "English"
+        },
+        {
+          "name": "system_prompt",
+          "type": "string",
+          "description": "Optional system message; the trained default is empty."
+        },
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Run the checkpoint CTC head for source-language word timestamps. Failed streams return no fabricated word rows.",
+          "default": false
+        },
+        {
+          "name": "diarization",
+          "type": "bool",
+          "description": "Request speaker-tagged transcription, CTC words and speaker activity turns. An explicit instruct must request speaker tags itself.",
+          "default": false
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated response tokens. Defaults to generation_config or native duration budget max(24,ceil(6*audio_seconds)+24). Prompt and output must fit max_context.",
+          "min": 1
+        },
+        {
+          "name": "do_sample",
+          "type": "bool",
+          "description": "Sample tokens instead of greedy decoding.",
+          "default": false
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Positive sampling temperature when do_sample is true.",
+          "default": 1
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Sampling candidate count; zero disables top-k filtering.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus probability when sampling.",
+          "default": 1,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "repetition_guard",
+          "type": "bool",
+          "description": "Stop runaway token repetition and report repetition_detected termination. May truncate genuine repeated speech; does not repair the transcript.",
+          "default": false
+        },
+        {
+          "name": "repetition_penalty",
+          "type": "float",
+          "description": "Positive token repetition penalty.",
+          "default": 1
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed.",
+          "default": 0,
+          "min": 0
+        }
+      ],
+      "license": "OpenMDW-1.1",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B",
+      "third_party": true,
+      "tags": [
+        "experimental",
+        "multi-gguf",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "nemotron_transcribe_iq4_nl",
+          "name": "Nemotron 3.5 Transcribe 30B-A4B IQ4_NL experts",
+          "precision": "iq4_nl",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
+          "ggufs": [
+            "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
+            "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
+              "path": "nemotron-transcribe-30b-a4b-experts-IQ4_NL.gguf",
+              "sha256": "81af0d93cd98e778fef906bb350220215396c3bfdf99d6240c0607eba51933ef",
+              "size": 20370389728
+            },
+            {
+              "rel": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "path": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+              "size": 1670410080
+            }
+          ],
+          "size_mb": 21019,
+          "repo": "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+          "revision": "304032f14e1e9e4042f5491d2d0194c044710bb7",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": true
+        },
+        {
+          "id": "nemotron_transcribe_q4_k",
+          "name": "Nemotron 3.5 Transcribe 30B-A4B Q4_K experts",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
+          "ggufs": [
+            "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
+            "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
+              "path": "nemotron-transcribe-30b-a4b-experts-Q4_K_S.gguf",
+              "sha256": "c920a61f2760a443b6eb33cc4d09414833d3ff94ac0f7d66eee972e53c7878e7",
+              "size": 21672721184
+            },
+            {
+              "rel": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "path": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+              "size": 1670410080
+            }
+          ],
+          "size_mb": 22261,
+          "repo": "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+          "revision": "304032f14e1e9e4042f5491d2d0194c044710bb7",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "nemotron_transcribe_q3_k",
+          "name": "Nemotron 3.5 Transcribe 30B-A4B Q3_K experts",
+          "precision": "q3_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
+          "ggufs": [
+            "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
+            "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
+              "path": "nemotron-transcribe-30b-a4b-experts-Q3_K_S.gguf",
+              "sha256": "7f89a1a18477f968bafa3f4f93a96fe820c2e6e6bd247e540c9475d1bdc79733",
+              "size": 17294261024
+            },
+            {
+              "rel": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "path": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+              "size": 1670410080
+            }
+          ],
+          "size_mb": 18086,
+          "repo": "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+          "revision": "304032f14e1e9e4042f5491d2d0194c044710bb7",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "nemotron_transcribe_q2_k",
+          "name": "Nemotron 3.5 Transcribe 30B-A4B Q2_K experts",
+          "precision": "q2_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
+          "ggufs": [
+            "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
+            "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf"
+          ],
+          "files": [
+            {
+              "rel": "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
+              "path": "nemotron-transcribe-30b-a4b-experts-Q2_K.gguf",
+              "sha256": "c8a631a85cf1f91943259976a6aab560f56de2fe50667836a92c217b2af04567",
+              "size": 13946026784
+            },
+            {
+              "rel": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "path": "mmproj-NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-Encoder-F16.gguf",
+              "sha256": "4221029c8a565c4a80c507ffa760c716e595acf663f9f4273ce69910050e7ba2",
+              "size": 1670410080
+            }
+          ],
+          "size_mb": 14892,
+          "repo": "Jmica/NVIDIA-Nemotron-3.5-Transcribe-30B-A4B-GGUF",
+          "revision": "304032f14e1e9e4042f5491d2d0194c044710bb7",
+          "tags": [
+            "multi-gguf",
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "neutts",
       "name": "NeuTTS",
       "description": "NeuTTS is an English text-to-speech family from Neuphonic. The current 2E package uses a Qwen3-style autoregressive speech-token backbone, NeuCodec waveform decoding, built-in speaker prompts, and emotion-token control.",
@@ -9691,6 +12482,85 @@
           ],
           "size_mb": 2876,
           "offer": true
+        }
+      ]
+    },
+    {
+      "family": "niagara_asr",
+      "name": "Niagara ASR",
+      "description": "ABR Niagara English batch ASR state-space models with attention, greedy CTC decoding, and SentencePiece tokenization.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Compatibility-only; recognition is English and output is always labelled en.",
+          "default": "en"
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Audio chunking mode.",
+          "default": "none",
+          "values": [
+            "none"
+          ]
+        }
+      ],
+      "license": "Applied Brain Research Open License v1.1",
+      "commercial_use": "Conditional",
+      "weights_source": "https://huggingface.co/abr-ai/niagara-19m-batch.en",
+      "tags": [
+        "commercial-conditional",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "niagara_19m_f32",
+          "name": "Niagara 19M Batch English F32 GGUF",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "niagara-19m-batch.en-f32.gguf",
+          "files": [
+            {
+              "rel": "niagara-19m-batch.en-f32.gguf",
+              "path": "Niagara-ASR-GGUF/niagara-19m-batch.en-f32.gguf",
+              "sha256": "5c4b0b66e1f9bbe8270d378671d4cc71b1c4ce4b7d045cc787607b5b10f2e1a7",
+              "size": 255372352
+            }
+          ],
+          "size_mb": 243,
+          "offer": true
+        },
+        {
+          "id": "niagara_38m_f32",
+          "name": "Niagara 38M Batch English F32 GGUF",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "niagara-38m-batch.en-f32.gguf",
+          "files": [
+            {
+              "rel": "niagara-38m-batch.en-f32.gguf",
+              "path": "Niagara-ASR-GGUF/niagara-38m-batch.en-f32.gguf",
+              "sha256": "0ffe882781d26574d735350270f6ed7f42ecc7de051aaa4bcb15c53b20a5a1c0",
+              "size": 427067840
+            }
+          ],
+          "size_mb": 407,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -10082,6 +12952,900 @@
             "third-party"
           ],
           "offer": true
+        }
+      ]
+    },
+    {
+      "family": "owsm",
+      "name": "OWSM",
+      "description": "ESPnet Open Whisper-style multilingual speech recognition and speech translation.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "abk",
+        "afr",
+        "amh",
+        "ara",
+        "asm",
+        "ast",
+        "aze",
+        "bak",
+        "bas",
+        "bel",
+        "ben",
+        "bos",
+        "bre",
+        "bul",
+        "cat",
+        "ceb",
+        "ces",
+        "chv",
+        "ckb",
+        "cmn",
+        "cnh",
+        "cym",
+        "dan",
+        "deu",
+        "dgd",
+        "div",
+        "ell",
+        "eng",
+        "epo",
+        "est",
+        "eus",
+        "fas",
+        "fil",
+        "fin",
+        "fra",
+        "frr",
+        "ful",
+        "gle",
+        "glg",
+        "grn",
+        "guj",
+        "hat",
+        "hau",
+        "heb",
+        "hin",
+        "hrv",
+        "hsb",
+        "hun",
+        "hye",
+        "ibo",
+        "ina",
+        "ind",
+        "isl",
+        "ita",
+        "jav",
+        "jpn",
+        "kab",
+        "kam",
+        "kan",
+        "kat",
+        "kaz",
+        "kea",
+        "khm",
+        "kin",
+        "kir",
+        "kmr",
+        "kor",
+        "lao",
+        "lav",
+        "lga",
+        "lin",
+        "lit",
+        "ltz",
+        "lug",
+        "luo",
+        "mal",
+        "mar",
+        "mas",
+        "mdf",
+        "mhr",
+        "mkd",
+        "mlt",
+        "mon",
+        "mri",
+        "mrj",
+        "mya",
+        "myv",
+        "nan",
+        "nep",
+        "nld",
+        "nno",
+        "nob",
+        "npi",
+        "nso",
+        "nya",
+        "oci",
+        "ori",
+        "orm",
+        "ory",
+        "pan",
+        "pol",
+        "por",
+        "pus",
+        "quy",
+        "roh",
+        "ron",
+        "rus",
+        "sah",
+        "sat",
+        "sin",
+        "skr",
+        "slk",
+        "slv",
+        "sna",
+        "snd",
+        "som",
+        "sot",
+        "spa",
+        "srd",
+        "srp",
+        "sun",
+        "swa",
+        "swe",
+        "swh",
+        "tam",
+        "tat",
+        "tel",
+        "tgk",
+        "tgl",
+        "tha",
+        "tig",
+        "tir",
+        "tok",
+        "tpi",
+        "tsn",
+        "tuk",
+        "tur",
+        "twi",
+        "uig",
+        "ukr",
+        "umb",
+        "urd",
+        "uzb",
+        "vie",
+        "vot",
+        "wol",
+        "xho",
+        "yor",
+        "yue",
+        "zho",
+        "zul"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Input language as an OWSM ISO 639-3 code, such as eng, jpn, or zho; auto detects it from the first window.",
+          "default": "eng"
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "description": "Optional OWSM translation target code. Omit for transcription."
+        },
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Return OWSM utterance-level timestamp segments.",
+          "default": false
+        },
+        {
+          "name": "condition_on_previous_text",
+          "type": "bool",
+          "description": "Condition each long-form chunk on the previous chunk transcript.",
+          "default": false
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Decoder beam width; one selects greedy decoding.",
+          "default": 1,
+          "min": 1,
+          "max": 50002
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated tokens per 30-second window; zero uses the model limit.",
+          "default": 0,
+          "min": 0,
+          "max": 374
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum duration of each audio window. Must be positive.",
+          "default": 30,
+          "max": 30
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/espnet/owsm_v4_base_102M",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "owsm_v4_base_102m_f32",
+          "name": "OWSM v4 Base 102M F32",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "owsm-v4-base-102m-f32.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-base-102m-f32.gguf",
+              "path": "OWSM-GGUF/owsm-v4-base-102m-f32.gguf",
+              "sha256": "fe2dc9a01b7b39f13f6b2e9f2acb30cb1be890525178760d66e1afb9172bd69d",
+              "size": 331785024
+            }
+          ],
+          "size_mb": 316,
+          "offer": true
+        },
+        {
+          "id": "owsm_v4_base_102m_q8_0",
+          "name": "OWSM v4 Base 102M Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-base-102m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-base-102m-q8_0.gguf",
+              "path": "OWSM-GGUF/owsm-v4-base-102m-q8_0.gguf",
+              "sha256": "6596d9705936f7792b2fd9e1b518368adf0dca547334d5c5536899c989883bb8",
+              "size": 118204672
+            }
+          ],
+          "size_mb": 112,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_small_370m_f32",
+          "name": "OWSM v4 Small 370M F32",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-small-370m-f32.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-small-370m-f32.gguf",
+              "path": "OWSM-GGUF/owsm-v4-small-370m-f32.gguf",
+              "sha256": "f749dca99c1499cb012b8c9759eaf84aee0501b1df776ad1a7ad36ac45e89e4d",
+              "size": 1325740192
+            }
+          ],
+          "size_mb": 1264,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_small_370m_q8_0",
+          "name": "OWSM v4 Small 370M Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-small-370m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-small-370m-q8_0.gguf",
+              "path": "OWSM-GGUF/owsm-v4-small-370m-q8_0.gguf",
+              "sha256": "d8a168dff3f5dd867bb2c935734cd38d1eed4833679e07033fa4dea1e1f3e69f",
+              "size": 432323584
+            }
+          ],
+          "size_mb": 412,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_small_370m_q4_k",
+          "name": "OWSM v4 Small 370M Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-small-370m-q4_k.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-small-370m-q4_k.gguf",
+              "path": "OWSM-GGUF/owsm-v4-small-370m-q4_k.gguf",
+              "sha256": "d47d37b073354aea5d9fcc69f79d170f4e8ece6d5553a090aacfc502e49c41c4",
+              "size": 296337664
+            }
+          ],
+          "size_mb": 282,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_medium_1b_f32",
+          "name": "OWSM v4 Medium 1B F32",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-medium-1b-f32.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-medium-1b-f32.gguf",
+              "path": "OWSM-GGUF/owsm-v4-medium-1b-f32.gguf",
+              "sha256": "f6a6dd06052cca5a11de3a7d537f77538e47be13345bc3fb795a8ac836a4ee27",
+              "size": 3884745440
+            }
+          ],
+          "size_mb": 3704,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_medium_1b_q8_0",
+          "name": "OWSM v4 Medium 1B Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-medium-1b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-medium-1b-q8_0.gguf",
+              "path": "OWSM-GGUF/owsm-v4-medium-1b-q8_0.gguf",
+              "sha256": "5e421901cd07ea9c76e3e8c05aa3298f8256e661b31684243030a1154485c042",
+              "size": 1160963936
+            }
+          ],
+          "size_mb": 1107,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "owsm_v4_medium_1b_q4_k",
+          "name": "OWSM v4 Medium 1B Q4_K",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-v4-medium-1b-q4_k.gguf",
+          "files": [
+            {
+              "rel": "owsm-v4-medium-1b-q4_k.gguf",
+              "path": "OWSM-GGUF/owsm-v4-medium-1b-q4_k.gguf",
+              "sha256": "f35cc795f6c00e8ff1d428dad84cdf28f9665ec99b8188db4001c65b8da6e5a4",
+              "size": 720126816
+            }
+          ],
+          "size_mb": 686,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "owsm_ctc",
+      "name": "OWSM-CTC",
+      "description": "ESPnet non-autoregressive multilingual speech recognition and speech translation with self-conditioned CTC.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "abk",
+        "afr",
+        "amh",
+        "ara",
+        "asm",
+        "ast",
+        "aze",
+        "bak",
+        "bas",
+        "bel",
+        "ben",
+        "bos",
+        "bre",
+        "bul",
+        "cat",
+        "ceb",
+        "ces",
+        "chv",
+        "ckb",
+        "cmn",
+        "cnh",
+        "cym",
+        "dan",
+        "deu",
+        "dgd",
+        "div",
+        "ell",
+        "eng",
+        "epo",
+        "est",
+        "eus",
+        "fas",
+        "fil",
+        "fin",
+        "fra",
+        "frr",
+        "ful",
+        "gle",
+        "glg",
+        "grn",
+        "guj",
+        "hat",
+        "hau",
+        "heb",
+        "hin",
+        "hrv",
+        "hsb",
+        "hun",
+        "hye",
+        "ibo",
+        "ina",
+        "ind",
+        "isl",
+        "ita",
+        "jav",
+        "jpn",
+        "kab",
+        "kam",
+        "kan",
+        "kat",
+        "kaz",
+        "kea",
+        "khm",
+        "kin",
+        "kir",
+        "kmr",
+        "kor",
+        "lao",
+        "lav",
+        "lga",
+        "lin",
+        "lit",
+        "ltz",
+        "lug",
+        "luo",
+        "mal",
+        "mar",
+        "mas",
+        "mdf",
+        "mhr",
+        "mkd",
+        "mlt",
+        "mon",
+        "mri",
+        "mrj",
+        "mya",
+        "myv",
+        "nan",
+        "nep",
+        "nld",
+        "nno",
+        "nob",
+        "npi",
+        "nso",
+        "nya",
+        "oci",
+        "ori",
+        "orm",
+        "ory",
+        "pan",
+        "pol",
+        "por",
+        "pus",
+        "quy",
+        "roh",
+        "ron",
+        "rus",
+        "sah",
+        "sat",
+        "sin",
+        "skr",
+        "slk",
+        "slv",
+        "sna",
+        "snd",
+        "som",
+        "sot",
+        "spa",
+        "srd",
+        "srp",
+        "sun",
+        "swa",
+        "swe",
+        "swh",
+        "tam",
+        "tat",
+        "tel",
+        "tgk",
+        "tgl",
+        "tha",
+        "tig",
+        "tir",
+        "tok",
+        "tpi",
+        "tsn",
+        "tuk",
+        "tur",
+        "twi",
+        "uig",
+        "ukr",
+        "umb",
+        "urd",
+        "uzb",
+        "vie",
+        "vot",
+        "wol",
+        "xho",
+        "yor",
+        "yue",
+        "zho",
+        "zul"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Input ISO 639-3 language code, such as eng, jpn, or zho. auto uses unknown-language conditioning.",
+          "default": "eng"
+        },
+        {
+          "name": "target_language",
+          "type": "string",
+          "description": "Optional OWSM translation target code. Omit for transcription."
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Long-form audio chunking mode.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/espnet/owsm_ctc_v4_1B",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "owsm_ctc_v4_1b_f32",
+          "name": "OWSM-CTC v4 1B F32",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "owsm-ctc-v4-1b-f32.gguf",
+          "files": [
+            {
+              "rel": "owsm-ctc-v4-1b-f32.gguf",
+              "path": "OWSM-CTC-GGUF/owsm-ctc-v4-1b-f32.gguf",
+              "sha256": "03b272596f3552a3c511c655e00205ad56c46696204e9f21c3d958999cb5e49e",
+              "size": 4046590976
+            }
+          ],
+          "size_mb": 3859,
+          "offer": true
+        },
+        {
+          "id": "owsm_ctc_v4_1b_q8_0",
+          "name": "OWSM-CTC v4 1B Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "owsm-ctc-v4-1b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "owsm-ctc-v4-1b-q8_0.gguf",
+              "path": "OWSM-CTC-GGUF/owsm-ctc-v4-1b-q8_0.gguf",
+              "sha256": "836d27af7220b3815ebca378a193d3af6ef1cd6787724fa2ecdc0b3226b7c38b",
+              "size": 1296685184
+            }
+          ],
+          "size_mb": 1236,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "parakeet_tdt",
+      "name": "Parakeet-TDT 0.6B v3",
+      "description": "NVIDIA Parakeet-TDT 0.6B v3 FastConformer-TDT ASR covering 25 European languages with automatic language detection. Supports the upstream Transformers-compatible safetensors package and standalone audio.cpp GGUF, with offline full-context, bounded-window long-form, and buffered streaming; the checkpoint uses unlimited bidirectional attention and is not a native cache-aware streaming model.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "bg",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "hr",
+        "hu",
+        "it",
+        "lt",
+        "lv",
+        "mt",
+        "nl",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "uk"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Accepted for CLI --words-out compatibility. Word timestamps are always returned, including when false or omitted."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum TDT generated tokens; 0 or omitted uses the model-derived limit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "keep_language_tags",
+          "type": "bool",
+          "description": "Keep language tag tokens in decoded text; default false.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline audio chunking mode. fixed selects overlapping long-form windows regardless of offline_mode; vad uses the configured VAD model (Silero by default) to skip silence; auto follows offline_mode. Offline input is downmixed and resampled as needed.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "VAD maximum chunk duration; omitted inherits the session duration. Fixed/long_form windows use the session setting, not this request override.",
+          "min": 0.001
+        }
+      ],
+      "license": "CC-BY-SA-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/oruk/orukeet",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "parakeet_tdt_q8_0",
+          "name": "Parakeet-TDT 0.6B v3 Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "parakeet-tdt-0.6b-v3-q8_0.gguf",
+          "files": [
+            {
+              "rel": "parakeet-tdt-0.6b-v3-q8_0.gguf",
+              "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf",
+              "sha256": "6fa498f10f8cb606f041aa9512733cfee842a932359b00b0c45b9b723c4f4f4b",
+              "size": 915735760
+            }
+          ],
+          "size_mb": 873,
+          "offer": true
+        },
+        {
+          "id": "parakeet_tdt_f16",
+          "name": "Parakeet-TDT 0.6B v3 F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "parakeet-tdt-0.6b-v3-f16.gguf",
+          "files": [
+            {
+              "rel": "parakeet-tdt-0.6b-v3-f16.gguf",
+              "path": "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf",
+              "sha256": "1720770887bbb6ae633b3375c6ce4b76b3eaff9cd4efd7b890db734cc0adfe80",
+              "size": 1255386336
+            }
+          ],
+          "size_mb": 1197,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "orukeet_q8_0",
+          "name": "Orukeet r3 Q8_0 GGUF (Parakeet-TDT 0.6B v3 fine-tune)",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "orukeet-q8_0.gguf",
+          "files": [
+            {
+              "rel": "orukeet-q8_0.gguf",
+              "path": "Orukeet-GGUF/orukeet-q8_0.gguf",
+              "sha256": "420d78f2cb9c570127bfcef36c0e2b8f95e07f81c3722fece598d8c88fbd11ce",
+              "size": 915908144
+            }
+          ],
+          "size_mb": 873,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "orukeet_f16",
+          "name": "Orukeet r3 F16 GGUF (Parakeet-TDT 0.6B v3 fine-tune)",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "orukeet-f16.gguf",
+          "files": [
+            {
+              "rel": "orukeet-f16.gguf",
+              "path": "Orukeet-GGUF/orukeet-f16.gguf",
+              "sha256": "1cc0b62acb0473e2cd79ac003cbda9c1f46821da06f9d3cc173271fb9fe1a5e1",
+              "size": 1255558720
+            }
+          ],
+          "size_mb": 1197,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "phonon2_asr",
+      "name": "Phonon-2",
+      "description": "Fermion Research Phonon-2 English ASR using the shared Parakeet implementation, with native hotwords and phrase-based streaming.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Accepted for CLI --words-out compatibility. Word timestamps are always returned, including when false or omitted."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum TDT generated tokens; 0 or omitted uses the model-derived limit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "keep_language_tags",
+          "type": "bool",
+          "description": "Keep language tag tokens in decoded text; default false.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline audio chunking mode. fixed selects overlapping long-form windows regardless of offline_mode; vad uses the configured VAD model (Silero by default) to skip silence; auto follows offline_mode. Offline input is downmixed and resampled as needed.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "VAD maximum chunk duration; omitted inherits the session duration. Fixed/long_form windows use the session setting, not this request override.",
+          "min": 0.001
+        },
+        {
+          "name": "hotwords",
+          "type": "string",
+          "description": "Optional native vocabulary bias: comma-separated terms or a JSON list; up to 25 terms."
+        },
+        {
+          "name": "hotwords_score",
+          "type": "float",
+          "description": "Phonon-2/Bark native matching-piece logit bonus; duration scores and blank are not biased.",
+          "default": 2,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/FermionResearch/Phonon-2",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "phonon2_asr_q8_0",
+          "name": "Phonon-2 mixed Q8 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "phonon-2-mixed-q8.gguf",
+          "files": [
+            {
+              "rel": "phonon-2-mixed-q8.gguf",
+              "path": "Phonon-2-GGUF/phonon-2-mixed-q8.gguf",
+              "sha256": "8245772967def6edbb7ac54d2c453ecc13040687a5709c83d4200af339b51ff2",
+              "size": 1183640960
+            }
+          ],
+          "size_mb": 1128,
+          "offer": true
+        },
+        {
+          "id": "phonon2_asr_f16",
+          "name": "Phonon-2 mixed F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "phonon-2-mixed-f16.gguf",
+          "files": [
+            {
+              "rel": "phonon-2-mixed-f16.gguf",
+              "path": "Phonon-2-GGUF/phonon-2-mixed-f16.gguf",
+              "sha256": "de6e2e26ce1e924f1bf4b0c9c0f3e9414f8e7ce5597df4554158c4a211e8aacb",
+              "size": 1301737856
+            }
+          ],
+          "size_mb": 1241,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -10932,6 +14696,216 @@
       ]
     },
     {
+      "family": "qwen3_asr",
+      "name": "Qwen3-ASR",
+      "description": "Qwen ASR model family for language identification and speech recognition across 30 languages, 22 Chinese dialects, and multiple English accents, with robustness for noisy, long-form, and singing audio.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "fil",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro",
+        "zh dialects"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Recognition language code or label. Omit to detect language automatically; Auto also selects automatic detection."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens; omitted uses the checkpoint generation_config.json (512 when absent).",
+          "min": 1
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Audio chunking mode; default auto uses fixed chunks normally and VAD chunks when timestamps are requested. Offline only; streaming uses fixed-duration windows regardless of this selection.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Maximum audio chunk duration in seconds; must be \u003e 0 when chunking or streaming. Ignored with audio_chunk_mode=none offline. Default 30 for streaming and offline transcription, or 15 for offline timestamps/VAD chunking.",
+          "min": 0
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B",
+      "third_party": true,
+      "tags": [
+        "supported",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "qwen3_asr_1_7b_q8_0",
+          "name": "Qwen3-ASR 1.7B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "qwen3-asr-1.7b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "qwen3-asr-1.7b-q8_0.gguf",
+              "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-q8_0.gguf",
+              "sha256": "3bc2462eca3a3a8f56abcd860d0943ffdc0546547dde55a9d08589607d6f3936",
+              "size": 2473017600
+            }
+          ],
+          "size_mb": 2358,
+          "offer": true
+        },
+        {
+          "id": "qwen3_asr_1_7b_f16",
+          "name": "Qwen3-ASR 1.7B F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "qwen3-asr-1.7b-f16.gguf",
+          "files": [
+            {
+              "rel": "qwen3-asr-1.7b-f16.gguf",
+              "path": "Qwen3-ASR-1.7B-GGUF/qwen3-asr-1.7b-f16.gguf",
+              "sha256": "59baf62f2454a1b4d1d9ffed730dbf1d0bce28ed6fec30897de17f9d6d452fc3",
+              "size": 4087660800
+            }
+          ],
+          "size_mb": 3898,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "qwen3_asr_0_6b_q8_0",
+          "name": "Qwen3-ASR 0.6B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "qwen3-asr-0.6b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "qwen3-asr-0.6b-q8_0.gguf",
+              "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-q8_0.gguf",
+              "sha256": "5c53bbb9a6b2ade85c16c290c560658ca18b78a23c323378528f1f945683fcbe",
+              "size": 1151279968
+            }
+          ],
+          "size_mb": 1097,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "qwen3_asr_0_6b_f16",
+          "name": "Qwen3-ASR 0.6B F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "qwen3-asr-0.6b-f16.gguf",
+          "files": [
+            {
+              "rel": "qwen3-asr-0.6b-f16.gguf",
+              "path": "Qwen3-ASR-0.6B-GGUF/qwen3-asr-0.6b-f16.gguf",
+              "sha256": "490fefbe91b33e1a0aeb988b97b983d3b95ecd225195e3ca5025ed00923e94d2",
+              "size": 1880649568
+            }
+          ],
+          "size_mb": 1793,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "qwencleo_asr_q8_0",
+          "name": "QwenCleo-ASR Egyptian Arabic Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "qwencleo-asr-q8_0.gguf",
+          "files": [
+            {
+              "rel": "qwencleo-asr-q8_0.gguf",
+              "path": "qwencleo-asr-q8_0.gguf",
+              "sha256": "8836043dcd4d1fd0df9c253920bbbca1c0c3d6def80adb88bf31b2bf71639039",
+              "size": 2477476256
+            }
+          ],
+          "size_mb": 2362,
+          "repo": "mohammedaly22/QwenCleo-ASR-GGUF",
+          "revision": "6884dc2054684a2bb5e70ac8074e43f9c9fcd78a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "qwencleo_asr_f16",
+          "name": "QwenCleo-ASR Egyptian Arabic F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "qwencleo-asr-f16.gguf",
+          "files": [
+            {
+              "rel": "qwencleo-asr-f16.gguf",
+              "path": "qwencleo-asr-f16.gguf",
+              "sha256": "3ffb2e83d5835efb2fdd9f34cf1637ff9608f8b6dde3f798ff0268aaf184335b",
+              "size": 4092119456
+            }
+          ],
+          "size_mb": 3902,
+          "repo": "mohammedaly22/QwenCleo-ASR-GGUF",
+          "revision": "6884dc2054684a2bb5e70ac8074e43f9c9fcd78a",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "qwen3_tts",
       "name": "Qwen3-TTS",
       "description": "Qwen3-TTS for controllable 10-language synthesis, 3-second voice cloning, CustomVoice, and VoiceDesign.",
@@ -11403,6 +15377,159 @@
           ],
           "size_mb": 1201,
           "offer": true
+        }
+      ]
+    },
+    {
+      "family": "samsone",
+      "name": "SAMSONE",
+      "description": "Compact audio-language models for audio captioning, question answering, and sound, music, and speech understanding.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "instruct",
+          "type": "string",
+          "description": "Question or instruction about the input audio.",
+          "default": "describe the audio"
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum response tokens. Must be positive; audio/prompt tokens plus this budget must fit checkpoint max_position_embeddings.",
+          "default": 100,
+          "min": 1
+        }
+      ],
+      "license": "Not stated",
+      "commercial_use": "Unclear",
+      "weights_source": "https://github.com/SamsungLabs/samsone",
+      "tags": [
+        "commercial-unknown",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "samsone_99m_bf16",
+          "name": "SAMSONE 99M GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "samsone-99m-bf16.gguf",
+          "files": [
+            {
+              "rel": "samsone-99m-bf16.gguf",
+              "path": "Samsone-GGUF/samsone-99m-bf16.gguf",
+              "sha256": "4f3ea66b773bde4012cff6b1eabf8efa08e84cdc11382ba0e8d3a74fb07f1cff",
+              "size": 201102560
+            }
+          ],
+          "size_mb": 191,
+          "offer": true
+        },
+        {
+          "id": "samsone_99m_q8_0",
+          "name": "SAMSONE 99M GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "samsone-99m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "samsone-99m-q8_0.gguf",
+              "path": "Samsone-GGUF/samsone-99m-q8_0.gguf",
+              "sha256": "bac661c00f8fe418b21a744a9800a3b3daa6149b34ae094aecadf2642912a0a8",
+              "size": 127593440
+            }
+          ],
+          "size_mb": 121,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "samsone_134m_bf16",
+          "name": "SAMSONE 134M GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "samsone-134m-bf16.gguf",
+          "files": [
+            {
+              "rel": "samsone-134m-bf16.gguf",
+              "path": "Samsone-GGUF/samsone-134m-bf16.gguf",
+              "sha256": "3548766126f9f79c4904363df0693e689e3bf601b32b7c40430ad771f9e0a0a0",
+              "size": 271918656
+            }
+          ],
+          "size_mb": 259,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "samsone_134m_q8_0",
+          "name": "SAMSONE 134M GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "samsone-134m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "samsone-134m-q8_0.gguf",
+              "path": "Samsone-GGUF/samsone-134m-q8_0.gguf",
+              "sha256": "9fe9e5be1f8d661adcae9576385a0e46c12e5835ac2daf5eea197a81f47edb3d",
+              "size": 165231936
+            }
+          ],
+          "size_mb": 157,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "samsone_356m_bf16",
+          "name": "SAMSONE 356M GGUF BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "samsone-356m-bf16.gguf",
+          "files": [
+            {
+              "rel": "samsone-356m-bf16.gguf",
+              "path": "Samsone-GGUF/samsone-356m-bf16.gguf",
+              "sha256": "864d31d59f9428eaaaa0e40ac4bd29d55575bc2e1eb3a98afaf991ad1e56ea29",
+              "size": 716459104
+            }
+          ],
+          "size_mb": 683,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "samsone_356m_q8_0",
+          "name": "SAMSONE 356M GGUF Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "samsone-356m-q8_0.gguf",
+          "files": [
+            {
+              "rel": "samsone-356m-q8_0.gguf",
+              "path": "Samsone-GGUF/samsone-356m-q8_0.gguf",
+              "sha256": "4f400ea57b10cdb1c07053a5ea30f51af26c1900d9e204c95d679f53a484e2de",
+              "size": 413701984
+            }
+          ],
+          "size_mb": 394,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
         }
       ]
     },
@@ -12171,6 +16298,121 @@
           "size_mb": 6678,
           "offer": false,
           "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "sense_asr",
+      "name": "SenseVoice-Small",
+      "description": "SenseVoice-Small multilingual speech recognition with rich event/emotion/ITN tags via a SAN-M encoder and CTC head, ported to audio.cpp.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "auto",
+        "zh",
+        "en",
+        "yue",
+        "ja",
+        "ko",
+        "pt",
+        "ru",
+        "es",
+        "it",
+        "fr",
+        "de",
+        "nl",
+        "pl",
+        "tr",
+        "ar",
+        "hi",
+        "vi",
+        "th",
+        "id",
+        "ms",
+        "fa",
+        "nospeech"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Recognition language, or auto to let the model infer it from the audio.",
+          "default": "auto"
+        },
+        {
+          "name": "enable_itn",
+          "type": "bool",
+          "description": "Enable inverse text normalization (adds the withitn query token).",
+          "default": true
+        },
+        {
+          "name": "keep_tags",
+          "type": "bool",
+          "description": "Keep \u003c|event|\u003e/\u003c|emotion|\u003e/\u003c|language|\u003e tags inline in the output text.",
+          "default": false
+        },
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Return word timestamps (single characters for Chinese, Japanese and Thai) derived from CTC token emission frames, 60 ms resolution.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline chunk mode: auto, fixed, vad, or none. Streaming always uses fixed-duration windows.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Positive duration rounding to at least one sample; sets fixed windows and the VAD maximum chunk length.",
+          "default": 30
+        }
+      ],
+      "license": "FunASR Model Open Source License v1.1",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/FunAudioLLM/SenseVoiceSmall",
+      "third_party": true,
+      "tags": [
+        "community",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "sensevoice_small_q8",
+          "name": "SenseVoice-Small Q8 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "sensevoice-small-q8-audiocpp-v1.gguf",
+          "files": [
+            {
+              "rel": "sensevoice-small-q8-audiocpp-v1.gguf",
+              "path": "sensevoice-small-q8-audiocpp-v1.gguf",
+              "sha256": "4dedf169f625437fb336f2959674f399819729a765e184128c0e25a6e16ff0ec",
+              "size": 254211200
+            }
+          ],
+          "size_mb": 242,
+          "repo": "FunAudioLLM/SenseVoiceSmall-GGUF-audiocpp",
+          "revision": "5c3fcfe748a8714216bc135476d5863084fddb72",
+          "tags": [
+            "third-party"
+          ],
+          "offer": true
         }
       ]
     },
@@ -13080,6 +17322,99 @@
       ]
     },
     {
+      "family": "underdog_bark3",
+      "name": "Underdog Bark 3",
+      "description": "Conway Research Underdog Bark 3 Standard, Plus and Pro English ASR, with the publisher input prefix and model-local streaming frontend.",
+      "status": "community",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "return_timestamps",
+          "type": "bool",
+          "description": "Accepted for CLI --words-out compatibility. Word timestamps are always returned, including when false or omitted."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum TDT generated tokens; 0 or omitted uses the model-derived limit.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "keep_language_tags",
+          "type": "bool",
+          "description": "Keep language tag tokens in decoded text; default false.",
+          "default": false
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Offline audio chunking mode. fixed selects overlapping long-form windows regardless of offline_mode; vad uses the configured VAD model (Silero by default) to skip silence; auto follows offline_mode. Offline input is downmixed and resampled as needed.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "VAD maximum chunk duration; omitted inherits the session duration. Fixed/long_form windows use the session setting, not this request override.",
+          "min": 0.001
+        },
+        {
+          "name": "hotwords",
+          "type": "string",
+          "description": "Optional native vocabulary bias: comma-separated terms or a JSON list; up to 25 terms."
+        },
+        {
+          "name": "hotwords_score",
+          "type": "float",
+          "description": "Phonon-2/Bark native matching-piece logit bonus; duration scores and blank are not biased.",
+          "default": 2,
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/ConwayResearch/Underdog-Bark-3.0",
+      "tags": [
+        "community"
+      ],
+      "packages": [
+        {
+          "id": "underdog_bark3_standard_f16",
+          "name": "Underdog Bark 3.0 Standard mixed F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "underdog-bark-3.0-mixed-f16.gguf",
+          "files": [
+            {
+              "rel": "underdog-bark-3.0-mixed-f16.gguf",
+              "path": "Underdog-Bark-3.0-GGUF/underdog-bark-3.0-mixed-f16.gguf",
+              "sha256": "9bd42328378d0ff25d8ef3ac22a2d7e83deffe6a2481afc1a240218d046671d1",
+              "size": 1301642208
+            }
+          ],
+          "size_mb": 1241,
+          "offer": true
+        }
+      ]
+    },
+    {
       "family": "vevo2",
       "name": "Vevo2",
       "description": "Unified controllable framework for English and Chinese speech and singing voice generation, voice conversion, and editing, with tokenizers that disentangle content, prosody, melody, style, and timbre.",
@@ -13442,6 +17777,395 @@
           "size_mb": 10091,
           "repo": "audio-cpp/VibeVoice-7B-GGUF",
           "revision": "4bad716c078324abfaf3cc35c4774e6a16877694",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "vibevoice_asr",
+      "name": "VibeVoice ASR",
+      "description": "Microsoft long-form speech-to-text model that processes up to 60 minutes of audio in one pass and produces structured transcripts with speakers, timestamps, content, hotwords, and 50+ language support.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "auto",
+        "51 languages"
+      ],
+      "options": [
+        {
+          "name": "context",
+          "type": "string",
+          "description": "Context hint; context_info is also accepted."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "ASR language label."
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated text tokens.",
+          "default": 32768,
+          "min": 1
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Sampling temperature; zero uses deterministic decoding.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus probability in (0, 1].",
+          "default": 1
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Top-k sampling limit; zero disables filtering.",
+          "default": 50,
+          "min": 0
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Deterministic beam search width.",
+          "default": 1,
+          "min": 1
+        },
+        {
+          "name": "repetition_penalty",
+          "type": "float",
+          "description": "Positive generation repetition penalty.",
+          "default": 1
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Acoustic latent sampling seed.",
+          "default": 1234,
+          "min": 0
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Pre-encoder audio splitting; auto uses fixed chunks.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Positive audio chunk duration in seconds.",
+          "default": 1200
+        }
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/microsoft/VibeVoice-ASR",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "vibevoice_asr_q8_0",
+          "name": "VibeVoice ASR Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "vibevoice-asr-q8_0.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-q8_0.gguf",
+              "path": "VibeVoice-ASR-GGUF/vibevoice-asr-q8_0.gguf",
+              "sha256": "6cefa920277f13d102c0014397044c52b63aa02e1a54f519e1732e04217859f8",
+              "size": 9858648480
+            }
+          ],
+          "size_mb": 9401,
+          "offer": true
+        },
+        {
+          "id": "vibevoice_asr_f16",
+          "name": "VibeVoice ASR F16 GGUF",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-f16.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-f16.gguf",
+              "path": "VibeVoice-ASR-GGUF/vibevoice-asr-f16.gguf",
+              "sha256": "7858c8551dd623158e6e03b84ebc9fbf7021f67069c4d26e95c0dca6a713e67c",
+              "size": 17361094560
+            }
+          ],
+          "size_mb": 16556,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "vibevoice_asr_streaming",
+      "name": "VibeVoice ASR Streaming",
+      "description": "Microsoft VibeVoice ASR Streaming models (7B and 1.5B) for chunked streaming speech-to-text with persistent decoder state.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "zh",
+        "es",
+        "pt",
+        "de",
+        "ja",
+        "ko",
+        "fr",
+        "ru",
+        "it"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "ASR language label; empty unless provided in the request.",
+          "default": ""
+        },
+        {
+          "name": "context",
+          "type": "string",
+          "description": "Extra context or hotwords injected into the streaming prompt.",
+          "default": ""
+        },
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens per chunk.",
+          "default": 256,
+          "min": 1
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Sampling temperature; 0 uses deterministic decoding.",
+          "default": 0,
+          "min": 0
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus sampling probability.",
+          "default": 1,
+          "min": 0.001,
+          "max": 1
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Top-k sampling limit; default 50. Zero disables top-k filtering.",
+          "default": 50,
+          "min": 0
+        },
+        {
+          "name": "num_beams",
+          "type": "int",
+          "description": "Compatibility-only; this checkpoint ignores beam search and uses its incremental decoder.",
+          "default": 1,
+          "min": 1
+        },
+        {
+          "name": "repetition_penalty",
+          "type": "float",
+          "description": "Generation repetition penalty.",
+          "default": 1,
+          "min": 0.001
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Acoustic latent sampling seed; default 1234.",
+          "default": 1234
+        },
+        {
+          "name": "audio_chunk_mode",
+          "type": "enum",
+          "description": "Compatibility-only; ignored in offline and streaming modes. Processor chunk/lookahead settings determine segmentation.",
+          "default": "auto",
+          "values": [
+            "auto",
+            "fixed",
+            "none"
+          ]
+        },
+        {
+          "name": "audio_chunk_duration_sec",
+          "type": "float",
+          "description": "Compatibility-only; ignored in offline and streaming modes. Processor settings determine segmentation.",
+          "default": 1200,
+          "min": 0.001
+        }
+      ],
+      "license": "MIT",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/microsoft/VibeVoice-ASR-Streaming-7B",
+      "third_party": true,
+      "tags": [
+        "supported",
+        "third-party"
+      ],
+      "packages": [
+        {
+          "id": "vibevoice_asr_streaming_7b_q8_0",
+          "name": "VibeVoice ASR Streaming 7B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-7b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-7b-q8_0.gguf",
+              "path": "vibevoice-asr-streaming-7b-q8_0.gguf",
+              "sha256": "7e4c86034c1386d51d2eecb5af12c2f9c676d2156e8e8079c2297326461bf17d",
+              "size": 9858232896
+            }
+          ],
+          "size_mb": 9401,
+          "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
+          "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
+          "offer": true
+        },
+        {
+          "id": "vibevoice_asr_streaming_7b_bf16",
+          "name": "VibeVoice ASR Streaming 7B BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-7b-bf16.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-7b-bf16.gguf",
+              "path": "vibevoice-asr-streaming-7b-bf16.gguf",
+              "sha256": "41c998202026ee60d2a47430e1720555ebd8a0f451d18bbf12e35fcf1172a28c",
+              "size": 17360678976
+            }
+          ],
+          "size_mb": 16556,
+          "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
+          "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vibevoice_asr_streaming_7b_q4_k",
+          "name": "VibeVoice ASR Streaming 7B Q4_K GGUF",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-7b-q4_k.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-7b-q4_k.gguf",
+              "path": "vibevoice-asr-streaming-7b-q4_k.gguf",
+              "sha256": "ab0be81dd7522903ab0b9dd2bfdb4c08ab59debe84f0c1231642fd5188de47f6",
+              "size": 5859083328
+            }
+          ],
+          "size_mb": 5587,
+          "repo": "audio-cpp/VibeVoice-ASR-Streaming-7B-GGUF",
+          "revision": "f1c45856434b200afc049a57d1c986e8d30052db",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vibevoice_asr_streaming_1_5b_q8_0",
+          "name": "VibeVoice ASR Streaming 1.5B Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-1.5b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-1.5b-q8_0.gguf",
+              "path": "vibevoice-asr-streaming-1.5b-q8_0.gguf",
+              "sha256": "1a92c0f6c72439d58dedaaff96bb77264802618bd577f58cc0176f47bae5180d",
+              "size": 3343199488
+            }
+          ],
+          "size_mb": 3188,
+          "repo": "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF",
+          "revision": "ff96151102990984d6d0e951e62751bdb2ff9243",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vibevoice_asr_streaming_1_5b_bf16",
+          "name": "VibeVoice ASR Streaming 1.5B BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-1.5b-bf16.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-1.5b-bf16.gguf",
+              "path": "vibevoice-asr-streaming-1.5b-bf16.gguf",
+              "sha256": "431c2308213db5cd02d715e39c36556fa3705244fe17806195ec8727504d16bc",
+              "size": 5644319488
+            }
+          ],
+          "size_mb": 5382,
+          "repo": "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF",
+          "revision": "ff96151102990984d6d0e951e62751bdb2ff9243",
+          "tags": [
+            "third-party"
+          ],
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "vibevoice_asr_streaming_1_5b_q4_k",
+          "name": "VibeVoice ASR Streaming 1.5B Q4_K GGUF",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "vibevoice-asr-streaming-1.5b-q4_k.gguf",
+          "files": [
+            {
+              "rel": "vibevoice-asr-streaming-1.5b-q4_k.gguf",
+              "path": "vibevoice-asr-streaming-1.5b-q4_k.gguf",
+              "sha256": "2a2d8abf2d4f7d3a127b34002895b3c9fa7a97ccf5e175c90071c1224fb771cb",
+              "size": 2117525248
+            }
+          ],
+          "size_mb": 2019,
+          "repo": "christopherthompson81/VibeVoice-ASR-Streaming-1.5B-GGUF",
+          "revision": "ff96151102990984d6d0e951e62751bdb2ff9243",
+          "tags": [
+            "third-party"
+          ],
           "offer": false,
           "why_not": "a variant of the family's default package"
         }
@@ -14195,6 +18919,142 @@
       ]
     },
     {
+      "family": "voxtral_realtime",
+      "name": "Voxtral Mini 4B Realtime",
+      "description": "Mistral 13-language realtime ASR model with a natively streaming causal audio encoder, configurable low-latency transcription delay, and accuracy competitive with offline open-source systems.",
+      "status": "supported",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "en",
+        "zh",
+        "hi",
+        "es",
+        "ar",
+        "fr",
+        "pt",
+        "ru",
+        "de",
+        "ja",
+        "ko",
+        "it",
+        "nl"
+      ],
+      "options": [
+        {
+          "name": "max_tokens",
+          "type": "int",
+          "description": "Maximum generated transcript tokens; omitted uses the audio-derived limit. Offline decoding only; ignored by live streaming.",
+          "min": 1
+        },
+        {
+          "name": "do_sample",
+          "type": "bool",
+          "description": "Sample rather than greedily decode.",
+          "default": false
+        },
+        {
+          "name": "temperature",
+          "type": "float",
+          "description": "Sampling temperature; must be \u003e 0.",
+          "default": 1,
+          "min": 0
+        },
+        {
+          "name": "top_p",
+          "type": "float",
+          "description": "Nucleus sampling probability in (0, 1].",
+          "default": 1,
+          "min": 0,
+          "max": 1
+        },
+        {
+          "name": "top_k",
+          "type": "int",
+          "description": "Top-k sampling limit; zero disables filtering.",
+          "default": 50,
+          "min": 0
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed.",
+          "default": 1234,
+          "min": 0
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/mistralai/Voxtral-Mini-4B-Realtime-2602",
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "voxtral_realtime_q8_0",
+          "name": "Voxtral Mini 4B Realtime Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "voxtral-mini-4b-realtime-2602-q8_0.gguf",
+          "files": [
+            {
+              "rel": "voxtral-mini-4b-realtime-2602-q8_0.gguf",
+              "path": "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q8_0.gguf",
+              "sha256": "d246cf359a34e365440e7af5064ff01fa54d8a9848d2127907d1864d1131fef3",
+              "size": 5104571904
+            }
+          ],
+          "size_mb": 4868,
+          "offer": true
+        },
+        {
+          "id": "voxtral_realtime_q4_k",
+          "name": "Voxtral Mini 4B Realtime Q4_K GGUF",
+          "precision": "q4_k",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "voxtral-mini-4b-realtime-2602-q4_k.gguf",
+          "files": [
+            {
+              "rel": "voxtral-mini-4b-realtime-2602-q4_k.gguf",
+              "path": "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q4_k.gguf",
+              "sha256": "a517af0bc95ff382ecf8b97501c726ebf8ff3db44549ca01854d23c00dc80c30",
+              "size": 3097667072
+            }
+          ],
+          "size_mb": 2954,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "voxtral_realtime_bf16",
+          "name": "Voxtral Mini 4B Realtime BF16 GGUF",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "asr",
+          "gguf": "voxtral-mini-4b-realtime-2602-bf16.gguf",
+          "files": [
+            {
+              "rel": "voxtral-mini-4b-realtime-2602-bf16.gguf",
+              "path": "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-bf16.gguf",
+              "sha256": "8970c7c1ce0c1db94da79a44f7c65e098d228bdb293d6ff31ede446d58a89e20",
+              "size": 8874407424
+            }
+          ],
+          "size_mb": 8463,
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "voxtral_tts",
       "name": "Voxtral 4B TTS",
       "description": "Mistral's Ministral-based autoregressive and flow-matching TTS model with 20 embedded preset voices.",
@@ -14336,6 +19196,61 @@
           "size_mb": 4504,
           "offer": false,
           "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "whistle_asr",
+      "name": "Whistle ASR",
+      "description": "Whistle offline speech recognition with FP32 GGUF weights, a GGML encoder and a host decoder.",
+      "status": "experimental",
+      "tasks": [
+        "asr"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en",
+        "de",
+        "fr",
+        "es",
+        "it",
+        "nl",
+        "pl"
+      ],
+      "options": [
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Force one supported language; omit to detect the language."
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Cactus-Compute/whistle/tree/b358ddadd89b7a713b5aa131f23032d3cca1b251",
+      "tags": [
+        "experimental"
+      ],
+      "packages": [
+        {
+          "id": "whistle_asr_f32",
+          "name": "Whistle ASR GGUF F32",
+          "precision": "f32",
+          "format": "gguf",
+          "default": true,
+          "task": "asr",
+          "gguf": "whistle-f32.gguf",
+          "files": [
+            {
+              "rel": "whistle-f32.gguf",
+              "path": "Whistle-GGUF/whistle-f32.gguf",
+              "sha256": "7e63a44b77d5e4a347f3b15a6d098037cc91f4225fe48b4ed820e072e04d3ff3",
+              "size": 220833184
+            }
+          ],
+          "size_mb": 210,
+          "offer": true
         }
       ]
     },

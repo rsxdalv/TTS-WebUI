@@ -63,8 +63,8 @@ func (p *Platform) RemoveModel(ctx context.Context, id string) (Model, error) {
 	return Model{}, ErrUnknownModel
 }
 
-// Create downloads a model's files, each checked against its sha256, then writes
-// model.json. Files that are already there are kept when their checksum matches (a
+// Create downloads a model's files, each checked against its sha256 (and the shared eSpeak
+// when the model needs it and it is not there), then writes model.json. Files that are already there are kept when their checksum matches (a
 // file gets its final name only after its checksum matched), so a cancelled install
 // continues where it stopped; a file of the right size with another content is
 // downloaded again.
@@ -112,12 +112,13 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		}
 		emit("Checksum matches " + f.SHA256)
 	}
-	for _, b := range m.Bundles {
-		if !p.bundle(ctx, dir, b, emit) {
-			if ctx.Err() != nil {
+	if m.Espeak {
+		if err := p.espeak().Ensure(ctx, emit); err != nil {
+			if errors.Is(err, context.Canceled) || ctx.Err() != nil {
 				emit(fmt.Sprintf("Cancelled: %s was not finished (install it again to continue; finished files are kept)", e.Label()))
+				return false
 			}
-			return false
+			return fail("%v", err)
 		}
 	}
 	b, _ := json.MarshalIndent(modelState{Package: m.Package, ID: m.ID, Platform: Version,
@@ -126,37 +127,6 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		return fail("%v", err)
 	}
 	emit(e.Label() + " is installed")
-	return true
-}
-
-// bundle downloads one zip of a model, checks it and keeps the members it asked
-// for. A marker named after the checksum is written last, so a finished bundle is
-// not downloaded again and an interrupted one is redone from the start.
-func (p *Platform) bundle(ctx context.Context, dir string, b Bundle, emit platform.Emit) bool {
-	marker := filepath.Join(dir, ".bundle-"+b.SHA256[:12])
-	if _, err := os.Stat(marker); err == nil {
-		emit(b.Name + ": already there")
-		return true
-	}
-	zipPath := filepath.Join(dir, "bundle-"+b.SHA256[:12]+".zip")
-	defer os.Remove(zipPath)
-	emit(fmt.Sprintf("Downloading %s (%d MB)", b.Name, b.Size>>20))
-	err := download(ctx, p.client, b.URL, b.SHA256, zipPath, nil)
-	if err != nil {
-		if ctx.Err() == nil {
-			emit("Failed: " + err.Error())
-		}
-		return false
-	}
-	emit("Checksum matches " + b.SHA256)
-	if err := extractTake(zipPath, dir, b.Take); err != nil {
-		emit("Failed: " + b.Name + ": " + err.Error())
-		return false
-	}
-	if err := os.WriteFile(marker, []byte(b.URL), 0o644); err != nil {
-		emit("Failed: " + err.Error())
-		return false
-	}
 	return true
 }
 
@@ -172,8 +142,12 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 		repo = "audio-cpp/audio.cpp-gguf"
 	}
 	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face %s", e.Label(), len(m.Files), m.SizeMB(), repo))
-	for _, b := range m.Bundles {
-		emit(fmt.Sprintf("and %s (%d MB, from %s)", b.Name, b.Size>>20, b.URL))
+	if a, ok := p.espeak().Pin(); ok && m.Espeak {
+		if p.espeak().Installed() {
+			emit("and eSpeak NG, which the app already has")
+		} else {
+			emit(fmt.Sprintf("and eSpeak NG (%d MB, shared by the app, from %s)", a.Size>>20, a.URL))
+		}
 	}
 	return true
 }

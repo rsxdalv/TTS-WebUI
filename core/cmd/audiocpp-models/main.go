@@ -167,7 +167,7 @@ type Package struct {
 	Default   bool   `json:"default,omitempty"`
 	// Task is what the package does when that is not text to speech: "sfx" or "music" (the
 	// platform runs both through audio.cpp's gen route), "vc" (voice conversion) or "sep"
-	// (stem separation). Empty for a TTS package.
+	// (stem separation), or "asr" (speech to text). Empty for a TTS package.
 	Task   string   `json:"task,omitempty"`
 	GGUF   string   `json:"gguf,omitempty"`
 	GGUFs  []string `json:"ggufs,omitempty"`
@@ -384,7 +384,7 @@ func main() {
 	pin := flag.String("pin", "", "comma-separated repo@commit for repos other than "+hfRepo+", to reproduce an earlier run")
 	pinFile := flag.String("pin-file", "", "an earlier output whose repos and commits are pinned the same way (so two files agree on every repo)")
 	outFile := flag.String("out", "models.generated.json", "output file")
-	addFam := flag.String("add-family", "", "comma-separated families added to the -tasks selection whatever their tasks, run by the platform as sfx or music (the gen route), vc or sep; each gets a task per package")
+	addFam := flag.String("add-family", "", "comma-separated families added to the -tasks selection whatever their tasks, run by the platform as sfx or music (the gen route), vc, sep or asr; each gets a task per package")
 	alsoOffer := flag.String("also-offer", "", "comma-separated package ids offered besides their family's default (one default package per family is the rule: this lists the exceptions, such as the small Stable Audio 3 models)")
 	maxMB := flag.Int("max-mb", 0, "a default package larger than this many MB is not marked offered (0: no limit; every package stays listed)")
 	flag.Parse()
@@ -460,6 +460,9 @@ func main() {
 		}
 		if added[sp.Family] || !*all {
 			f.Options = pageOptions(sp.Family, sp.Options.Request)
+			if hasAll(sp.Tasks, []string{"asr"}) {
+				transcribeChoices(sp.Family, f.Options)
+			}
 		}
 		var whys []string
 		for _, p := range sp.Packages {
@@ -602,7 +605,8 @@ func setOf(csv string) map[string]bool {
 // music), else the family's first sfx or music task (a lone "sfx" family such as MOSS-SoundEffect;
 // Stable Audio 3 Medium is a music model, music being listed first), else its first vc (voice
 // conversion: Seed-VC, MeanVC 2, RVC ...) or sep (stem separation: Demucs, the RoFormers ...)
-// task. A family's other tasks (svc, s2s, edit, midi) are not run by the platform.
+// task, else asr (speech to text). A family's other tasks (svc, s2s, edit, midi, align) are not
+// run by the platform.
 func packageTask(id string, tasks []string) string {
 	for _, t := range []string{"sfx", "music"} {
 		if strings.Contains(id, "_"+t) && hasAll(tasks, []string{t}) {
@@ -618,6 +622,9 @@ func packageTask(id string, tasks []string) string {
 		if t == "vc" || t == "sep" {
 			return t
 		}
+	}
+	if hasAll(tasks, []string{"asr"}) {
+		return "asr"
 	}
 	return ""
 }
@@ -638,6 +645,13 @@ var notForPage = map[string]bool{
 	"fish_drama3.multi_reference_cond": true,
 	"fish_drama3.previous_takes":       true,
 	"plapre.pronunciations":            true,
+	// Word times of Qwen3-ASR need a forced aligner model the app does not install.
+	"qwen3_asr.return_timestamps":         true,
+	"qwen3_asr.clamp_timestamps_to_audio": true,
+	"qwen3_asr.trim_chunk_overlap":        true,
+	"qwen3_asr.preserve_punctuation":      true,
+	// The app loads every speech-to-text model offline.
+	"nemotron_asr.streaming": true,
 }
 
 // pageOptions are a family's request options the page offers: the spec's own text, type,
@@ -656,6 +670,30 @@ func pageOptions(family string, in []specOption) []Option {
 			Default: o.Default, Min: o.Min, Max: o.Max, Values: o.Values})
 	}
 	return out
+}
+
+// transcribeChoices drops the choices of a speech-to-text option that cannot work here: "vad"
+// chunking needs a voice detector file the audio.cpp release does not ship, and
+// CrisperWhisper's "verbatimize" needs a transcript the app does not send.
+func transcribeChoices(family string, options []Option) {
+	for i, o := range options {
+		drop := ""
+		switch {
+		case o.Name == "audio_chunk_mode":
+			drop = "vad"
+		case family == "crisperwhisper" && o.Name == "transcription_mode":
+			drop = "verbatimize"
+		default:
+			continue
+		}
+		var kept []string
+		for _, v := range o.Values {
+			if v != drop {
+				kept = append(kept, v)
+			}
+		}
+		options[i].Values = kept
+	}
 }
 
 func matches(have, want []string, any bool) bool {

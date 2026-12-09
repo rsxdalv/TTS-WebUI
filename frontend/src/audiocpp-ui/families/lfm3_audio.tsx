@@ -1,10 +1,12 @@
-// LFM3-Audio: the app runs its text-to-speech task only, with the 38 built-in voices.
+// LFM3-Audio: text to speech with the 38 built-in voices, and speech to text. Speech-to-speech is not run.
 import React from "react";
 import {
   Chips,
   GenerateBar,
+  LanguagePicker,
   MoreOptions,
   OptionSlider,
+  OptionToggle,
   OutputPanel,
   Panel,
   Presets,
@@ -15,6 +17,7 @@ import {
   VoicePicker,
 } from "../kit";
 import { Hide, LongText, Note, splitVoice } from "../shared/preset";
+import { About, Chunking, TranscribeStudio } from "../shared/stt";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -66,7 +69,7 @@ const Speak = ({ run }: { run: Run }) => (
           />
         </Panel>
         <VoicePicker run={run} describe={describe} description="38 voices: a female and a male one per language." />
-        <Note>LFM3-Audio also transcribes and holds spoken conversations; this app only runs its speech task.</Note>
+        <Note>LFM3-Audio also transcribes (the Transcribe tab). Its spoken conversations are not run by this app.</Note>
       </>
     }
     right={
@@ -112,12 +115,46 @@ const Speak = ({ run }: { run: Run }) => (
   />
 );
 
+const Transcribe = ({ run }: { run: Run }) => (
+  <TranscribeStudio
+    run={run}
+    more={false}
+    note="Text only: no word times or speakers."
+    settings={
+      <>
+        <Panel title="Language" description="Pick the spoken language, or leave it to the model.">
+          <LanguagePicker run={run} label="Spoken language" />
+        </Panel>
+        <Panel title="Reply" description="Off writes down what is said.">
+          <OptionToggle run={run} name="chat" label="Answer instead of transcribing" hint="The model replies to what it hears, in text." />
+          <OptionToggle run={run} name="enable_thinking" label="Think first (answers only)" />
+          <OptionSlider run={run} name="text_temperature" label="Text temperature" min={0} max={2} hint="0 picks the most likely word." />
+          <OptionSlider run={run} name="max_tokens" label="Longest text per piece (tokens)" min={64} max={4096} step={16} />
+        </Panel>
+        <Chunking run={run} />
+      </>
+    }
+    extra={
+      <About
+        points={[
+          "18 spoken languages, or automatic.",
+          "Pieces up to 300 seconds are heard whole by default.",
+          "Experimental upstream, with a conditional commercial licence. Smoke-tested only: one short English clip on a Linux CPU.",
+        ]}
+      />
+    }
+  />
+);
+
 const ui: FamilyUi = {
   title: "LFM3-Audio 2B",
   tagline: "Liquid AI's speech model with a female and a male voice in 19 languages and accents.",
   group: "preset",
   sample: "The ferry leaves at a quarter past eight, so we still have time for coffee.",
-  views: [{ id: "speak", label: "Speak", View: Speak }],
+  views: [
+    { id: "speak", label: "Speak", View: Speak },
+    { id: "transcribe", label: "Transcribe", kind: "transcribe", View: Transcribe },
+  ],
 };
 
 export default ui;

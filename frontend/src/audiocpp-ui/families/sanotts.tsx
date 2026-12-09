@@ -11,7 +11,7 @@ import {
   Takes,
   TextPanel,
 } from "../kit";
-import { EspeakNote, LongText, Note, OneVoice } from "../shared/preset";
+import { LongText, Note, OneVoice } from "../shared/preset";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -28,7 +28,6 @@ const Speak = ({ run }: { run: Run }) => (
   <Studio
     left={
       <>
-        <EspeakNote run={run} />
         <TextPanel run={run} description="English text for the Heart voice." rows={8} examples={examples} />
         <OneVoice name="Heart ♀">English, 24 kHz.</OneVoice>
       </>

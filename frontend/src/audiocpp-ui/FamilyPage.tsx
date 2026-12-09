@@ -40,9 +40,9 @@ const Body = ({
   status: UiStatus;
   reload: () => void;
 }) => {
-  const run = useRun({ family, model, status, reload, sample: ui.sample });
   const [params, setParams] = useSearchParams();
   const view = ui.views.find((v) => v.id === params.get("view")) ?? ui.views[0];
+  const run = useRun({ family, model, status, reload, sample: ui.sample, transcribe: view.kind === "transcribe" });
   const show = (id: string) => {
     const next = new URLSearchParams(params);
     next.set("view", id);

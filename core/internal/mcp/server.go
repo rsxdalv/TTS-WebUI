@@ -32,12 +32,13 @@ type noArgs struct{}
 // New builds the server with its two speech tools.
 func New(b *Backend) *sdk.Server { return NewWith(b, Options{}) }
 
-// NewWith builds the server. With a backend it has the two speech tools; with providers it also has
+// NewWith builds the server. With a backend it has the speech tools (list_models, generate_speech,
+// transcribe_audio); with providers it also has
 // the three capability tools (capability.go). Either may be missing, not both.
 func NewWith(b *Backend, o Options) *sdk.Server {
 	s := sdk.NewServer(&sdk.Implementation{Name: "tts-webui", Version: version.String()}, nil)
 	if len(o.Providers) > 0 {
-		addCapabilityTools(s, &registry{providers: o.Providers})
+		addCapabilityTools(s, &registry{providers: o.Providers, clips: o.Clips})
 	}
 	if b == nil {
 		return s
@@ -83,6 +84,7 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 			&sdk.TextContent{Text: fmt.Sprintf("WAV audio, %d bytes.", len(wav))},
 		}}, nil, nil
 	})
+	addTranscribeTool(s, b)
 	return s
 }
 

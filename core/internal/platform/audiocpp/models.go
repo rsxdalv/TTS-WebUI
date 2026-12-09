@@ -1,6 +1,10 @@
 package audiocpp
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
+)
 
 // File is one file of a model package: where it comes from, what it must hash to
 // and where it goes (relative to the model's folder). URL, size and sha256 are fixed in
@@ -41,13 +45,13 @@ type Model struct {
 	DefaultVoice string
 	License      string
 	Files        []File
-	// Bundles are zip archives (a Python wheel is one) of which only some members
-	// are kept, next to the model's own files.
-	Bundles []Bundle
-	// Espeak is the folder of the model (holding espeak-ng.dll and espeak-ng-data)
-	// that the server gets on its PATH and as ESPEAK_DATA_PATH. Kokoro in
-	// audio.cpp v0.9.6 has no session option for it and loads eSpeak by name.
-	Espeak string
+	// Espeak is set for a model that turns text into phonemes with eSpeak NG, which the
+	// audio.cpp release does not ship: installing it installs the app's shared copy
+	// (internal/platform/espeak).
+	Espeak bool
+	// SessionFiles are session options that name a file of the model (MioTTS's codec): the
+	// option's name to the file, relative to the model's folder. The server gets the full path.
+	SessionFiles map[string]string
 
 	// Mode is how the server loads the model: "streaming" (the default; a client
 	// disconnect stops the run) or "offline" (whole clip, no cancel but stopping the
@@ -85,7 +89,11 @@ type Model struct {
 	// whatever rate and channels the model makes (MOSS-SoundEffect 48 kHz mono). "vc" (voice
 	// conversion) and "sep" (stem separation) take audio in and give audio out: they run through
 	// Server.Process (POST process), always offline (see audiotask.go).
+	// "asr" (speech to text) takes audio and gives text: Server.Transcribe (POST transcribe).
 	Task string
+	// AlsoASR is set for a speech model whose family transcribes too: it is installed once and
+	// the server config lists it a second time as an asr model (asrID).
+	AlsoASR bool
 	// Options are the request options of a model, from its spec: a request may carry only
 	// these, with the type and range they say.
 	Options []Option
@@ -118,7 +126,7 @@ func (m Model) task() string {
 // "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
 func (m Model) serverTask() string {
 	switch m.task() {
-	case "tts", "vc", "sep":
+	case "tts", "vc", "sep", "asr":
 		return m.task()
 	}
 	return "gen"
@@ -134,26 +142,22 @@ func (m Model) sessionOptions(backend string) map[string]any {
 	if backend == "vulkan" && m.Family == "bs_roformer" {
 		return map[string]any{"weight_type": "f32"}
 	}
+	// The Parakeet code's offline default decodes the whole file at once; "auto" chunks a long
+	// one. The option is named after the family (src/community_models/parakeet_tdt/session.cpp;
+	// not run).
+	switch m.Family {
+	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3":
+		return map[string]any{m.Family + ".offline_mode": "auto"}
+	}
 	return nil
 }
 
 func (m Model) mode() string {
-	// vc and sep run through the plain request route as whole files: always offline.
-	if m.Mode == "offline" || m.audioTask() {
+	// vc, sep and asr run through the plain request route as whole files: always offline.
+	if m.Mode == "offline" || m.audioTask() || m.task() == "asr" {
 		return "offline"
 	}
 	return "streaming"
-}
-
-// Bundle is a pinned zip of which Take is kept.
-type Bundle struct {
-	Name   string // what the install lines call it
-	URL    string
-	SHA256 string
-	Size   int64
-	// Take maps a member (a file, or a folder when it ends in "/") to where it
-	// goes in the model's folder.
-	Take [][2]string
 }
 
 // hf is the Hugging Face repository the packages come from, at a fixed revision
@@ -205,29 +209,22 @@ var handModels = []Model{
 		DefaultVoice: "af_heart",
 		Source:       "kokoro_82m_q8_0",
 		Verified:     true,
-		License:      "Apache-2.0 (model); eSpeak NG GPL-3.0-or-later (phonemizer)",
+		License:      "Apache-2.0 (model); " + espeak.License,
 		Files: []File{
 			{"kokoro-82m-q8_0.gguf", hf + "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
 				"9a4ca6176460cdc8c7845b804c0bbe85a4791ee3ffff568a3fdadbb708c63f47", 189550976},
 		},
-		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG,
-		// which the audio.cpp release does not ship: its library and data come from the
-		// espeakng-loader 0.2.4 Windows wheel on PyPI. Chinese needs none of it. eSpeak NG is
-		// GPL-3.0-or-later: the DLL is a separate file the server loads, not linked into anything
-		// here, but whoever redistributes that folder has the GPL's source obligations.
-		Bundles: []Bundle{{
-			Name:   "eSpeak NG (espeakng-loader 0.2.4, win_amd64)",
-			URL:    "https://files.pythonhosted.org/packages/9d/ed/a3d872fbad4f3a3f3db0e8c31768ab14e77cd77306de16b8b20b1e1df7ea/espeakng_loader-0.2.4-py3-none-win_amd64.whl",
-			SHA256: "41f1e08ac9deda2efd1ea9de0b81dab9f5ae3c4b24284f76533d0a7b1dd7abd7",
-			Size:   9437292,
-			Take: [][2]string{
-				{"espeakng_loader/espeak-ng.dll", "espeak/espeak-ng.dll"},
-				{"espeakng_loader/espeak-ng-data/", "espeak/espeak-ng-data/"},
-			},
-		}},
-		Espeak: "espeak",
+		// English, Spanish, French, Hindi, Italian and Portuguese are phonemized by eSpeak NG.
+		// Chinese needs none of it.
+		Espeak: true,
 	},
 }
+
+// espeakFamilies are the generated families that phonemize with an eSpeak NG library loaded at run time:
+// the ones audio.cpp 0.9.6 has an espeak_library_path option for (Kokoro, which has none, is
+// hand-written). Piper without it fails with "Could not load eSpeak-ng" and speaks with it
+// (run on Windows); the other four were not run.
+var espeakFamilies = map[string]bool{"inflect_v2": true, "kitten_tts": true, "piper_tts": true, "sanotts": true, "zipvoice": true}
 
 // Models is the hand-written models, then the ones models.generated.json offers
 // (generated.go). A hand-written model overrides the generated package it names in
@@ -279,14 +276,11 @@ func (m Model) ModelFiles() []string {
 	return []string{m.GGUF}
 }
 
-// SizeMB is what the model's files add up to.
+// SizeMB is what the model's files add up to (the shared eSpeak is not counted).
 func (m Model) SizeMB() int {
 	var n int64
 	for _, f := range m.Files {
 		n += f.Size
-	}
-	for _, b := range m.Bundles {
-		n += b.Size
 	}
 	return int(n >> 20)
 }

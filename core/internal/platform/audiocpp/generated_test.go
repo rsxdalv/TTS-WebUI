@@ -120,3 +120,11 @@ func TestGeneratedOptionsAndAudioTasks(t *testing.T) {
 		t.Errorf("only %d request options in the whole list", n)
 	}
 }
+
+func TestAWithheldFamilyIsNotOffered(t *testing.T) {
+	for _, m := range Models {
+		if withheld[m.Family] {
+			t.Errorf("%s is offered: its family cannot run as shipped", m.Package)
+		}
+	}
+}

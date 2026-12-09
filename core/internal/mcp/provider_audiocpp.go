@@ -16,11 +16,12 @@ type Control interface {
 	PostJSON(ctx context.Context, path string, body, out any) error
 }
 
-// AudioCPPProvider offers the audio.cpp models that take a prompt (tts, sfx, music) as
-// capabilities, from GET /api/audiocpp/status, and runs them with POST /api/audiocpp/speech
-// asking for the audio inline (no file saved, no History entry: that is the host's choice).
-// Models that take audio (voice conversion, separation) are left out until the tools can carry a
-// clip.
+// AudioCPPProvider offers the audio.cpp models as capabilities, from GET /api/audiocpp/status:
+// the ones that take a prompt (tts, sfx, music), run with POST /api/audiocpp/speech asking for
+// the audio inline (no file saved, no History entry: that is the host's choice), and speech to
+// text (asr), run with POST /api/audiocpp/transcribe on a clip of the host. A speech model that
+// also transcribes is two capabilities: its id, and its id with "-asr". Voice conversion and
+// separation are left out until the tools can carry their results.
 func AudioCPPProvider(c Control) Provider { return audiocppProvider{c} }
 
 type audiocppProvider struct{ c Control }
@@ -46,6 +47,8 @@ type acModel struct {
 	Options      []acOption `json:"options"`
 	Clone        bool       `json:"clone"`
 	Languages    []string   `json:"languages"`
+	Transcribes  bool       `json:"transcribes"`
+	MaxSeconds   int        `json:"max_seconds"`
 }
 
 type acOption struct {
@@ -66,13 +69,29 @@ func (m acModel) taskKind() string {
 	return m.Task
 }
 
-// offered is true for the tasks that take a prompt.
+// offered is true for the tasks the tools can run.
 func (m acModel) offered() bool {
 	switch m.taskKind() {
-	case "tts", "sfx", "music":
+	case "tts", "sfx", "music", "asr":
 		return true
 	}
 	return false
+}
+
+// transcriber is the speech-to-text face of a speech model whose family does both.
+func (m acModel) transcriber() acModel {
+	m.ID += "-asr"
+	m.Task, m.Voices, m.Clone = "asr", nil, false
+	m.Name += " (speech to text)"
+	return m
+}
+
+// both lists a status model as the capabilities it is.
+func (m acModel) both() []acModel {
+	if m.Transcribes && m.taskKind() != "asr" {
+		return []acModel{m, m.transcriber()}
+	}
+	return []acModel{m}
 }
 
 func (p audiocppProvider) Name() string { return "audiocpp" }
@@ -110,9 +129,11 @@ func (p audiocppProvider) List(ctx context.Context) ([]Capability, error) {
 		return nil, err
 	}
 	out := make([]Capability, 0, len(st.Models))
-	for _, m := range st.Models {
-		if m.offered() {
-			out = append(out, m.capability())
+	for _, s := range st.Models {
+		for _, m := range s.both() {
+			if m.offered() {
+				out = append(out, m.capability())
+			}
 		}
 	}
 	return out, nil
@@ -123,7 +144,11 @@ func (p audiocppProvider) Describe(ctx context.Context, id string) (Detail, erro
 	if err != nil {
 		return Detail{}, err
 	}
+	var models []acModel
 	for _, m := range st.Models {
+		models = append(models, m.both()...)
+	}
+	for _, m := range models {
 		if m.ID != id {
 			continue
 		}
@@ -136,6 +161,13 @@ func (p audiocppProvider) Describe(ctx context.Context, id string) (Detail, erro
 			d.PromptLabel = "description of the sound effect, in plain words"
 		case "music":
 			d.PromptLabel = "description of the music"
+		case "asr":
+			if m.Family == "samsone" {
+				d.Notes = append(d.Notes, "It describes the audio rather than writing out the words: use another model for a transcript.")
+			}
+			if m.MaxSeconds > 0 {
+				d.Notes = append(d.Notes, fmt.Sprintf("Hears at most %d seconds of audio.", m.MaxSeconds))
+			}
 		default:
 			d.PromptLabel = "the text to speak"
 		}
@@ -173,7 +205,49 @@ type acSpeechResult struct {
 	Voice   string  `json:"voice"`
 }
 
+type acTranscribe struct {
+	Model   string         `json:"model"`
+	Audio   string         `json:"audio"`
+	Options map[string]any `json:"options,omitempty"`
+}
+
+type acTranscript struct {
+	Text     string  `json:"text"`
+	Language string  `json:"language"`
+	Seconds  float64 `json:"seconds"`
+	Segments []struct {
+		Start   float64 `json:"start"`
+		End     float64 `json:"end"`
+		Text    string  `json:"text"`
+		Speaker string  `json:"speaker"`
+	} `json:"segments"`
+}
+
+// transcribe runs a speech-to-text model. A transcript with speakers is given turn by turn.
+func (p audiocppProvider) transcribe(ctx context.Context, id string, r RunRequest) (RunResult, error) {
+	var out acTranscript
+	if err := p.c.PostJSON(ctx, "/api/audiocpp/transcribe",
+		acTranscribe{Model: id, Audio: base64.StdEncoding.EncodeToString(r.Audio), Options: r.Params}, &out); err != nil {
+		return RunResult{}, err
+	}
+	text := out.Text
+	var turns strings.Builder
+	speakers := false
+	for _, s := range out.Segments {
+		speakers = speakers || s.Speaker != ""
+		fmt.Fprintf(&turns, "[%.1f-%.1f] %s: %s\n", s.Start, s.End, s.Speaker, s.Text)
+	}
+	if speakers {
+		text = turns.String()
+	}
+	note := fmt.Sprintf("%.1f s of audio, heard by %s.", out.Seconds, id)
+	return RunResult{Text: text, Note: note}, nil
+}
+
 func (p audiocppProvider) Run(ctx context.Context, id string, r RunRequest) (RunResult, error) {
+	if r.Audio != nil {
+		return p.transcribe(ctx, id, r)
+	}
 	var out acSpeechResult
 	err := p.c.PostJSON(ctx, "/api/audiocpp/speech",
 		acSpeech{Model: id, Input: r.Prompt, Voice: r.Voice, Options: r.Params, Inline: true}, &out)

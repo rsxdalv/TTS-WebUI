@@ -251,7 +251,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf:   func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}))
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
-	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) })
+	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) }, audioCppSTT{root})
 	// The Model Location settings rewrite .env here; extcatalog saves model locations too (see appenv).
 	mux.Handle(appenv.APIPrefix, appenv.NewAPI(appenv.APIOptions{
 		Root: root.Dir(), Token: token,

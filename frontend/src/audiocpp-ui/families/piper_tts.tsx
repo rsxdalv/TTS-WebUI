@@ -12,7 +12,7 @@ import {
   Takes,
   TextPanel,
 } from "../kit";
-import { EspeakNote, LongText, OneVoice } from "../shared/preset";
+import { LongText, OneVoice } from "../shared/preset";
 import type { Run } from "../useRun";
 import type { FamilyUi } from "../types";
 
@@ -32,7 +32,6 @@ const Read = ({ run }: { run: Run }) => (
   <Studio
     left={
       <>
-        <EspeakNote run={run} />
         <TextPanel run={run} description="English text to read aloud." rows={10} examples={EXAMPLES} />
         <OneVoice name="Lessac (US English)">en_US-lessac-medium, 22.05 kHz mono</OneVoice>
         <LongText run={run} />

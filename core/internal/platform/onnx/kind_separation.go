@@ -9,9 +9,9 @@ import (
 
 // separation: vocals / accompaniment with UVR (a bare .onnx) or Spleeter 2 stems
 // (an archive with one vocals and one accompaniment file, fp16, int8 or plain).
-// Stereo is kept: the input is not mixed down. Both outputs are written into
-// OutDir, vocals first. Spleeter fails on a mono clip ("Invalid channel 1"); the
-// platform does not upmix, so it needs a stereo input. UVR takes either.
+// Stereo is kept: the input is not mixed down, and a mono clip is copied to both
+// channels (Spleeter fails on mono with "Invalid channel 1"; UVR takes either).
+// Both outputs are written into OutDir, vocals first.
 func init() {
 	Register(Kind{
 		Name:     "separation",
@@ -21,6 +21,7 @@ func init() {
 			return strings.HasPrefix(e.Name, "UVR") || strings.HasPrefix(e.Name, "sherpa-onnx-spleeter-")
 		},
 		Program: "sherpa-onnx-offline-source-separation",
+		Stereo:  true,
 		Discover: func(dir string) (Layout, error) {
 			if v, err := FindFile(dir, "vocals*.onnx", false); err == nil {
 				a, err := FindFile(dir, "accompaniment*.onnx", false)

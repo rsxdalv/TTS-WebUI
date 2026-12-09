@@ -141,6 +141,9 @@ type Kind struct {
 	// Mono mixes a stereo clip down first. The input must be 16-bit PCM WAV.
 	InputRate int
 	Mono      bool
+	// Stereo gives the program two channels: a mono clip is copied to both. A
+	// program that reads the second channel (Spleeter) fails on mono without it.
+	Stereo bool
 	// MaxSeconds refuses a longer input clip before the run (0 = no limit).
 	MaxSeconds float64
 

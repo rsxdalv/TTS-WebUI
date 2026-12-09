@@ -142,3 +142,63 @@ describe("examples", () => {
     expect(html).toContain("1 / 3");
   });
 });
+
+describe("a page opening and a timer ticking, as in Gradio", () => {
+  const withLoad: Config = {
+    ...config,
+    components: [...config.components, { id: 20, type: "textbox", props: { label: "host", value: "0.0.0.0" } }, { id: 21, type: "textbox", props: { label: "logs", value: "" } }, { id: 22, type: "timer", props: { value: 2, active: true } }],
+    dependencies: [
+      ...config.dependencies,
+      { id: 2, api_name: "host", targets: [[null, "load"]], inputs: [], outputs: [20], trigger_after: null, backend_fn: true },
+      { id: 3, api_name: "logs", targets: [[22, "tick"], [0, "load"]], inputs: [], outputs: [21], trigger_after: null, backend_fn: true },
+    ],
+  };
+  const open = async () => {
+    vi.stubGlobal("fetch", async () => ({ ok: true, json: async () => withLoad }));
+    const e = new Engine("/pkg");
+    await e.load();
+    return e;
+  };
+
+  it("start runs the load events and ticks the timer's events every `value` seconds until stop", async () => {
+    vi.useFakeTimers();
+    try {
+      const e = await open();
+      const run = vi.spyOn(e, "run").mockResolvedValue(true);
+      e.start();
+      expect(run.mock.calls.map(([d]) => d.api_name)).toEqual(["host", "logs"]); // both fire on load
+      run.mockClear();
+      vi.advanceTimersByTime(2000);
+      expect(run.mock.calls.map(([d]) => d.api_name)).toEqual(["logs"]);
+      vi.advanceTimersByTime(4000);
+      expect(run).toHaveBeenCalledTimes(3);
+      e.stop();
+      vi.advanceTimersByTime(10000);
+      expect(run).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a tick is skipped while the last one is still running, and an inactive timer does not tick", async () => {
+    vi.useFakeTimers();
+    try {
+      const e = await open();
+      const run = vi.spyOn(e, "run").mockResolvedValue(true);
+      e.start();
+      run.mockClear();
+      e.busy.add(3);
+      vi.advanceTimersByTime(2000);
+      expect(run).not.toHaveBeenCalled();
+      e.stop();
+      e.overrides.set(22, { active: false });
+      e.start();
+      run.mockClear();
+      vi.advanceTimersByTime(6000);
+      expect(run).not.toHaveBeenCalled();
+      e.stop();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -120,6 +120,23 @@ class _Block:
             parent = _stack[-1] if _stack else b
             parent.children.append(self)
             self.children: list[_Block] = []
+            if callable(self.props.get("value")) and not isinstance(self.props["value"], (type, _Block)):
+                self._value_from_function(b)
+
+    def _value_from_function(self, b: "Blocks") -> None:
+        """Gradio calls a function given as `value=` once, for the first value, and again whenever the page loads; with `every=` it
+        also adds a Timer and calls it on each tick. Here: the first value now, a `load` event (and the Timer's `tick`) to the same function."""
+        fn = self.props["value"]
+        every = self.props.pop("every", None)
+        try:
+            self.props["value"] = fn()
+        except Exception:  # noqa: BLE001 - a value that needs a running model is None until the page loads it
+            self.props["value"] = None
+        targets = [(None, "load")]
+        if every:
+            timer = Timer(value=every, active=True)
+            targets = [(timer._id, "tick"), (0, "load")]
+        b._add(fn, None, [self], None, targets)
 
     # `with gr.Row():`
     def __enter__(self):
@@ -159,8 +176,10 @@ def _clean(props: dict) -> dict:
 
 
 def _typed_props(kind: str, props: dict) -> dict:
-    if kind == "dataframe" and props.get("value") is not None:
-        return {**props, "value": _dataframe_value(props["value"], props.get("headers"))}
+    if kind == "dataframe":
+        props = {**props, **{k: [props[k], "dynamic"] for k in ("row_count", "col_count") if isinstance(props.get(k), int)}}
+        if props.get("value") is not None:
+            return {**props, "value": _dataframe_value(props["value"], props.get("headers"))}
     if kind == "label" and props.get("value") is not None:
         return {**props, "value": _label_value(props["value"])}
     return props
@@ -321,6 +340,7 @@ Dataframe = _component("Dataframe")
 Image = _component("Image")
 Video = _component("Video")
 Gallery = _component("Gallery")
+Timer = _component("Timer")  # what `every=` adds: ticks every `value` seconds while `active`
 Button = _component("Button")
 Button._config_defaults = {"variant": "secondary", "size": "lg"}
 Row = _component("Row", container=True)

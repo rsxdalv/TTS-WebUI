@@ -324,13 +324,13 @@ class ShimConfig(unittest.TestCase):
         out = run_shim(
             """
             try:
-                gr.Timer()
+                gr.Interface()
                 print(json.dumps({"err": ""}))
             except AttributeError as e:
                 print(json.dumps({"err": str(e)}))
             """
         )
-        self.assertIn("Timer", out["err"])
+        self.assertIn("Interface", out["err"])
         self.assertIn("shim", out["err"])
 
 
@@ -496,6 +496,43 @@ class ShimComponents(unittest.TestCase):
         self.assertEqual((out["inputs"], out["outputs"]), ([1, 1], [2, 1]))
         self.assertEqual(out["solo"], ["solo one"])
         self.assertEqual(out["two"][0], "bye")
+
+    def test_a_function_as_value_is_called_for_the_first_value_and_again_on_load_like_gradios(self):
+        out = run_shim(
+            """
+            calls = []
+            def host():
+                calls.append("host")
+                return "0.0.0.0"
+            def logs():
+                return "log text"
+            with gr.Blocks() as b9:
+                a = gr.Textbox(value=host, label="host")
+                b = gr.Textbox(value=logs, every=2, label="logs")
+                c = gr.Dataframe(col_count=5, label="df")
+            cfg9 = b9.config()
+            kinds = {x["id"]: x for x in cfg9["components"]}
+            deps = [{"api": d["api_name"], "targets": d["targets"], "outputs": d["outputs"], "inputs": d["inputs"]} for d in b9.dependencies]
+            again = gr.run_dependency(b9, 1, [])
+            print(json.dumps({"values": [kinds[a._id]["props"]["value"], kinds[b._id]["props"]["value"]], "every": "every" in kinds[b._id]["props"],
+                              "timer": [x["props"] for x in cfg9["components"] if x["type"] == "timer"], "deps": deps, "ids": [a._id, b._id],
+                              "again": again, "col_count": kinds[c._id]["props"]["col_count"], "calls": calls}))
+            """
+        )
+        self.assertEqual(out["values"], ["0.0.0.0", "log text"])  # called once, for the first value
+        self.assertFalse(out["every"])
+        self.assertEqual(out["timer"], [{"value": 2, "active": True}])
+        a, b = out["ids"]
+        timer = next(d["targets"][0][0] for d in out["deps"] if len(d["targets"]) == 2)
+        self.assertEqual(
+            out["deps"],
+            [
+                {"api": "host", "targets": [[None, "load"]], "outputs": [a], "inputs": []},
+                {"api": "logs", "targets": [[timer, "tick"], [0, "load"]], "outputs": [b], "inputs": []},
+            ],
+        )
+        self.assertEqual(out["again"], ["log text"])
+        self.assertEqual(out["col_count"], [5, "dynamic"])
 
     def test_themes_are_accepted_and_ignored(self):
         out = run_shim(

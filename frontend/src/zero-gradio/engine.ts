@@ -87,6 +87,30 @@ export class Engine {
     this.fire(id, "change");
   }
 
+  private timers: ReturnType<typeof setInterval>[] = [];
+
+  /**
+   * What Gradio does when a page opens: run the events that fire on `load` (a function given as a component's `value`), and tick
+   * the events of a `timer` (what `every=` makes) while it is active. `stop` ends the ticking.
+   */
+  start() {
+    this.stop();
+    for (const d of this.config.dependencies) {
+      if (d.targets.some(([, ev]) => ev === "load")) void this.run(d);
+      for (const [t, ev] of d.targets) {
+        if (ev !== "tick" || t == null || this.comp(t)?.type !== "timer") continue;
+        const secs = Number(this.prop(t, "value"));
+        if (!(secs > 0) || this.prop(t, "active") === false) continue;
+        this.timers.push(setInterval(() => !this.busy.has(d.id) && void this.run(d), secs * 1000));
+      }
+    }
+  }
+
+  stop() {
+    this.timers.forEach(clearInterval);
+    this.timers = [];
+  }
+
   fire(compId: number, event: string) {
     for (const d of this.config.dependencies)
       if (d.targets.some(([t, e]) => t === compId && e === event)) void this.run(d);

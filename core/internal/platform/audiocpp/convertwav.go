@@ -29,3 +29,27 @@ func ConvertWAV(b []byte, rate int, mono bool) ([]byte, float64, error) {
 	}
 	return w.bytes(), float64(w.frames()) / float64(w.Rate), nil
 }
+
+// ConvertWAVStereo is ConvertWAV for a program that wants two channels: a mono
+// clip is copied to both, a clip with more than two keeps its first two.
+func ConvertWAVStereo(b []byte, rate int) ([]byte, float64, error) {
+	w, err := readPCM16(b)
+	if err != nil {
+		return nil, 0, err
+	}
+	if w.frames() == 0 {
+		return nil, 0, errors.New("the audio has no samples")
+	}
+	if w.Channels != 2 {
+		out := make([]int16, 2*w.frames())
+		for i := 0; i < w.frames(); i++ {
+			out[2*i] = w.Samples[i*w.Channels]
+			out[2*i+1] = w.Samples[i*w.Channels+min(1, w.Channels-1)]
+		}
+		w = pcm16{Rate: w.Rate, Channels: 2, Samples: out}
+	}
+	if rate > 0 && w.Rate != rate {
+		w = w.resampled(rate)
+	}
+	return w.bytes(), float64(w.frames()) / float64(w.Rate), nil
+}

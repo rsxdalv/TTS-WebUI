@@ -145,7 +145,11 @@ func (p *Platform) check(r Request) (Model, Kind, error) {
 // prepare writes the run's input files into its folder.
 func prepare(k Kind, r Request, in *RunInput) ([]byte, error) {
 	if k.Shape.takesAudio() {
-		wav, secs, err := audiocpp.ConvertWAV(r.Audio, k.InputRate, k.Mono)
+		convert := audiocpp.ConvertWAV
+		if k.Stereo {
+			convert = func(b []byte, rate int, _ bool) ([]byte, float64, error) { return audiocpp.ConvertWAVStereo(b, rate) }
+		}
+		wav, secs, err := convert(r.Audio, k.InputRate, k.Mono)
 		if err != nil {
 			return nil, invalidf("the audio: %v", err)
 		}

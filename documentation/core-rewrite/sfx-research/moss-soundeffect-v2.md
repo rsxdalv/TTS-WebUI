@@ -1,11 +1,9 @@
 # MOSS-SoundEffect v2: can we integrate it, and where
 
-**Verdict: integrate with work.** License is clean (Apache-2.0, commercial use fine) and the model is already in our audio.cpp catalog and
-downloadable. What is missing is in our own code: the audio.cpp platform only runs the `tts` task, so no sfx model can be installed or run today.
-That is the generic "non-TTS tasks" package (C in `AUDIOCPP-ROOT.md`), not anything specific to this model. A Python-extension route is possible
-but worse (Python 3.12, torch 2.9, CUDA-oriented, `torch.compile`/Triton) and not needed. No ONNX route exists.
+**Verdict: integrated through audio.cpp, but unusably slow on Rob's box.** License is clean (Apache-2.0, commercial use fine). The Q8_0 package is offered and runs in the app's platform
+(see Verified); it wants a CUDA card with 10-12 GB. A Python-extension route is possible but worse (Python 3.12, torch 2.9, CUDA-oriented, `torch.compile`/Triton) and not needed. No ONNX route exists.
 
-Checked 2026-12-06 (footprint added the same day; real run added 2026-12-07, see Verified). Nothing was built, installed or downloaded; only HTTP reads of public pages and APIs.
+Checked 2026-12-06 (footprint added the same day; real run added 2026-12-07, see Verified). The research sections downloaded nothing; the run in Verified installed the Q8_0 file in a scratch root.
 
 ## What it is
 
@@ -30,10 +28,8 @@ Commercial use: allowed under Apache-2.0 (keep the license/notice; no revenue th
 **Not verified:** I did not read a separate LICENSE file in the HF repo or the training-data terms (the card gives none); the claim rests on the card
 metadata, the GitHub license, and audio.cpp's note.
 
-**Repo gap on this:** our catalog tags the family `commercial-unknown` (`core/internal/platform/audiocpp/modelsearch/catalog.json`, family
-`moss_soundeffect`, ~line 8890) because audio.cpp's `docs/model_licenses.md` at v0.9.6 has **no row** for `moss_soundeffect` (it has rows for the other MOSS
-families: all Apache-2.0, "Yes" commercial). Our generator reads that file, so the tag is an artifact of a missing row, not a real unknown. Fix = a licence
-override in the generator (or wait for audio.cpp to add the row) so the UI does not hide it behind a "commercial unknown" filter.
+Our generated list carries the family as Apache-2.0, commercial use "Yes". audio.cpp's `docs/model_licenses.md` at v0.9.6 has no row for `moss_soundeffect`, so that comes from our side;
+the searcher catalog (`modelsearch/catalog.json`) was not re-checked here.
 
 ## Weights
 
@@ -112,14 +108,14 @@ estimates from the published figure, not measured. `num_steps` is the main lever
 | BF16 on CPU | Fits in RAM (6.17 GiB weights) | Slower than Q8_0 on this CPU (no BF16 instructions); estimate only. Do not offer it here. |
 
 So on this machine MOSS-SoundEffect v2 is a "runs, but slowly" model: use Q8_0, few steps (say 20 to 30, quality not checked) and `guidance_scale=1` for drafts. It is a poor
-fit for the "low-end hardware" use case; Stable Audio 3 small-sfx (433M, the table says CPU capable) is the better pick for that box. A real measurement is step 6 of the list below.
+fit for the "low-end hardware" use case; Stable Audio 3 small-sfx (433M, the table says CPU capable) is the better pick for that box. The real measurement is under Verified.
 
 ## Verified on Rob's box (2026-12-06/07, real run)
 
 What ran: the app's own platform code on branch `epic/sfx` (commit `85672c96`), package `audiocpp_moss_soundeffect_q8_0`, in a scratch install root (a copy of the
 installed audio.cpp v0.9.6 runtime with `platform.json` row set to `cpu`, so `server.json` says `backend: cpu`; Rob's own `platforms/audiocpp/models` untouched). The server
-route was `POST /v1/tasks/run` with task `gen`, called through `ServerFor(root).Speak` from a throwaway test (not committed). Run under the shared lock (`sfx-run.lock`), nothing else
-of mine running.
+route was `POST /v1/tasks/run` with task `gen`, called through `ServerFor(root).Speak` from a throwaway test (not committed). Whether other sessions' work was using the machine at the same time is not established, so treat the
+timing as a rough figure.
 
 | Measure | Value | Status |
 |---|---|---|
@@ -139,39 +135,24 @@ Notes on the run:
   for portability and testing"). I did not verify that no work went to the GPU; the time (about 1 min per step) points to CPU.
 - The platform's own downloader ran at about 0.6 MB/s twice (35 % and 45 % in 40 min, my test's cap) while a plain `curl` to the same URL did about 2.9 MB/s; other sessions were
   downloading at the same time, so I do not call it a bug. The file was finished with resumable `curl` and then accepted by the platform's checksum check ("already there, checksum matches").
-- Only the 4-step run was done; a 12-step run could not get the lock (held by another session's long download phase) and was dropped.
+- Only the 4-step run was done; the planned 12-step run was dropped.
 - No platform or page fix was needed: the sfx path of `85672c96` worked on the first real run.
 
 **Verdict on hardware:** on a 4-core Haswell CPU (and a GTX 1070 not used) MOSS-SoundEffect v2 is unusable at its defaults and only a curiosity at a few steps (minutes for a 3 s clip of
 unknown quality). The minimum for a good experience is a CUDA card with **at least 10 to 12 GB VRAM** (the published Q8_0 peak is 8.65 GiB on CUDA; a 12 GB card has margin), where the published RTF is about
 0.85 at 10 s. For Rob's machine, use Stable Audio 3 small-sfx instead; keep this model for a bigger GPU.
 
-## What is in the repo today (verified by reading code)
+## What is in the repo today
 
-1. `modelsearch/catalog.json` has the family and both packages with sha256 and sizes (found, lines ~8870 to 8925). The searcher can list it with `task=sfx`.
-2. `models.generated.json` has **zero** `moss_soundeffect` entries: it was generated with `-tasks tts` (see `AUDIOCPP-ROOT.md` section 3). So it is **not installable**
-   from the app. (The only `sfx` text in that file is the experimental `minimax_h3` TTS-tagged family.)
-3. `generated.go` turns each offered package into a `Model` (`Package: "audiocpp_<id>"`, `ID`, files, `Mode`, `Clone`...) with no task field.
-4. `server.go` `config()` writes `"task": "tts"` for **every** model (line ~185) and the only synthesis routes call `/v1/audio/speech`
-   (lines ~489, 587, 695). An sfx model written into `server.json` with `task: "tts"` would not run as sfx; also no code uses `/v1/tasks/run`.
-5. `Model.SampleRate` is 0 ("read from the first clip's header"), so the 48 kHz mono output is not a problem in principle; mono 48 kHz needs no special handling in
-   the wav path, but the page/DAW should be checked for non-24 kHz playback (not verified).
-6. `AUDIOCPP-ROOT.md` section 8 names this exact gap: "the platform runs only `tts`; the other 14 task kinds are searchable but not installable" (package C).
+- `models.generated.json` offers `moss_soundeffect_q8_0` (task `sfx`); it installs from the app.
+- The platform writes server task `gen` for it, runs it through `POST /v1/tasks/run` and checks the request options against the spec (`gen.go`, `models.go`).
+- Pages: the studio `frontend/src/audiocpp-ui/families/moss_soundeffect.tsx` and the generic `/audiocpp/<model>`. The MOSS studio was not exercised in a browser for this document.
+- Output is 48 kHz mono.
 
-## What is missing, in order
+## Open
 
-1. **Generator**: add a licence override for `moss_soundeffect` (Apache-2.0, commercial yes) or add the row upstream; regenerate with `-tasks tts,sfx` (or `-tasks sfx`) so the family lands in
-   `models.generated.json`. Keep Rob's installed models (Kokoro, Piper, Pocket x2) untouched (`AUDIOCPP_REAL_KEEP=1` in tests).
-2. **Platform task per model**: add `Task` to `Model` (from the family's first task, mapped: audio.cpp's config/CLI call the sfx route `gen`; the exact value for `server.json`
-   `"task"` (`sfx` vs `gen`) is **not verified**, read `app/server/README.md` config section or try on a tiny model first) and use it in `config()` instead of the fixed `"tts"`.
-3. **Run route**: a `GenerateSound`-style method posting `POST /v1/tasks/run` with `{model, request:{text, duration_sec, num_steps, guidance_scale, seed, negative_prompt}}`
-   and decoding the returned audio. **Not verified**: the exact shape of the audio in the `/v1/tasks/run` result (read `app/server/api.md` result section; it has `artifacts` and `timing`).
-4. **HTTP route and page**: a route in the Go server and a small "Sound effects" page (prompt, duration, steps, seed, negative prompt; options generated from the spec) and the "Send to DAW" path
-   (DAW work is paused by Rob, ask before touching it; just keep the output a normal saved wav so the DAW can import it later).
-5. **Install UX**: 3.8 GB download via the existing per-package installer (multi-GB is fine, no size limit; sha256 present). Do not download in tests (see `audiocpp-models-handoff`: XTTS was downloaded three times by mistake); use a fake small file or the mock server.
-6. **Smoke test** once, by hand, on the real machine, to get a speed number on the GTX 1070 (Vulkan vs CPU) and confirm the sfx task name.
-
-Steps 2 to 4 are shared with every other audio.cpp sfx/music model (Stable Audio 3 small-sfx, ControlFoley, MiDashengLM-Gen), so do them once, generically, and MOSS-SoundEffect v2 comes along.
+- A run at the default steps, and any quality judgement: not done (about an hour or more per clip on this box).
+- A CUDA row: the platform offers only CPU and Vulkan.
 
 ## Sources
 

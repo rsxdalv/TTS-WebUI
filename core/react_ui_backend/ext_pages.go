@@ -90,14 +90,12 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/vall_e_x_generate":                  true,
 	"POST /api/gradio/vall_e_x_tokenize":                  true,
 	"POST /api/gradio/vall_e_x_split_text_into_sentences": true,
-	// Stable Audio: generate, and the model controls (status, load, unload).
+	// Stable Audio: generate, and the model controls (status, load, unload, download).
 	"POST /api/gradio/stable_audio_generate":     true,
 	"POST /api/gradio/stable_audio_status":       true,
 	"POST /api/gradio/stable_audio_load_model":   true,
 	"POST /api/gradio/stable_audio_unload_model": true,
-	// The Hub downloader (go_model_download.go): Stable Audio's page downloads its checkpoint with it (a gated repository needs the
-	// user's own token, sent to huggingface.co only).
-	"POST /api/go-data/model-download": true,
+	"POST /api/gradio/stable_audio_download":     true,
 	// TangoFlux: generate (non-commercial research weights).
 	"POST /api/gradio/tangoflux_generate": true,
 	// MMAudio: generate (non-commercial weights).

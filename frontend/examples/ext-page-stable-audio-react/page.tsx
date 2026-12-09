@@ -41,7 +41,6 @@ export default (
       <div className="cell flex flex-col gap-2">
         <div className="flex items-end gap-2">
           <Select className="min-w-0 flex-1" bind="model" label="Model" options="$data.status.models ?? []" />
-          <Toggle bind="half" label="Half precision (fast on RTX/Ampere, slow on GTX 10xx)" />
           <Button
             icon="download"
             disabled="!model"
@@ -70,8 +69,9 @@ export default (
           />
           <Button variant="ghost" icon="refresh-cw" title="Refresh" onClick={{ call: "host:state.patch", args: { refresh: "refresh + 1" } }} />
         </div>
-        <Text value="$data.status.loaded ? 'Loaded: ' + $data.status.loaded + ', up to ' + $data.status.seconds_max + ' s' + ($data.status.half ? ', half precision' : ', full precision') : 'No model loaded. Download one below, then Load it.'" />
-        <Text value="$data.status.last_run ? 'Last run: ' + $data.status.last_run.audio_seconds + ' s of audio in ' + $data.status.last_run.compute_seconds + ' s, peak GPU memory ' + $data.status.last_run.peak_vram_gb + ' GB' : ''" />
+        <Toggle bind="half" label="Half precision (less GPU memory)" />
+        <Text value="$data.status.loaded ? 'Loaded: ' + $data.status.loaded + ', up to ' + str($data.status.seconds_max) + ' s' + ($data.status.half ? ', half precision' : ', full precision') : 'No model loaded. Download one below, then Load it.'" />
+        <Text value="$data.status.last_run.rtf ? 'Last run: ' + str($data.status.last_run.audio_seconds) + ' s of audio in ' + str($data.status.last_run.compute_seconds) + ' s, peak GPU memory ' + str($data.status.last_run.peak_vram_gb) + ' GB' : ''" />
         <div className="flex items-end gap-2">
           <TextInput className="min-w-0 flex-1" bind="repo" label="Hugging Face repository" />
           <TextInput className="w-64" bind="token" label="Token (only for gated models)" />
@@ -81,7 +81,7 @@ export default (
             onClick={[
               {
                 call: "ext:download",
-                args: { model_type: "'stable-audio'", repo: "repo", token: "token", files: "'model_config.json,model.safetensors'" },
+                args: { repo: "repo", token: "token" },
               },
               { call: "host:state.patch", args: { refresh: "refresh + 1" } },
             ]}
@@ -90,7 +90,7 @@ export default (
           </Button>
         </div>
         <small>
-          Stability AI models are gated: sign in at huggingface.co, accept the model terms on its page, then paste a read token here. The weights are under the Stability AI Community License (free below US$1M annual revenue, otherwise a licence from Stability AI is needed).
+          Stability AI models are gated: sign in at huggingface.co, accept the model terms on its page, then paste a read token here. The weights are under the Stability AI Community License (free below US$1M annual revenue, otherwise a licence from Stability AI is needed). Powered by Stability AI.
         </small>
       </div>
       <div className="grid grid-cols-2 gap-4">

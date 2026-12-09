@@ -173,14 +173,11 @@ func newModelDownload(root string, environment func(root string) []string, clien
 			ModelType string `json:"model_type"`
 			Repo      string `json:"repo"`
 			Token     string `json:"token"`
-			// Files, when given, limits the download to these files of the repository (a page that needs one checkpoint
-			// does not fetch the repository's four copies of it).
-			Files hubFileList `json:"files"`
 		}
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&in); err != nil || dec.More() {
-			writeAPIError(w, http.StatusBadRequest, `body must be {"model_type": "...", "repo": "owner/name", "token": "...", "files": ["optional/file", ...]}`)
+			writeAPIError(w, http.StatusBadRequest, `body must be {"model_type": "...", "repo": "owner/name", "token": "..."}`)
 			return
 		}
 		in.ModelType, in.Repo = strings.TrimSpace(in.ModelType), strings.TrimSpace(in.Repo)
@@ -192,16 +189,6 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		if in.ModelType != "" && (!hubTypePattern.MatchString(in.ModelType) || strings.Contains(in.ModelType, "..")) {
 			writeAPIError(w, http.StatusBadRequest, "model_type must be one folder name (letters, digits, \".\" \"_\" \"-\"), or empty")
 			return
-		}
-		if len(in.Files) > 32 {
-			writeAPIError(w, http.StatusBadRequest, "files lists more than 32 names")
-			return
-		}
-		for _, f := range in.Files {
-			if _, ok := hubFileName(f); !ok {
-				writeAPIError(w, http.StatusBadRequest, "files: every name must be a plain relative path of the repository")
-				return
-			}
 		}
 		if len(in.Token) > 256 || hubTokenBad.MatchString(in.Token) {
 			writeAPIError(w, http.StatusBadRequest, "the token must be one word of at most 256 characters")
@@ -232,7 +219,7 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		out.f, _ = w.(http.Flusher)
 
 		rel, _ := filepath.Rel(root, dest)
-		err = downloadRepo(r.Context(), client, endpoint, in.Repo, in.Token, in.Files, dest, out)
+		err = downloadRepo(r.Context(), client, endpoint, in.Repo, in.Token, dest, out)
 		if r.Context().Err() != nil {
 			return // the page went away; nothing to tell it
 		}
@@ -243,28 +230,6 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		}
 		out.send(map[string]any{"done": true, "ok": true, "path": filepath.ToSlash(rel)})
 	})
-}
-
-// hubFileList is the "files" field: a list of names, or one string of names separated by commas (a page's expressions have
-// no list literal).
-type hubFileList []string
-
-func (l *hubFileList) UnmarshalJSON(b []byte) error {
-	var one string
-	if json.Unmarshal(b, &one) == nil {
-		for _, f := range strings.Split(one, ",") {
-			if f = strings.TrimSpace(f); f != "" {
-				*l = append(*l, f)
-			}
-		}
-		return nil
-	}
-	var many []string
-	if err := json.Unmarshal(b, &many); err != nil {
-		return err
-	}
-	*l = many
-	return nil
 }
 
 func hubGet(ctx context.Context, client *http.Client, target, token string) (*http.Response, error) {
@@ -289,7 +254,7 @@ func hubStatusError(resp *http.Response, repo string) error {
 	return fmt.Errorf("the Hub answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 }
 
-func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token string, only []string, dest string, out ndjsonOut) error {
+func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token, dest string, out ndjsonOut) error {
 	out.line("Looking up %s", repo)
 	resp, err := hubGet(ctx, client, endpoint+"/api/models/"+repo+"?blobs=true", token)
 	if err != nil {
@@ -319,14 +284,7 @@ func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, toke
 	}
 	var items []item
 	var total int64
-	want := map[string]bool{}
-	for _, f := range only {
-		want[f] = true
-	}
 	for _, s := range model.Siblings {
-		if len(want) > 0 && !want[s.Name] {
-			continue
-		}
 		name, ok := hubFileName(s.Name)
 		if !ok {
 			return fmt.Errorf("the Hub listed a file name that is not safe to write: %q", s.Name)
@@ -337,9 +295,6 @@ func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, toke
 			total += size
 		}
 		items = append(items, item{name, size})
-	}
-	if len(only) > 0 && len(items) != len(want) {
-		return fmt.Errorf("%s does not have every file asked for (%s)", repo, strings.Join(only, ", "))
 	}
 	if err := os.MkdirAll(dest, 0o755); err != nil {
 		return fmt.Errorf("could not create %s: %w", dest, err)
@@ -367,10 +322,14 @@ func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, toke
 			segs[j] = url.PathEscape(segs[j])
 		}
 		fileURL := endpoint + "/" + repo + "/resolve/" + url.PathEscape(model.SHA) + "/" + strings.Join(segs, "/")
-		n, err := fetchFile(ctx, client, fileURL, token, target, it.size, func(fileDone int64) {
+		n, err := fetchFile(ctx, client, repo, fileURL, token, target, it.size, func(fileDone int64) {
 			out.send(map[string]any{"progress": hubProgress{File: it.name, FileDone: fileDone, FileTotal: it.size, Done: doneBytes + fileDone, Total: total, FilesDone: i, FilesTotal: len(items)}})
 		})
 		if err != nil {
+			// A failed download must not leave an empty model folder behind: pages list the folders as models.
+			// Remove refuses a folder that holds anything.
+			_ = os.Remove(filepath.Dir(target))
+			_ = os.Remove(dest)
 			return fmt.Errorf("%s: %w", it.name, err)
 		}
 		if it.size < 0 {
@@ -393,14 +352,14 @@ func sizeText(n int64) string {
 // fetchFile downloads fileURL to dest through dest+".part", and removes the
 // partial file when it fails or the request is cancelled. want is the size the
 // Hub gave, or -1.
-func fetchFile(ctx context.Context, client *http.Client, fileURL, token, dest string, want int64, progress func(done int64)) (int64, error) {
+func fetchFile(ctx context.Context, client *http.Client, repo, fileURL, token, dest string, want int64, progress func(done int64)) (int64, error) {
 	resp, err := hubGet(ctx, client, fileURL, token)
 	if err != nil {
 		return 0, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return 0, hubStatusError(resp, filepath.Base(dest))
+		return 0, hubStatusError(resp, repo)
 	}
 	part := dest + ".part"
 	f, err := os.Create(part)

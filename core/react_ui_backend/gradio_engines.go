@@ -49,6 +49,7 @@ var engineOwners = map[string]string{
 	"stable_audio_status":       "tts_webui_extension.stable_audio",
 	"stable_audio_load_model":   "tts_webui_extension.stable_audio",
 	"stable_audio_unload_model": "tts_webui_extension.stable_audio",
+	"stable_audio_download":     "tts_webui_extension.stable_audio",
 
 	"mmaudio_generate":     "tts_webui_extension.mmaudio",
 	"mmaudio_unload_model": "tts_webui_extension.mmaudio",

@@ -871,6 +871,20 @@ func noInputFirst(endpoint string) endpointFn {
 	}
 }
 
+// stableAudioDownload fetches a model with the engine's own downloader (config and checkpoint only). Its failures, the gated
+// repository's explanation included, come back as the call's error, which a page shows.
+func stableAudioDownload(c *gradioCall, params any) (any, error) {
+	f, err := fields(params, "repo", "token")
+	if err != nil {
+		return nil, err
+	}
+	result, err := c.gradioPredict("/stable_audio_model_download", []any{f["repo"], f["token"]})
+	if err != nil {
+		return nil, err
+	}
+	return first(result)
+}
+
 // stableAudioLoadModel loads a downloaded Stable Audio model in the engine and answers the engine's status (what is loaded,
 // the window and the sampler settings the model wants), so the page can apply them in the same click.
 func stableAudioLoadModel(c *gradioCall, params any) (any, error) {
@@ -1191,6 +1205,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"stable_audio_status":       noInputFirst("/stable_audio_status"),
 	"stable_audio_load_model":   stableAudioLoadModel,
 	"stable_audio_unload_model": noInputFirst("/stable_audio_unload_model"),
+	"stable_audio_download":     stableAudioDownload,
 
 	"tangoflux_generate": simpleEndpoint("/tangoflux_generate"),
 

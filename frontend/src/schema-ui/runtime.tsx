@@ -246,11 +246,13 @@ export function makeActions(d: ActionDeps) {
 // ------------------------------------------------------------------ hook
 
 const NO_VALUES: Record<string, unknown> = {};
+/** Page state that is not saved with the page's settings: a field with one of these names holds a secret. */
+const NEVER_STORED = ["token"];
 
 /** Builds the runtime of one page. */
 export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const initial = React.useMemo(() => page.state as Record<string, any>, [page]);
-  const [state, setStateRaw] = useLocalStorage<Record<string, any>>(options.persist ?? `schema.${page.id}`, initial, undefined, true);
+  const [state, setStateRaw] = useLocalStorage<Record<string, any>>(options.persist ?? `schema.${page.id}`, initial, undefined, true, NEVER_STORED);
   const [history, setHistory] = useHistory<any>(page.history ?? page.id);
   const [data, setData] = React.useState<Record<string, unknown>>({});
   const [error, setError] = React.useState("");

@@ -326,7 +326,7 @@ func TestGradioErrorsAre500(t *testing.T) {
 	stub.script[1] = []string{`{"msg":"process_completed","event_id":"ev1","output":{"error":"CUDA error"},"success":false}`}
 	front := gradioFront(t, t.TempDir())
 	status, body, header := post(t, front+"/api/gradio/mms", "", `{"text":"hi"}`)
-	if status != 500 || body != "Internal Server Error" || header.Get("Content-Type") != "" {
+	if status != 500 || body != "Internal Server Error" || header.Get("Content-Type") != "" || header.Get("X-Engine-Error") != "CUDA%20error" {
 		t.Fatalf("got %d %q %v", status, body, header)
 	}
 }

@@ -68,6 +68,19 @@ describe("generationView", () => {
     expect(clock(NaN)).toBe("0:00");
   });
 
+  it("names an audio.cpp model in full, not as the folder cuts it", () => {
+    const speech = gen({ folder_root: "outputs/2026-12-09_02-21-51__audiocpp_stable__x", model: "stable-audio-3-small-sfx-q8-0" });
+    expect(modelOf(speech)).toBe("audiocpp_stable-audio-3-small-sfx-q8-0");
+    expect(sourceOf(speech)?.href).toBe("/audiocpp");
+    const stems = gen({ folder_root: "outputs/2026-12-09_02-21-51__audiocpp_proc_h__x", model: "htdemucs-q8-0" });
+    expect(modelOf(stems)).toBe("audiocpp_proc_htdemucs-q8-0");
+    expect(sourceOf(stems)?.href).toBe("/audiocpp-process");
+    expect(sourceOf(gen({ _source: { page: "/audiocpp-ui/stable_audio?model=stable-audio-3-small-sfx-q8-0" } }))).toEqual({
+      href: "/audiocpp-ui/stable_audio?model=stable-audio-3-small-sfx-q8-0",
+      label: "stable audio",
+    });
+  });
+
   describe("sourceOf", () => {
     it("follows the page a new generation names", () => {
       expect(sourceOf(gen({ _source: { page: "/assistant" } }))).toEqual({ href: "/assistant", label: "Assistant" });

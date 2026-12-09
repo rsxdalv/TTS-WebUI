@@ -82,6 +82,8 @@ type meta struct {
 	// Label replaces "openai_<endpoint>" in the folder name when another platform
 	// saves a clip (SaveClip).
 	Label string
+	// Page replaces the page pageOf reads from the label.
+	Page string
 	// Version replaces the metadata's "_version" ("0.0.1") when set.
 	Version string
 	// Fields, when set, are the request fields between "text" and "outputs" in
@@ -133,7 +135,11 @@ func saveGeneration(root string, now time.Time, m meta, wavBytes []byte, w wavIn
 	}
 	doc := orderedJSON{{"_version", version}, {"_hash_version", "0.0.2"}, {"text", m.Text}}
 	doc = append(doc, fields...)
-	if page := pageOf(label); page != "" {
+	page := m.Page
+	if page == "" {
+		page = pageOf(label)
+	}
+	if page != "" {
 		// Where the clip was made, for the History's link back (frontend
 		// pages/outputs/generationView.ts, sourceOf). Added after the legacy fields.
 		doc = append(doc, kv{"_source", map[string]any{"page": page}})

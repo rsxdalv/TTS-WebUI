@@ -15,12 +15,35 @@ from tts_webui.extensions_loader.decorator_extensions import (
     decorator_extension_inner,
 )
 
+from tts_webui.utils.audio_array_to_sha256 import audio_array_to_sha256
+from tts_webui.utils.save_json_result import save_json_result
+
 from . import infer
 
 NOTICE = (
     "**Non-commercial research use only.** The TangoFlux weights are subject to the Stability AI Community "
     "License and academic-only data terms. Powered by Stability AI. Do not use the output in a product or a paid service."
 )
+
+
+def _decorator_tangoflux_save_metadata(fn):
+    def wrapper(*args, **kwargs):
+        result_dict = fn(*args, **kwargs)
+        result_dict["metadata"] = {
+            "_version": "0.0.1",
+            "_hash_version": "0.0.3",
+            "_type": "tangoflux",
+            **kwargs,
+            "outputs": None,
+            "models": {},
+            "license": "non-commercial research only",
+            "hash": audio_array_to_sha256(result_dict["audio_out"][1]),
+            "date": str(result_dict["date"]),
+        }
+        save_json_result(result_dict, result_dict["metadata"])
+        return result_dict
+
+    return wrapper
 
 
 @manage_model_state("tangoflux")
@@ -30,6 +53,7 @@ def get_model(model_name):
 
 @decorator_extension_outer
 @decorator_apply_torch_seed
+@_decorator_tangoflux_save_metadata
 @decorator_save_wav
 @decorator_add_model_type("tangoflux")
 @decorator_add_base_filename
@@ -40,7 +64,9 @@ def get_model(model_name):
 def generate(text, model_name, steps, duration, guidance_scale, **kwargs):
     infer.check_model_name(model_name)
     model = get_model(model_name)
-    sr, audio = infer.synthesize(model, text, steps=steps, duration=duration, guidance_scale=guidance_scale)
+    sr, audio = infer.synthesize(
+        model, text, steps=steps, duration=duration, guidance_scale=guidance_scale, seed=kwargs.get("seed", 0)
+    )
     return {"audio_out": (sr, audio)}
 
 

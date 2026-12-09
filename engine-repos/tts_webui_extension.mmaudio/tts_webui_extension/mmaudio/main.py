@@ -89,7 +89,7 @@ def extension__tts_generation_webui():
     return {
         "package_name": "tts_webui_extension.mmaudio",
         "name": "MMAudio",
-        "requirements": "engine-repos/tts_webui_extension.mmaudio",
+        "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mmaudio@main",
         "description": "MMAudio makes sound effects from a text description (video input is not built yet). Weights are CC BY-NC 4.0: non-commercial use only.",
         "extension_type": "interface",
         "extension_class": "audio-music-generation",
@@ -97,6 +97,6 @@ def extension__tts_generation_webui():
         "extension_author": "rsxdalv",
         "license": "MIT code, CC BY-NC 4.0 weights",
         "website": "https://github.com/hkchengrex/MMAudio",
-        "extension_website": "https://github.com/hkchengrex/MMAudio",
+        "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mmaudio",
         "extension_platform_version": "0.0.2",
     }

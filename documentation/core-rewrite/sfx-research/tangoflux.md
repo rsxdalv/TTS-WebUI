@@ -85,9 +85,19 @@ The 11 GB peak is larger than the card's 8 GB, yet nothing failed. The likely re
 
 Published A40 figure for the same 30 s / 50 steps case: 3.7 s (RTF 0.12). So the GTX 1070 is about 6.3 times slower, a bit slower than my 3 to 6 times estimate (which gave RTF 0.4 to 0.75; the real 0.78 is just outside it). Because the cost is almost flat in the duration, RTF is only meaningful for the 30 s case; a 3 s sound effect takes about 14 s here (about 9 s of it outside the sampling loop: text encoding, VAE decode, the spill-over).
 
-### Does it fit Rob's GTX 1070 (8 GB, Pascal)?
+### Does it fit Rob's GTX 1070 (8 GB, Pascal)? Yes, since 2026-12-09
 
-It runs, in fp32, and the audio is valid, but only by borrowing system memory: 11 GB peak on an 8 GB card, 9 GB of system RAM while loading, 14 to 23 s per clip whatever its length. fp16 would not help on Pascal and the upstream code has no such path. The cheap fix I would try next is to move the T5 encoder to the CPU after encoding and to decode the VAE in chunks (extension code, not upstream); not tried.
+The 11 GB peak above was the VAE decoding all 30 s of latents in one piece. Measured phase by phase (torch allocator): loaded weights 3.85 GB, sampling 3.94 GB, **one-shot VAE decode 10.77 GB**, decode in 64-frame chunks with 16 frames of context **5.14 GB** (128-frame chunks 5.80 GB). The chunked output differs from the one-shot output by at most 7e-6. The extension (`infer.py`, `decode_chunked`) now decodes in 64-frame chunks and only as far as the requested length. T5 offload was not needed.
+
+Run through the host harness (`tts_webui.extensions_loader.proxy_harness`, Gradio API `/tangoflux_generate`, decorators empty): `nvidia-smi` peaked at **7.87 GB** total on the card, with about 1.7 GB already in use by other things before the model loaded. 3 s / 10 steps: 61 s for the first call (loads the model), then 4.1 s; 30 s / 25 steps: 12.2 s (RTF 0.41). Output 44.1 kHz stereo, not silent. This replaces the 14 s for a short clip above.
+
+Two faults found and fixed by that run: upstream's `TangoFluxInference.generate` never passes the seed to the sampler (every clip used seed 0), and the tab was missing the `metadata` the history needs (every call failed with `KeyError: 'metadata'`).
+
+**Install:** upstream pins `torch==2.4.0`, and PyPI's build is CPU-only on Windows, so a plain install would have replaced the app's GPU torch with a CPU one (dry run confirmed). The catalog `requirements` now add `torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match` (dry run resolves `2.4.0+cu121`). Installing through the app itself has not been run. On a Mac or AMD GPU these pins have not been tried.
+
+**Published (2026-12-09):** https://github.com/rsxdalv/tts_webui_extension.tangoflux, commit `69421b9`, identical to `engine-repos/tts_webui_extension.tangoflux` (which stays in this repo, as for whisper). `extensions.json` and the embedded catalog copy both point at the git URL with the torch pins.
+
+**Through the app (running dev instance, port 7770):** uninstall, then install by package name (`POST /api/go-data/extensions/install`) from the published repo succeeded and ended on `torch 2.4.0+cu121` (the app first installs its cu126 torch, then the pins replace it; a CPU build of `torchcodec` stays behind and nothing uses it). The engine opened to `ready`, and `POST /api/gradio/tangoflux_generate` returned two valid clips (3.0 s / 10 steps / seed 1 and 29.95 s / 25 steps / seed 2; 44.1 kHz stereo, RMS 0.15 and 0.14). They took 76 s (includes loading the model) and 51 s. The 51 s is much slower than the 12 s in the harness: about 3.8 GB of the card was already in use by other work when it started (peak 7.97 GB), so it was probably short of memory; not re-measured on an idle card. **Not verified:** the page in the browser. `/python/tangoflux` stayed blank because the dev server's Vite answered 504 for `src/pages/engines/engine.tsx`.
 
 ### The local extension
 
@@ -115,7 +125,7 @@ How a `tts_webui_extension.tangoflux` would slot in (read from the repo):
 
 ## 4. Gaps
 
-1. Built locally on 2026-12-07 (see "The local extension" below): the extension source, its catalog entry, the Go route, the page JSON and the About row now exist. Still missing: the GitHub repo `rsxdalv/tts_webui_extension.tangoflux` that the catalog entry's `requirements` points to (not created, by instruction), so installing it from the catalog fails today; the extension has not been run through the app's own launcher and harness, only its inference module was run.
+1. Built locally on 2026-12-07 (see "The local extension" below): the extension source, its catalog entry, the Go route, the page JSON and the About row now exist. Since 2026-12-09 it is published and installs and generates through the app (see "Through the app" above); the browser page is not yet verified.
 2. License gating in the UI: the app has no mechanism I found for a "non-commercial, show notice" tag on an extension. The catalog's `license` string is free text. A visible notice has to be added in the page or the catalog entry. Check whether the extension manager can show a license warning on install before relying on it.
 3. Resolved: `TangoFluxInference` (in `tangoflux/__init__.py` and `tangoflux.py` on the HF repo) takes the VAE and the main weights from the TangoFlux repo via `snapshot_download` and downloads only `google/flan-t5-large` besides, which is not gated. `tangoflux/inference.py` does not exist (404). The CLI (`cli.py`) was not read.
 4. VRAM is not published; measured here at 11.0 GB peak on an 8 GB card (see Verified run).
@@ -128,7 +138,7 @@ How a `tts_webui_extension.tangoflux` would slot in (read from the repo):
 3. Create `rsxdalv/tts_webui_extension.tangoflux` from the Stable Audio extension layout, pinned deps in a fresh venv, one `tangoflux_generate` Gradio route.
 4. Wire Go: `core/react_ui_backend/gradio_engines.go`, `gradio.go`, `ext_pages.go`, `ext_pages_test.go`.
 5. Add catalog entries to `extensions.json` and `extensions.external.json` with the real license text, the page under `frontend/examples/ext-page-tangoflux-react/`, and `frontend/public/about-library/tangoflux.json`, with the "Powered by Stability AI" and non-commercial notice on the page.
-6. (Done, see Verified run.) Next: run it through the app (open the engine page, `POST /api/gradio/tangoflux_generate`) once the extension source is published or installed from `engine-repos/`, and try the CPU-offload / chunked-decode fix for the 11 GB peak.
+6. (Done.) Left: look at the TangoFlux page in the browser once the dev server serves it.
 
 ## Sources
 

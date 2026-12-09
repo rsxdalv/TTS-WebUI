@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
@@ -61,6 +62,30 @@ func TestAudioCppRoutesAnswerWithNothingInstalled(t *testing.T) {
 		r.Body.Close()
 		if r.StatusCode == 200 {
 			t.Errorf("%s answered 200", p)
+		}
+	}
+}
+
+// A model run may take longer than other control API calls are given.
+func TestAudioCppRunsHaveNoTimeLimit(t *testing.T) {
+	was := coreTimeout
+	coreTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { coreTimeout = was })
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
+	}))
+	t.Cleanup(ctl.Close)
+	core := &Core{}
+	core.Set(ctl.URL, fakeToken)
+	h := newAudioCpp(core)
+	for path, want := range map[string]int{"speech": 200, "process": 200, "transcribe": 200, "cancel": 502} {
+		r := httptest.NewRequest(http.MethodPost, "/api/go-data/audiocpp/"+path, strings.NewReader(`{}`))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d: %s", path, w.Code, want, w.Body)
 		}
 	}
 }

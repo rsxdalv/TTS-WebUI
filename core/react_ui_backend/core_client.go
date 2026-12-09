@@ -50,8 +50,21 @@ func (c *Core) Set(url, token string) {
 
 var errNoCore = errors.New("the core API is not available")
 
+// coreTimeout is how long a control API call may take (a variable for the tests).
+var coreTimeout = 10 * time.Minute
+
 // do sends one request to the control API with the token.
 func (c *Core) do(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	return c.send(ctx, coreTimeout, method, path, body, contentType)
+}
+
+// doRun is do with no time limit, for a model run: a long one on a CPU takes as long as
+// it takes, and the page's Cancel or the browser going away (ctx) ends it.
+func (c *Core) doRun(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	return c.send(ctx, 0, method, path, body, contentType)
+}
+
+func (c *Core) send(ctx context.Context, timeout time.Duration, method, path string, body io.Reader, contentType string) (*http.Response, error) {
 	if c == nil {
 		return nil, errNoCore
 	}
@@ -69,7 +82,7 @@ func (c *Core) do(ctx context.Context, method, path string, body io.Reader, cont
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := &http.Client{Timeout: timeout}
 	return client.Do(req)
 }
 

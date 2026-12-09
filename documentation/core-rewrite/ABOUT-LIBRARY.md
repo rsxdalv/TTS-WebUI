@@ -16,6 +16,10 @@ Nothing about it needs an extension, which is why the native platforms (no exten
   text; every link is https (no user:password); kinds `demo code weights library paper article voices`; short limits on every text; unknown keys
   are ignored (a newer file opens in an older app). One bad link refuses the whole file: half a page from a library is a wrong page.
   A file must name its own family (`"family": "bark"` in `bark.json`), so a mixed-up file is refused.
+- **A demo in the page** (`embed?: { label, src }`, `about/SpaceDemo.tsx`): a Hugging Face Space shown in a sandboxed frame under "Try it".
+  The frame is made only when the user presses "Load demo here", so opening a page asks Hugging Face for nothing; the card says that what
+  is typed or uploaded goes there. `src` must be `https://<space>.hf.space/…`. The app lists only Spaces of the model's own authors, and one
+  goes in after it was seen to load in the app (response headers alone do not prove it). Which Spaces allow framing: `sfx-research/spaces/`.
 - **The fetch** (`about/library.ts`): `GET <base><family>.json`, no credentials, no referrer, 256 KiB at most, checked, kept for the session when good
   and asked again after a bad answer. The family name is a-z, 0-9 and "-" only, so no address is built from anything else. It never throws.
 - **The page** (`pages/about.tsx`): a bundled `about` (the old way, the Kokoro, Pocket TTS and Chatterbox pages in `families.ts`) shows at once; a family

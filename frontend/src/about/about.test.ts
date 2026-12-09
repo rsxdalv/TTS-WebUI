@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FAMILIES } from "../data/families";
 import { MODEL_GROUPS } from "../data/models";
@@ -7,6 +9,7 @@ import type { AudioCppModel } from "../functions/audioCppModels";
 import { auxOf, mergeModelsAndEngines } from "../functions/merged";
 import { clearAboutCache, fetchAbout, MAX_ABOUT_BYTES } from "./library";
 import { parseAbout } from "./schema";
+import { SpaceDemo } from "./SpaceDemo";
 
 const LIB = path.join(__dirname, "..", "..", "public", "about-library");
 const good = () => JSON.parse(fs.readFileSync(path.join(LIB, "bark.json"), "utf8"));
@@ -43,6 +46,35 @@ describe("parseAbout", () => {
 
   it("refuses what is not an object", () => {
     for (const v of [null, [], "x", 3]) expect(parseAbout(v, "bark").ok).toBe(false);
+  });
+});
+
+describe("an embedded demo", () => {
+  const embed = { label: "Demo", src: "https://someone-demo.hf.space/" };
+
+  it("takes a Hugging Face Space", () => {
+    expect(parseAbout({ ...good(), embed }, "bark")).toMatchObject({ ok: true, about: { embed } });
+  });
+
+  it.each([
+    "http://someone-demo.hf.space/",
+    "https://hf.space/",
+    "https://huggingface.co/spaces/someone/demo",
+    "https://someone-demo.hf.space.example.com/",
+    "https://someone-demohf.space/",
+    "https://u:p@someone-demo.hf.space/",
+    "https://someone-demo.hf.space:8443/",
+    "https://example.com/@someone-demo.hf.space/",
+    "javascript:alert(1)",
+  ])("refuses %s", (src) => {
+    expect(parseAbout({ ...good(), embed: { ...embed, src } }, "bark")).toMatchObject({ ok: false, error: expect.stringContaining("embed") });
+  });
+
+  it("makes no frame, so asks nothing of Hugging Face, before the user does", () => {
+    const html = renderToStaticMarkup(createElement(SpaceDemo, { embed }));
+    expect(html).not.toContain("<iframe");
+    expect(html).not.toContain("hf.space");
+    expect(html).toContain("is sent there");
   });
 });
 

@@ -81,7 +81,12 @@ func newAudioCpp(core *Core) http.Handler {
 			}
 			body, contentType = b, "application/json"
 		}
-		resp, err := core.do(r.Context(), r.Method, path, bytesReader(body), contentType)
+		call := core.do
+		switch path {
+		case "/api/audiocpp/speech", "/api/audiocpp/process", "/api/audiocpp/transcribe":
+			call = core.doRun
+		}
+		resp, err := call(r.Context(), r.Method, path, bytesReader(body), contentType)
 		if err != nil {
 			coreError(w, err)
 			return

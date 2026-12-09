@@ -2,7 +2,7 @@
   "version": 1,
   "family": "stable-audio",
   "tagline": "Stability AI's open-weight models that make music and sound effects from a text prompt.",
-  "summary": "Stable Audio is Stability AI's family of latent diffusion models that make music and sound effects from an English text prompt, as 44.1 kHz stereo. Stable Audio 3 (May 2026) has three open-weight models, which can also rework a clip, inpaint part of it or continue it: Small SFX (sound effects) and Small Music (433M parameters, up to 120 seconds, built to run on a CPU; 2.3 GB as safetensors, 1.7 GB as a Q8 GGUF) and Medium (1.4B, up to 380 seconds, a CUDA GPU with FlashAttention 2 in the reference code; 9.2 GB as safetensors, 3.6 GB as a Q8 GGUF). Large (2.7B) is only available through Stability AI's API or an enterprise license. The earlier Stable Audio Open 1.0 makes up to 47 seconds (a 4.9 GB checkpoint) and Open Small up to 11 seconds (1.7 GB); their model cards say they cannot make realistic vocals, are better at sound effects than music and were trained on English descriptions. In this app the Python extension is built on stable-audio-tools and runs Stable Audio Open 1.0 or community fine-tunes. Stable Audio 3 is in the audio.cpp catalog (GGUF files that need no Hugging Face login) but cannot be installed from the app yet. The code repositories are MIT-licensed; the weights are under the Stability AI Community License.",
+  "summary": "Stable Audio is Stability AI's family of latent diffusion models that make music and sound effects from an English text prompt, as 44.1 kHz stereo. Stable Audio 3 (May 2026) has three open-weight models, which can also rework a clip, inpaint part of it or continue it: Small SFX (sound effects) and Small Music (433M parameters, up to 120 seconds, built to run on a CPU; 2.3 GB as safetensors, 1.7 GB as a Q8 GGUF) and Medium (1.4B, up to 380 seconds, a CUDA GPU with FlashAttention 2 in the reference code; 9.2 GB as safetensors, 3.6 GB as a Q8 GGUF). Large (2.7B) is only available through Stability AI's API or an enterprise license. The earlier Stable Audio Open 1.0 makes up to 47 seconds (a 4.9 GB checkpoint) and Open Small up to 11 seconds (1.7 GB); their model cards say they cannot make realistic vocals, are better at sound effects than music and were trained on English descriptions. In this app the Python extension is built on stable-audio-tools and runs Stable Audio Open 1.0 or community fine-tunes. Stable Audio 3 runs on audio.cpp from GGUF files that need no Hugging Face login: install Small SFX, Small Music or Medium and use the Stable Audio 3 studio page. Powered by Stability AI. The code repositories are MIT-licensed; the weights are under the Stability AI Community License.",
   "facts": [
     "Music and sound effects",
     "English prompts",
@@ -17,6 +17,7 @@
     "Official weights are gated on Hugging Face",
     "by Stability AI"
   ],
+  "embed": { "label": "Stable Audio 3 demo (Stability AI)", "src": "https://stabilityai-stable-audio-3.hf.space/" },
   "links": [
     {
       "kind": "demo",

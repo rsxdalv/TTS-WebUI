@@ -15,13 +15,48 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 )
 
 //go:embed catalog.json
 var embedded []byte
 
-// Embedded is the catalog that is compiled in.
-func Embedded() (*Catalog, error) { return Load(embedded) }
+// Embedded is the catalog that is compiled in, with each package's "offer" saying whether
+// the app installs it.
+func Embedded() (*Catalog, error) {
+	c, err := Load(embedded)
+	if err != nil {
+		return nil, err
+	}
+	c.offerWhatTheAppInstalls()
+	return c, nil
+}
+
+// The file's own "offer" is the generator's rule (a family's default GGUF package). The
+// app installs less than that (only the tasks it can run, nothing withheld as broken) and a
+// few packages more, so its own model list decides.
+func (c *Catalog) offerWhatTheAppInstalls() {
+	installed := map[string]bool{}
+	for _, m := range audiocpp.Models {
+		id := m.Source // a hand-written model names its package here
+		if id == "" {
+			id = strings.TrimPrefix(m.Package, "audiocpp_")
+		}
+		installed[id] = true
+	}
+	for i := range c.Families {
+		for j := range c.Families[i].Packages {
+			p := &c.Families[i].Packages[j]
+			switch {
+			case installed[p.ID]:
+				p.Offer, p.Why = true, ""
+			case p.Offer:
+				p.Offer, p.Why = false, "the app does not install this model"
+			}
+		}
+	}
+}
 
 // The catalog is the file audiocpp-models -all writes; only what the searcher shows is read.
 type Catalog struct {

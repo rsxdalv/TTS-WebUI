@@ -113,7 +113,11 @@ export function makeActions(d: ActionDeps) {
     // The app's own engines take a missing field, not a null one (the built-in pages send undefined as nothing).
     const sent = Object.fromEntries(Object.entries(body ?? d.getState()).filter(([k, v]) => !(ep.omit ?? []).includes(k) && !(ep.legacy && v === null)));
     const res = await d.fetch(ep.url, { method, body: method === "GET" ? undefined : JSON.stringify(sent) });
-    if (!res.ok) throw new Error(`ext:${fn}: ${res.status} ${res.statusText}`.trim());
+    if (!res.ok) {
+      // The host's engine routes say what the engine said in a header (URL-encoded).
+      const said = res.headers?.get("X-Engine-Error");
+      throw new Error(`ext:${fn}: ${said ? decodeURIComponent(said) : `${res.status} ${res.statusText}`}`.trim());
+    }
     const text = await res.text();
     const json: unknown = text ? JSON.parse(text) : null;
     if (ep.legacy) return { history: json };
@@ -242,11 +246,13 @@ export function makeActions(d: ActionDeps) {
 // ------------------------------------------------------------------ hook
 
 const NO_VALUES: Record<string, unknown> = {};
+/** Page state that is not saved with the page's settings: a field with one of these names holds a secret. */
+const NEVER_STORED = ["token"];
 
 /** Builds the runtime of one page. */
 export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const initial = React.useMemo(() => page.state as Record<string, any>, [page]);
-  const [state, setStateRaw] = useLocalStorage<Record<string, any>>(options.persist ?? `schema.${page.id}`, initial, undefined, true);
+  const [state, setStateRaw] = useLocalStorage<Record<string, any>>(options.persist ?? `schema.${page.id}`, initial, undefined, true, NEVER_STORED);
   const [history, setHistory] = useHistory<any>(page.history ?? page.id);
   const [data, setData] = React.useState<Record<string, unknown>>({});
   const [error, setError] = React.useState("");

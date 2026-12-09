@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 )
 
 const sample = `{
@@ -132,5 +134,27 @@ func TestEmbeddedCatalog(t *testing.T) {
 		if w.Header().Get("Access-Control-Allow-Origin") != "" {
 			t.Error("the merged handler is same-origin: no CORS header")
 		}
+	}
+}
+
+// "installable" means the app installs it: not AuK or VibeASR, which do not run, and the
+// extra packages the app does offer.
+func TestEmbeddedOffersWhatTheAppInstalls(t *testing.T) {
+	c, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, items := c.Search(Query{Offered: true, Limit: 500})
+	got := map[string]bool{}
+	for _, f := range items {
+		if f.Family == "auk" || f.Family == "vibeasr" {
+			t.Errorf("%s is offered", f.Family)
+		}
+		for _, p := range f.Packages {
+			got[p.ID] = true
+		}
+	}
+	if len(got) != len(audiocpp.Models) {
+		t.Errorf("%d packages offered, the app has %d models", len(got), len(audiocpp.Models))
 	}
 }

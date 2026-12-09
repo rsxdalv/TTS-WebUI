@@ -1,12 +1,11 @@
 # Stable Audio 3 (small-sfx, small-music, medium): can we integrate it?
 
-**Verdict: integrate with work, through audio.cpp (CPU or Vulkan, GGUF, no Hugging Face login).** The model family is already in the
-audio.cpp catalog we ship and its GGUF files are on an ungated repo. What is missing is on our side: the platform, the generated list and the
-pages only know the `tts` task. The Python route is possible but second best (gated weights, new dependency set). ONNX is not possible with the
+**Verdict: integrated through audio.cpp (CPU or Vulkan, GGUF, no Hugging Face login).** Small SFX, Small Music and Medium are offered; Small SFX was installed
+and generated from the app's Stable Audio 3 page on 2026-12-09. The Python route is possible but second best (gated weights, new dependency set). ONNX is not possible with the
 runtime we have. License: **conditional commercial use** (free under USD 1M yearly revenue, registration and a visible "Powered by Stability AI"),
 not the plain "Yes" of the pasted table.
 
-Researched 2026-12-06. Nothing was installed, built or downloaded (only READMEs, JSON listings and license pages were read).
+Researched 2026-12-06 (sections 1-3 and the published footprint numbers); wired in `85672c96` and the audio.cpp studio pages; real runs 2026-12-06 and 2026-12-09.
 
 ## 1. License (as of today)
 
@@ -65,7 +64,7 @@ and Medium (`audio_input_kind`, `inpaint_mask_*`), not for the SFX package.
 
 | Engine / backend | Fit | Why (verified) |
 |---|---|---|
-| **audio.cpp** (platform `audiocpp`, v0.9.6, GGML, `cpu` or `vulkan` row) | **Best. Works after wiring.** Small SFX Q8 1.6 GB runs without a GPU by design; Medium may use Vulkan | `stable_audio` is a supported family (`status: supported`, tasks `music`, `sfx`, `edit`, `runtime.tags: gguf`). Its docs: `--task gen --family stable_audio`, small-sfx example with `--duration-seconds 8`. Our code cannot run it yet (section 4) |
+| **audio.cpp** (platform `audiocpp`, v0.9.6, GGML, `cpu` or `vulkan` row) | **Best. Works.** Small SFX Q8 1.6 GB runs without a GPU by design; Medium may use Vulkan | `stable_audio` is a supported family (`status: supported`, tasks `music`, `sfx`, `edit`, `runtime.tags: gguf`). Its docs: `--task gen --family stable_audio`, small-sfx example with `--duration-seconds 8`. Our platform runs it (section 4) |
 | **ONNX platform** (`platforms/onnx`) | **No** | `core/internal/platform/onnx/doc.go`: the platform runs `sherpa-onnx-offline-tts`, one child per clip, CPU, TTS models only. `modelcatalog/tasks.go` has an `audio-gen` label, but that is only a filter name for the list. An SA3 ONNX bundle exists ([SeasonEngine/stable-audio-3-onnx](https://huggingface.co/SeasonEngine/stable-audio-3-onnx)) but it is for the .NET library SeasonAudio (T5Gemma tokenizer, DiT, sampler and decoder in their code), which sherpa cannot run |
 | **Python extension via uv** | **Possible, not recommended first** | `Stability-AI/stable-audio-3` is MIT, `python>=3.10`, `torch==2.7.1`, `transformers>=5.8.0`, installs with `uv sync`; small runs on CPU, medium needs CUDA + flash-attn (not in its lockfile). The existing `tts_webui_extension.stable_audio` (0.2.0) pins a fork of `stable-audio-tools` 0.0.23, `protobuf==4.25.3`, `setuptools<70`: it is an Open 1.0 package and its dependency set very likely clashes with `transformers>=5.8` (clash not tested). SA3 needs a **new** extension (`tts_webui_extension.stable_audio_3`) and a new Gradio endpoint; today's `stableAudioGenerate` in `core/react_ui_backend/gradio.go:835` calls `/stable_audio_generate` with stable-audio-tools' arguments (`init_audio`, `prompt`, ...). Weights need an HF token and accepting the gate; no stable-audio venv exists under `.venvs/` today |
 | sa3.cpp (third party GGML port, [betweentwomidnights/sa3.cpp](https://github.com/betweentwomidnights/sa3.cpp)) | Not needed | Same job as audio.cpp with a second runtime and a multi-file layout (DiT, SAME, conditioner, plus a shared T5Gemma GGUF). Mentioned only because [thepatch/stable-audio-3-small-sfx-GGUF](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) shows smaller quants (Q4_K_M 374 MB total) |
@@ -129,8 +128,7 @@ instruction set was not checked.
 | Python reference code, Small | Probably (PyTorch peak 2.4 GB), **not verified**: needs a torch 2.7.1 build that still supports sm_61 | | CPU fallback works per the README |
 | Python reference code, **Medium** | **No** | the README says Medium requires FlashAttention 2, and FlashAttention-2's own README supports only Ampere, Ada or Hopper GPUs ([README](https://raw.githubusercontent.com/Dao-AILab/flash-attention/main/README.md)); the 1070 is Pascal | n/a |
 
-Bottom line for Rob's box: **Small SFX Q8 (1.68 GB) is the right first target, on CPU or Vulkan, through audio.cpp.** It fits with room to spare; the speed is the only unknown, to be
-measured in the smoke run (step 5 of the next steps). Medium is a maybe via audio.cpp Vulkan Q8 and a no via Python.
+Bottom line for Rob's box: **Small SFX Q8 (1.68 GB) on Vulkan, through audio.cpp.** It fits with room to spare (measured speed in "Verified" below; the estimates in the table above were written before that run). Medium is a maybe via audio.cpp Vulkan Q8 and a no via Python.
 
 ## Verified: a real run of Small SFX Q8 (2026-12-06, branch `epic/sfx`, commit `85672c96`)
 
@@ -159,49 +157,34 @@ Speed (wall time of the whole request; RTF = seconds taken per second of audio):
 Notes: (1) The GPU is about 7x faster than the CPU here, so for this model on this box **Vulkan is the right default**, and it beats the earlier estimate (0.3-1) at its best end. (2) The platform
 writes `threads = NumCPU/2` clamped to 2..8 (`server.go`), i.e. **2 on this 4-core CPU**; 4 threads was 1.75x faster on CPU. A CPU row would want more threads for
 generation models. (3) Peak VRAM and RAM were not measured (no counter was read); the file is 1.6 GB and a 1070 has 8 GB. (4) Small Music and Medium were not run (same family, same options, same code path:
-`stable_audio` spec; Medium Q8 is 3.6 GB, skipped on purpose). (5) The page itself (`frontend/src/pages/audiocpp.tsx`, option fields from the spec) was not opened in a browser in this run; only the platform and server path was.
+`stable_audio` spec; Medium Q8 is 3.6 GB, skipped on purpose). (5) The page was run later, below.
 The model stays installed in `platforms/audiocpp/models/stable_audio_3_small_sfx_q8_0/` (1.6 GB) so nobody has to download it again.
 
-## 4. What is missing in the repo (checked by reading the code)
+**Through the page (2026-12-09, `/audiocpp-ui/stable_audio` on the running dev app, Vulkan):** the page selected the installed Small SFX variant, the "Glass breaking" sound board entry
+set a 3 s length, Generate sent `POST /api/go-data/audiocpp/speech` (200), the player showed the 3 s waveform and History saved the WAV (44.1 kHz stereo, 3.0 s, peak 1.00, RMS 0.095;
+full scale again, possible clipping, not listened to). The player draws only once it is scrolled into view. Nothing on this path needed a fix.
 
-1. **The generated list has no SA3.** `core/internal/platform/audiocpp/models.generated.json` has 62 TTS families and no `stable_audio` (searched the JSON: no "stable"); it is generated with `-tasks tts`
-   (`core/internal/platform/audiocpp/generated.go:21`). The searcher catalog (`modelsearch/catalog.json`) has SA3 but is read-only for the searcher page.
-2. **Small SFX is never "offered".** The generator offers one default package per family; the family default is **Medium Q8 (3.4 GB)**, so
-   `stable_audio_3_small_sfx_q8_0` has `offer: false, why_not: "a variant of the family's default package"`. For SFX the default should be Small SFX
-   (it is what runs without a GPU); the one-per-family rule hides the model Rob asked about. (Rule in `core/cmd/audiocpp-models/main.go`; audio.cpp's own
-   `ui.recommended_package` for the family is also Medium Q8.)
-3. **The platform hardcodes the speech task.** `core/internal/platform/audiocpp/server.go:185` writes `Task: "tts"` for every model into `server.json`; `modelConf`
-   has a `Task` field but `Model` (`models.go`) has none to feed it. audio.cpp's CLI task for SA3 is `gen`; the server config `task` field takes the same
-   names as the CLI (examples show `tts`, `asr`; the docs name `s2s`, `align`, `diar`), so `gen` is the **inferred** value, not run.
-4. **No client for non-speech routes.** `Speak` and friends call `POST /v1/audio/speech` only (`server.go` ~489, 587, 695). Generation goes through
-   `POST /v1/tasks/run` with `{"model": id, "request": {...}}` where `request` uses the CLI's field names: `text`/`prompt`, `negative_prompt`, `duration_sec`,
-   `num_inference_steps` (default 8), `guidance_scale`, `seed`, `sampler_mode` (`pingpong`, `euler`), and for edits `audio_base64` + `audio_input_kind` +
-   `init_noise_level` + `inpaint_mask_start_sec`/`_end_sec`
-   ([api.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/app/server/api.md), [spec](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/stable_audio.json)).
-   Now verified by a real run: the answer is `{"audio": "<Base64 WAV>"}` and the platform (`gen.go`, commit `85672c96`) parses it.
-5. **No page.** `frontend/src/pages/audiocpp.tsx` is a speech page (voice, text, reference clip). SFX needs prompt, negative prompt, duration (default in spec is 120 s: set 3-8 s for SFX),
-   steps, seed, a player and download. This is work package C of `documentation/core-rewrite/AUDIOCPP-ROOT.md` ("Non-TTS tasks"), not yet started.
-6. **Request size.** `max_request_body_bytes` is `1 << 20` (`server.go`): enough for text-to-audio; too small for init/inpaint audio (Base64 WAV), if the music/edit packages are wired later.
-7. **Licence surface.** Nothing in the app shows "Powered by Stability AI" or the Gemma terms. Add to the card and the page when the model is installable.
+## 4. What is in the repo
 
-## 5. Next steps (in order, smallest useful slice first)
+- `models.generated.json` offers `stable_audio_3_small_sfx_q8_0` (task `sfx`), `stable_audio_3_small_music_q8_0` and `stable_audio_3_medium_q8_0` (task `music`).
+- The platform writes the server task per model (`serverTask()`, `gen` for sfx and music), runs them through `POST /v1/tasks/run` (`gen.go`), and checks request options against the spec.
+- Pages: the studio `/audiocpp-ui/stable_audio` (`frontend/src/audiocpp-ui/families/stable_audio.tsx`) and the generic `/audiocpp/<model>`. The studio says "Powered by Stability AI".
+- About page: `frontend/public/about-library/stable-audio.json`, registered in `frontend/src/data/families.ts`; the audio.cpp group `stable-audio` equals the family id, so it links without an extra entry.
 
-1. `core/cmd/audiocpp-models/main.go`: let a run include `sfx` and `music` families and offer **more than one package per family when the variants are different products** (Small SFX vs Medium are separate models, not quantisations); at least add an override/pin list so `stable_audio_3_small_sfx_q8_0` is offered. Regenerate `models.generated.json` (command in `generated.go:21`, with `-tasks tts,sfx` or similar: check the flag's syntax in `main.go` first).
-2. `core/internal/platform/audiocpp/models.go` + `generated.go`: add `Task` to `Model` (from the family's task, `gen` for sfx/music), use it at `server.go:185`; keep "tts" as default so Kokoro/Pocket do not change.
-3. `core/internal/platform/audiocpp/server.go` + `handler.go`: a `Generate` method posting to `/v1/tasks/run`, returning WAV bytes; `core/react_ui_backend/core_audiocpp.go`: a `POST generate` route next to `speech` (same 8 MiB limit, same switch).
-4. `frontend/src/pages/audiocpp.tsx` (or a new `audiocppSfx.tsx`): the SFX form, only for models whose task is `sfx`/`music`; license line and "Powered by Stability AI" on the card (`core/internal/serverpy/extcatalog/audiocpp.go`, `audioDerived`).
-5. One real smoke run with the 1.6 GB `stable_audio_3_small_sfx_q8_0` ("footsteps on gravel, close perspective", 4 s): confirm the `gen` task value, the response shape, the sample rate (expected 44.1 kHz stereo) and the CPU time on this machine. Keep Rob's installed models (`AUDIOCPP_REAL_KEEP=1`), do not loop downloads.
-   **About page wiring (checked, nothing to add today):** the page `frontend/public/about-library/stable-audio.json` is already registered in `frontend/src/data/families.ts`
-   (`LIBRARY_FAMILIES` row `["stable-audio", "Stable Audio", "audio-music-generation", ["stable_audio"]]`: the Python extension joins by the package). The audio.cpp build joins by its group:
-   `core/internal/platform/audiocpp/build.go` `groupID("stable_audio")` = `stable-audio`, which equals the family id, so once Stable Audio 3 is offered its menu entry gets
-   "About Stable Audio" with no `families.ts` edit (no extra `groups` entry needed). Optional, in `build.go` `familyBuilds`: `"stable_audio": {Of: "tts_webui_extension.stable_audio"}` to list
-   the audio.cpp build under the Python entry instead of as its own entry.
-6. Later, only if wanted: Small Music + init/inpaint (raise `max_request_body_bytes`, send `audio_base64`); a Python `stable_audio_3` extension for people who prefer the reference code (needs HF token UI, work package E in `AUDIOCPP-ROOT.md`).
+## 5. Open (none blocks use)
+
+- **Source clips:** init audio and inpainting are not offered by the page ("What this page cannot do yet").
+- **History** keeps prompt and model for a generation, not duration, seed or steps (the saved JSON of the 2026-12-09 run has none of them).
+- **CPU threads:** `server.go` `config()` uses `NumCPU/2` (2..8) for the whole server, so 2 on this 4-core i5 without hyper-threading, where 4 was 1.75x faster. Left as it is: the setting is shared
+  with every model, `NumCPU` counts logical processors (so half is about the physical cores on hyper-threaded CPUs), and only one CPU and one model were measured. Rob's row is Vulkan, where it matters little.
+- **Gemma terms** (text encoder) are shown on the About page, not on the studio.
+- Small Music and Medium have not been run. The studio marks generated models "not checked in this app" by design (`Verified: false` for every generated entry).
+- A Python `stable_audio_3` extension stays optional (needs an HF token UI).
 
 ## 6. What was not verified
 
 - The SA3 repo's own `LICENSE.md`, `NOTICE`, `LICENSE_GEMMA.md` and the official model cards (gated, 401). The license summary comes from the 2024 Community License text plus audio.cpp's and the GGUF mirrors' statements.
-- Still open: that the GGUF bundles the text encoder (it works from one file, so it must), output quality by ear, peak VRAM/RAM, Small Music and Medium runs, the page in a browser. Verified now: `task: "gen"`, the `/v1/tasks/run` answer, speed on CPU and Vulkan.
+- Output quality by ear, peak VRAM and RAM, Small Music and Medium runs.
 - The dependency clash between the old extension and `transformers>=5.8` (inferred from pins).
 
 ## Sources

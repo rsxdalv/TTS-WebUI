@@ -22,9 +22,9 @@ Nobody has listened to anything, and neither quality nor speed was judged.
 **Every installable model has its own studio page** at `/audiocpp-ui/<family>` (112 models, 108 families, none missing).
 What that does not mean:
 
-- The studios were checked in a browser against faked server answers only. These runs called the app's Go code, not the pages, so no studio has been used with a real model.
+- The studios were checked in a browser against faked server answers only. These runs called the app's Go code, not the pages. Since then, five studios have been run with real models (LAB-191).
 - Speech-to-text transcripts stay in the browser; they are not saved to History. Limits are in `documentation/audiocpp-studios/stt.md`.
-- A run is cut off at 10 minutes (LAB-175).
+- A run was cut off at 10 minutes; fixed since (5b409886).
 - One runner's note says there is no speech-to-text screen. That is wrong: its branch did not carry the pages.
 
 ## Changed because of this run (commit af8ec1f4)

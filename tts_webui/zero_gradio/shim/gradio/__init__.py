@@ -209,7 +209,7 @@ def _typed_props(kind: str, props: dict) -> dict:
 _LIST_PROPS = ("elem_classes", "sources")
 
 
-def _dataframe_value(v, headers=None):
+def _dataframe_value(v, headers=None, ncols=None):
     """A Dataframe's value as /config holds it: {headers, data, metadata}."""
     if isinstance(v, dict) and "data" in v:
         return {
@@ -227,7 +227,8 @@ def _dataframe_value(v, headers=None):
         v = v.tolist()
     rows = [list(r) if isinstance(r, (list, tuple)) else [r] for r in (v or [])]
     if headers is None:
-        headers = [str(i + 1) for i in range(len(rows[0]))] if rows else []
+        n = len(rows[0]) if rows else (ncols or 0)
+        headers = [str(i + 1) for i in range(n)]
     return {"headers": list(headers), "data": rows, "metadata": None}
 
 
@@ -898,12 +899,23 @@ def _from_wire(comp: "_Block | None", v: Any):
     kind = getattr(comp, "_type", None)
     if v is None:
         return v
+    if kind == "number":
+        return _round_to_precision(v, comp.props.get("precision"))
+    if kind in ("dropdown", "radio") and comp.props.get("type") == "index":
+        values = [
+            c[1] if isinstance(c, (list, tuple)) else c
+            for c in comp.props.get("choices") or []
+        ]
+        pick = lambda x: values.index(x) if x in values else None  # noqa: E731
+        return [pick(x) for x in v] if isinstance(v, list) else pick(v)
     if kind == "audio":
         return _audio_input(comp, v)
     if kind == "image":
         return _image_input(comp, v)
     if kind == "video":
-        return _checked_path(comp, v, "a video")
+        return _checked_path(
+            comp, v.get("video", v) if isinstance(v, dict) else v, "a video"
+        )
     if kind == "dataframe":
         return _dataframe_input(comp, v)
     if kind != "file":
@@ -925,15 +937,62 @@ def _from_wire(comp: "_Block | None", v: Any):
 
 
 # what a handler's value becomes on the wire, by component type (the others go through _jsonable)
-_OUT_KINDS = {
-    "audio",
-    "image",
-    "video",
-    "downloadbutton",
-    "gallery",
-    "file",
-    "dataframe",
+_FILE_KINDS = {"audio", "image", "video", "downloadbutton", "gallery", "file"}
+_OUT_KINDS = _FILE_KINDS | {"dataframe", "label"}
+
+
+def _round_to_precision(v, precision):
+    """gr.Number's rounding: none for precision None, an int for 0, else that many decimals."""
+    if precision is None or isinstance(v, bool) or not isinstance(v, (int, float)):
+        return v
+    return int(round(v, 0)) if precision == 0 else round(v, precision)
+
+
+def _plain_out(comp: "_Block", kind: str, v: Any):
+    """What Gradio's own postprocess makes of a value for the components that have no file in them."""
+    if kind == "textbox":
+        return None if v is None else str(v)
+    if kind == "number":
+        return _round_to_precision(v, comp.props.get("precision"))
+    if kind == "slider":
+        v = comp.props.get("minimum", 0) if v is None else v
+        return _round_to_precision(v, comp.props.get("precision"))
+    if kind == "checkbox":
+        return bool(v)
+    if kind == "checkboxgroup":
+        return [] if v is None else v if isinstance(v, list) else [v]
+    if kind == "button":
+        return str(v)
+    if kind == "label":
+        return {} if v is None else _label_value(v)
+    if kind == "dataframe":
+        return _dataframe_value(
+            [] if v is None else v, comp.props.get("headers"), _col_count(comp)
+        )
+    if kind == "json":
+        if isinstance(v, str):
+            import json  # noqa: PLC0415
+
+            return json.loads(v)  # Gradio: the string has to be valid JSON
+        return _jsonable(v)
+    return _jsonable(v)
+
+
+def _col_count(comp: "_Block") -> int:
+    n = comp.props.get("col_count", 3)
+    return int(n[0] if isinstance(n, (list, tuple)) else n)
+
+
+_PLAIN_KINDS = {
+    "textbox",
+    "number",
+    "slider",
+    "checkbox",
+    "checkboxgroup",
+    "button",
     "label",
+    "dataframe",
+    "json",
 }
 
 
@@ -951,29 +1010,32 @@ def _to_wire(comp: "_Block | None", v: Any):
                 and not os.path.isfile(value)
             ):
                 return v
-            return {**v, "value": _convert_out(kind, value)}
+            return {**v, "value": _convert_out(kind, value, comp)}
         return v
-    if kind in _OUT_KINDS and v is not None:
-        return _convert_out(kind, v)
+    if kind in _FILE_KINDS and v is not None:
+        return _convert_out(kind, v, comp)
+    if kind in _PLAIN_KINDS:
+        return _plain_out(comp, kind, v)
     return _jsonable(v)
 
 
-def _convert_out(kind: str, v: Any):
+def _convert_out(kind: str, v: Any, comp: "_Block | None" = None):
+    fmt = (comp.props.get("format") if comp is not None else None) or "webp"
     if kind == "audio":
         return _audio_file(v)
     if kind == "image":
-        return _image_file(v)
-    if kind in ("video", "downloadbutton"):
+        return _image_file(v, fmt)
+    if kind == "video":  # Gradio 5's video value: {video: FileData, subtitles}
+        return {"video": _file_out(v), "subtitles": None}
+    if kind == "downloadbutton":
         return _file_out(v)
     if kind == "file":
         return (
             [_file_out(x) for x in v] if isinstance(v, (list, tuple)) else _file_out(v)
         )
     if kind == "gallery":
-        return _gallery_items(v)
-    if kind == "dataframe":
-        return _jsonable(_dataframe_value(v))
-    return _jsonable(_label_value(v))
+        return _gallery_items(v, fmt)
+    return _plain_out(comp, kind, v) if comp is not None else _jsonable(v)
 
 
 # set by the harness: where an output file goes, and how to name and type it: (bytes, name, mime) -> FileData-like dict
@@ -1002,8 +1064,9 @@ def _file_out(path) -> dict:
     )
 
 
-def _image_file(v) -> dict:
-    """A path, a PIL image or a pixel array -> a PNG (or the file itself) the page can fetch."""
+def _image_file(v, fmt: str = "webp") -> dict:
+    """A path, a PIL image or a pixel array -> an image the page can fetch: the file itself for a path, else encoded in `fmt`
+    (Gradio's own default is webp)."""
     import io  # noqa: PLC0415
 
     if isinstance(v, (str, os.PathLike)):
@@ -1017,11 +1080,12 @@ def _image_file(v) -> dict:
             arr = np.clip(arr * (255 if arr.size and arr.max() <= 1 else 1), 0, 255)
         v = PILImage.fromarray(arr.astype("uint8"))
     buf = io.BytesIO()
-    v.save(buf, format="PNG")
-    return _sink(buf.getvalue(), "image.png", "image/png")
+    v.save(buf, format=fmt)
+    ext = "jpeg" if fmt.lower() in ("jpg", "jpeg") else fmt.lower()
+    return _sink(buf.getvalue(), f"image.{ext}", f"image/{ext}")
 
 
-def _gallery_items(v) -> list:
+def _gallery_items(v, fmt: str = "webp") -> list:
     """Gradio 5's gallery value: [{image | video: FileData, caption}]."""
     out = []
     for x in (
@@ -1043,7 +1107,7 @@ def _gallery_items(v) -> list:
         ):
             out.append({"video": _file_out(x), "caption": caption})
         else:
-            out.append({"image": _image_file(x), "caption": caption})
+            out.append({"image": _image_file(x, fmt), "caption": caption})
     return out
 
 
@@ -1062,7 +1126,9 @@ def _audio_file(v) -> dict:
         sr, arr = v
         arr = np.asarray(arr)
         if arr.dtype.kind == "f":
-            arr = (np.clip(arr, -1, 1) * 32767).astype("<i2")
+            # Gradio normalizes float audio by its peak (to avoid clipping); so do we
+            peak = np.abs(arr).max() if arr.size else 0
+            arr = (arr / peak * 32767).astype("<i2") if peak else arr.astype("<i2")
         arr = arr.astype("<i2", copy=False)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:

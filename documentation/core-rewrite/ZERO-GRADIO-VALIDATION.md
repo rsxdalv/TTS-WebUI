@@ -95,6 +95,23 @@ process, not one per browser session; `SelectData` handlers get an empty event (
 `gr.make_waveform` does not exist in Gradio 5.50 either. 6 of the passes were built with permissive stubs (bark, gpt_sovits, index_tts, mms, parakeet, piper_tts):
 a stub that is callable can look like a callable `value=`, so those rows are the first to re-check with the real model libraries. Some passes are small tabs.
 
+### L2, wire parity (2026-12-09)
+
+`zg/wire_*.py` in zero-gradio runs 41 cases through real Gradio's own `preprocess` / `postprocess` (no server, no handler) and the shim's `_from_wire` / `_to_wire`, and compares
+what the function receives and what goes on the wire (files by name and content, arrays by dtype, shape and content). The first run agreed on 11 of 33 cases; the shim now agrees on
+**39 of 41, with 2 known differences** and a CI job that fails nothing but shows the table (`wire.md` in the run's `matrix` artifact). Coverage is measured against the catalog: the 24
+wire-relevant component configurations (type plus the values of `type`, `format`, `file_count`, `precision`, `multiselect`, `allow_custom_value`) that the 55 extensions use are all covered by a case.
+
+Fixed in the shim because of it: `Textbox` returns `str(value)`; `Number` and `Slider` round to their `precision` and a `Slider`'s `None` is its minimum; `Checkbox` `None` is `False`,
+`CheckboxGroup` `[]`, `Label` `{}`; `Button` shows `str(value)`; `Dropdown`/`Radio` with `type="index"` give the index; a JSON string must be valid JSON; an empty `Dataframe` has default
+headers (or its own); a `Video` is `{video, subtitles}`; an `Image` or `Gallery` item made from pixels is encoded as Gradio does (webp, or its `format=`); float audio is normalized by its peak.
+The last two change what a user hears and sees against the shim's earlier behavior (peak-normalized instead of clipped; webp instead of PNG): they are Gradio's, deliberately, because the
+extensions were written against it.
+
+**The two known differences** (kept, listed in every report): Gradio refuses a Dropdown or Radio value that is not in its choices; the shim has no per-session state for choices a handler
+changed with `gr.update`, so refusing would reject valid values after a "refresh models" click. **Not covered by a case yet:** `Video` and `Audio` inputs that need `ffmpeg`, microphone/webcam
+sources, streaming, `gr.Progress`/`gr.Info` events (L3), and `mime_type` (Gradio fills it in when it serves a file, so it is not compared).
+
 ## Design: functional IO
 
 The existing pieces already have the right seams; they need to be named and made data.

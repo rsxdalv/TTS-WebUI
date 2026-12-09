@@ -91,6 +91,15 @@ describe("the components the shim gained", () => {
     expect(html.match(/flex flex-row/g) ?? []).toHaveLength(0);
   });
 
+  it("a video is held as {video, subtitles} as Gradio 5 sends it, an image as the file", async () => {
+    const e = await loaded();
+    e.values.set(11, { video: { path: "/tmp/v.mp4", url: "/gradio_api/file/ab/v.mp4", orig_name: "v.mp4", meta: { _type: "gradio.FileData" } }, subtitles: null });
+    e.values.set(10, { path: "/tmp/i.webp", url: "/gradio_api/file/cd/i.webp", orig_name: "i.webp", meta: { _type: "gradio.FileData" } });
+    const html = renderToStaticMarkup(<Page engine={e} />);
+    expect(html).toMatch(/<video[^>]*src="[^"]*v\.mp4"/);
+    expect(html).toMatch(/<img[^>]*src="[^"]*i\.webp"/);
+  });
+
   it("a download button is a link to the file once there is one", async () => {
     const e = await loaded();
     e.values.set(12, { path: "/tmp/out.zip", url: "/gradio_api/file/ab/out.zip", orig_name: "out.zip", meta: { _type: "gradio.FileData" } });

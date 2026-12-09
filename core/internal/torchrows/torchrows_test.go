@@ -163,3 +163,57 @@ func TestNVIDIALegacyInstallsCu126WithoutXformers(t *testing.T) {
 		t.Errorf("choices %v", Choices("windows"))
 	}
 }
+
+// Detect decides from the CUDA compatibility table: the main row's build, else the
+// legacy row's, else CPU.
+func TestDetectFollowsTheCompatibilityTable(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	cases := []struct {
+		name, smiLine string
+		want          gpu.Label
+		reason        string // a part of the reason, if one is checked
+	}{
+		{"Kepler has no build at all", "NVIDIA Tesla K80, 3.7", gpu.CPU, "Tesla K80 (Kepler, compute capability 3.7): no torch CUDA build has kernels for it, so CPU is proposed"},
+		{"Kepler GT 710", "NVIDIA GeForce GT 710, 3.5", gpu.CPU, "Kepler"},
+		{"Maxwell", "NVIDIA GeForce GTX 980, 5.2", gpu.NVIDIALegacy, "GTX 980 (Maxwell): cu128 has no kernels for it, so torch cu126 is proposed"},
+		{"Pascal", "NVIDIA GeForce GTX 1070, 6.1", gpu.NVIDIALegacy, ""},
+		{"Volta", "NVIDIA TITAN V, 7.0", gpu.NVIDIALegacy, ""},
+		{"Turing", "NVIDIA GeForce RTX 2070, 7.5", gpu.NVIDIA, ""},
+		{"A100", "NVIDIA A100-SXM4-40GB, 8.0", gpu.NVIDIA, ""},
+		{"RTX 3090", "NVIDIA GeForce RTX 3090, 8.6", gpu.NVIDIA, ""},
+		{"RTX 4090", "NVIDIA GeForce RTX 4090, 8.9", gpu.NVIDIA, ""},
+		{"H100", "NVIDIA H100 80GB HBM3, 9.0", gpu.NVIDIA, ""},
+		{"B200", "NVIDIA B200, 10.0", gpu.NVIDIA, ""},
+		{"RTX 5090", "NVIDIA GeForce RTX 5090, 12.0", gpu.NVIDIA, ""},
+		{"nvidia-smi prints [N/A]", "NVIDIA GeForce RTX 3060, [N/A]", gpu.NVIDIA, ""},
+	}
+	for _, c := range cases {
+		stubSMI(t, map[string]string{"name,compute_cap": c.smiLine + "\n"})
+		d := Detect(context.Background(), "windows", "amd64", smi)
+		if d.Label != c.want {
+			t.Errorf("%s: got %v, want %s", c.name, d, c.want)
+		}
+		if !strings.Contains(d.Reason, c.reason) {
+			t.Errorf("%s: reason %q lacks %q", c.name, d.Reason, c.reason)
+		}
+	}
+}
+
+// Whatever Detect proposes for a card must be a choice the OS can install, and for
+// the NVIDIA ones a row whose build covers the card.
+func TestDetectedNVIDIARowsCoverTheCard(t *testing.T) {
+	smi := func(string) (string, error) { return "nvidia-smi", nil }
+	for _, cap := range []string{"5.0", "6.1", "7.0", "7.5", "8.0", "8.6", "8.9", "9.0", "10.0", "12.0", "12.1"} {
+		stubSMI(t, map[string]string{"name,compute_cap": "NVIDIA test card, " + cap + "\n"})
+		d := Detect(context.Background(), "linux", "amd64", smi)
+		row, err := Default(d.Label, "linux")
+		if err != nil {
+			t.Errorf("cap %s: %s has no row: %v", cap, d.Label, err)
+			continue
+		}
+		b, ok := CUDABuildByTag(row.Name)
+		if !ok || !b.Supports(mustCap(t, cap)) {
+			t.Errorf("cap %s: row %s does not cover the card", cap, row.Name)
+		}
+	}
+}

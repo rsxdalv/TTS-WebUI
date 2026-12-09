@@ -21,6 +21,7 @@ const (
 	TorchVersion    = "2.11.0"
 	CUDAVersion     = "12.8"
 	CUDATag         = "cu128"
+	LegacyCUDATag   = "cu126"   // the build of the NVIDIALegacy row: Maxwell, Pascal and Volta
 	ROCmTag         = "rocm7.2" // ROCM_VERSION_TAG["2.11.0"]
 	XformersVersion = "0.0.35"  // NVIDIA only
 
@@ -59,10 +60,10 @@ var rows = []Row{
 		// (cards below compute capability 7.5, which Detect proposes for them), and an
 		// entry can ask for it with "torch": "cu126" in extensions.json. No xformers:
 		// its wheel is for cu128.
-		Name: "cu126",
-		Packages: []string{"torch==" + TorchVersion + "+cu126", "torchvision",
-			"torchaudio==" + TorchVersion + "+cu126"},
-		IndexURL: "https://download.pytorch.org/whl/cu126",
+		Name: LegacyCUDATag,
+		Packages: []string{"torch==" + TorchVersion + "+" + LegacyCUDATag, "torchvision",
+			"torchaudio==" + TorchVersion + "+" + LegacyCUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + LegacyCUDATag,
 		OS:       []string{"windows", "linux"},
 		ApproxMB: 3000,
 	},
@@ -139,7 +140,7 @@ func Default(l gpu.Label, goos string) (Row, error) {
 	case gpu.NVIDIA:
 		name = CUDATag
 	case gpu.NVIDIALegacy:
-		name = "cu126"
+		name = LegacyCUDATag
 	case gpu.CPU:
 		name = "cpu"
 		if goos == "darwin" {
@@ -216,19 +217,17 @@ var smiQuery = func(ctx context.Context, smi, fields string) (string, error) {
 	return string(out), err
 }
 
-// detectNVIDIA reads the first GPU. It decides "older than Turing" from the
-// compute capability nvidia-smi reports (compute_cap, drivers since about 2022);
-// when the driver is too old to answer, from the card's name.
+// detectNVIDIA reads the first GPU. It decides from the compute capability
+// nvidia-smi reports (compute_cap, drivers since about 2022) and the CUDA
+// compatibility table (cudabuilds.go); when the driver is too old to answer, from
+// the card's name.
 func detectNVIDIA(ctx context.Context, smi string) (Detected, bool) {
 	if out, err := smiQuery(ctx, smi, "name,compute_cap"); err == nil {
 		line := strings.TrimSpace(strings.SplitN(out, "\n", 2)[0])
 		if i := strings.LastIndex(line, ","); i > 0 {
 			name, cap := strings.TrimSpace(line[:i]), strings.TrimSpace(line[i+1:])
 			if name != "" {
-				if gpu.ComputeCapBelowCU128(cap) {
-					return legacy(name, gpu.Family(cap)), true
-				}
-				return Detected{gpu.NVIDIA, name}, true
+				return detectByCap(name, cap), true
 			}
 		}
 	}
@@ -243,8 +242,28 @@ func detectNVIDIA(ctx context.Context, smi string) (Detected, bool) {
 	return Detected{}, false
 }
 
+// detectByCap proposes the row whose CUDA build has kernels for the card: the main
+// row's, else the legacy row's, else none. A card no build covers (Kepler) gets CPU,
+// not a torch that reports CUDA as available and then fails on the first kernel.
+// A capability that is not a number (nvidia-smi prints [N/A] on some setups) is not
+// held against the card: it gets the main row, as it always did.
+func detectByCap(name, cap string) Detected {
+	c, ok := ParseCap(cap)
+	if !ok {
+		return Detected{gpu.NVIDIA, name}
+	}
+	if main, ok := CUDABuildByTag(CUDATag); ok && main.Supports(c) {
+		return Detected{gpu.NVIDIA, name}
+	}
+	if old, ok := CUDABuildByTag(LegacyCUDATag); ok && old.Supports(c) {
+		return legacy(name, gpu.Family(cap))
+	}
+	return Detected{gpu.CPU, fmt.Sprintf("%s (%s, compute capability %s): no torch CUDA build has kernels for it, so CPU is proposed",
+		name, gpu.Family(cap), cap)}
+}
+
 func legacy(name, family string) Detected {
-	return Detected{gpu.NVIDIALegacy, fmt.Sprintf("%s (%s): cu128 has no kernels for it, so torch cu126 is proposed", name, family)}
+	return Detected{gpu.NVIDIALegacy, fmt.Sprintf("%s (%s): "+CUDATag+" has no kernels for it, so torch %s is proposed", name, family, LegacyCUDATag)}
 }
 
 // DetectHere is Detect for this machine.

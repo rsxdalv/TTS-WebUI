@@ -4,7 +4,7 @@ core/internal/torchrows/cudabuilds.go.
 
     python3 core/scripts/torch-arch-list.py cu126=2.11.0 cu130=2.13.0 ...
 
-For each tag=version it takes the cp310 Linux x86_64 wheel from
+For each tag=version it takes the cp310 Linux x86_64 wheel (old ones are named linux_x86_64) from
 https://download.pytorch.org/whl/<tag>/torch/, reads only torch/lib/libtorch_python.so
 out of it with HTTP range requests (about 30 MB, not the whole 500 MB wheel), and prints the
 architecture list compiled into it: what torch.cuda.get_arch_list() returns. sm_86 is 8.6.
@@ -53,7 +53,7 @@ class HttpFile(io.RawIOBase):
 
 def wheel_url(tag, version):
     page = urllib.request.urlopen(f"https://download.pytorch.org/whl/{tag}/torch/", timeout=60).read().decode()
-    pattern = r'href="([^"]*torch-' + re.escape(version) + r"(?:%2B|\+)" + re.escape(tag) + r'-cp310-cp310-manylinux_2_28_x86_64[^"#]*)'
+    pattern = r'href="([^"]*torch-' + re.escape(version) + r"(?:%2B|\+)" + re.escape(tag) + r'-cp310-cp310-(?:many)?linux[^"#]*x86_64[^"#]*)'
     found = re.findall(pattern, page)
     return found[0] if found else None
 

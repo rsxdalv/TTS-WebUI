@@ -22,6 +22,12 @@ import (
 //     2.14.1; cu128 2.11.0; cu129 2.13.0; cu130 2.11.0, 2.13.0, 2.14.1; cu132 2.13.0.
 //   - Torch: the versions from 2.11.0 up that the index lists for the tag.
 //
+// Kepler, measured the same way on older wheels (cp310, torch 1.11.0 to 2.7.1, tags cu102,
+// cu113, cu116, cu117, cu118): none carries sm_35. They carry sm_37, so an older torch
+// (cu118, up to 2.7.1) would run a Tesla K80 (3.7) but not the common Kepler cards, which
+// are 3.5 (GTX 770/780/Titan, GT 710/730, K20/K40): a 3.7 cubin does not run on a 3.5 card.
+// A torch old enough to carry sm_35 has no cp310 wheel, and the venvs run Python 3.10.
+//
 // Not in the table, because it was not measured: the minimum NVIDIA driver of each
 // build, and whether xformers has a wheel for it (only cu128 does today).
 

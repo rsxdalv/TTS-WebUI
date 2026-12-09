@@ -112,6 +112,30 @@ extensions were written against it.
 changed with `gr.update`, so refusing would reject valid values after a "refresh models" click. **Not covered by a case yet:** `Video` and `Audio` inputs that need `ffmpeg`, microphone/webcam
 sources, streaming, `gr.Progress`/`gr.Info` events (L3), and `mime_type` (Gradio fills it in when it serves a file, so it is not compared).
 
+### L3, runtime parity (2026-12-09)
+
+`zg/l3_run.py` builds each extension's tab, replaces **every handler with a stub** (it records what it was handed, reports one notice and one progress step, and returns a value of
+the right kind for each output; a generator handler yields twice), serves it, and makes two calls per event: real Gradio the way the browser does (`/queue/join` and the session's event
+stream), the shim by its call API. Nothing of the extension's own handler code runs. The answers are reduced to the same plain form and compared: what the function received after
+preprocessing, the answer (as the effective update of each component), the notices, the progress steps, how many partial answers a generator streamed, and whether it failed. One run of the
+whole catalog compares 874 calls.
+
+What the first runs found, and the shim now does (and the page, where it matters): a `gr.State` is a slot in the call's data and a `null` in the answer (Gradio's own call API refuses a call
+without it; the state's value stays in the harness); a generator streams one partial answer per yield and the page shows each; `gr.Slider(0, 10, 5)`, `gr.Code(v, lang)`, `gr.DownloadButton(label, v)` and
+`gr.Tab(label, visible, interactive)` keep every positional argument (a slider's maximum was lost); `preprocess=False` / `postprocess=False` events hand over and send values as they are (a file
+the page names must still be one the upload route stored); a `File` refuses a file outside its `file_types`, a `Number` a value outside its range; a `Dataframe` shows no more headers than
+its data has columns; `gr.Examples` keeps `visible=`. L1 got stricter for the same reason: it now fails a prop the extension passed that the shim dropped (real Gradio keeps `constructor_args`);
+the first L3 run's slider bug would have been caught there.
+
+| run | L3 pass | diff | calls compared |
+|---|---|---|---|
+| first | 37 | 12 | 874 |
+| stubs that return layout updates, uploads of an allowed type, numbers in range, ffmpeg, and the shim fixes above | 45 | 4 | 874 |
+
+**Known differences, kept and reported:** `Audio(streaming=True)` outputs (Gradio streams HLS chunks; the shim hands over the finished file, so chatterbox and gpt_sovits answer with a
+playable clip, not a stream), and a Dropdown/Radio value outside its choices (L2). **Not covered:** the real model, side effects, `queue` and `concurrency_limit` behavior, `Video` inputs
+(they need ffmpeg to convert), cancellation, `gr.Request`/`gr.SelectData` data (the call API carries none), several browser sessions at once (the shim has one `State` per process).
+
 ## Design: functional IO
 
 The existing pieces already have the right seams; they need to be named and made data.

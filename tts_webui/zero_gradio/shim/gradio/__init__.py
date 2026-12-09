@@ -497,7 +497,7 @@ def Examples(
         type="tuple",
         samples_per_page=examples_per_page,
         sample_labels=example_labels,
-        **({} if visible else {"visible": False}),
+        visible=visible,
     )
 
     def load(index):

@@ -24,7 +24,7 @@ Posture for the app (facts, not legal advice): the user accepts the terms on hug
 
 | Piece | Where |
 |---|---|
-| Extension | repo `rsxdalv/tts_webui_extension.stable_audio`, local clone `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio`, version 0.3.0 (4 commits ahead of `origin/main`). Built on the fork wheel `stable-audio-tools 0.0.23`; pins `tensorboard<2.17` and `sentry-sdk<2` |
+| Extension | repo `rsxdalv/tts_webui_extension.stable_audio`, local clone `C:\Users\admin\Desktop\tts-webui-extension-repos\tts_webui_extension.stable_audio`, version 0.3.0 (5 commits ahead of `origin/main`, not pushed). Built on the fork wheel `stable-audio-tools 0.0.23`; pins `tensorboard<2.17` and `sentry-sdk<2` |
 | Catalog entry | `extensions.json` (`requirements`: the extension's `@main` on GitHub) |
 | Host routes | `/api/gradio/stable_audio_{generate,status,load_model,unload_model,download}` (`gradio.go`, `gradio_engines.go`, allowlist in `ext_pages.go`) |
 | Page | shipped by the extension (`ui/`), source also in `frontend/examples/ext-page-stable-audio-react/`: model list, Load (applies the model's steps, CFG, sampler and length), Unload, half precision, status and last-run line, repository and token with Download, licence note with "Powered by Stability AI" |

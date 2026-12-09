@@ -208,6 +208,10 @@ func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model st
 			return
 		}
 	}
+	if s.speaksLocally(r.Context(), model) {
+		s.speakLocal(w, r, model, body)
+		return
+	}
 	s.noModel(w, model)
 }
 
@@ -232,6 +236,10 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 		}
 		if ok {
 			s.forwardTo(w, r, reg, nil, false)
+			return
+		}
+		if s.speaksLocally(r.Context(), model) {
+			s.localVoices(w, r, model)
 			return
 		}
 	}
@@ -266,6 +274,9 @@ func (s *Server) modelIDs(r *http.Request) []string {
 	}
 	for _, reg := range s.liveRegistrations() {
 		add(reg.Model)
+	}
+	for _, id := range s.localSpeakers(r.Context()) {
+		add(id)
 	}
 	return ids
 }

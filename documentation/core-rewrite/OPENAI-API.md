@@ -105,6 +105,19 @@ Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`
 entry has no `openai_model` yet, so a stopped Kokoro is a 404 until it is started. The other engines
 have no adapter.
 
+## ONNX models (2026-12-09)
+
+Installed sherpa-onnx models are served by the core itself, named by their package id (`onnx:<archive name>`).
+
+- **Speech:** a model no engine registers or can be started for is looked up among the installed ONNX speech
+  models. The voice is a speaker number; anything else (`alloy`) is speaker 0. The answer is a whole WAV, also
+  when a stream is asked; other formats are converted as above. Models that need a reference clip are not offered.
+  They are listed by `/v1/models` and `/v1/audio/models`, with voices at `/v1/audio/voices/{model}`.
+- **Transcriptions:** installed ONNX transcribe models join the local ones, after audio.cpp, Whisper first.
+  `language` reaches the families that take one.
+
+Tested with stand-ins only: no request has run a real model through this listener.
+
 ## Transcriptions (`POST /v1/audio/transcriptions`)
 
 Two backends, chosen by the model name:

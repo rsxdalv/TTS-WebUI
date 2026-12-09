@@ -16,7 +16,8 @@ import (
 //
 //	asr-dolphin       --dolphin-model             dolphin
 //	asr-omnilingual   --omnilingual-asr-model     omnilingual
-//	asr-medasr        --medasr                    medasr; also w2v-bert, refused (see below)
+//	asr-medasr        --medasr                    medasr
+//	asr-w2v-bert      --w2v-bert-ctc              w2v-bert (sherpa-onnx v2.0.4 only)
 //	asr-telespeech    --telespeech-ctc            telespeech
 //	asr-zipa          --zipformer-ctc-model       zipa (phone recognizer)
 //	asr-tdnn          --tdnn-model                tdnn (the yesno demo)
@@ -27,10 +28,9 @@ import (
 //	asr-cohere        --cohere-transcribe-*       cohere-transcribe
 //	asr-icefall       --encoder --decoder --joiner  icefall-asr-cv-corpus, icefall-asr-multidataset
 //
-// w2v-bert has no option in v1.13.8 (--medasr and the other CTC options reject it:
-// "Expect model type medasr_ctc. Given: 'w2v-bert-ctc'"). It is listed with that
-// reason in the medasr kind, so that a kind of it would not be one that runs
-// nothing; a newer runtime gets its own kind.
+// w2v-bert has no option in v1.13.8 or v2.0.3 (--medasr and the other CTC options
+// reject it: "Expect model type medasr_ctc. Given: 'w2v-bert-ctc'"); v2.0.4 added
+// --w2v-bert-ctc (testdata/help-v2), so it is its own kind on that engine.
 
 const (
 	roleTokenizer = "Tokenizer" // a folder
@@ -153,14 +153,11 @@ func asrOneModel(name, flag string, match func(modelcatalog.Entry) bool, filePat
 func init() {
 	Register(asrOneModel("asr-dolphin", "dolphin-model", asrHas("-dolphin-"), "model*.onnx"))
 	Register(asrOneModel("asr-omnilingual", "omnilingual-asr-model", asrHas("omnilingual-asr"), "model*.onnx"))
-	medasr := asrOneModel("asr-medasr", "medasr", asrHas("-medasr-", "-w2v-bert-"), "model*.onnx")
-	medasr.Refuse = func(e modelcatalog.Entry) string {
-		if strings.Contains(strings.ToLower(e.Name), "-w2v-bert-") {
-			return "w2v-BERT CTC models need a newer runtime than " + RuntimeVersion + ", which has no option for them"
-		}
-		return refuseFP16Asr(e)
-	}
+	medasr := asrOneModel("asr-medasr", "medasr", asrHas("-medasr-"), "model*.onnx")
 	Register(medasr)
+	w2v := asrOneModel("asr-w2v-bert", "w2v-bert-ctc", asrHas("-w2v-bert-"), "model*.onnx")
+	w2v.Engines = []string{runtimeV204}
+	Register(w2v)
 	Register(asrOneModel("asr-telespeech", "telespeech-ctc", asrHas("telespeech"), "model*.onnx"))
 	// zipa: a CTC phone recognizer, it prints IPA symbols; it loads as a zipformer CTC
 	Register(asrOneModel("asr-zipa", "zipformer-ctc-model", asrHas("-zipa-"), "model*.onnx"))

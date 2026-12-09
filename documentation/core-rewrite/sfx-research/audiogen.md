@@ -110,9 +110,11 @@ Hugging Face search by author `facebook` returns only that one. Other "AudioGen"
 
 So the "Footprint" estimates above are superseded by this table where they differ (LM dtype, VRAM, RTF).
 
-- **Patch:** `patches/audiocraft-torch-attention.patch` (repos `tts_webui_extension.musicgen` and `.magnet`, local only, not pushed): `torch_attention.py` forces audiocraft's `"torch"` backend only when `xformers.ops` fails to import and is called before `get_pretrained` in `musicgen_tab.py::load_model` and `magnet_tab.py::get_model`. The musicgen copy is installed in `.venvs/tts_webui_extension.musicgen`. MAGNeT's copy is **untested** (its models are not cached).
+- **Shipped (2026-12-09):** the fix is on `main` of `rsxdalv/tts_webui_extension.musicgen` (`7114ee1`) and `.magnet` (`050e396`), version **0.1.3**, and installed through the app's install route. Use 0.1.3, not 0.1.2: 0.1.2 (and `patches/audiocraft-torch-attention.patch`, now history) used audiocraft's `"torch"` backend, which turns **any** mask into causal attention and so silently broke MAGNeT's local mask. 0.1.3 keeps audiocraft's xformers code path and supplies `memory_efficient_attention` through PyTorch with the mask; on a small CPU check it matches audiocraft's plain attention (causal, full, local mask; max difference 1.2e-7).
+- **Verified through the app routes** (`POST /api/gradio/...`, 0.1.3): `musicgen-small` 2 s (32 kHz mono), `audiogen-medium` 3 s (16 kHz mono), `magnet-small-10secs` 10 s (32 kHz mono, downloaded for this: 0.84 GB + 0.24 GB). Files are 16-bit WAV. Nobody has listened to them.
+- **Errors on the page:** the host adds `X-Engine-Error` to a failed engine call and extension pages show it (commit `83e6ff22`, covered by tests). The dev app that was running at the time still had an interim build, so this was not seen live: restart it. The older built-in React pages still show nothing.
+- The picker now says AudioGen is non-commercial, with the CC BY-NC 4.0 line under it.
 - Corrections: the cached `musicgen-small` lacked `compression_state_dict.bin` (downloaded now); importing `audiocraft` pip-installs the spaCy model `en_core_web_sm` (about 12 MB) on first use.
-- **Not done:** the page still shows a bare 500 instead of the engine's error text; the fix is not pushed or installed through the app's control port; generation was run directly, not through the app route. The non-commercial notice (CC BY-NC 4.0) is in the About page and above; the picker label is unchanged.
 
 ## Does it run today? (what is known, what is not)
 

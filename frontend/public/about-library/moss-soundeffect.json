@@ -12,6 +12,7 @@
     "Released May 2026",
     "by MOSS AI / OpenMOSS"
   ],
+  "embed": { "label": "MOSS-SoundEffect v2.0 demo (OpenMOSS)", "src": "https://openmoss-team-moss-soundeffect-v2-0.hf.space/" },
   "links": [
     {
       "kind": "demo",

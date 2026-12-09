@@ -17,6 +17,7 @@
     "Official weights are gated on Hugging Face",
     "by Stability AI"
   ],
+  "embed": { "label": "Stable Audio 3 demo (Stability AI)", "src": "https://stabilityai-stable-audio-3.hf.space/" },
   "links": [
     {
       "kind": "demo",

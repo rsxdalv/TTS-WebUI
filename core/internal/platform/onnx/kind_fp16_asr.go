@@ -34,8 +34,11 @@ func refuseFP16Zipformer(e modelcatalog.Entry) string {
 // refuseFP16Nemo: the only fp16 NeMo model (Parakeet TDT 0.6b v2, 1.1 GB) is over the
 // size limit and was not run.
 func refuseFP16Nemo(e modelcatalog.Entry) string {
+	if strings.Contains(e.Name, "nemo-haas-ja") {
+		return "this model needs a newer sherpa-onnx than v1.13.8: it fails to load with vocab_size != output_size (its Kimi Delta Attention TDT decoder; coverage unit, round 2)"
+	}
 	if isFP16Asr(e) {
-		return "this fp16 model was not tried: it is larger than the 1 GB limit"
+		return "this fp16 model was not tried: it is over 1 GB and nobody has run it yet"
 	}
 	return ""
 }
@@ -43,7 +46,7 @@ func refuseFP16Nemo(e modelcatalog.Entry) string {
 // refuseFP16FireRed: FireRed large fp16 (2 GB) is over the size limit and was not run.
 func refuseFP16FireRed(e modelcatalog.Entry) string {
 	if isFP16Asr(e) {
-		return "this fp16 model was not tried: it is larger than the 1 GB limit"
+		return "this fp16 model was not tried: it is over 1 GB and nobody has run it yet"
 	}
 	return ""
 }

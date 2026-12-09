@@ -5,9 +5,11 @@ import { AudioOutput } from "../components/AudioComponents";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { errorText, goGetJson } from "../functions/goData";
 import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
-import { isSpeech, onnxShapeHref, type OnnxEngine as Engine } from "../functions/onnxEngines";
+import { familyTitle, isSpeech, onnxShapeHref, type OnnxEngine as Engine } from "../functions/onnxEngines";
+import { onnxOptionFields, onnxOptions } from "../functions/onnxRun";
+import { OnnxOptions } from "../components/onnx/OnnxOptions";
 import { referenceClip } from "../functions/referenceWav";
-import { choiceOf, familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
+import { familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 import OnnxOverview from "./onnxOverview";
 import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
 
@@ -96,6 +98,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
   const [language, setLanguage] = React.useState("");
   const [reference, setReference] = React.useState("");
   const [referenceText, setReferenceText] = React.useState("");
+  const [optionValues, setOptionValues] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
   const [clip, setClip] = React.useState<Clip | null>(null);
@@ -115,6 +118,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
     setPkg(e.package);
     setVoice(0); // each engine has its own voices
     setLanguage("");
+    setOptionValues({});
   };
 
   const trimmed = text.trim();
@@ -135,6 +139,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
               ? "This model needs the words of the reference clip."
               : "";
   const canGenerate = !busy && trimmed !== "" && !problem;
+  const optionFields = onnxOptionFields(engine);
 
   const generate = async () => {
     if (!canGenerate) return;
@@ -154,6 +159,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
           voice,
           speed: speedValue,
           ...(language ? { language } : {}),
+          options: onnxOptions(optionFields, optionValues),
           ...(engine.reference ? { reference, reference_text: referenceText } : {}),
         }),
       });
@@ -177,7 +183,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
           <select className={field} value={engine.package} onChange={(e) => choose(engines.find((x) => x.package === e.target.value))}>
             {options.map((e) => (
               <option key={e.package} value={e.package}>
-                {folderOf(e) ? `${folderOf(e)![0].toUpperCase()}${folderOf(e)!.slice(1)} (${familyEngines(engines, e).length})` : e.name}
+                {folderOf(e) ? `${familyTitle(folderOf(e)!)} (${familyEngines(engines, e).length})` : e.name}
               </option>
             ))}
           </select>
@@ -201,7 +207,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
               {pick.voiceLabel}
               <select
                 className={field}
-                value={choiceOf(engine)}
+                value={pick.voice}
                 onChange={(e) => choose(pick.pick(engine.language || "other", e.target.value, engine.precision || "default"))}
               >
                 {pick.voices.map((v) => (
@@ -216,7 +222,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
               <select
                 className={field}
                 value={engine.precision || "default"}
-                onChange={(e) => choose(pick.pick(engine.language || "other", choiceOf(engine), e.target.value))}
+                onChange={(e) => choose(pick.pick(engine.language || "other", pick.voice, e.target.value))}
               >
                 {pick.precisions.map((p) => (
                   <option key={p}>{p}</option>
@@ -285,6 +291,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
           </select>
         </label>
       )}
+      <OnnxOptions fields={optionFields} values={optionValues} onChange={(name, v) => setOptionValues((o) => ({ ...o, [name]: v }))} />
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1">
           Voice

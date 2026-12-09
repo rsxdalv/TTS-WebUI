@@ -118,6 +118,9 @@ describe("generationView", () => {
       expect(sourceOf(gen({ _type: "tortoise.v3" }))?.href).toBe("/python/tortoise_tts");
       expect(sourceOf(gen({ _type: "minimax_cloud_tts" }))?.href).toBe("/react/text-to-speech/minimax-tts");
       expect(sourceOf(gen({ _type: "onnx_kokoro" }))?.href).toBe("/onnx");
+      expect(sourceOf(gen({ _type: "onnx_transcribe_whisper" }))).toEqual({ href: "/onnx-transcribe", label: "ONNX transcribe" });
+      expect(sourceOf(gen({ _type: "onnx_process_uvr" }))?.href).toBe("/onnx-process");
+      expect(sourceOf(gen({ _source: { page: "/onnx-analyze" } }))).toEqual({ href: "/onnx-analyze", label: "ONNX analyze" });
       expect(sourceOf(gen({ _type: "mystery" }))).toBeNull();
       expect(sourceOf(gen({}))).toBeNull();
     });

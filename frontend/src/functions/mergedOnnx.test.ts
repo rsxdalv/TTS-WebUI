@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MergedEntry, MergedGroup } from "./merged";
-import { ONNX_REACT, addOnnx, familyEngines, onnxStates, pickers } from "./mergedOnnx";
+import { ONNX_REACT, addOnnx, familyEngines, onnxStates, pickers, onnxBuilds } from "./mergedOnnx";
 import type { OnnxEngine } from "./onnxEngines";
 
 const KITTEN = "tts_webui_extension.kitten_tts";
@@ -160,5 +160,24 @@ describe("pickers", () => {
     expect(p.pick("de_DE")?.package).toBe(thorsten.package);
     expect(p.pick("en_US", "amy, low", "int8")?.package).toBe(amy8.package);
     expect(p.pick("en_US", "amy, low", "fp16")?.package).toBe(amy.package);
+  });
+});
+
+describe("pickers of models named alike", () => {
+  it("tells them apart by their archives, so both can be picked", () => {
+    const a = user("onnx:vits-zh-aishell3", "VITS zh, aishell3", "vits", "zh");
+    const b = user("onnx:vits-icefall-zh-aishell3", "VITS zh, aishell3", "vits", "zh");
+    const p = pickers([a, b], b);
+    expect(p.voices).toEqual(["vits-icefall-zh-aishell3", "vits-zh-aishell3"]);
+    expect(p.voice).toBe("vits-icefall-zh-aishell3");
+    expect(p.pick("zh", "vits-zh-aishell3")?.package).toBe(a.package);
+  });
+});
+
+describe("the voice lists", () => {
+  it("leave out the models of other shapes", () => {
+    const voice = user("onnx:amy", "Amy", "piper", "en_US");
+    const heard = { ...user("onnx:whisper-tiny", "Whisper tiny", "whisper", "en"), shape: "transcribe" as const };
+    expect(onnxBuilds([voice, heard]).flatMap((b) => b.ids)).toEqual(["onnx:amy"]);
   });
 });

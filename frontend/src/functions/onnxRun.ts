@@ -3,7 +3,7 @@
  * (core/internal/platform/onnx/handler_run.go) and how a picked file becomes the
  * WAV it wants.
  */
-import { isSpeech, onnxEngineHref, onnxShapeHref, type OnnxEngine, type OnnxShape } from "./onnxEngines";
+import { onnxHref, type OnnxEngine, type OnnxShape } from "./onnxEngines";
 import { referenceClip, toBase64 } from "./referenceWav";
 
 export type OnnxSegment = { start: number; end: number; label?: string; text?: string };
@@ -106,8 +106,7 @@ export const audioForOnnx = async (file: File, shape: OnnxRunShape): Promise<{ b
 };
 
 /** The page that runs an installed model. */
-export const onnxModelHref = (e: OnnxEngine) =>
-  isSpeech(e) ? onnxEngineHref(e.package) : onnxShapeHref(e.shape!, e.package);
+export const onnxModelHref = onnxHref;
 
 /** The field of one named option. With `choices` it is a list; empty is never sent, so the model's default applies. */
 export type OnnxOptionField = {

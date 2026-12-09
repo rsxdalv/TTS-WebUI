@@ -1,6 +1,6 @@
 import type { MergedEntry, MergedGroup, MergedVariant } from "./merged";
 import { addBuilds, type PlatformBuild } from "./platformBuilds";
-import { onnxEngineHref, type OnnxEngine } from "./onnxEngines";
+import { familyTitle, isSpeech, onnxEngineHref, type OnnxEngine } from "./onnxEngines";
 
 /**
  * The ONNX engines in the merged lists: another build of a model the catalog already has
@@ -8,8 +8,6 @@ import { onnxEngineHref, type OnnxEngine } from "./onnxEngines";
  * like the other variants: "ONNX · React page" (the platform's own page, /onnx/<package>).
  */
 export const ONNX_REACT = "ONNX · React page";
-
-const cap = (s: string) => s.slice(0, 1).toUpperCase() + s.slice(1);
 
 /** The pinned model is "ONNX · React page"; a model installed from the catalog says which one, as several join an entry. */
 const variantLabel = (e: OnnxEngine) => (e.user ? `ONNX · ${e.name}` : ONNX_REACT);
@@ -26,7 +24,7 @@ const firstOf = (list: OnnxEngine[]) => list.find((e) => e.installed) ?? list[0]
 /** One link for a whole family (hundreds of Piper voices, the Kitten sizes): its page picks language, voice or size, and precision. */
 const familyVariant = (family: string, list: OnnxEngine[]): MergedVariant => ({
   id: `onnx-family-${family}`,
-  label: `ONNX · ${cap(family)}`,
+  label: `ONNX · ${familyTitle(family)}`,
   href: onnxEngineHref(firstOf(list).package),
 });
 
@@ -54,19 +52,28 @@ const bySize = (a: string, b: string) => {
 export const pickers = (list: OnnxEngine[], current: OnnxEngine) => {
   const uniq = (xs: string[]) => [...new Set(xs)].sort(bySize);
   const lang = (e: OnnxEngine) => e.language || "other";
+  const build = (e: OnnxEngine) => e.precision || "default";
+  // Two models the catalog names alike (vits-zh-aishell3 and vits-icefall-zh-aishell3) go by their archives,
+  // or only one of them could be picked.
+  const label = (e: OnnxEngine) =>
+    list.some((o) => o.package !== e.package && lang(o) === lang(e) && choiceOf(o) === choiceOf(e) && build(o) === build(e))
+      ? e.package.replace(/^onnx:/, "")
+      : choiceOf(e);
   const inLang = list.filter((e) => lang(e) === lang(current));
-  const ofVoice = inLang.filter((e) => choiceOf(e) === choiceOf(current));
+  const ofVoice = inLang.filter((e) => label(e) === label(current));
   return {
     languages: uniq(list.map(lang)),
     /** What the second picker is called. */
     voiceLabel: current.size ? "Size" : "Model voice",
-    voices: uniq(inLang.map(choiceOf)),
-    precisions: uniq(ofVoice.map((e) => e.precision || "default")),
+    voices: uniq(inLang.map(label)),
+    /** The chosen one of `voices`. */
+    voice: label(current),
+    precisions: uniq(ofVoice.map(build)),
     /** The engine for a choice: the same voice and build when it exists, else the nearest. */
     pick: (language: string, voice?: string, precision?: string): OnnxEngine | undefined => {
       const l = list.filter((e) => lang(e) === language);
-      const v = voice === undefined ? l : l.filter((e) => choiceOf(e) === voice);
-      const p = precision === undefined ? v : v.filter((e) => (e.precision || "default") === precision);
+      const v = voice === undefined ? l : l.filter((e) => label(e) === voice);
+      const p = precision === undefined ? v : v.filter((e) => build(e) === precision);
       return p[0] ?? v[0] ?? l[0];
     },
   };
@@ -82,7 +89,8 @@ export const folderOf = (e: OnnxEngine): string | undefined => e.family || undef
 export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
   const families = new Map<string, OnnxEngine[]>();
   const out: PlatformBuild[] = [];
-  for (const e of engines) {
+  // these lists are of voices: a model of another shape is run from its own page and listed on /onnx
+  for (const e of engines.filter(isSpeech)) {
     const f = folderOf(e);
     if (f) families.set(f, [...(families.get(f) ?? []), e]);
     else
@@ -106,8 +114,8 @@ export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
       variant: familyVariant(family, list),
       buildOf: list.find((e) => e.build_of)?.build_of,
       group: family,
-      groupTitle: cap(family),
-      title: cap(family),
+      groupTitle: familyTitle(family),
+      title: familyTitle(family),
       tags: ["onnx"],
       description: `${list.length} ${list.length === 1 ? "voice" : "voices"}`,
     });

@@ -45,6 +45,33 @@ export const onnxShapeHref = (shape: OnnxShape, pkg: string) => `/onnx-${shape}?
 /** The page of one engine: /onnx/<package>. */
 export const onnxEngineHref = (pkg: string) => `/onnx/${encodeURIComponent(pkg)}`;
 
+/** Where a model is run: its own page for speech, else the page of its shape. */
+export const onnxHref = (e: OnnxEngine) =>
+  isSpeech(e) ? onnxEngineHref(e.package) : onnxShapeHref(e.shape!, e.package);
+
+const FAMILY_TITLES: Record<string, string> = {
+  mms: "MMS",
+  vits: "VITS",
+  melo: "MeloTTS",
+  mimic3: "Mimic 3",
+  zipvoice: "ZipVoice",
+  "pocket-tts": "Pocket TTS",
+  "sense-voice": "SenseVoice",
+  wenet: "WeNet",
+  nemo: "NeMo",
+  vad: "VAD",
+  silero: "Silero",
+  uvr: "UVR",
+};
+
+/** A family as a heading: "piper" -> "Piper", "nemo-parakeet" -> "NeMo parakeet". */
+export const familyTitle = (family: string) => {
+  if (FAMILY_TITLES[family]) return FAMILY_TITLES[family];
+  const [first, ...rest] = family.split(/[-_]/);
+  const head = FAMILY_TITLES[first] ?? first.slice(0, 1).toUpperCase() + first.slice(1);
+  return [head, ...rest].join(" ");
+};
+
 /** One request per page load; a failure is asked again by the next page. */
 let pending: Promise<OnnxEngine[]> | null = null;
 const askOnce = (): Promise<OnnxEngine[]> => {

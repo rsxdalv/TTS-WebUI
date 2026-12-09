@@ -27,7 +27,7 @@ func TestNeedFor(t *testing.T) {
 		"vits-piper-en_US-amy-low.tar.bz2":      {"vits", "v1.13.8", true},
 		"vits-piper-en_US-amy-low-int8.tar.bz2": {"vits", "v1.13.8", true},
 		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "v1.13.8", true},
-		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "", false},
+		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "v1.13.8", true},
 		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "v1.13.8", true},
 		"matcha-icefall-en_US-ljspeech.tar.bz2": {"matcha", "v1.13.8", true},
 		"vits-mms-spa.tar.bz2":                  {"vits", "v1.13.8", true},

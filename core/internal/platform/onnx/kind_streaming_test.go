@@ -38,7 +38,7 @@ func TestStreamingMatchesTheStreamingAssets(t *testing.T) {
 		"sherpa-onnx-lstm-en-2023-02-17.tar.bz2":                                 "streaming",
 		"sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-streaming-240ms.tar.bz2": "streaming",
 		"sherpa-onnx-streaming-zipformer-zh-fp16-2025-06-30.tar.bz2":             "streaming",
-		"sherpa-onnx-conformer-en-2023-03-18.tar.bz2":                            "", // an offline transducer
+		"sherpa-onnx-conformer-en-2023-03-18.tar.bz2":                            "conformer", // an offline transducer, not a streaming one
 		"sherpa-onnx-whisper-tiny.en.tar.bz2":                                    "whisper",
 	} {
 		e := modelcatalog.NewEntry("asr-models", name)

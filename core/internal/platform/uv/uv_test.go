@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -47,6 +48,22 @@ func fakeUV(args []string) int {
 	case "--version":
 		os.Stdout.WriteString("uv " + Version + "\n")
 	case "python":
+		if len(args) > 1 && args[1] == "find" && os.Getenv("UV_FAKE_PYTHON_STRICT") != "" {
+			// Like the real `uv python find --no-python-downloads`: no answer until the install is done.
+			if _, err := os.Stat(filepath.Join(os.Getenv("UV_PYTHON_INSTALL_DIR"), "cpython-"+args[2])); err != nil {
+				os.Stderr.WriteString("error: No interpreter found for Python " + args[2] + "\n")
+				return 2
+			}
+		}
+		if len(args) > 1 && args[1] == "install" {
+			if ms, _ := strconv.Atoi(os.Getenv("UV_FAKE_PYTHON_INSTALL_MS")); ms > 0 { // a slow download
+				time.Sleep(time.Duration(ms) * time.Millisecond)
+			}
+			if strings.Contains(os.Getenv("UV_FAKE_FAIL"), "python-install") {
+				os.Stderr.WriteString("error: download failed\n")
+				return 1
+			}
+		}
 		if len(args) > 1 && args[1] == "find" { // a warning first, as uv prints one when UV_NATIVE_TLS is set
 			os.Stdout.WriteString("warning: The `UV_NATIVE_TLS` environment variable is deprecated\n")
 			// The answer is UV_FAKE_PYTHON when a test sets it, else this program itself.

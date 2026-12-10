@@ -164,6 +164,22 @@ describe("the families", () => {
   });
 });
 
+describe("Magenta RealTime", () => {
+  it("both audio.cpp builds (groups magenta-realtime-2 and -3) get the one family page", () => {
+    for (const [id, name] of [["magenta-realtime-3", "Magenta RealTime 3"], ["magenta-realtime-2", "Magenta RealTime 2"]]) {
+      const m: AudioCppModel = { id: `${id}-base-q8-0`, name: `${name} Base Q8_0 (audio.cpp)`, installed: true, family: id.replace(/-/g, "_"), group: id, group_title: name, task: "music" };
+      const g = mergeModelsAndEngines([{ id: "audio-music-generation", title: "Audio/Music Generation", models: [] }], null, [m]).find((x) => x.id === "audio-music-generation")!;
+      expect(g.entries[0].about).toEqual({ label: "About Magenta RealTime", href: "/about/magenta-realtime" });
+    }
+  });
+  it("the page says what was measured and what was not", () => {
+    const page = JSON.parse(fs.readFileSync(path.join(LIB, "magenta-realtime.json"), "utf8"));
+    expect(page.summary).toContain("3.3 GiB");
+    expect(page.summary).toContain("16.9 GiB");
+    expect(page.caution).toContain("Nobody listened");
+  });
+});
+
 describe("who gets the Bark page", () => {
   it("the Python extension's entry links to it", () => {
     expect(auxOf("tts_webui_extension.bark").about).toEqual({ label: "About Bark", href: "/about/bark" });

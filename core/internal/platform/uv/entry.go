@@ -153,7 +153,16 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	if row.Xformers != "" { // only the cu128 row: the wheel is built for cu128
 		steps = append(steps, uvStep{"torch", append(append([]string{}, pip...), row.Xformers)})
 	}
-	steps = append(steps, uvStep{"requirements", append(append(append([]string{}, pip...), e.Requirements...), strings.Fields(compatibility)...)})
+	reqArgs := append([]string{}, pip...)
+	if len(e.Overrides) > 0 {
+		// uv reads the overrides from a file; it stays in the venv folder as the record of what was applied.
+		path := filepath.Join(venv, "overrides.txt")
+		if err := os.WriteFile(path, []byte(strings.Join(e.Overrides, "\n")+"\n"), 0o644); err != nil {
+			return fail("Failed: %v", err)
+		}
+		reqArgs = append(reqArgs, "--override", path)
+	}
+	steps = append(steps, uvStep{"requirements", append(append(reqArgs, e.Requirements...), strings.Fields(compatibility)...)})
 
 	id := func(group string) string { return e.Package + ":" + group }
 	// The plan is the caller's; a caller that made none is shown the steps as

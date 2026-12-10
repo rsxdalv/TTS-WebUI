@@ -6,15 +6,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/rsxdalv/TTS-WebUI/core/internal/torchrows"
 )
 
 const kyutaiPkg = "tts_webui_extension.kyutai_tts"
 
-// Kyutai TTS needs moshi, which wants torch<2.10 while the torch rows are 2.11: the entry is an own-venv engine that asks for the
-// capped row ("torch_cap"), and sets NO_TORCH_COMPILE (moshi compiles with inductor otherwise, which needs a C++ compiler).
-func TestKyutaiEntryIsAnOwnVenvEngineOnTheCappedTorchRow(t *testing.T) {
+// Kyutai TTS needs moshi, which declares torch<2.10 while the torch rows are 2.11 (moshi ran on 2.11 on the CPU): the entry is an
+// own-venv engine on the normal torch row that tells uv to override moshi's pin ("overrides"), not one on a capped row, and it
+// sets NO_TORCH_COMPILE (moshi compiles with inductor otherwise, which needs a C++ compiler).
+func TestKyutaiEntryIsAnOwnVenvEngineOnTheNormalTorchRowWithMoshisPinOverridden(t *testing.T) {
 	root, err := filepath.Abs("../../../../")
 	if err != nil {
 		t.Fatal(err)
@@ -28,7 +27,7 @@ func TestKyutaiEntryIsAnOwnVenvEngineOnTheCappedTorchRow(t *testing.T) {
 		t.Fatalf("the entry is not in the catalog: %v", err)
 	}
 	for k, want := range map[string]string{
-		"proxy": "native", "openai_model": "kyutai-tts", "torch_cap": torchrows.Cap29, "extension_class": "text-to-speech",
+		"proxy": "native", "openai_model": "kyutai-tts", "torch_cap": "", "extension_class": "text-to-speech",
 		"requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kyutai_tts@main",
 	} {
 		if got := e.Str(k); got != want {
@@ -38,12 +37,12 @@ func TestKyutaiEntryIsAnOwnVenvEngineOnTheCappedTorchRow(t *testing.T) {
 	if env, err := s.EngineEnv(kyutaiPkg); err != nil || strings.Join(env, ",") != "NO_TORCH_COMPILE=1" {
 		t.Errorf("env = %v, %v", env, err)
 	}
-	// what the uv platform is handed: the cap, so no row's torch 2.11 is left for moshi's requirement to replace
+	// what the uv platform is handed: the row's torch stays (no cap) and uv is told to ignore moshi's torch<2.10
 	toks, _ := shellSplit(e.Str("requirements"))
-	if pe := s.platformEntry(e, toks); !pe.Own || pe.TorchCap != "2.9" || pe.TorchRow != "" {
+	if pe := s.platformEntry(e, toks); !pe.Own || pe.TorchCap != "" || pe.TorchRow != "" || len(pe.Overrides) != 1 || pe.Overrides[0] != "torch>=2.2" {
 		t.Errorf("platform entry: %+v", pe)
 	}
-	// no row that has a capped sibling is left without one, and the entry's description does not promise cloning
+	// the entry's description does not promise cloning
 	if d := strings.ToLower(e.Str("description")); !strings.Contains(d, "did not release cloning") {
 		t.Errorf("description must say that cloning from your own audio is not offered: %q", d)
 	}
@@ -87,10 +86,11 @@ func TestKyutaiEntryIsTheSameInTheAppsListAndTheEmbeddedCatalog(t *testing.T) {
 	}
 }
 
-// A catalog layer that does not know "torch_cap" (a fetched or old copy) must not turn the engine into one on the newest torch.
-func TestTorchCapComesFromTheAppsListWhateverTheCatalogLayerSays(t *testing.T) {
+// A catalog layer that does not know "torch_cap" or "overrides" (a fetched or old copy) must not turn the engine into one that the
+// newest torch or a package's own pin breaks.
+func TestTorchCapAndOverridesComeFromTheAppsListWhateverTheCatalogLayerSays(t *testing.T) {
 	s, root := newStore(t)
-	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng.moshi", "Moshi", `"proxy":"native"`, `"torch_cap":"2.9"`)+`]}`)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng.moshi", "Moshi", `"proxy":"native"`, `"torch_cap":"2.9"`, `"overrides":["torch>=2.2"]`)+`]}`)
 	writeFile(t, root, "data/extensions-catalog/lib/extensions.json", `{"tabsInGroups":{"text-to-speech":[`+
 		entry("eng.moshi", "Moshi", `"proxy":"native"`)+`]}}`)
 	e, err := s.find("eng.moshi")
@@ -99,5 +99,23 @@ func TestTorchCapComesFromTheAppsListWhateverTheCatalogLayerSays(t *testing.T) {
 	}
 	if e.Str("torch_cap") != "2.9" {
 		t.Errorf("torch_cap = %q", e.Str("torch_cap"))
+	}
+	if o := entryOverrides(e); len(o) != 1 || o[0] != "torch>=2.2" {
+		t.Errorf("overrides = %v", o)
+	}
+}
+
+func TestEntryOverridesReadsOnlyAListOfSingleLineStrings(t *testing.T) {
+	for js, want := range map[string]int{
+		`{"overrides":["torch>=2.2"," numpy<2.3 "]}`: 2,
+		`{}`:                         0,
+		`{"overrides":"torch>=2.2"}`: 0,
+		`{"overrides":[1]}`:          0,
+		`{"overrides":["a\nb"]}`:     0,
+		`{"overrides":[""]}`:         0,
+	} {
+		if got := entryOverrides(entryOf(t, js)); len(got) != want {
+			t.Errorf("%s: %v", js, got)
+		}
 	}
 }

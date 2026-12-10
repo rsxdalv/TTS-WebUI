@@ -14,9 +14,9 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
-# moshi needs torch>=2.2,<2.10 (and numpy<2.3, huggingface-hub<1.0, sphn<0.3, sounddevice==0.5). The app's torch rows are
-# 2.11: the catalog entry sets "torch_cap": "2.9", so the venv gets torch 2.9.1 of the same CUDA (or CPU) build first and
-# this requirement is already met. Without that, uv would replace the row's torch with the PyPI one (CPU-only on Windows).
+# moshi declares torch>=2.2,<2.10 (and numpy<2.3, huggingface-hub<1.0, sphn<0.3, sounddevice==0.5), the app's torch rows are
+# 2.11, and moshi ran on 2.11 on the CPU. Left alone, uv would replace the row's torch with the PyPI one (CPU-only on
+# Windows), so the catalog entry sets "overrides": ["torch>=2.2"], which the uv platform passes to uv as --override.
 dependencies = [
     "moshi>=0.2.13,<0.3",
     "gradio",

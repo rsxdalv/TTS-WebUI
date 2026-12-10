@@ -344,6 +344,40 @@ func TestCreateWithATorchCapInstallsTheCappedRow(t *testing.T) {
 	}
 }
 
+// An entry with Overrides installs the row's torch as always and hands uv the overrides file with the requirements.
+func TestCreateWithOverridesPassesThemToTheRequirementsStepOnly(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("the NVIDIA row does not exist on macOS")
+	}
+	f := installed(t, gpu.NVIDIA)
+	e := platform.Entry{Package: "tts_webui_extension.kyutai_tts", Own: true, Overrides: []string{"torch>=2.2"}, Requirements: []string{"moshi==0.2.13"}}
+	if !f.p.Create(context.Background(), e, f.emit) {
+		t.Fatalf("create failed:\n%s", strings.Join(*f.out, "\n"))
+	}
+	calls := f.calls()
+	ov := filepath.Join(f.root.Dir(), ".venvs", e.Package, "overrides.txt")
+	if b, err := os.ReadFile(ov); err != nil || string(b) != "torch>=2.2\n" {
+		t.Fatalf("overrides file: %q, %v", b, err)
+	}
+	if len(calls) != 5 { // venv, torch, torchcodec, xformers, requirements: the normal row
+		t.Fatalf("calls:\n%s", strings.Join(calls, "\n"))
+	}
+	if !strings.Contains(calls[1], "torch==2.11.0+cu128") {
+		t.Errorf("the row's torch is installed as always: %s", calls[1])
+	}
+	for i, c := range calls[:4] {
+		if strings.Contains(c, "--override") {
+			t.Errorf("call %d has the override: %s", i, c)
+		}
+	}
+	if !strings.Contains(calls[4], " --override "+ov+" moshi==0.2.13 ") {
+		t.Errorf("requirements call: %s", calls[4])
+	}
+	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu128" {
+		t.Errorf("entry.json = %+v", s)
+	}
+}
+
 func TestACapThatTheRowCannotMeetFailsBeforeAnythingIsInstalled(t *testing.T) {
 	f := installed(t, gpu.AMD)
 	if runtime.GOOS != "linux" {

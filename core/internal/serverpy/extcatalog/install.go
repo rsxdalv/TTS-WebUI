@@ -289,7 +289,30 @@ func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	return platform.Entry{
 		Package: pkg, Name: name, Own: entry.Str("proxy") == "native", Requirements: toks,
 		Python: entry.Str("python"), TorchRow: entry.Str("torch"), TorchCap: entry.Str("torch_cap"),
+		Overrides: entryOverrides(entry),
 	}
+}
+
+// entryOverrides is the "overrides" of an entry: requirement lines (one per string) for uv's --override. A value that is
+// not a list of single-line strings is ignored (the install then runs without it, as an entry without the key).
+func entryOverrides(entry *Obj) []string {
+	raw, ok := entry.Get("overrides")
+	if !ok {
+		return nil
+	}
+	list, ok := raw.([]any)
+	if !ok {
+		return nil
+	}
+	var out []string
+	for _, x := range list {
+		s, ok := x.(string)
+		if !ok || strings.TrimSpace(s) == "" || strings.ContainsAny(s, "\r\n\x00") {
+			return nil
+		}
+		out = append(out, strings.TrimSpace(s))
+	}
+	return out
 }
 
 // pipInstall is pip_install_wrapper: pip install <requirements> gradio==5.49.1 in the main env, the requirements

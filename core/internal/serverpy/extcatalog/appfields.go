@@ -6,11 +6,12 @@ package extcatalog
 // entry came from (a catalog entry that says nothing, or something older, is completed or replaced). Everything else about
 // an entry stays the catalog's.
 //
-// "torch_cap" is the third: whether an engine needs torch below 2.10 is a fact about how the app installs it (the
-// capped torch row), and a catalog that does not know the word must not turn it into the newest torch.
+// "torch_cap" and "overrides" are the others: what an engine needs of torch is a fact about how the app installs it (the
+// capped torch row, uv's --override), and a catalog that does not know the words must not turn the engine into one that
+// the newest torch or a package's own pin breaks.
 
 // appFields are the keys of an entry that the app's own list decides.
-var appFields = []string{"proxy", "ui_stage", "torch_cap"}
+var appFields = []string{"proxy", "ui_stage", "torch_cap", "overrides"}
 
 // appOverlay is what the app's list says about each package under appFields.
 type appOverlay map[string]map[string]any

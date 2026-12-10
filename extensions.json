@@ -438,7 +438,9 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "kyutai-tts",
-                "torch_cap": "2.9",
+                "overrides": [
+                    "torch>=2.2"
+                ],
                 "env": {
                     "NO_TORCH_COMPILE": "1"
                 }

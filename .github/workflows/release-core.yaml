@@ -104,3 +104,28 @@ jobs:
             core/dist/THIRD_PARTY_NOTICES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # WiX runs on Windows. The MSIs wrap the exact exes of the release above.
+  msi:
+    needs: release
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build and attach the MSIs
+        run: |
+          $version = $env:TAG -replace '^core-v', ''
+          gh release download $env:TAG --pattern 'tts-webui-windows-*.exe'
+          if ($LASTEXITCODE -ne 0) { throw "could not download the release's exes" }
+          ./packaging/msi/build.ps1 -Version $version -Arch x64 -Exe tts-webui-windows-amd64.exe -Out "tts-webui-$version-x64.msi"
+          ./packaging/msi/build.ps1 -Version $version -Arch arm64 -Exe tts-webui-windows-arm64.exe -Out "tts-webui-$version-arm64.msi"
+          gh release upload $env:TAG "tts-webui-$version-x64.msi" "tts-webui-$version-arm64.msi" --clobber

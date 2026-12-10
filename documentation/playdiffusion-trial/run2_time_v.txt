@@ -1,0 +1,23 @@
+Command being timed: "venv/bin/python /home/user/TTS-WebUI/documentation/playdiffusion-trial/edit_cpu.py --input /root/pdw/clips/jfk_24k.wav --input-text And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country. --output-text And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your community. --out run2.wav --weights /root/pdt/weights --save-json run2.json"
+User time (seconds): 298.65
+System time (seconds): 52.61
+Percent of CPU this job got: 230%
+Elapsed (wall clock) time (h:mm:ss or m:ss): 2:32.27
+Average shared text size (kbytes): 0
+Average unshared data size (kbytes): 0
+Average stack size (kbytes): 0
+Average total size (kbytes): 0
+Maximum resident set size (kbytes): 6406924
+Average resident set size (kbytes): 0
+Major (requiring I/O) page faults: 3577
+Minor (reclaiming a frame) page faults: 18401679
+Voluntary context switches: 13815
+Involuntary context switches: 6564
+Swaps: 0
+File system inputs: 3739480
+File system outputs: 231920
+Socket messages sent: 0
+Socket messages received: 0
+Signals delivered: 0
+Page size (bytes): 4096
+Exit status: 0

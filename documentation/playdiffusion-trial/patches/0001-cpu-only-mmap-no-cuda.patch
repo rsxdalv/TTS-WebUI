@@ -1,0 +1,148 @@
+diff --git a/src/playdiffusion/models/inpainter/masklm_text.py b/src/playdiffusion/models/inpainter/masklm_text.py
+index 4d0f827..be974f7 100755
+--- a/src/playdiffusion/models/inpainter/masklm_text.py
++++ b/src/playdiffusion/models/inpainter/masklm_text.py
+@@ -370,8 +370,9 @@ class MaskGCT(nn.Module):
+         return loss, output_dict
+ 
+ 
+-def load_maskgct_inpainter(checkpoint: str, device: str = 'cuda'):
+-    ckpt = torch.load(checkpoint)
++def load_maskgct_inpainter(checkpoint: str, device: str = 'cpu'):
++    # CPU patch: mmap - the 4.4 GB file is ~3 GB optimizer state; only 'model' (1.5 GB) is paged in
++    ckpt = torch.load(checkpoint, mmap=True, map_location="cpu", weights_only=False)
+     h = ckpt['config']
+     state_dict = ckpt['model']
+     model = MaskGCT(
+diff --git a/src/playdiffusion/models/speech_tokenizer/speech_tokenizer.py b/src/playdiffusion/models/speech_tokenizer/speech_tokenizer.py
+index c16f3e4..5650e80 100644
+--- a/src/playdiffusion/models/speech_tokenizer/speech_tokenizer.py
++++ b/src/playdiffusion/models/speech_tokenizer/speech_tokenizer.py
+@@ -9,7 +9,6 @@ from fairseq2.typing import DataType, Device
+ 
+ from playdiffusion.models.speech_tokenizer.kmeans import KmeansModel
+ from playdiffusion.models.speech_tokenizer.xlsr_encoder import load_xlsr_encoder
+-from playdiffusion.utils.gpu_memory_manager import GPUMemoryManager
+ 
+ 
+ BATCH_INPUT = Union[torch.Tensor, List[torch.Tensor], Tuple[torch.Tensor, ...]]
+@@ -53,7 +52,8 @@ class SpeechEncoder(torch.nn.Module):
+ 
+         # Load checkpoint
+         if checkpoint is not None:
+-            sd = torch.load(checkpoint)
++            # CPU patch: mmap so the 3.8 GB file is paged in lazily instead of copied
++            sd = torch.load(checkpoint, mmap=True, map_location="cpu")
+             # Using strict=False because we can't load the
+             if max_layer is not None:
+                 strict = False
+@@ -111,7 +111,7 @@ class SpeechTokenizer(torch.nn.Module):
+         self,
+         checkpoint: Union[str, None] = "data/checkpoints/xlsr2_1b_v2_custom.pt",
+         kmeans_layer_checkpoint: str = "data/checkpoints/kmeans_10k.npy",
+-        dtype: DataType = torch.float16,
++        dtype: DataType = torch.float32,
+         device: Optional[Device] = None,
+     ) -> None:
+         super().__init__()
+@@ -122,8 +122,6 @@ class SpeechTokenizer(torch.nn.Module):
+ 
+         self.encoder = SpeechEncoder(dtype=dtype, device=device, checkpoint=checkpoint, max_layer=35)
+         self.kmeans = KmeansModel(kmeans_layer_checkpoint, device=self.encoder.device, dtype=self.encoder.dtype)
+-        self.gpu_memory_manager = GPUMemoryManager(threshold_percent=85, min_interval_seconds=1)
+-        self.cuda_stream = torch.cuda.Stream()
+ 
+ 
+     @property
+@@ -142,12 +140,9 @@ class SpeechTokenizer(torch.nn.Module):
+ 
+     @torch.inference_mode()
+     def forward(self, batch: SequenceBatch) -> Tuple[torch.Tensor, PaddingMask]:
+-        self.cuda_stream.wait_stream(torch.cuda.current_stream())
+-        with torch.cuda.stream(self.cuda_stream):
+-            z, padding_mask = self.encoder(batch)
+-            units = self.kmeans(z)
+-            self.gpu_memory_manager.check_and_cleanup()
+-        torch.cuda.current_stream().wait_stream(self.cuda_stream)
++        # CPU patch: CUDA stream + GPU memory manager removed
++        z, padding_mask = self.encoder(batch)
++        units = self.kmeans(z)
+         return units, padding_mask
+ 
+     @torch.inference_mode()
+diff --git a/src/playdiffusion/models/vocoder/ldm_bigvgan.py b/src/playdiffusion/models/vocoder/ldm_bigvgan.py
+index f9647f4..e13eae3 100644
+--- a/src/playdiffusion/models/vocoder/ldm_bigvgan.py
++++ b/src/playdiffusion/models/vocoder/ldm_bigvgan.py
+@@ -12,7 +12,6 @@ from typing import Optional
+ from torch import pow, sin
+ from torch.nn import Conv1d, ConvTranspose1d, Parameter, Linear
+ from torch.nn.utils.weight_norm import remove_weight_norm, weight_norm
+-from playdiffusion.utils.gpu_memory_manager import GPUMemoryManager
+ 
+ class DotDict(dict):
+     def __getattr__(self, name):
+@@ -24,10 +23,10 @@ class DotDict(dict):
+ def load_ldm_bigvgan(
+         checkpoint: str,
+         kmeans_layer_checkpoint: Optional[str] = None,
+-        dtype: torch.dtype = torch.float16,
+-        device: torch.device = torch.device("cuda")
++        dtype: torch.dtype = torch.float32,
++        device: torch.device = torch.device("cpu")
+     ) -> BigVGAN:
+-    checkpoint = torch.load(checkpoint, map_location=device, weights_only=False)
++    checkpoint = torch.load(checkpoint, map_location="cpu", weights_only=False, mmap=True)
+     h = checkpoint.get("params")
+     state = checkpoint["generator"]
+ 
+@@ -653,7 +652,6 @@ class BigVGAN(torch.nn.Module):
+         self.num_kernels = len(h.resblock_kernel_sizes)
+         self.num_upsamples = len(h.upsample_rates)
+         self.bigvgan_kernels = h.get('bigvgan_kernels', None)
+-        self.gpu_memory_manager = GPUMemoryManager(threshold_percent=93, min_interval_seconds=5)
+ 
+         if 'no_mel_simulation' not in h:
+             h['no_mel_simulation'] = False
+@@ -803,7 +801,6 @@ class BigVGAN(torch.nn.Module):
+ 
+     @torch.inference_mode()
+     def sample_impl(self, ar_h, voice_emb):
+-        self.gpu_memory_manager.check_and_cleanup()
+         t_start = time.perf_counter()
+         if voice_emb.ndim == 3:
+             voice_emb = voice_emb.squeeze(1)
+diff --git a/src/playdiffusion/utils/voice_emb.py b/src/playdiffusion/utils/voice_emb.py
+index 83b98f4..55e952a 100644
+--- a/src/playdiffusion/utils/voice_emb.py
++++ b/src/playdiffusion/utils/voice_emb.py
+@@ -12,21 +12,16 @@ def get_voice_embeddings(
+     mm: PlayDiffusionModelManager,
+     voice_resource: VoiceResource,
+ ):
+-    cuda_stream = torch.cuda.Stream()
+-    with torch.cuda.stream(cuda_stream):
+-        voice_audio_ar = voice_resource.get_audio(sample_rate=mm.voice_encoder.mel_sample_rate)
+-        cuda_stream.wait_stream(torch.cuda.current_stream())
+-        voice_emb  = mm.voice_encoder.get_voice_embedding(voice_audio_ar)
++    # CPU patch: CUDA stream removed
++    voice_audio_ar = voice_resource.get_audio(sample_rate=mm.voice_encoder.mel_sample_rate)
++    voice_emb  = mm.voice_encoder.get_voice_embedding(voice_audio_ar)
+ 
+-        if voice_emb.isnan().any():
+-            raise ValueError("NaN in voice_emb")
++    if voice_emb.isnan().any():
++        raise ValueError("NaN in voice_emb")
+ 
+-        vt = mm.vocoder.cond_emb_type
+-        assert vt == "ar_emb_no_gain"
+-        result = (voice_emb, voice_emb.to(mm.vocoder.dtype))
+-        torch.cuda.current_stream().wait_stream(cuda_stream)
+-
+-    return result
++    vt = mm.vocoder.cond_emb_type
++    assert vt == "ar_emb_no_gain"
++    return (voice_emb, voice_emb.to(mm.vocoder.dtype))
+ 
+ @torch.no_grad()
+ def get_voice_embedding(

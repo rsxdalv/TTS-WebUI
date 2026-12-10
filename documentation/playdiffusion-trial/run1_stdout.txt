@@ -1,0 +1,88 @@
+
+=== 0 whisper (word timings) ===  (rss now 0.28 GB)
+=== 0 whisper (word timings): 4.5s, peak rss so far 0.96 GB, rss after free 0.64 GB
+whisper: And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+input text used: And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+output text    : And so, my fellow Americans, ask not what your friends can do for you, ask what you can do for your country.
+
+=== 1 voice encoder -> speaker embedding ===  (rss now 0.64 GB)
+=== 1 voice encoder -> speaker embedding: 14.0s, peak rss so far 1.35 GB, rss after free 0.74 GB
+vocoder_emb (1, 1024)
+
+=== 2 xlsr speech tokenizer -> audio tokens ===  (rss now 0.74 GB)
+Got raw audio: duration 11.000 s             (24000 Hz, torch.Size([1, 264000]) samples)
+=== 2 xlsr speech tokenizer -> audio tokens: 17.8s, peak rss so far 6.07 GB, rss after free 1.70 GB
+audio tokens (1, 549) = 10.98s
+Text for word times alignment: And so my fellow Americans ask not what your country can do for you ask what you can do for your country
+Word times (added missing words):
+    0: {'word': 'and', 'start': 0.0, 'end': 0.5}
+    1: {'word': 'so', 'start': 0.5, 'end': 0.74}
+    2: {'word': 'my', 'start': 0.74, 'end': 1.1}
+    3: {'word': 'fellow', 'start': 1.1, 'end': 1.52}
+    4: {'word': 'americans'}
+    5: {'word': 'ask', 'start': 3.34, 'end': 3.7}
+    6: {'word': 'not', 'start': 3.7, 'end': 4.14}
+    7: {'word': 'what', 'start': 4.14, 'end': 5.46}
+    8: {'word': 'your', 'start': 5.46, 'end': 5.72}
+    9: {'word': 'country', 'start': 5.72, 'end': 6.18}
+    10: {'word': 'can', 'start': 6.18, 'end': 6.56}
+    11: {'word': 'do', 'start': 6.56, 'end': 6.78}
+    12: {'word': 'for', 'start': 6.78, 'end': 7.04}
+    13: {'word': 'you'}
+    14: {'word': 'ask', 'start': 7.32, 'end': 8.32}
+    15: {'word': 'what', 'start': 8.32, 'end': 8.72}
+    16: {'word': 'you', 'start': 8.72, 'end': 8.98}
+    17: {'word': 'can', 'start': 8.98, 'end': 9.28}
+    18: {'word': 'do', 'start': 9.28, 'end': 9.52}
+    19: {'word': 'for', 'start': 9.52, 'end': 9.74}
+    20: {'word': 'your', 'start': 9.74, 'end': 9.9}
+    21: {'word': 'country'}
+Speech time: 9.08
+Number of syllables: 21
+Audio token to syllable ratio: 21.61904761904762
+AlignmentChunk(type='equal', ref_start_idx=0, ref_end_idx=9, hyp_start_idx=0, hyp_end_idx=9)
+AlignmentChunk(type='substitute', ref_start_idx=9, ref_end_idx=10, hyp_start_idx=9, hyp_end_idx=10)
+Added new chunk
+Ref text:                             ['your', 'country', 'can']
+Hyp text:                             ['your', 'friends', 'can']
+Ref text (buffered):                             ['fellow', 'Americans,', 'ask', 'not', 'what', 'your', 'country', 'can', 'do', 'for', 'you,', 'ask', 'what']
+Hyp text (buffered):                             ['fellow', 'Americans,', 'ask', 'not', 'what', 'your', 'friends', 'can', 'do', 'for', 'you,', 'ask', 'what']
+AlignmentChunk(type='equal', ref_start_idx=10, ref_end_idx=22, hyp_start_idx=10, hyp_end_idx=22)
+
+=== 3 inpainter (diffusion LM) -> new audio tokens ===  (rss now 1.70 GB)
+Ref text: ['your', 'country', 'can']
+Hyp text: ['your', 'friends', 'can']
+Ref text (buffered): ['fellow', 'Americans,', 'ask', 'not', 'what', 'your', 'country', 'can', 'do', 'for', 'you,', 'ask', 'what']
+Hyp text (buffered): ['fellow', 'Americans,', 'ask', 'not', 'what', 'your', 'friends', 'can', 'do', 'for', 'you,', 'ask', 'what']
+Text to submit: ['fellow', 'Americans,', 'ask', 'not', 'what', 'your', 'friends', 'can', 'do', 'for', 'you,', 'ask', 'what']
+Hyp syllables: 3
+N frames: 64
+1 diffs to inpaint
+inpainter loaded in 4.9s
+Generating inpainted audio for 273 (5.46s)                     to 328 (6.56s) with 64 inpainted frames                     (1.28s)
+Text tokens shape: torch.Size([1, 40])
+Text: fellow Americans, ask not what your friends can do for you, ask what
+Unchanged audio tokens shape: torch.Size([1, 273])
+Pre-inpaint audio tokens shape: torch.Size([1, 390])                         (7.80s)
+PlayDiffusion start frame: 218                         (4.36s)
+PlayDiffusion end frame: 282                         (5.64s)
+Post-inpaint audio tokens shape: torch.Size([1, 391])
+Trimmed inpainted audio token shape: torch.Size([1, 64])
+Unchanged audio tokens shape: torch.Size([1, 220])
+=== 3 inpainter (diffusion LM) -> new audio tokens: 74.7s, peak rss so far 6.07 GB, rss after free 2.68 GB
+output tokens (1, 557)
+
+=== 4 vocoder (BigVGAN) -> waveform ===  (rss now 2.68 GB)
+Removing weight norm...
+=== 4 vocoder (BigVGAN) -> waveform: 64.0s, peak rss so far 6.53 GB, rss after free 3.30 GB
+
+WROTE out/jfk_edit_run1.wav: 11.14s @ 48000 Hz
+TOTAL 175.2s, peak RSS (python) 6.53 GB
+
+stage summary (seconds | peak RSS so far | RSS after free):
+  0 whisper (word timings)                               4.5 |  0.96 GB |  0.64 GB
+  1 voice encoder -> speaker embedding                  14.0 |  1.35 GB |  0.74 GB
+  2 xlsr speech tokenizer -> audio tokens               17.8 |  6.07 GB |  1.70 GB
+  3 inpainter (diffusion LM) -> new audio tokens        74.7 |  6.07 GB |  2.68 GB
+  4 vocoder (BigVGAN) -> waveform                       64.0 |  6.53 GB |  3.30 GB
+exit 0

@@ -1,0 +1,152 @@
+{
+  "input_text": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+  "output_text": "And so, my fellow Americans, ask not what your friends can do for you, ask what you can do for your country.",
+  "whisper_text": "And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+  "word_times": [
+    {
+      "word": "And",
+      "start": 0.0,
+      "end": 0.5
+    },
+    {
+      "word": "so",
+      "start": 0.5,
+      "end": 0.74
+    },
+    {
+      "word": "my",
+      "start": 0.74,
+      "end": 1.1
+    },
+    {
+      "word": "fellow",
+      "start": 1.1,
+      "end": 1.52
+    },
+    {
+      "word": "Americans,",
+      "start": 1.52,
+      "end": 1.96
+    },
+    {
+      "word": "ask",
+      "start": 3.34,
+      "end": 3.7
+    },
+    {
+      "word": "not",
+      "start": 3.7,
+      "end": 4.14
+    },
+    {
+      "word": "what",
+      "start": 4.14,
+      "end": 5.46
+    },
+    {
+      "word": "your",
+      "start": 5.46,
+      "end": 5.72
+    },
+    {
+      "word": "country",
+      "start": 5.72,
+      "end": 6.18
+    },
+    {
+      "word": "can",
+      "start": 6.18,
+      "end": 6.56
+    },
+    {
+      "word": "do",
+      "start": 6.56,
+      "end": 6.78
+    },
+    {
+      "word": "for",
+      "start": 6.78,
+      "end": 7.04
+    },
+    {
+      "word": "you,",
+      "start": 7.04,
+      "end": 7.32
+    },
+    {
+      "word": "ask",
+      "start": 7.32,
+      "end": 8.32
+    },
+    {
+      "word": "what",
+      "start": 8.32,
+      "end": 8.72
+    },
+    {
+      "word": "you",
+      "start": 8.72,
+      "end": 8.98
+    },
+    {
+      "word": "can",
+      "start": 8.98,
+      "end": 9.28
+    },
+    {
+      "word": "do",
+      "start": 9.28,
+      "end": 9.52
+    },
+    {
+      "word": "for",
+      "start": 9.52,
+      "end": 9.74
+    },
+    {
+      "word": "your",
+      "start": 9.74,
+      "end": 9.9
+    },
+    {
+      "word": "country.",
+      "start": 9.9,
+      "end": 10.34
+    }
+  ],
+  "steps": 30,
+  "total_s": 175.17847204208374,
+  "peak_rss_gb": 6.528247833251953,
+  "stages": [
+    {
+      "name": "0 whisper (word timings)",
+      "seconds": 4.49115514755249,
+      "peak_rss_gb": 0.9607772827148438,
+      "rss_after_gb": 0.638671875
+    },
+    {
+      "name": "1 voice encoder -> speaker embedding",
+      "seconds": 14.011491537094116,
+      "peak_rss_gb": 1.3503456115722656,
+      "rss_after_gb": 0.7437896728515625
+    },
+    {
+      "name": "2 xlsr speech tokenizer -> audio tokens",
+      "seconds": 17.76475954055786,
+      "peak_rss_gb": 6.074497222900391,
+      "rss_after_gb": 1.6959648132324219
+    },
+    {
+      "name": "3 inpainter (diffusion LM) -> new audio tokens",
+      "seconds": 74.67794680595398,
+      "peak_rss_gb": 6.074497222900391,
+      "rss_after_gb": 2.6760520935058594
+    },
+    {
+      "name": "4 vocoder (BigVGAN) -> waveform",
+      "seconds": 64.02440810203552,
+      "peak_rss_gb": 6.528247833251953,
+      "rss_after_gb": 3.304340362548828
+    }
+  ]
+}

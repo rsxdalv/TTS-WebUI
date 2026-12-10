@@ -1,0 +1,6 @@
+/root/pdw/clips/jfk_24k.wav
+  -> And so my fellow Americans, ask not what your country can do for you, ask what you can do for your country.
+  WER vs expected: 0.045  (S=1 D=0 I=0)
+run2.wav
+  -> And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your community.
+  WER vs expected: 0.000  (S=0 D=0 I=0)

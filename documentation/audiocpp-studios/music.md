@@ -41,4 +41,5 @@ Plays along with a recording: a track (optional), a style as words or as an exam
   `Model.Engine` (`core/internal/platform/audiocpp/magenta.go`) is the gate. To turn it on: move `pin.go` to a release that has the family, regenerate the two lists from that tag, delete the hand-written `magentaRT3` entry and the hand-written family in `modelsearch/catalog.json` (its `hand_added` note says so).
 - **Request shape.** The music route (POST speech) takes `audio` (the track, base64 WAV, up to 48 MiB) and `reference` (the style clip) for this family only; `/v1/tasks/run` gets `audio_base64` and `voice_ref`. The track sets the length, so `duration_sec` with a track is refused here (the server refuses it too). The style text may be empty.
 - **Not offered:** the live, streaming use (chunked input, output as it plays). The F16 package (5.4 GB) is in the search page, not in the install list.
-- **Python:** not added. The official `magenta-realtime` code can only do audio in on Apple Silicon (MLX); see the pull request.
+- **Python:** not added. The official code only takes audio in on Apple Silicon (MLX). The JAX backend was tried on Linux CPU and ran out of memory; see `magenta-rt3-python-spike.md`.
+- **About page:** `frontend/public/about-library/magenta-realtime.json` (speed and RAM measured, authors' GPU numbers).

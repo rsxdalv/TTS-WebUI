@@ -176,7 +176,7 @@ const Accompany = ({ run }: { run: Run }) => {
               "Live use. The model is made to listen to a stream and answer as it plays; here the whole track is sent and the whole accompaniment comes back.",
               "Lyrics or speech: it was trained on mostly instrumental music.",
               "The result is 48 kHz stereo, whatever the track was.",
-              "Speed: on a computer's processor it runs far slower than real time (about 18 times the track's length with 2 threads, measured on one machine); a GPU build of audio.cpp should be faster, which was not measured.",
+              "Speed: on a computer's processor it runs far slower than real time (about 18 times the track's length with 2 threads, using about 3.5 GB of RAM, measured on one machine); a GPU build of audio.cpp should be faster, which was not measured.",
             ]}
           />
           <GenerateBar run={run} label={hasTrack ? "Play along" : "Make music"} />

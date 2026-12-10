@@ -102,18 +102,21 @@ jobs:
           mkdir -p "$dir"
           cp core/dist/tts-webui-linux-amd64 "$dir/tts-webui"
           cd "$dir"
-          ./tts-webui launch --start --no-browser > launcher.log 2>&1 &
+          # The log goes elsewhere: the binary unpacks beside itself only in a folder
+          # that holds nothing else.
+          ./tts-webui launch --start --no-browser > "$RUNNER_TEMP/launcher.log" 2>&1 &
           pid=$!
           ok=0
           for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:7770/ -o home.html; then ok=1; break; fi
+            if curl -fsS http://127.0.0.1:7770/ -o "$RUNNER_TEMP/home.html"; then ok=1; break; fi
             sleep 1
           done
           kill "$pid" 2>/dev/null || true
           wait "$pid" 2>/dev/null || true
-          cat launcher.log
+          cat "$RUNNER_TEMP/launcher.log"
+          test -d "$dir/installer_scripts" || { echo "::error::the binary did not unpack beside itself"; exit 1; }
           [ "$ok" = 1 ] || { echo "::error::the app did not answer on port 7770"; exit 1; }
-          grep -q '<title>TTS WebUI</title>' home.html || { echo "::error::port 7770 did not serve the React UI"; exit 1; }
+          grep -q '<title>TTS WebUI</title>' "$RUNNER_TEMP/home.html" || { echo "::error::port 7770 did not serve the React UI"; exit 1; }
 
       - name: Generate winget manifests
         run: |

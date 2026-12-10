@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/bundle"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/launcher"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/uninstall"
@@ -35,7 +36,7 @@ func runRemoveEngines(args []string, in io.Reader, out io.Writer) (dialog bool, 
 	if *rootDir != "" {
 		root, err = paths.New(*rootDir)
 	} else {
-		root, _, err = paths.Default()
+		root, _, err = paths.Default(bundle.Payload() != nil)
 	}
 	if err != nil {
 		return dialog, err

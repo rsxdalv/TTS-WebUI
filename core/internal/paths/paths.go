@@ -9,7 +9,8 @@ import (
 	"strings"
 )
 
-// userDirName is the install folder of a winget install, under %LOCALAPPDATA%.
+// userDirName is the name of the install folder the program picks for itself,
+// under %LOCALAPPDATA% (or the home folder where there is none).
 const userDirName = "TTS-WebUI"
 
 // Root is a TTS WebUI install root directory. It may be empty: the launcher
@@ -41,23 +42,38 @@ func AppDataDir() string {
 // running binary, which is how the installer zip is used. A binary installed with
 // winget is in folders winget manages, so it gets %LOCALAPPDATA%\TTS-WebUI.
 //
+// unpacks says that the binary carries the app and writes it out by itself. Such
+// a binary uses its own folder only when that holds an install already or nothing
+// but the binary: run from Downloads, it must not unpack over the files there.
+//
 // unused lists folders holding an install that this default passes over, as long
 // as the default folder has none: the binary's folder (where tts-webui 3.0.0 put a
 // winget install) and TTS-WebUI in the home folder (what the install instructions
 // had winget users pass as --root).
-func Default() (root Root, unused []string, err error) {
+func Default(unpacks bool) (root Root, unused []string, err error) {
 	exe, err := os.Executable()
 	if err != nil {
 		return Root{}, nil, fmt.Errorf("finding binary path: %w", err)
 	}
 	home, _ := os.UserHomeDir()
-	return defaultFor(exe, os.Getenv("LOCALAPPDATA"), home)
+	return defaultFor(exe, os.Getenv("LOCALAPPDATA"), home, unpacks)
 }
 
-func defaultFor(exe, localAppData, home string) (Root, []string, error) {
+func defaultFor(exe, localAppData, home string, unpacks bool) (Root, []string, error) {
 	beside := filepath.Dir(exe)
 	if !InWinget(exe) {
-		root, err := New(beside)
+		dir := beside
+		if unpacks && !hasInstall(beside) && !holdsOnly(beside, filepath.Base(exe)) {
+			switch {
+			case localAppData != "":
+				dir = filepath.Join(localAppData, userDirName)
+			case home != "":
+				dir = filepath.Join(home, userDirName)
+			default:
+				return Root{}, nil, fmt.Errorf("%s has other files in it: pass --root to say where to install", beside)
+			}
+		}
+		root, err := New(dir)
 		return root, nil, err
 	}
 	if localAppData == "" {
@@ -96,6 +112,25 @@ func InWinget(exe string) bool {
 		}
 	}
 	return false
+}
+
+// holdsOnly reports whether dir has nothing in it but the program, the files an
+// update leaves beside it (<program>.old, .new) and the ones the system adds.
+func holdsOnly(dir, program string) bool {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	program = strings.ToLower(program)
+	for _, e := range entries {
+		switch name := strings.ToLower(e.Name()); {
+		case name == program, strings.HasPrefix(name, program+"."):
+		case name == "desktop.ini", name == "thumbs.db", name == ".ds_store":
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // hasInstall reports whether the app has been downloaded into dir.

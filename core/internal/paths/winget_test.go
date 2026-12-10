@@ -75,7 +75,7 @@ func mkInstall(t *testing.T, dir string) {
 func TestDefaultIsTheBinarysFolder(t *testing.T) {
 	base := t.TempDir()
 	dir := filepath.Join(base, "tts-webui")
-	root, unused, err := defaultFor(filepath.Join(dir, "tts-webui.exe"), filepath.Join(base, "local"), base)
+	root, unused, err := defaultFor(filepath.Join(dir, "tts-webui.exe"), filepath.Join(base, "local"), base, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestDefaultForWingetIsInLocalAppData(t *testing.T) {
 	want := filepath.Join(local, "TTS-WebUI")
 	for _, dir := range []string{"Links", filepath.Join("Packages", "pkg")} {
 		exe := filepath.Join(local, "Microsoft", "WinGet", dir, "tts-webui.exe")
-		root, unused, err := defaultFor(exe, local, base)
+		root, unused, err := defaultFor(exe, local, base, true)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -110,7 +110,7 @@ func TestDefaultForWingetNamesInstallsItPassesOver(t *testing.T) {
 	mkInstall(t, links)
 	mkInstall(t, inHome)
 
-	root, unused, err := defaultFor(exe, local, home)
+	root, unused, err := defaultFor(exe, local, home, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,14 +120,66 @@ func TestDefaultForWingetNamesInstallsItPassesOver(t *testing.T) {
 
 	// Once the default folder has an install, there is nothing to point out.
 	mkInstall(t, root.Dir())
-	if _, unused, _ := defaultFor(exe, local, home); len(unused) != 0 {
+	if _, unused, _ := defaultFor(exe, local, home, true); len(unused) != 0 {
 		t.Errorf("unused = %q with an install in the default folder, want none", unused)
 	}
 }
 
 func TestDefaultForWingetNeedsLocalAppData(t *testing.T) {
 	exe := filepath.Join(t.TempDir(), "WinGet", "Links", "tts-webui.exe")
-	if root, _, err := defaultFor(exe, "", ""); err == nil {
+	if root, _, err := defaultFor(exe, "", "", true); err == nil {
 		t.Errorf("root = %q, want an error", root.Dir())
+	}
+}
+
+// A binary that unpacks by itself stays in its folder only when that cannot
+// overwrite anything of the user's.
+func TestDefaultForABinaryThatUnpacks(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		files []string // beside the program
+		stays bool
+	}{
+		{"nothing else", nil, true},
+		{"an update's leftovers", []string{"tts-webui.exe.old", "TTS-WebUI.exe.new", "desktop.ini"}, true},
+		{"an install", []string{"installer_scripts/README.md", "outputs/a.wav"}, true},
+		{"a downloads folder", []string{"photo.jpg"}, false},
+		{"a folder with a data directory", []string{"data/mine.csv"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			base := t.TempDir()
+			dir, local := filepath.Join(base, "dir"), filepath.Join(base, "local")
+			for _, f := range append(tc.files, "tts-webui.exe") {
+				p := filepath.Join(dir, filepath.FromSlash(f))
+				if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			exe := filepath.Join(dir, "tts-webui.exe")
+			want := dir
+			if !tc.stays {
+				want = filepath.Join(local, "TTS-WebUI")
+			}
+			root, _, err := defaultFor(exe, local, base, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if root.Dir() != want {
+				t.Errorf("root = %q, want %q", root.Dir(), want)
+			}
+			// A binary that carries nothing writes nothing by itself, so it stays.
+			if root, _, _ := defaultFor(exe, local, base, false); root.Dir() != dir {
+				t.Errorf("plain build: root = %q, want %q", root.Dir(), dir)
+			}
+			// Without LOCALAPPDATA (Linux, macOS) the home folder takes its place.
+			if !tc.stays {
+				if root, _, _ := defaultFor(exe, "", base, true); root.Dir() != filepath.Join(base, "TTS-WebUI") {
+					t.Errorf("no LOCALAPPDATA: root = %q", root.Dir())
+				}
+			}
+		})
 	}
 }

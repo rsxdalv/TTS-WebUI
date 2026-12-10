@@ -10,7 +10,9 @@ The launcher installs next to its own exe. winget runs a portable exe through a 
 | How it was installed | App, engines, venvs, config | Generated audio |
 |---|---|---|
 | winget, or the MSI | `%LOCALAPPDATA%\TTS-WebUI` | `Music\TTS WebUI` |
-| zip, or a binary you downloaded | the folder it is in (unchanged) | inside that folder (unchanged) |
+| zip | the folder it was extracted into (unchanged) | inside that folder (unchanged) |
+| a downloaded exe, in an empty folder | that folder | inside that folder |
+| a downloaded exe, next to other files | `%LOCALAPPDATA%\TTS-WebUI` (Linux, macOS: `~/TTS-WebUI`) | `Music\TTS WebUI` on Windows |
 | any, with `--root DIR` | `DIR` | inside `DIR` |
 
 - winget keeps the exe in its own folder, so `winget upgrade` never touches the data.
@@ -40,12 +42,10 @@ the new exe, checks its SHA256 and swaps it in on restart; a winget install is t
 
 ## Known gaps
 
-1. **A downloaded exe unpacks into whatever folder it is in**, without asking, and overwrites files with
-   the same names (`data`, `voices`, `LICENSE` and so on). winget and MSI installs use their own folder.
-2. **Long Windows user names.** Engine venvs need about 150 characters below the install folder, so
+1. **Long Windows user names.** Engine venvs need about 150 characters below the install folder, so
    `%LOCALAPPDATA%\TTS-WebUI` leaves room only while user name plus package name is at most about 68.
-3. **A space in the user name** puts a space in the install path. The pre-flight check warns instead of
+2. **A space in the user name** puts a space in the install path. The pre-flight check warns instead of
    failing for this folder; no engine has been installed under such a path yet.
-4. **Older installs are not moved.** The launcher names one it finds in `WinGet\Links` (where 3.0.0 put
+3. **Older installs are not moved.** The launcher names one it finds in `WinGet\Links` (where 3.0.0 put
    it) or in `~\TTS-WebUI`, with the `--root` command to use it.
-5. **An MSI install that updated itself** still shows the MSI's version in Windows' "Installed apps".
+4. **An MSI install that updated itself** still shows the MSI's version in Windows' "Installed apps".

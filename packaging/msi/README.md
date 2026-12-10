@@ -4,7 +4,7 @@ Three ways to get TTS WebUI on Windows:
 
 | | What it is | Where the app and its data go | How to remove it |
 |---|---|---|---|
-| Portable exe (GitHub release) | one file, nothing installed | the exe's own folder | delete the folder |
+| Portable exe (GitHub release) | one file, nothing installed | the exe's own folder if it is empty, else `%LOCALAPPDATA%\TTS-WebUI` | delete the folder |
 | MSI (GitHub release) | per-user install with Start menu and desktop shortcuts | program in `%LOCALAPPDATA%\Programs\TTS-WebUI`, data in `%LOCALAPPDATA%\TTS-WebUI` | Windows "Installed apps" |
 | winget | `winget install tts-webui`; ships the portable exe | `%LOCALAPPDATA%\TTS-WebUI` | `winget uninstall` |
 

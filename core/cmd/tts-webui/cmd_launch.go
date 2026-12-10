@@ -46,9 +46,12 @@ func runLaunch(ctx context.Context, args []string) error {
 		}
 	} else {
 		var unused []string
-		root, unused, err = paths.Default()
+		root, unused, err = paths.Default(bundle.Payload() != nil)
 		if err != nil {
 			return fmt.Errorf("detecting install root: %w", err)
+		}
+		if exe, err := os.Executable(); err == nil && root.Dir() != filepath.Dir(exe) {
+			slog.Info(fmt.Sprintf("installing into %s (to use another folder: tts-webui --root FOLDER)", root.Dir()))
 		}
 		// The folder of a winget install is not there before the first run.
 		if err := os.MkdirAll(root.Dir(), 0o755); err != nil {

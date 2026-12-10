@@ -145,16 +145,21 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 	}
 	defer r.Close()
 
+	return extractEntries(ctx, r.File, destDir, lg)
+}
+
+// extractEntries is extractZip for an archive that is already open.
+func extractEntries(ctx context.Context, entries []*zip.File, destDir string, lg *Log) error {
 	// Detect the common prefix (strip the top-level zip directory).
-	prefix := commonTopDir(r.File)
+	prefix := commonTopDir(entries)
 
 	// archive.json says which commit the files are. It is written last, so an
 	// extraction that stops half way (a killed launcher, a full disk) leaves the old
 	// commit and the update step keeps offering the update (found by killing the
 	// launcher mid-update: with archive.json first, it said "up to date" over mixed files).
-	files := make([]*zip.File, 0, len(r.File))
+	files := make([]*zip.File, 0, len(entries))
 	var marker []*zip.File
-	for _, f := range r.File {
+	for _, f := range entries {
 		if strings.TrimPrefix(f.Name, prefix) == archiveMarker {
 			marker = append(marker, f)
 			continue
@@ -186,7 +191,7 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 			return fmt.Errorf("extracting %q: %w", f.Name, err)
 		}
 	}
-	lg.AddLine(fmt.Sprintf("Extracted %d entries", len(r.File)))
+	lg.AddLine(fmt.Sprintf("Extracted %d entries", len(entries)))
 	return nil
 }
 

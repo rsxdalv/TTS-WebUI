@@ -44,6 +44,18 @@ test -z "$(gofmt -l .)"
 CGO_ENABLED=0 go build -trimpath -o bin/tts-webui ./cmd/tts-webui
 ```
 
+## Release builds
+
+A release exe carries the app's files (web pages, Python files, sample voices) and writes them into its install folder on the first run and whenever the exe changes, so it needs no installer zip. It never writes into a git clone. To build one (from `core/`, with the web pages built from the current commit):
+
+```sh
+(cd ../frontend && npm install && npm run build:static)
+go run ./internal/bundle/mkpayload
+go build -tags bundled ./cmd/tts-webui
+```
+
+A release exe updates itself by downloading the newer exe: it reads `tts-webui-latest.json` from the `v0.0.0` release (`TTS_UPDATE_URL` to point elsewhere), which the `Release core (tts-webui.exe)` workflow writes. An exe installed with winget is updated with `winget upgrade TTS-WebUI.Ignition`. Plain builds, and so installs from the zip, still update from the zip.
+
 ## Development
 
 Two loops, run side by side:
@@ -104,4 +116,4 @@ an engine's venv, which the uv platform makes when the engine is installed.
 
 ## The control port
 
-The launcher has one listener, the control port (`config.json` `proxy.control_port`, 7999; there is no port 7700 any more). It serves the React UI, with the privileged routes open, and in front of it the launcher's API (`/api/steps`, `/api/app`, `/api/ext`, `/api/launcher`) behind a per-run token that every page it serves puts in a cookie. It listens on this computer only unless Settings > Server settings says otherwise. A folder that has only the exe has no UI yet, so the control port serves a small download page until `frontend/out` exists. See `documentation/core-rewrite/SECURITY-NOTES.md`.
+The launcher has one listener, the control port (`config.json` `proxy.control_port`, 7999; there is no port 7700 any more). It serves the React UI, with the privileged routes open, and in front of it the launcher's API (`/api/steps`, `/api/app`, `/api/ext`, `/api/launcher`) behind a per-run token that every page it serves puts in a cookie. It listens on this computer only unless Settings > Server settings says otherwise. A folder that has only a plain build of the exe has no UI yet, so the control port serves a small download page until `frontend/out` exists (a release exe unpacks its own, see Release builds). See `documentation/core-rewrite/SECURITY-NOTES.md`.

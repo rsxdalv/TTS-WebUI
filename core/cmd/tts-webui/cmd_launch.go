@@ -7,11 +7,15 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/bundle"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/launcher"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/userfolders"
 )
 
 // errRestart is returned by runLaunch when the page asked for a restart.
@@ -42,9 +46,12 @@ func runLaunch(ctx context.Context, args []string) error {
 		}
 	} else {
 		var unused []string
-		root, unused, err = paths.Default()
+		root, unused, err = paths.Default(bundle.Payload() != nil)
 		if err != nil {
 			return fmt.Errorf("detecting install root: %w", err)
+		}
+		if exe, err := os.Executable(); err == nil && root.Dir() != filepath.Dir(exe) {
+			slog.Info(fmt.Sprintf("installing into %s (to use another folder: tts-webui --root FOLDER)", root.Dir()))
 		}
 		// The folder of a winget install is not there before the first run.
 		if err := os.MkdirAll(root.Dir(), 0o755); err != nil {
@@ -53,6 +60,13 @@ func runLaunch(ctx context.Context, args []string) error {
 		for _, dir := range unused {
 			slog.Warn(fmt.Sprintf(`there is an install in %s, but this one uses %s. To use the other one: tts-webui --root "%s"`, dir, root.Dir(), dir))
 		}
+	}
+
+	// An install in AppData is out of sight, so its audio goes to Music. This
+	// goes by the folder, not by how it was chosen: the MSI's shortcuts name it
+	// with --root.
+	if strings.EqualFold(root.Dir(), paths.AppDataDir()) {
+		linkUserFolders(root)
 	}
 
 	controlPort := *port
@@ -88,8 +102,16 @@ func runLaunch(ctx context.Context, args []string) error {
 		opts = append(opts, launcher.WithDev(devURL))
 		slog.Info("dev mode: the React UI's pages come from " + devURL + " (run npm run dev in frontend/)")
 	}
+	if payload := bundle.Payload(); payload != nil {
+		opts = append(opts, launcher.WithBundle(payload))
+	}
 	l := launcher.New(root, opts...)
 	l.CleanupOrphans()
+	// A release binary writes the app's files into the install folder before
+	// anything looks for them: on the first run, and after the binary changed.
+	if err := l.UnpackBundle(ctx); err != nil {
+		return fmt.Errorf("unpacking the app into %s: %w", root.Dir(), err)
+	}
 	l.Register(srv)
 	startApp := autoStartApp(*start, *noAutostart, *dev, l.Downloaded())
 
@@ -164,4 +186,21 @@ func autoStartApp(start, noAutostart, dev, downloaded bool) bool {
 		return true
 	}
 	return !noAutostart && !dev && downloaded
+}
+
+// linkUserFolders puts the user's audio in the Music folder, before anything
+// writes into the install folder. Nothing here stops the launcher.
+func linkUserFolders(root paths.Root) {
+	dir, err := userfolders.Dir()
+	if err == nil {
+		err = userfolders.Link(root.Dir(), dir)
+	}
+	if err != nil {
+		slog.Warn("could not put all audio folders in the user's folder", "error", err)
+		return
+	}
+	// An outputs folder that was already there stays where it is.
+	if to, err := os.Readlink(filepath.Join(root.Dir(), "outputs")); err == nil {
+		slog.Info("generated audio goes to " + filepath.Dir(to))
+	}
 }

@@ -1,0 +1,47 @@
+name: MSI installer
+
+# Builds the MSI from this checkout and runs a real install and uninstall on the
+# runner. Nothing is released; the MSI is kept as a workflow artifact.
+on:
+  pull_request:
+    paths:
+      - "packaging/msi/**"
+      - "core/cmd/tts-webui/**"
+      - "core/internal/uninstall/**"
+      - ".github/workflows/msi.yaml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+
+      - name: Build the exe
+        working-directory: core
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath -ldflags "-s -w" -o dist/tts-webui.exe ./cmd/tts-webui
+
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build the MSI
+        run: ./packaging/msi/build.ps1 -Version 0.0.1 -Exe core/dist/tts-webui.exe -Out tts-webui-x64.msi
+
+      - name: Install and uninstall it
+        run: ./packaging/msi/test.ps1 -Msi tts-webui-x64.msi
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-webui-msi
+          path: tts-webui-x64.msi
+          if-no-files-found: error

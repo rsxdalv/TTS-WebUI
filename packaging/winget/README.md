@@ -7,9 +7,10 @@ so users type `winget install tts-webui`. The last Ignition version was 2.2.0.0;
 ## Where it installs
 
 winget puts the program in `WinGet\Packages\...` with a link in `WinGet\Links`. Run without `--root`, it installs the
-app into `%LOCALAPPDATA%\TTS-WebUI`, not into either of those (3.0.0 used `WinGet\Links`). The in-app update changes
-the files there and never the program winget installed: that one is updated with `winget upgrade`, so it needs a new
-release here. `winget uninstall` removes the program and leaves `%LOCALAPPDATA%\TTS-WebUI`.
+app into `%LOCALAPPDATA%\TTS-WebUI`, not into either of those (3.0.0 used `WinGet\Links`). The program carries the
+app's files and writes them there. The in-app update never replaces a program winget installed; it says to run
+`winget upgrade`, so winget users get changes through a new release here. `winget uninstall` removes the program and
+leaves `%LOCALAPPDATA%\TTS-WebUI`.
 
 ## Release and submit
 

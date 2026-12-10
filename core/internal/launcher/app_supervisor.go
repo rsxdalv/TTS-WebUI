@@ -88,6 +88,7 @@ type options struct {
 	launcherPort                             int
 	frontDevURL                              string // a Vite dev server answering the React UI's pages (WithDev)
 	core                                     *react_ui_backend.Core
+	bundle                                   []byte // the app's files a release binary carries (WithBundle)
 }
 
 // withCore hands the supervisor the Core the control port's front shares.

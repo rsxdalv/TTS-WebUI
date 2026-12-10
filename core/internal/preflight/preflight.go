@@ -120,9 +120,15 @@ func WriteMarker(root paths.Root) error {
 
 func checkSpacesInPath(root paths.Root) Check {
 	if strings.Contains(root.Dir(), " ") {
+		// The winget install folder holds the user name, which the user cannot
+		// change, so there a space is only a warning.
+		status := StatusFail
+		if strings.EqualFold(root.Dir(), paths.AppDataDir()) {
+			status = StatusWarn
+		}
 		return Check{
 			ID:      "SpacesInPath",
-			Status:  StatusFail,
+			Status:  status,
 			Message: fmt.Sprintf("installation path contains a space: %q — Python environments and builds can fail; move to a path without spaces", root.Dir()),
 		}
 	}

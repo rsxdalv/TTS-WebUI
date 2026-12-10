@@ -4,6 +4,7 @@
 //	tts-webui [launch] [--root DIR] [--port N] [--no-browser] [--share] [--docker]
 //	          [--start] [--system-python] [--no-react] [--no-autostart] [--dev]
 //	tts-webui mcp [--backend URL] [--http ADDR]
+//	tts-webui remove-engines [--root DIR] [--yes]
 //	tts-webui --version
 package main
 
@@ -36,6 +37,19 @@ func main() {
 		defer stop()
 		if err := runMCP(ctx, args[1:]); err != nil {
 			fmt.Fprintf(os.Stderr, "tts-webui mcp: %v\n", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(args) > 0 && args[0] == "remove-engines" {
+		dialog, err := runRemoveEngines(args[1:], os.Stdin, os.Stdout)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "tts-webui remove-engines: %v\n", err)
+		}
+		if !dialog { // started from the Start menu: keep the result readable
+			pauseIfOwnConsole()
+		}
+		if err != nil {
 			os.Exit(1)
 		}
 		return

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Per-user installer for tts-webui.exe (WiX v5). No administrator rights.
+
+  Program:  %LOCALAPPDATA%\Programs\TTS-WebUI   (what this package installs and removes)
+  App data: %LOCALAPPDATA%\TTS-WebUI            (what the program downloads; kept on uninstall
+                                                 unless the user says to delete engines and models)
+
+  Build with build.ps1. UpgradeCode must never change: it is how a new version
+  finds and replaces the old one.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="TTS WebUI" Manufacturer="TTS-WebUI" Version="$(Version)"
+           UpgradeCode="C415AE1A-A855-40A0-9FBC-8CDB0FAC6F5E" Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of TTS WebUI is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/rsxdalv/TTS-WebUI" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- The icon of the shortcuts and of the entry in "Installed apps". -->
+    <Icon Id="AppIcon.ico" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="PerUserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="TTS-WebUI" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuFolder" Name="TTS WebUI" />
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="Main">
+      <!-- A fixed Guid: WiX makes none for a component with a file and a registry key path
+           (which a per-user install needs). It must never change. -->
+      <Component Id="Program" Directory="INSTALLFOLDER" Guid="0098DBF9-E652-4622-8CED-BC8E9491F416">
+        <File Id="TtsWebuiExe" Source="$(Exe)" Name="tts-webui.exe" />
+        <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="InstallFolder"
+                       Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        <!-- Left beside the program when it updates itself. -->
+        <RemoveFile Id="RemoveOldExe" Name="tts-webui.exe.old" On="uninstall" />
+        <RemoveFile Id="RemoveNewExe" Name="tts-webui.exe.new" On="uninstall" />
+        <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
+        <RemoveFolder Id="RemovePerUserPrograms" Directory="PerUserPrograms" On="uninstall" />
+      </Component>
+
+      <!-- The shortcuts pass the data folder: without it the program would use its own folder. -->
+      <Component Id="Shortcuts" Directory="MenuFolder">
+        <Shortcut Id="Launch" Name="TTS WebUI" Target="[#TtsWebuiExe]" Icon="AppIcon.ico"
+                  Arguments="--root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="RemoveEngines" Name="Delete TTS WebUI engines and models" Target="[#TtsWebuiExe]"
+                  Arguments="remove-engines --root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
+        <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="Shortcuts"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="DesktopShortcut" Directory="DesktopFolder">
+        <Shortcut Id="Desktop" Name="TTS WebUI" Target="[#TtsWebuiExe]" Icon="AppIcon.ico"
+                  Arguments="--root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="DesktopShortcut"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </Feature>
+
+    <!--
+      On uninstall, ask whether to delete the engines and models too (No is the default).
+      Not during an upgrade, and not in a fully silent uninstall (UILevel 2), which keeps them.
+      It runs before any file is removed, and its failure never blocks the uninstall.
+    -->
+    <CustomAction Id="AskRemoveEngines" FileRef="TtsWebuiExe"
+                  ExeCommand="remove-engines --dialog --root &quot;[LocalAppDataFolder]TTS-WebUI&quot;"
+                  Execute="immediate" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="AskRemoveEngines" Before="InstallInitialize"
+              Condition="(REMOVE=&quot;ALL&quot;) AND (NOT UPGRADINGPRODUCTCODE) AND (UILevel &gt; 2)" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

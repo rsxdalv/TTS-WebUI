@@ -1209,6 +1209,8 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"tangoflux_generate": simpleEndpoint("/tangoflux_generate"),
 
+	"kyutai_tts_generate": simpleEndpoint("/kyutai_tts_generate"),
+
 	// MMAudio answers the clip and its facts (size, precision, seed): the history item's audio and metadata.
 	"mmaudio_generate":     simpleEndpoint("/mmaudio_generate"),
 	"mmaudio_unload_model": noInputFirst("/mmaudio_unload_model"),

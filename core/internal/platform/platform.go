@@ -59,6 +59,11 @@ type Entry struct {
 	Requirements []string // already validated requirement tokens
 	Python       string   // Python version of an own-venv entry ("" = the platform's pin)
 	TorchRow     string   // torch table row of an own-venv entry ("" = the default row of the GPU choice)
+	// Overrides are requirement lines uv is told to apply over what packages ask for (`uv pip install --override`): an
+	// engine whose package pins torch below what the row installs (moshi: torch<2.10) lists "torch>=2.2" so uv keeps
+	// the row's torch instead of replacing it with the PyPI one.
+	Overrides []string
+	TorchCap  string // "2.9": the entry needs torch below 2.10, so it gets the capped sibling of its row ("" = no cap)
 }
 
 // Label is the name shown in messages.

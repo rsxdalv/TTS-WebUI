@@ -187,3 +187,55 @@ func TestARequiredOptionIsEnforcedUnlessItHasADefault(t *testing.T) {
 		t.Errorf("optional only: %v, %v", got, err)
 	}
 }
+
+// YuE2's package lists no VAE, which its server needs beside the main file; the style is
+// required, the lyrics are the request text, and nothing that names a server file is offered.
+func TestYuE2InstallsWithItsVAEAndTakesAStyle(t *testing.T) {
+	var m Model
+	for _, x := range generatedModels(nil) {
+		if x.Family == "yue2" {
+			if m.ID != "" {
+				t.Fatalf("two YuE2 models are offered: %q and %q", m.ID, x.ID)
+			}
+			m = x
+		}
+	}
+	if m.ID != "yue2-main-q8-0" || m.Task != "music" || m.serverTask() != "gen" {
+		t.Fatalf("model = %q, task %q", m.ID, m.Task)
+	}
+	if m.GGUF != "yue2-3b-q8_0.gguf" || strings.Join(m.GGUFs, ",") != "yue2-3b-q8_0.gguf,yue2-vae-f16.gguf" {
+		t.Errorf("GGUFs = %q, %v", m.GGUF, m.GGUFs)
+	}
+	var files []string
+	for _, f := range m.Files {
+		files = append(files, f.Rel)
+		if f.SHA256 == "" || f.Size == 0 || !strings.Contains(f.URL, "huggingface.co/audio-cpp/Yue2-3B-GGUF/resolve/") {
+			t.Errorf("file %+v", f)
+		}
+	}
+	want := "sidecars/yue2-model-config.json,sidecars/yue2-generation-config.json,sidecars/yue2-qwen.tiktoken," +
+		"sidecars/yue2-vae-config.json,yue2-3b-q8_0.gguf,yue2-vae-f16.gguf"
+	if got := strings.Join(files, ","); got != want {
+		t.Errorf("files = %s", got)
+	}
+	if !strings.Contains(m.License, "CC-BY-NC-4.0 (commercial use: No)") || !strings.Contains(m.License, "creators") {
+		t.Errorf("license = %q", m.License)
+	}
+	for _, o := range m.Options {
+		switch o.Name {
+		case "lyrics", "stop_after", "export_semantic", "semantic_prefix", "abc_file", "semantic_prefix_file", "nar_noise_file":
+			t.Errorf("option %q is offered", o.Name)
+		}
+	}
+	if _, err := m.checkOptions(nil); err == nil || !strings.Contains(err.Error(), `"style"`) {
+		t.Errorf("a request with no style: %v", err)
+	}
+	if _, err := m.checkOptions(map[string]any{"style": "indie pop", "cot": "off"}); err != nil {
+		t.Errorf("a request with a style: %v", err)
+	}
+	lyrics := "[Verse]\nSoft morning light\n\n[Chorus]\nCarry us home"
+	body := string(taskBody(m, lyrics, map[string]any{"style": "indie pop"}, nil, nil))
+	if !strings.Contains(body, `"text":"[Verse]\nSoft morning light\n\n[Chorus]\nCarry us home"`) {
+		t.Errorf("the lyrics do not reach the server as written: %s", body)
+	}
+}

@@ -58,8 +58,8 @@ Regenerate (needs the network, about 2 minutes per file; the Hugging Face API ra
 cd core
 # the searcher's catalog: everything
 go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/modelsearch/catalog.json
-# the platform's list: TTS families, GGUF, other repos included
-go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family moss_soundeffect,stable_audio -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+# the platform's list: copy the command from the comment on generatedJSON in internal/platform/audiocpp/generated.go
+# (its -add-family and -also-offer lists grow with every added model, so it is kept in one place)
 ```
 
 (When `-out` is the same file as `-pin-file` it is fine: the pin file is read first; diff the result.) `-rev` is the commit of `audio-cpp/audio.cpp-gguf`; every other repo's commit is

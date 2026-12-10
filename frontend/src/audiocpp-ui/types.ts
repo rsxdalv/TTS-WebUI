@@ -52,5 +52,7 @@ export type FamilyUi = {
   group: UiGroup;
   /** The text (or prompt) a new visitor starts with. */
   sample?: string;
+  /** What to ask for while the text box is empty, when it is neither text to speak nor a prompt ("write the lyrics"). */
+  textNeeded?: string;
   views: FamilyView[];
 };

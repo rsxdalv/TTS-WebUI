@@ -183,15 +183,35 @@ Read from the code, not from a run. Done in this pass, then what is left and why
 
 **Open, in order of value**
 
-1. **External clients (Claude Desktop, an IDE, a LAN agent) cannot reach the capability tools.** They are wired only inside the Assistant, because
-   the control API they call needs `X-TTS-Core-Token`, which exists only in the launcher process (`react_ui_backend/core_client.go`), and `tts-webui mcp`
-   is a separate process (M3). Two ways, **a decision for the owner**, not made here:
-   - (a) *Serve `/mcp` from the running app*: the launcher builds the same server it builds for the Assistant (`NewWith` with the three providers) and
-     serves it over Streamable HTTP on a loopback listener with the M5 rules (loopback, Host/Origin check, user-chosen bearer token, 16+ characters).
-     The control token never leaves the process. Needs: where the MCP token is stored (open question 3) and a Settings switch that is off by default.
-   - (b) *Let `tts-webui mcp` hold the control token* (read from a file the launcher writes). Rejected as the default: it hands a process-starting secret to another process.
-   (a) is the recommendation.
+1. ~~External clients cannot reach the capability tools.~~ **Built 2026-12-10, option (a):** see "MCP server in the app" below.
 2. **No real run.** Nothing here ran an engine or a real MCP client (unchanged from above). The heartbeat is tested against a fake provider only.
 3. **Audio in, audio out: voice conversion (`vc`) and separation (`sep`) are not offered** (`provider_audiocpp.go` `offered()`); `sep` returns several stems, which one WAV result cannot carry. Voice cloning needs a reference clip (`Clone` models say so).
 4. **No cap on concurrent runs in the generic layer.** audio.cpp answers busy for a second run; what a Python engine does with two at once was not checked. A model that fires several `run_capability` calls at once is limited only by the engine.
 5. **No resources or prompts** (M6): history/outputs as a resource is the likely first one.
+
+## MCP server in the app (built 2026-12-10)
+
+Settings, section **MCP server** (`frontend/src/components/settings/McpServerSettings.tsx`); routes `core/react_ui_backend/core_mcp_server.go`
+(`/api/go-data/mcp-server`, claim `core-mcp-server`); the HTTP layer `core/internal/mcp/http.go`. It is the Assistant's server (`buildAppMCP`, shared
+with the Assistant) over Streamable HTTP at `http://127.0.0.1:<port>/mcp` (default port 7779), so an external client gets `list_models`, `generate_speech`,
+`transcribe_audio` and the three capability tools: audio.cpp, ONNX and Python-extension models, sound effects and music included.
+
+| # | Decision | Why |
+|---|---|---|
+| M17 | **Off by default.** It starts only on the user's *Start*, or at app start when *Start with the app* is on, and **never without a token**. | An open port that makes the machine run models is a decision, not a default. |
+| M18 | **127.0.0.1 only, no host setting.** The port is the only address setting. | M5 stands. A LAN or remote caller uses the user's own tunnel. |
+| M19 | **The token is made by the app** (256 random bits, `ttsmcp_...`), **shown once**, and only its SHA-256 is saved (`mcp_server.token_sha256` in config.json). Replacing it ends the old one on its next request; revoking it removes it and stops the listener. | A copy of config.json or a backup opens nothing. The user does not choose a weak one. A lost token is replaced, not read back. |
+| M20 | **The settings routes answer only a client on this computer** (`LocalOnly`, plus `thisMachine`), and every change needs `Content-Type: application/json`. | A LAN device or a web page cannot start the listener or read a token. |
+| M21 | **The control token stays in the process.** The tools reach the control API through `coreControl`; no argument names an address, a path or a token. | Same as the Assistant (M3, M12). |
+| M22 | **Remote callers get no clip store.** Speech to text is not offered by `list_capabilities` (no clips to name), and `transcribe_audio` takes audio the caller sends. The Assistant's clips and the Outputs history stay closed. | The history holds the user's own recordings. |
+| M23 | **The listener follows the control API.** One runner per `Core`; when the control API goes away (app stop or restart) the listener stops, and it comes back at the next start if *Start with the app* is on. | No listener left over from an earlier run, no stale token path. |
+
+Limits: 40 MB request (a 25 MB audio file as base64; read only after the token is checked), 16 requests at once, sessions closed after 30 minutes without a request,
+a 10 s header timeout. A foreign `Origin` is refused (403), a rebound `Host` is refused (403), anything but `/mcp` is 404.
+
+Tested with `httptest` and a real MCP client over HTTP (`core_mcp_server_test.go`, `http_test.go`): off at start, no token no start, the token never in the saved
+settings or any answer, start/stop/revoke/rotate, 401 for no or wrong token, 403 for origin and host, a forwarded (non-local) request refused on every route,
+tools listed and one run through `run_capability` (stub audio.cpp), speech to text not offered, auto start with and without a token, the listener ending with
+the core, port in use. **Not run:** a real engine, a real client (Claude Desktop, an IDE), a browser through the Settings window.
+
+Not done: `tts-webui mcp` (stdio and HTTP) still has the three speech tools only, and a LAN mode (TLS or a trusted network, an allowed `Host` list, which tools a remote caller gets) is still undesigned.

@@ -36,9 +36,10 @@ TTS_MCP_TOKEN=<your secret> tts-webui mcp --http 127.0.0.1:7779
 
 The client then connects to `http://127.0.0.1:7779/` with `Authorization: Bearer <your secret>`.
 
-Sound effects, music and the Python extensions' models (`list_capabilities`, `describe_capability`, `run_capability`) are
-offered only by the Assistant tab for now: they need the launcher's control token, which a separate process does not
-have ([MCP.md](../documentation/core-rewrite/MCP.md), "Gaps").
+Sound effects, music and the Python extensions' models (`list_capabilities`, `describe_capability`, `run_capability`) need the
+launcher's control token, which a separate process does not have. They are offered by the Assistant tab and by the app's own MCP
+server: Settings, MCP server (off until you start it, loopback only, bearer token shown once; see
+[MCP.md](../documentation/core-rewrite/MCP.md), "MCP server in the app").
 
 ## Build and test (from `core/`)
 

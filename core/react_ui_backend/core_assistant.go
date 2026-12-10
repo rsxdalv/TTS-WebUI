@@ -439,26 +439,13 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The tools: this app's MCP server over an in-memory pipe, with the speech API
-	// it already runs as the backend.
-	tts := apiConfigOf(map[string]json.RawMessage{})
-	if s, err := loadNamedSection(r.Context(), a.d.Core, apiSection); err == nil {
-		tts = apiConfigOf(s)
-	}
-	ttsKey, _ := a.api.effectiveKey(tts)
-	backend, err := mcp.NewBackend("http://" + tts.dial() + "/v1")
+	// The tools: this app's MCP server over an in-memory pipe, with the speech API it already
+	// runs as the backend and the capability tools over every installed model (core_mcp_server.go).
+	srv, err := buildAppMCP(r.Context(), a.d, appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")})
 	if err != nil {
-		writeAPIError(w, http.StatusInternalServerError, "the speech API address is not valid")
+		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	// Besides the two speech tools, the capability tools reach every installed audio.cpp model,
-	// Python extension and ONNX speech model (speech, sound effects, music, speech to text)
-	// without a tool per model.
-	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Clips: appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")}, Providers: []mcp.Provider{
-		mcp.AudioCPPProvider(coreControl{a.d.Core}),
-		mcp.ONNXProvider(coreControl{a.d.Core}),
-		mcp.PagesProvider(enginePages{root: a.d.Root, auth: a.d.GradioAuth, core: a.d.Core}),
-	}})
 	tools, err := assistant.OpenMCP(r.Context(), srv, a.store(), assistant.AllowedTools)
 	if err != nil {
 		writeAPIError(w, http.StatusBadGateway, err.Error())

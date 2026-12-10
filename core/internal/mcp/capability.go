@@ -293,6 +293,10 @@ func (r *registry) list(ctx context.Context, a listArgs) string {
 	notReady := 0
 	var shown []row
 	for _, x := range rows {
+		// With no clips to give it, speech to text could never run: do not offer it.
+		if x.c.Kind == "asr" && r.clips == nil {
+			continue
+		}
 		if kind != "" && x.c.Kind != kind && !(x.c.Kind == "audio" && (kind == "sfx" || kind == "music")) {
 			continue
 		}

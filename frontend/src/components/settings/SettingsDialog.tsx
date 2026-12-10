@@ -8,6 +8,7 @@ import {
   InfoIcon,
   NetworkIcon,
   PaletteIcon,
+  PlugIcon,
   RocketIcon,
   ScrollTextIcon,
   ServerIcon,
@@ -20,6 +21,7 @@ import { AssistantSettings } from "./AssistantSettings";
 import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { LauncherSettings } from "./LauncherSettings";
 import { LogsSettings } from "./LogsSettings";
+import { McpServerSettings } from "./McpServerSettings";
 import { OPENAI_API_PAGES, OpenAiTtsApiSettings } from "./OpenAiApiSettings";
 import { ServerSettings } from "./ServerSettings";
 import { STORAGE_PAGES, StorageSettings } from "./StorageSettings";
@@ -44,6 +46,7 @@ const SECTIONS = [
   { id: "launcher", label: "Launcher", icon: RocketIcon, render: () => <LauncherSettings /> },
   { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },
+  { id: "mcp-server", label: "MCP server", icon: PlugIcon, render: () => <McpServerSettings /> },
   { id: "openai-tts-api", label: "OpenAI TTS API", icon: AudioLinesIcon, render: () => <OpenAiTtsApiSettings />, children: OPENAI_API_PAGES },
   { id: "about", label: "About", icon: InfoIcon, render: () => <AboutSettings /> },
 ] as const;

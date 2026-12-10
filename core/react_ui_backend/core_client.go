@@ -21,6 +21,7 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +37,10 @@ const maxCoreBody = 1 << 20
 type Core struct {
 	mu         sync.RWMutex
 	url, token string
+	// watchers are told when the control API appears or goes away (Set).
+	watchers []func(ready bool)
+	// mcp is the MCP server's listener, one per Core (core_mcp_server.go).
+	mcp *mcpRunner
 }
 
 // Set stores the control API address (http://127.0.0.1:port) and its token.
@@ -45,7 +50,22 @@ func (c *Core) Set(url, token string) {
 	}
 	c.mu.Lock()
 	c.url, c.token = strings.TrimRight(url, "/"), token
+	ready := c.url != "" && token != ""
+	watchers := slices.Clone(c.watchers)
 	c.mu.Unlock()
+	for _, w := range watchers {
+		w(ready)
+	}
+}
+
+// ready says whether the control API can be called.
+func (c *Core) ready() bool {
+	if c == nil {
+		return false
+	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.url != "" && c.token != ""
 }
 
 var errNoCore = errors.New("the core API is not available")

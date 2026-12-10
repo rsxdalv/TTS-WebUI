@@ -17,7 +17,8 @@ tts-webui mcp               # MCP server on stdio, see below
 
 ## MCP server
 
-`tts-webui mcp` lets an MCP client (Claude Desktop, an IDE, an agent) list models and generate speech. It calls the
+`tts-webui mcp` lets an MCP client (Claude Desktop, an IDE, an agent) list models (`list_models`), generate speech
+(`generate_speech`) and transcribe audio (`transcribe_audio`). It calls the
 OpenAI-compatible API, so start that extension first (default `http://127.0.0.1:7778/v1`; change it with
 `--backend URL` or `TTS_MCP_BACKEND`).
 
@@ -34,6 +35,10 @@ TTS_MCP_TOKEN=<your secret> tts-webui mcp --http 127.0.0.1:7779
 ```
 
 The client then connects to `http://127.0.0.1:7779/` with `Authorization: Bearer <your secret>`.
+
+Sound effects, music and the Python extensions' models (`list_capabilities`, `describe_capability`, `run_capability`) are
+offered only by the Assistant tab for now: they need the launcher's control token, which a separate process does not
+have ([MCP.md](../documentation/core-rewrite/MCP.md), "Gaps").
 
 ## Build and test (from `core/`)
 
@@ -86,7 +91,7 @@ an engine's venv, which the uv platform makes when the engine is installed.
 ## Layout
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
-- `internal/mcp/` - the MCP server: two tools over the OpenAI-compatible API ([spec](../documentation/core-rewrite/MCP.md))
+- `internal/mcp/` - the MCP server: speech tools over the OpenAI-compatible API, and in the Assistant the three capability tools over every installed model ([spec](../documentation/core-rewrite/MCP.md))
 - `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
 - `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/doc.go)); `modelcatalog/` is the live catalog it uses
 - `cmd/onnx-models/` - the live model catalog of the Onnx searcher page as a standalone server ([README](cmd/onnx-models/README.md)); the app mounts the same catalog itself

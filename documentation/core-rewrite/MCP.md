@@ -62,7 +62,7 @@ runs this server in process and passes the TTS API's own key through `Backend.Wi
 
 ## Non-goals (v1)
 
-Transcription, chat, voice cloning and uploads, history/outputs resources, job queues and progress, OAuth, mounting on
+Chat, voice cloning and uploads (transcription was added later: M13 `transcribe_audio`, and `asr` in the capability tools), history/outputs resources, job queues and progress, OAuth, mounting on
 port 3000 or `/mcp` on the React UI listener, Python-side tools. Each of these needs its own design; the first two
 that are likely wanted are `transcribe` and an `outputs` resource.
 
@@ -168,3 +168,30 @@ so `describe_capability` tells the model to warn the user. If that is not enough
 wired, answers only this computer (ASSISTANT.md). From another machine, an SSH tunnel to the loopback port works
 (`ssh -L 7779:127.0.0.1:7779 user@host`, then the client uses `http://127.0.0.1:7779` with the bearer token), but that server has only the two speech tools until
 item 4 above is done. A LAN mode would need its own decision: TLS or a trusted network, the token, an allowed `Host` list, and which tools a remote caller gets.
+
+## Gaps (audit 2026-12-10)
+
+Read from the code, not from a run. Done in this pass, then what is left and why.
+
+**Done**
+
+| Gap | Change |
+|---|---|
+| Every tool lacked annotations, so an MCP client applied the protocol default (destructive, open world) and asked the user before each call. | `progress.go`: the read-only tools say read-only and closed-world; `generate_speech` and `run_capability` say non-destructive and closed-world. `TestToolsCarryHints`. |
+| A model run takes minutes (a CPU; an engine's first download) and most clients drop a call after about 60 s unless the server reports progress. | `heartbeat`: when the caller sent a progress token, `generate_speech`, `transcribe_audio` and `run_capability` send `notifications/progress` every 10 s (elapsed seconds, no total: the engines report none) and stop before the answer. Nothing is sent to a caller that did not ask. `TestRunCapabilitySendsProgressWhileItRuns`, `TestNoProgressWithoutAToken`. |
+| `core/README.md` said "two tools"; the non-goals listed transcription, which exists. | Corrected. |
+
+**Open, in order of value**
+
+1. **External clients (Claude Desktop, an IDE, a LAN agent) cannot reach the capability tools.** They are wired only inside the Assistant, because
+   the control API they call needs `X-TTS-Core-Token`, which exists only in the launcher process (`react_ui_backend/core_client.go`), and `tts-webui mcp`
+   is a separate process (M3). Two ways, **a decision for the owner**, not made here:
+   - (a) *Serve `/mcp` from the running app*: the launcher builds the same server it builds for the Assistant (`NewWith` with the three providers) and
+     serves it over Streamable HTTP on a loopback listener with the M5 rules (loopback, Host/Origin check, user-chosen bearer token, 16+ characters).
+     The control token never leaves the process. Needs: where the MCP token is stored (open question 3) and a Settings switch that is off by default.
+   - (b) *Let `tts-webui mcp` hold the control token* (read from a file the launcher writes). Rejected as the default: it hands a process-starting secret to another process.
+   (a) is the recommendation.
+2. **No real run.** Nothing here ran an engine or a real MCP client (unchanged from above). The heartbeat is tested against a fake provider only.
+3. **Audio in, audio out: voice conversion (`vc`) and separation (`sep`) are not offered** (`provider_audiocpp.go` `offered()`); `sep` returns several stems, which one WAV result cannot carry. Voice cloning needs a reference clip (`Clone` models say so).
+4. **No cap on concurrent runs in the generic layer.** audio.cpp answers busy for a second run; what a Python engine does with two at once was not checked. A model that fires several `run_capability` calls at once is limited only by the engine.
+5. **No resources or prompts** (M6): history/outputs as a resource is the likely first one.

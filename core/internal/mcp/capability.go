@@ -169,7 +169,7 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 		Name: "list_capabilities",
 		Description: "Find what the app can do with audio: text to speech (tts), sound effects (sfx), music and speech to text (asr). " +
 			"Returns one short line per model. Then call describe_capability for the one you want, then run_capability.",
-		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true},
+		Annotations: readOnlyHints(),
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, a listArgs) (*sdk.CallToolResult, any, error) {
 		return text(reg.list(ctx, a)), nil, nil
 	})
@@ -177,7 +177,7 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "describe_capability",
 		Description: "The parameters, limits and licence of one capability from list_capabilities. Call it before run_capability.",
-		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true},
+		Annotations: readOnlyHints(),
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, a describeArgs) (*sdk.CallToolResult, any, error) {
 		p, id, err := reg.split(a.ID)
 		if err != nil {
@@ -197,7 +197,8 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "run_capability",
 		Description: "Run one capability: generate audio (returns a WAV clip the user hears, and a one-line note) or, for speech to text, transcribe a clip (returns the text). Parameters are checked against describe_capability.",
-	}, func(ctx context.Context, _ *sdk.CallToolRequest, a runArgs) (*sdk.CallToolResult, any, error) {
+		Annotations: generateHints(),
+	}, func(ctx context.Context, call *sdk.CallToolRequest, a runArgs) (*sdk.CallToolResult, any, error) {
 		p, id, err := reg.split(a.ID)
 		if err != nil {
 			return failure(err), nil, nil
@@ -218,7 +219,9 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 				return failure(err), nil, nil
 			}
 		}
+		stop := heartbeat(ctx, call, "run_capability")
 		res, err := p.Run(ctx, id, req)
+		stop()
 		if err != nil {
 			return failure(err), nil, nil
 		}

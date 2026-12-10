@@ -86,8 +86,8 @@ func addTranscribeTool(s *sdk.Server, b *Backend) {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "transcribe_audio",
 		Description: "Speech to text. Returns what is said in the audio.",
-		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true},
-	}, func(ctx context.Context, _ *sdk.CallToolRequest, a transcribeArgs) (*sdk.CallToolResult, any, error) {
+		Annotations: readOnlyHints(),
+	}, func(ctx context.Context, req *sdk.CallToolRequest, a transcribeArgs) (*sdk.CallToolResult, any, error) {
 		raw := strings.TrimSpace(a.Audio)
 		if i := strings.Index(raw, ","); strings.HasPrefix(raw, "data:") && i > 0 {
 			raw = raw[i+1:]
@@ -105,7 +105,9 @@ func addTranscribeTool(s *sdk.Server, b *Backend) {
 		if err != nil {
 			return failure(fmt.Errorf("audio_base64 is not base64")), nil, nil
 		}
+		stop := heartbeat(ctx, req, "transcribe_audio")
 		heard, err := b.Transcribe(ctx, audio, a.Model, a.Language)
+		stop()
 		if err != nil {
 			return failure(err), nil, nil
 		}

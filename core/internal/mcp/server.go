@@ -47,7 +47,7 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "list_models",
 		Description: "List the text-to-speech model ids the backend offers.",
-		Annotations: &sdk.ToolAnnotations{ReadOnlyHint: true},
+		Annotations: readOnlyHints(),
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, _ noArgs) (*sdk.CallToolResult, any, error) {
 		ids, err := b.Models(ctx)
 		if err != nil {
@@ -62,7 +62,8 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "generate_speech",
 		Description: "Turn text into speech. Returns a WAV audio clip.",
-	}, func(ctx context.Context, _ *sdk.CallToolRequest, a speechArgs) (*sdk.CallToolResult, any, error) {
+		Annotations: generateHints(),
+	}, func(ctx context.Context, req *sdk.CallToolRequest, a speechArgs) (*sdk.CallToolResult, any, error) {
 		if strings.TrimSpace(a.Text) == "" {
 			return failure(fmt.Errorf("text is required")), nil, nil
 		}
@@ -75,7 +76,9 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 		if a.Speed != 0 && (a.Speed < minSpeed || a.Speed > maxSpeed) {
 			return failure(fmt.Errorf("speed must be between %g and %g", minSpeed, maxSpeed)), nil, nil
 		}
+		stop := heartbeat(ctx, req, "generate_speech")
 		wav, err := b.Speak(ctx, SpeechRequest{Text: a.Text, Model: a.Model, Voice: a.Voice, Speed: a.Speed})
+		stop()
 		if err != nil {
 			return failure(err), nil, nil
 		}

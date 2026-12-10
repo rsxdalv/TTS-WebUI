@@ -14,7 +14,8 @@ $ErrorActionPreference = 'Stop'
 $msiVersion = $Version -replace '-.*$', ''
 if ($msiVersion -notmatch '^\d+\.\d+\.\d+$') { throw "version '$Version' is not major.minor.patch" }
 $exePath = (Resolve-Path $Exe).Path
+$iconPath = (Resolve-Path (Join-Path $PSScriptRoot '..\..\frontend\public\favicon.ico')).Path
 
-wix build (Join-Path $PSScriptRoot 'tts-webui.wxs') -arch $Arch -d "Version=$msiVersion" -d "Exe=$exePath" -o $Out
+wix build (Join-Path $PSScriptRoot 'tts-webui.wxs') -arch $Arch -d "Version=$msiVersion" -d "Exe=$exePath" -d "Icon=$iconPath" -o $Out
 if ($LASTEXITCODE -ne 0) { throw "wix build failed with exit code $LASTEXITCODE" }
 Write-Output "built $Out"

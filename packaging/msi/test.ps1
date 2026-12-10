@@ -10,6 +10,7 @@ $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\TTS WebUI'
 foreach ($p in $program, $data) {
     if (Test-Path $p) { throw "$p already exists: not running the install test here" }
 }
+$desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'TTS WebUI.lnk'
 $msiPath = (Resolve-Path $Msi).Path
 
 function Invoke-Msi([string]$verb) {
@@ -32,6 +33,7 @@ Assert (Test-Path $exe) 'the program is installed'
 Assert ((& $exe --version) -like 'tts-webui *') 'the program runs'
 Assert (Test-Path (Join-Path $menu 'TTS WebUI.lnk')) 'the Start menu has TTS WebUI'
 Assert (Test-Path (Join-Path $menu 'Delete TTS WebUI engines and models.lnk')) 'the Start menu has the delete entry'
+Assert (Test-Path $desktop) 'the desktop has TTS WebUI'
 
 # Stand in for a downloaded app with one engine and one output.
 New-Item -ItemType Directory -Force "$data\installer_scripts", "$data\.venvs\x", "$data\outputs" | Out-Null
@@ -40,6 +42,7 @@ Set-Content "$data\outputs\a.wav" 'x'
 Invoke-Msi '/x'
 Assert (-not (Test-Path $exe)) 'the program is removed'
 Assert (-not (Test-Path $menu)) 'the Start menu folder is removed'
+Assert (-not (Test-Path $desktop)) 'the desktop shortcut is removed'
 Assert (Test-Path "$data\.venvs\x") 'a silent uninstall keeps the engines'
 Assert (Test-Path "$data\outputs\a.wav") 'a silent uninstall keeps the outputs'
 

@@ -16,6 +16,9 @@
     <MediaTemplate EmbedCab="yes" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/rsxdalv/TTS-WebUI" />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- The icon of the shortcuts and of the entry in "Installed apps". -->
+    <Icon Id="AppIcon.ico" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
 
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="PerUserPrograms" Name="Programs">
@@ -25,6 +28,7 @@
     <StandardDirectory Id="ProgramMenuFolder">
       <Directory Id="MenuFolder" Name="TTS WebUI" />
     </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Main">
       <Component Id="Program" Directory="INSTALLFOLDER">
@@ -37,12 +41,19 @@
 
       <!-- The shortcuts pass the data folder: without it the program would use its own folder. -->
       <Component Id="Shortcuts" Directory="MenuFolder">
-        <Shortcut Id="Launch" Name="TTS WebUI" Target="[#TtsWebuiExe]"
+        <Shortcut Id="Launch" Name="TTS WebUI" Target="[#TtsWebuiExe]" Icon="AppIcon.ico"
                   Arguments="--root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
         <Shortcut Id="RemoveEngines" Name="Delete TTS WebUI engines and models" Target="[#TtsWebuiExe]"
                   Arguments="remove-engines --root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="Shortcuts"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="DesktopShortcut" Directory="DesktopFolder">
+        <Shortcut Id="Desktop" Name="TTS WebUI" Target="[#TtsWebuiExe]" Icon="AppIcon.ico"
+                  Arguments="--root &quot;[LocalAppDataFolder]TTS-WebUI&quot;" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="DesktopShortcut"
                        Type="integer" Value="1" KeyPath="yes" />
       </Component>
     </Feature>

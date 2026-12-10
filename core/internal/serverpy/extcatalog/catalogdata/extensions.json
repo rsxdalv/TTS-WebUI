@@ -791,6 +791,21 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.pyrnnoise",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.pyrnnoise",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.playdiffusion",
+                "name": "PlayDiffusion",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.playdiffusion@main --extra-index-url=https://download.pytorch.org/whl/cpu --extra-index-url=https://fair.pkg.atmeta.com/fairseq2/whl/pt2.6.0/cpu --index-strategy=unsafe-best-match",
+                "description": "PlayDiffusion speech editing: change words in a recording of up to 15 s and keep the voice and the rest. English only. Runs on CPU (CPU torch 2.6.0, own venv) in about 6 to 8 GiB of RAM, about 3 minutes for an 11 s clip on 4 cores; the first run downloads 10.3 GB of weights. Linux and macOS only (fairseq2n has no Windows build). Upstream has had no commits since October 2025.",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "PlayAI",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://github.com/playht/PlayDiffusion",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.playdiffusion",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             }
         ],
         "outputs": [

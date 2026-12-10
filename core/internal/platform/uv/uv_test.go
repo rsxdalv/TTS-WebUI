@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -47,6 +48,22 @@ func fakeUV(args []string) int {
 	case "--version":
 		os.Stdout.WriteString("uv " + Version + "\n")
 	case "python":
+		if len(args) > 1 && args[1] == "find" && os.Getenv("UV_FAKE_PYTHON_STRICT") != "" {
+			// Like the real `uv python find --no-python-downloads`: no answer until the install is done.
+			if _, err := os.Stat(filepath.Join(os.Getenv("UV_PYTHON_INSTALL_DIR"), "cpython-"+args[2])); err != nil {
+				os.Stderr.WriteString("error: No interpreter found for Python " + args[2] + "\n")
+				return 2
+			}
+		}
+		if len(args) > 1 && args[1] == "install" {
+			if ms, _ := strconv.Atoi(os.Getenv("UV_FAKE_PYTHON_INSTALL_MS")); ms > 0 { // a slow download
+				time.Sleep(time.Duration(ms) * time.Millisecond)
+			}
+			if strings.Contains(os.Getenv("UV_FAKE_FAIL"), "python-install") {
+				os.Stderr.WriteString("error: download failed\n")
+				return 1
+			}
+		}
 		if len(args) > 1 && args[1] == "find" { // a warning first, as uv prints one when UV_NATIVE_TLS is set
 			os.Stdout.WriteString("warning: The `UV_NATIVE_TLS` environment variable is deprecated\n")
 			// The answer is UV_FAKE_PYTHON when a test sets it, else this program itself.
@@ -307,6 +324,91 @@ func TestCreateRunsTheStepsOfTheRowAndWritesEntryJSONLast(t *testing.T) {
 	}
 	if st := f.p.EntryStatus(context.Background(), e); !st.Installed || st.Partial {
 		t.Errorf("status = %+v", st)
+	}
+}
+
+// An entry with TorchCap installs the torch 2.9 sibling of its row, with the torchcodec that loads against it, and the
+// requirements come after: the row's torch is in place, so the requirements (torch<2.10) do not swap it.
+func TestCreateWithATorchCapInstallsTheCappedRow(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("the NVIDIA row does not exist on macOS")
+	}
+	f := installed(t, gpu.NVIDIA)
+	e := platform.Entry{Package: "tts_webui_extension.kyutai_tts", Own: true, TorchCap: "2.9", Requirements: []string{"moshi==0.2.13"}}
+	if !f.p.Create(context.Background(), e, f.emit) {
+		t.Fatalf("create failed:\n%s", strings.Join(*f.out, "\n"))
+	}
+	calls := f.calls()
+	py := platform.VenvPython(f.root.Dir(), e.Package)
+	cache := " --cache-dir " + filepath.Join(f.root.Dir(), "cache") + " --no-config"
+	want := []string{
+		"pip install --python " + py + cache + " torch==2.9.1+cu128 torchvision torchaudio==2.9.1+cu128 --index-url https://download.pytorch.org/whl/cu128",
+		"pip install --python " + py + cache + " torchcodec==0.8.1 --index-url=https://download.pytorch.org/whl/cpu",
+	}
+	if len(calls) != 4 { // venv, torch, torchcodec, requirements: no xformers
+		t.Fatalf("calls:\n%s", strings.Join(calls, "\n"))
+	}
+	for i, w := range want {
+		if calls[i+1] != w {
+			t.Errorf("call %d:\n got %s\nwant %s", i+1, calls[i+1], w)
+		}
+	}
+	if !strings.HasPrefix(calls[3], "pip install --python "+py+cache+" moshi==0.2.13 ") {
+		t.Errorf("requirements call: %s", calls[3])
+	}
+	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu128-torch2.9" {
+		t.Errorf("entry.json = %+v", s)
+	}
+}
+
+// An entry with Overrides installs the row's torch as always and hands uv the overrides file with the requirements.
+func TestCreateWithOverridesPassesThemToTheRequirementsStepOnly(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("the NVIDIA row does not exist on macOS")
+	}
+	f := installed(t, gpu.NVIDIA)
+	e := platform.Entry{Package: "tts_webui_extension.kyutai_tts", Own: true, Overrides: []string{"torch>=2.2"}, Requirements: []string{"moshi==0.2.13"}}
+	if !f.p.Create(context.Background(), e, f.emit) {
+		t.Fatalf("create failed:\n%s", strings.Join(*f.out, "\n"))
+	}
+	calls := f.calls()
+	ov := filepath.Join(f.root.Dir(), ".venvs", e.Package, "overrides.txt")
+	if b, err := os.ReadFile(ov); err != nil || string(b) != "torch>=2.2\n" {
+		t.Fatalf("overrides file: %q, %v", b, err)
+	}
+	if len(calls) != 5 { // venv, torch, torchcodec, xformers, requirements: the normal row
+		t.Fatalf("calls:\n%s", strings.Join(calls, "\n"))
+	}
+	if !strings.Contains(calls[1], "torch==2.11.0+cu128") {
+		t.Errorf("the row's torch is installed as always: %s", calls[1])
+	}
+	for i, c := range calls[:4] {
+		if strings.Contains(c, "--override") {
+			t.Errorf("call %d has the override: %s", i, c)
+		}
+	}
+	if !strings.Contains(calls[4], " --override "+ov+" moshi==0.2.13 ") {
+		t.Errorf("requirements call: %s", calls[4])
+	}
+	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu128" {
+		t.Errorf("entry.json = %+v", s)
+	}
+}
+
+func TestACapThatTheRowCannotMeetFailsBeforeAnythingIsInstalled(t *testing.T) {
+	f := installed(t, gpu.AMD)
+	if runtime.GOOS != "linux" {
+		t.Skip("the ROCm row is Linux only")
+	}
+	e := platform.Entry{Package: "tts_webui_extension.kyutai_tts", Own: true, TorchCap: "2.9", Requirements: []string{"moshi"}}
+	if f.p.Create(context.Background(), e, f.emit) {
+		t.Fatal("created on a row with no torch 2.9")
+	}
+	if !strings.Contains(strings.Join(*f.out, "\n"), "no torch 2.9 build") {
+		t.Errorf("out:\n%s", strings.Join(*f.out, "\n"))
+	}
+	if c := f.calls(); len(c) != 0 {
+		t.Errorf("uv ran: %v", c)
 	}
 }
 

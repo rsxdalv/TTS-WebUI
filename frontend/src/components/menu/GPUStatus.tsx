@@ -1,7 +1,8 @@
 import React from "react";
-import { CpuIcon, GaugeIcon, ThermometerIcon, ZapIcon } from "lucide-react";
+import { CpuIcon, GaugeIcon, Loader2Icon, ThermometerIcon, XIcon, ZapIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "../../lib/utils";
+import { errorText, goSendJson } from "../../functions/goData";
 import { useGradioTabs } from "../../functions/gradioTabs";
 import type { GPUInfo, GPUSource } from "../../types/GPUInfo";
 
@@ -122,9 +123,35 @@ const useEngineNames = () => {
   }, [tabs]);
 };
 
-/** One process of the app: its name, what runs it, and its memory over a thin bar of its share of the card. */
+/** The route that stops a source's process; undefined for one the app cannot stop. */
+const stopPath = ({ package: pkg, platform, variant }: GPUSource) => {
+  if (pkg === "audiocpp") return "/api/go-data/audiocpp/stop";
+  if (pkg && platform === "PyTorch")
+    return `/api/go-data/engines/${encodeURIComponent(pkg)}/stop?variant=${variant || "gradio"}`;
+  return undefined;
+};
+
+/**
+ * One process of the app: its name, what runs it, and its memory over a thin bar
+ * of its share of the card, with a button that shuts it down. It starts again
+ * the next time it is used.
+ */
 const SourceRow = ({ source, name, total }: { source: GPUSource; name: string; total: number }) => {
   const share = total > 0 ? Math.min(100, (source.vram_mb / total) * 100) : 0;
+  // Stays true after a successful stop: the row goes away with the next measurement.
+  const [stopping, setStopping] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const path = stopPath(source);
+  const eject = async (url: string) => {
+    setStopping(true);
+    setError("");
+    try {
+      await goSendJson("POST", url, {});
+    } catch (e) {
+      setStopping(false);
+      setError(errorText(e));
+    }
+  };
   return (
     <div className="ml-3">
       <div className="flex items-center justify-between gap-2 text-xs">
@@ -134,9 +161,28 @@ const SourceRow = ({ source, name, total }: { source: GPUSource; name: string; t
             {source.platform}
           </span>
         </span>
-        <span className="shrink-0 tabular-nums">{source.vram_mb.toFixed(0)} MB</span>
+        <span className="flex shrink-0 items-center gap-1.5">
+          <span className="tabular-nums">{source.vram_mb.toFixed(0)} MB</span>
+          {path && (
+            <button
+              type="button"
+              onClick={() => eject(path)}
+              disabled={stopping}
+              aria-label={`Shut down ${name}`}
+              title={`Shut down ${name} to free its memory. It starts again the next time you use it.`}
+              className="rounded-sm p-0.5 text-gray-400 hover:bg-gray-100 hover:text-red-600 dark:hover:bg-gray-800"
+            >
+              {stopping ? (
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <XIcon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </span>
       </div>
       <Bar pct={share} color="bg-sky-400" className="mt-0.5 h-1" />
+      {error && <div className="mt-0.5 text-xs text-red-600">{error}</div>}
     </div>
   );
 };

@@ -58,6 +58,44 @@ func TestExtractWritesTheRunningBinaryBesideItself(t *testing.T) {
 	}
 }
 
+// A binary winget installed is never changed: an update skips its entry, and a
+// pending <exe>.new is not swapped in.
+func TestWingetBinaryIsLeftAlone(t *testing.T) {
+	dest := t.TempDir()
+	exe := filepath.Join(dest, "tts-webui-test.exe")
+	if err := os.WriteFile(exe, []byte("old"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	oldExe, oldManaged := runningExe, wingetManaged
+	runningExe = func() string { return exe }
+	wingetManaged = func() bool { return true }
+	defer func() { runningExe, wingetManaged = oldExe, oldManaged }()
+
+	z := zipOf(t, map[string]string{"tts-webui-test.exe": "new", "frontend/out/index.html": "<html>"})
+	if err := extractZip(context.Background(), z, dest, newLog()); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old" {
+		t.Errorf("the running binary was overwritten: %q", b)
+	}
+	if _, err := os.Stat(exe + pendingSuffix); err == nil {
+		t.Error("a .new binary was written beside winget's")
+	}
+	if _, err := os.Stat(filepath.Join(dest, "frontend", "out", "index.html")); err != nil {
+		t.Errorf("the other files were not extracted: %v", err)
+	}
+
+	if err := os.WriteFile(exe+pendingSuffix, []byte("new"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if handled, _, err := SwapPendingBinary(nil); handled || err != nil {
+		t.Errorf("handled=%v err=%v, want nothing done", handled, err)
+	}
+	if b, _ := os.ReadFile(exe); string(b) != "old" {
+		t.Errorf("the running binary was swapped: %q", b)
+	}
+}
+
 // SwapPendingBinary replaces the binary and runs the new one: here a copy of the
 // test binary itself, told to run no tests, so the run ends with exit code 0.
 func TestSwapPendingBinaryReplacesAndRuns(t *testing.T) {

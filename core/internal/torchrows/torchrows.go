@@ -33,6 +33,13 @@ const (
 
 	// TorchcodecIndex is where torchcodec comes from on every row.
 	TorchcodecIndex = "https://download.pytorch.org/whl/cpu"
+
+	// Cap29 is the value of an entry's "torch_cap" that asks for torch 2.9 (a package that says torch<2.10,
+	// like Kyutai's moshi). Cap29Torch is what that installs and Cap29Torchcodec the torchcodec that loads
+	// against it (0.8.x is the torchcodec line of torch 2.9; 0.8.1 imported with 2.9.1 on 2026-12-10).
+	Cap29           = "2.9"
+	Cap29Torch      = "2.9.1"
+	Cap29Torchcodec = "0.8.1"
 )
 
 // Row is one torch build.
@@ -45,6 +52,10 @@ type Row struct {
 	IndexURL   string   // "" means the default index
 	// Xformers is the requirement installed after torch ("" = none).
 	Xformers string
+	// Cap and Base mark a row that exists for the entries that ask for an older torch ("torch_cap": Cap): it is
+	// the sibling of the row named Base, the same build of CUDA (or CPU) with the older torch. Such a row is never a
+	// default of a GPU choice; Capped finds it.
+	Cap, Base string
 	// OS lists the GOOS values the row exists for.
 	OS []string
 	// ApproxMB is a rough download size, shown so that picking a second row is a
@@ -115,6 +126,45 @@ var rows = []Row{
 		OS:       []string{"windows", "linux", "darwin"},
 		ApproxMB: 900,
 	},
+	{
+		// The cu128 row with torch 2.9.1, for a package that needs torch<2.10. The CUDA build matters on Windows:
+		// the PyPI torch there is CPU-only, which is what an install gets when the requirements are left to
+		// replace the row's torch (checked 2026-12-10: with the cu128 or cpu row's 2.11.0 in place, uv pip install
+		// moshi swaps it for the PyPI wheel).
+		Name: CUDATag + "-torch" + Cap29, Cap: Cap29, Base: CUDATag,
+		Torch: Cap29Torch, Torchcodec: Cap29Torchcodec,
+		Packages: []string{"torch==" + Cap29Torch + "+" + CUDATag, "torchvision",
+			"torchaudio==" + Cap29Torch + "+" + CUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + CUDATag,
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 3500,
+	},
+	{
+		// The cu126 (Pascal, Maxwell, Volta) row with torch 2.9.1.
+		Name: LegacyCUDATag + "-torch" + Cap29, Cap: Cap29, Base: LegacyCUDATag,
+		Torch: Cap29Torch, Torchcodec: Cap29Torchcodec,
+		Packages: []string{"torch==" + Cap29Torch + "+" + LegacyCUDATag, "torchvision",
+			"torchaudio==" + Cap29Torch + "+" + LegacyCUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + LegacyCUDATag,
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 3000,
+	},
+	{
+		Name: "cpu-torch" + Cap29, Cap: Cap29, Base: "cpu",
+		Torch: Cap29Torch, Torchcodec: Cap29Torchcodec,
+		Packages: []string{"torch==" + Cap29Torch + "+cpu", "torchvision", "torchaudio==" + Cap29Torch + "+cpu"},
+		IndexURL: "https://download.pytorch.org/whl/cpu",
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 400,
+	},
+	{
+		// macOS (and any OS on the PyPI row): the default index has torch 2.9.1.
+		Name: "pypi-torch" + Cap29, Cap: Cap29, Base: "pypi",
+		Torch: Cap29Torch, Torchcodec: Cap29Torchcodec,
+		Packages: []string{"torch==" + Cap29Torch, "torchvision", "torchaudio==" + Cap29Torch},
+		OS:       []string{"windows", "linux", "darwin"},
+		ApproxMB: 900,
+	},
 }
 
 // Rows are the table's rows for an OS, in table order.
@@ -151,6 +201,29 @@ func ByName(name, goos string) (Row, error) {
 	}
 	sort.Strings(names)
 	return Row{}, fmt.Errorf("unknown torch row %q on %s (rows: %s)", name, goos, strings.Join(names, ", "))
+}
+
+// Capped is the row an entry with "torch_cap": cap installs instead of r, the row its GPU choice gives: the sibling
+// of r with the older torch (the same CUDA build, so a Pascal card keeps cu126 and a Windows install keeps CUDA).
+// A row whose torch is already under the cap (the Kepler row, 2.7.1) is returned as it is. A row with no sibling
+// (ROCm, XPU: no 2.9 wheels are listed for them) is an error that says so; nothing falls back to the newest torch.
+func Capped(r Row, cap, goos string) (Row, error) {
+	if cap == "" {
+		return r, nil
+	}
+	if cap != Cap29 {
+		return Row{}, fmt.Errorf("unknown torch_cap %q (supported: %s)", cap, Cap29)
+	}
+	if r.Cap == cap || r.Name == KeplerCUDATag {
+		return r, nil
+	}
+	for _, c := range Rows(goos) {
+		if c.Cap == cap && c.Base == r.Name {
+			return c, nil
+		}
+	}
+	return Row{}, fmt.Errorf("no torch %s build in the table for the %s row on %s: an engine that needs torch %s runs on the NVIDIA (CUDA 12.8 or 12.6), CPU and macOS rows",
+		cap, r.Name, goos, cap)
 }
 
 // Default is the row a GPU choice installs on an OS. A choice that has no build

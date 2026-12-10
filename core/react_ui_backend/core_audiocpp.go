@@ -1,10 +1,10 @@
 package react_ui_backend
 
-// The audiocpp platform's routes (P7): what is installed, generate, cancel and remove a model.
+// The audiocpp platform's routes (P7): what is installed, generate, cancel, stop and remove a model.
 // They forward to the control API (platform/audiocpp). Installing the platform and its
 // models is not here: it is the Extensions page of the launcher (D30). Removing a model
 // is (Settings > Storage), on this computer only. Cancel is open to whoever can generate (they can already tie
-// the server up); stopping the server is not offered to the browser at all.
+// the server up). Stopping the server (the GPU memory report's eject button) is for this computer only.
 
 import (
 	"net/http"
@@ -19,6 +19,7 @@ func init() {
 			"POST /api/go-data/audiocpp/process",
 			"POST /api/go-data/audiocpp/transcribe",
 			"POST /api/go-data/audiocpp/cancel",
+			"POST /api/go-data/audiocpp/stop",
 			"POST /api/go-data/audiocpp/uninstall",
 			"POST /api/go-data/audiocpp/uninstall-runtime",
 			"POST /api/go-data/audiocpp/restore-runtime",
@@ -26,8 +27,9 @@ func init() {
 		// Restoring downloads a program onto the machine, so it is done on the control port only, like an install.
 		Privileged: []string{"POST /api/go-data/audiocpp/restore-runtime"},
 		// Removing a model deletes files of this app's own folder (Settings > Storage), like the other
-		// local-only actions; installing is the Extensions page's job, on the control port.
-		LocalOnly: []string{"POST /api/go-data/audiocpp/uninstall", "POST /api/go-data/audiocpp/uninstall-runtime"},
+		// local-only actions; installing is the Extensions page's job, on the control port. Stopping the
+		// server frees its memory; it starts again with the next generation.
+		LocalOnly: []string{"POST /api/go-data/audiocpp/stop", "POST /api/go-data/audiocpp/uninstall", "POST /api/go-data/audiocpp/uninstall-runtime"},
 		Handler:   func(d Deps) http.Handler { return newAudioCpp(d.Core) },
 	})
 }
@@ -54,6 +56,8 @@ func newAudioCpp(core *Core) http.Handler {
 			path = "/api/audiocpp/process"
 		case "/api/go-data/audiocpp/transcribe":
 			path = "/api/audiocpp/transcribe"
+		case "/api/go-data/audiocpp/stop":
+			path = "/api/audiocpp/stop"
 		case "/api/go-data/audiocpp/uninstall":
 			path = "/api/audiocpp/uninstall"
 		case "/api/go-data/audiocpp/uninstall-runtime":

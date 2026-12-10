@@ -6,6 +6,8 @@ export type GPUSource = {
   /** What runs it: "PyTorch" (a Python process), "audio.cpp". */
   platform: string;
   pid: number;
+  /** "shim" for an extension's Gradio-free process; absent for its Gradio engine. */
+  variant?: string;
   vram_mb: number;
 };
 

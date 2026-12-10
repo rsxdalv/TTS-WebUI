@@ -56,6 +56,8 @@ var engineOwners = map[string]string{
 
 	"tangoflux_generate": "tts_webui_extension.tangoflux",
 
+	"kyutai_tts_generate": "tts_webui_extension.kyutai_tts",
+
 	"ace_step_infer": "tts_webui_extension.ace_step",
 
 	"bark":                           "tts_webui_extension.bark",

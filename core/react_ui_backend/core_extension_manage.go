@@ -6,11 +6,14 @@ package react_ui_backend
 // Like the install route (core_extensions_install.go, D32) these are named
 // exceptions to "a claim must not change the install", and as narrow: only a
 // package name (and one boolean for autostart) reaches the control API, which
-// is re-encoded here, the request must be JSON (a cross-site form cannot send
-// that) and must be addressed to a loopback name, so LAN mode (no password)
-// cannot reach them. Stop only stops a process the engine route started;
-// enable, disable and autostart are single settings in config.json, applied the
-// next time the app starts.
+// is re-encoded here, and the request must be JSON (a cross-site form cannot
+// send that). Stop only stops a process the engine route started; enable,
+// disable and autostart are single settings in config.json, applied the next
+// time the app starts.
+//
+// The settings are privileged. Stop is local-only: the GPU memory report's eject
+// button is on every page, and the worst a stop does is lose the running
+// generation, since the engine starts again with its next use.
 
 import (
 	"encoding/json"
@@ -27,11 +30,9 @@ func init() {
 			"POST /api/go-data/engines/{pkg}/stop",
 			"POST /api/go-data/extension-config/{op}",
 		},
-		Privileged: []string{
-			"POST /api/go-data/engines/{pkg}/stop",
-			"POST /api/go-data/extension-config/{op}",
-		},
-		Handler: func(d Deps) http.Handler { return newExtensionManage(d.Core) },
+		Privileged: []string{"POST /api/go-data/extension-config/{op}"},
+		LocalOnly:  []string{"POST /api/go-data/engines/{pkg}/stop"},
+		Handler:    func(d Deps) http.Handler { return newExtensionManage(d.Core) },
 	})
 }
 

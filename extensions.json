@@ -422,6 +422,28 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.kyutai_tts",
+                "name": "Kyutai TTS",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kyutai_tts@main",
+                "description": "Kyutai TTS 1.6B (English and French, dialogue between two voices) and 0.75B (English) through the moshi package, on CUDA or CPU. The voice is one of Kyutai's pre-computed voices: Kyutai did not release cloning from your own audio. Downloads about 4.1 GB (1.6B) or 1.9 GB (0.75B) on first use. Models CC BY 4.0; the voices carry their own licences (some non-commercial).",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Kyutai",
+                "extension_author": "rsxdalv",
+                "license": "CC BY 4.0 (models); voices: see the README",
+                "website": "https://github.com/kyutai-labs/delayed-streams-modeling",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kyutai_tts",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "kyutai-tts",
+                "overrides": [
+                    "torch>=2.2"
+                ],
+                "env": {
+                    "NO_TORCH_COMPILE": "1"
+                }
             }
         ],
         "audio-music-generation": [
@@ -469,6 +491,21 @@
                 "license": "Non-commercial research only",
                 "website": "https://github.com/declare-lab/TangoFlux",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.tangoflux",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.magenta_rt3",
+                "name": "Magenta RealTime 3",
+                "requirements": "git+https://github.com/rsxdalv/TTS-WebUI@main#subdirectory=engine-repos/tts_webui_extension.magenta_rt3",
+                "description": "Google's Magenta RealTime 3 as text-prompt music (48 kHz stereo, mostly instrumental) on JAX: Linux and WSL, CPU or NVIDIA GPU. Cannot play along with a track (use the audio.cpp build for that). About 11 GB of weights; on a CPU it needs about 11.5 GiB of free RAM and runs 30 to 40 times slower than real time. Weights CC-BY-4.0.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Google DeepMind",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); weights CC-BY-4.0",
+                "website": "https://huggingface.co/google/magenta-realtime-3",
+                "extension_website": "https://github.com/rsxdalv/TTS-WebUI/tree/main/engine-repos/tts_webui_extension.magenta_rt3",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native"
             },
@@ -630,6 +667,22 @@
                 "license": "MIT",
                 "website": "https://github.com/nomadkaraoke/python-audio-separator",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audio_separator",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "validation": "unvalidated"
+            },
+            {
+                "package_name": "tts_webui_extension.karafan",
+                "name": "KaraFan",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.karafan@main",
+                "description": "KaraFan separates a song into vocals and music (clean vocals for training data)",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "Captain FLAM & Jarredou",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/Captain-FLAM/KaraFan",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.karafan",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "validation": "unvalidated"

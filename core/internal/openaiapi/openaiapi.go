@@ -44,6 +44,9 @@ const (
 	InfoText = "OpenAI-compatible Text-to-Speech API with Streaming Support"
 )
 
+// listen is net.Listen; the tests replace it so they stay on this machine.
+var listen = net.Listen
+
 // ConfigSource reads the config.json document. appconfig.Store is one.
 type ConfigSource interface{ Load() ([]byte, error) }
 
@@ -214,7 +217,7 @@ func (s *Server) Start() (Status, error) {
 	if wildcard(host) {
 		host = ""
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(set.Port)))
+	ln, err := listen("tcp", net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(set.Port)))
 	if err != nil {
 		s.mu.Unlock()
 		return s.Status(), fmt.Errorf("the OpenAI TTS API cannot listen on port %d (is another program, or the old Python server, using it?): %w", set.Port, err)

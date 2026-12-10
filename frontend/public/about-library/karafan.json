@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "family": "karafan",
+  "tagline": "A recipe over several music-separation models that splits a song into vocals and music.",
+  "summary": "KaraFan is not one model but a pipeline: it runs UVR MDX-Net and MDX23C models one after another, subtracts and filters their results, and ends with a vocals track and a music track. It was made by Captain FLAM, with the inference code taken from Jarredou's MVSEP-MDX23 Colab, which in turn comes from ZFTurbo's MVSEP-MDX23 project. It was built for karaoke, so it aims at a music track with few vocal residues. Here it is also a way to get clean vocals out of songs, for example as training data. The default recipe is a single MDX23C 8K FFT pass (about 450 MB, downloaded on first use). Presets add the clean-up models, and the Quality menu sets how many passes each model makes: slower is better. Results are saved in outputs/ as 44.1 kHz stereo WAV. A GPU is strongly recommended. The KaraFan code is under the MIT license. The models were trained by others (Anjok07, Aufr33, ZFTurbo and Kimberley Jensen, according to KaraFan's README), so check their terms before you use the output commercially. The original project says it has been on hold since June 2024.",
+  "facts": [
+    "Vocals and music (two stems)",
+    "A pipeline of MDX-Net / MDX23C models",
+    "Default: one MDX23C pass",
+    "44.1 kHz stereo",
+    "GPU recommended",
+    "Code: MIT",
+    "Models: by Anjok07, Aufr33, ZFTurbo, Kim",
+    "by Captain FLAM & Jarredou"
+  ],
+  "links": [
+    {
+      "kind": "code",
+      "label": "KaraFan on GitHub",
+      "href": "https://github.com/Captain-FLAM/KaraFan",
+      "note": "The original project: desktop app, Colab notebook, the list of models and the credits."
+    },
+    {
+      "kind": "code",
+      "label": "The TTS WebUI extension",
+      "href": "https://github.com/rsxdalv/tts_webui_extension.karafan",
+      "note": "The extension that adds this page's tool to TTS WebUI."
+    },
+    {
+      "kind": "library",
+      "label": "KaraFan as a Python package",
+      "href": "https://github.com/rsxdalv/tts-webui.KaraFan",
+      "note": "The fork the extension uses: `from karafan.api import separate_audio`, with no GUI."
+    },
+    {
+      "kind": "code",
+      "label": "MVSEP-MDX23 by ZFTurbo",
+      "href": "https://github.com/ZFTurbo/MVSEP-MDX23-music-separation-model",
+      "note": "The project that KaraFan's inference code comes from, through Jarredou's Colab."
+    },
+    {
+      "kind": "weights",
+      "label": "UVR model repository",
+      "href": "https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models",
+      "note": "Where KaraFan downloads its models from."
+    },
+    {
+      "kind": "article",
+      "label": "KaraFan wiki",
+      "href": "https://github.com/Captain-FLAM/KaraFan/wiki",
+      "note": "Install guides and the story of the recipe."
+    }
+  ],
+  "caution": "The original KaraFan project has been on hold since June 2024, so fixes are not expected from upstream. On a CPU it is slow: expect several times the length of the song."
+}

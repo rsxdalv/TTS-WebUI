@@ -4,6 +4,13 @@ Package id: `TTS-WebUI.Ignition` (kept from the retired Ignition launcher so `wi
 `tts-webui.exe`; ids cannot be renamed). Display name `TTS WebUI`, moniker `tts-webui`, command alias `tts-webui`,
 so users type `winget install tts-webui`. The last Ignition version was 2.2.0.0; this package starts at 3.0.0.
 
+## Where it installs
+
+winget puts the program in `WinGet\Packages\...` with a link in `WinGet\Links`. Run without `--root`, it installs the
+app into `%LOCALAPPDATA%\TTS-WebUI`, not into either of those (3.0.0 used `WinGet\Links`). The in-app update changes
+the files there and never the program winget installed: that one is updated with `winget upgrade`, so it needs a new
+release here. `winget uninstall` removes the program and leaves `%LOCALAPPDATA%\TTS-WebUI`.
+
 ## Release and submit
 
 1. Tag and push: `git tag core-v3.0.0 && git push origin core-v3.0.0`. The `Release core (tts-webui.exe)` workflow

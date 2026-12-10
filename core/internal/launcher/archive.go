@@ -8,7 +8,8 @@ package launcher
 // tts-webui-installer.json, so a check is one small request and needs no git.
 // Updating downloads the zip and extracts it over the install; the running
 // launcher binary is written as <name>.new and swapped in on the next start
-// (Windows cannot overwrite a running exe).
+// (Windows cannot overwrite a running exe). A launcher installed with winget is
+// left alone: winget updates it.
 
 import (
 	"context"
@@ -187,7 +188,9 @@ func (l *Launcher) runArchiveUpdate(ctx context.Context, lg *Log) error {
 	if err := downloadAndExtract(ctx, zipURL, l.root.Dir(), lg); err != nil {
 		return err
 	}
-	if exe := runningExe(); exe != "" {
+	if wingetManaged() {
+		lg.AddLine("The launcher program was installed with winget, so this update does not change it. To update it: winget upgrade TTS-WebUI.Ignition")
+	} else if exe := runningExe(); exe != "" {
 		if _, err := os.Stat(exe + pendingSuffix); err == nil {
 			lg.AddLine("The new launcher program was saved as " + filepath.Base(exe) + pendingSuffix + "; it replaces the running one the next time the launcher starts.")
 		}

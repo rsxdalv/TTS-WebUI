@@ -48,7 +48,11 @@ func TestKindsDoNotOverlap(t *testing.T) {
 		}
 	}
 	for _, k := range Kinds() {
-		if count[k.Name] == 0 {
+		if k.PinnedOnly {
+			if count[k.Name] != 0 || !slices.ContainsFunc(Models(), func(m Model) bool { return m.Kind == k.Name }) {
+				t.Errorf("kind %s is pinned-only: it takes no listed asset and a pinned model has to use it", k.Name)
+			}
+		} else if count[k.Name] == 0 {
 			t.Errorf("kind %s runs nothing in the committed lists", k.Name)
 		}
 		t.Logf("%-20s %4d runnable, e.g. %v", k.Name, count[k.Name], example[k.Name])

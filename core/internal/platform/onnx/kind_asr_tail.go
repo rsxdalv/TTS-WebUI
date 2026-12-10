@@ -250,27 +250,8 @@ func init() {
 	qwen.Refuse = refuseFP16Asr
 	qwen.MaxSeconds = 30
 	qwen.Options = []string{"hotwords"}
-	qwen.Discover = func(dir string) (Layout, error) {
-		l, err := discoverFiles(dir, map[string]string{
-			roleFrontend: "conv_frontend*.onnx", RoleEncoder: "encoder*.onnx", RoleDecoder: "decoder*.onnx",
-		})
-		if err != nil {
-			return nil, err
-		}
-		if err := needFiles(dir, "tokenizer"); err != nil {
-			return nil, err
-		}
-		l[roleTokenizer] = "tokenizer"
-		return l, nil
-	}
-	qwen.Args = func(dir string, l Layout) []string {
-		return []string{
-			"--qwen3-asr-conv-frontend=" + l.Path(dir, roleFrontend),
-			"--qwen3-asr-encoder=" + l.Path(dir, RoleEncoder),
-			"--qwen3-asr-decoder=" + l.Path(dir, RoleDecoder),
-			"--qwen3-asr-tokenizer=" + l.Path(dir, roleTokenizer),
-		}
-	}
+	qwen.Discover = qwen3Discover
+	qwen.Args = qwen3Args
 	qwen.RunArgs = func(_ Layout, in RunInput) []string {
 		var a []string
 		if v := in.Options["hotwords"]; v != "" {
@@ -332,4 +313,29 @@ func init() {
 	}
 	ice.RunArgs = func(_ Layout, in RunInput) []string { return []string{in.Wav} }
 	Register(ice)
+}
+
+// qwen3Discover and qwen3Args are the files and options of every Qwen3-ASR layout (the
+// rumble models and the Kitten-ASR kind use them too).
+func qwen3Discover(dir string) (Layout, error) {
+	l, err := discoverFiles(dir, map[string]string{
+		roleFrontend: "conv_frontend*.onnx", RoleEncoder: "encoder*.onnx", RoleDecoder: "decoder*.onnx",
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := needFiles(dir, "tokenizer"); err != nil {
+		return nil, err
+	}
+	l[roleTokenizer] = "tokenizer"
+	return l, nil
+}
+
+func qwen3Args(dir string, l Layout) []string {
+	return []string{
+		"--qwen3-asr-conv-frontend=" + l.Path(dir, roleFrontend),
+		"--qwen3-asr-encoder=" + l.Path(dir, RoleEncoder),
+		"--qwen3-asr-decoder=" + l.Path(dir, RoleDecoder),
+		"--qwen3-asr-tokenizer=" + l.Path(dir, roleTokenizer),
+	}
 }

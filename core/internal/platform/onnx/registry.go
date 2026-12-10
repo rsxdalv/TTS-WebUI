@@ -119,6 +119,10 @@ type Kind struct {
 	// Match says whether a catalog asset of those releases is of this family. No
 	// asset may be matched by two kinds (TestKindsDoNotOverlap).
 	Match func(e modelcatalog.Entry) bool
+	// PinnedOnly marks a family that no sherpa-onnx release lists: its one model is pinned
+	// (pin.go) and Match takes nothing from the catalog lists. TestKindsDoNotOverlap then
+	// asks for a pinned model of the kind instead of a listed asset.
+	PinnedOnly bool
 	// Refuse, when set, says why a matched asset does not run ("" = it runs).
 	Refuse func(e modelcatalog.Entry) string
 	// Needs, when set, lists second assets to install with a matched one.

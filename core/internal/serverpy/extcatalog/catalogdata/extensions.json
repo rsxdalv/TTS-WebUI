@@ -982,6 +982,21 @@
                 "website": "https://developer.nvidia.com/cuda-toolkit",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.kitten_asr",
+                "name": "Kitten-ASR",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_asr@main",
+                "description": "Kitten-ASR speech-to-text through KittenML's kittenml package (PyTorch, CPU or CUDA). The enhanced models return the words with emotion, delivery, emphasis and accent tags. Small Enhanced is Apache-2.0; Tiny and Medium Enhanced state no licence.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); models: see the README",
+                "website": "https://github.com/KittenML/KittenTTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_asr",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             }
         ],
         "conversational-ai": [

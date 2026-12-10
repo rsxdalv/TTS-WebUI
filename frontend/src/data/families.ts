@@ -104,6 +104,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["ap-bwe", "AP-BWE", "audio-conversion", ["ap_bwe"]],
   ["rnnoise", "RNNoise", "audio-conversion", ["pyrnnoise"]],
   ["whisper", "Whisper", "speech-to-text", ["whisper"]],
+  ["kitten-asr", "Kitten-ASR", "speech-to-text", ["tts_webui_extension.kitten_asr", "tts_webui_onnx.kitten_asr_small_enhanced"]],
   ["kimi-audio", "Kimi Audio", "conversational-ai", ["kimi_audio"]],
   ["mimo-audio", "MiMo-Audio", "conversational-ai", ["mimo_audio"]],
 ];

@@ -1,5 +1,7 @@
 # audio.cpp studios: music and sound effects
 
+> **Magenta RealTime 3** (added 2026-12-10) is the exception to "none was run": see the last section.
+
 Five studios, written on 2026-12-08. **None was type-checked, opened in a browser or run against a model**; no model was downloaded.
 Shared parts: `frontend/src/audiocpp-ui/shared/music.tsx`. Studios: `frontend/src/audiocpp-ui/families/<family>.tsx`.
 
@@ -15,7 +17,7 @@ Shared parts: `frontend/src/audiocpp-ui/shared/music.tsx`. Studios: `frontend/sr
 
 1. **MiniMax-H3 will probably not run.** The app lists it as speech and starts it with server task `tts`; audio.cpp's docs run it with task `gen`.
 2. **MiniMax-H3 main file.** The app passes `text_encoder_q4_k.gguf` (first in the file list) as the model path; the docs say to pass `dit.gguf`.
-3. **No audio input for generation models.** The speech route sends no source audio to a `music` or `sfx` model, so these are not offered:
+3. **No audio input for generation models**, except Magenta RealTime 3 (below). The speech route sends no source audio to any other `music` or `sfx` model, so these are not offered:
    ACE-Step cover, repaint, extract, lego and completing a track (its timbre reference also needs a path on the server); Stable Audio init audio and inpainting.
 4. **Vevo2 runs as speech only.** Voice and singing conversion, speech editing, humming or instrument to singing, and melody or style reference clips need audio the speech route cannot send.
 5. **Vevo2 has no transcript field.** The app records no `reference_text` for it, so the studio sends the transcript as the `style_ref_text` option.
@@ -30,3 +32,13 @@ Shared parts: `frontend/src/audiocpp-ui/shared/music.tsx`. Studios: `frontend/sr
 - **MOSS-SoundEffect:** only the Q8_0 package is offered (upstream also has BF16). Output is 48 kHz mono.
 - **MiniMax-H3:** the page sets a 32 by 32 video canvas, as the docs' audio-only command does, and never asks for the video.
 - **Vevo2:** the docs warn that zero-shot speech can echo the reference clip's words. Non-commercial licence (CC-BY-NC-ND-4.0).
+
+## Magenta RealTime 3 (`magenta_realtime_3`, `/audiocpp-ui/magenta_realtime_3`)
+
+Plays along with a recording: a track (optional), a style as words or as an example clip (optional) and the part to play, in; 48 kHz stereo instrumental accompaniment out. With no track it makes music from the style (a length is then needed).
+
+- **Not in any audio.cpp release.** The latest, v0.9.8, has no `model_specs/magenta_realtime_3.json`; it is on audio.cpp's `main` branch (commit `7d0b898`, 2026-12-10). The app pins v0.9.6 and runs nothing newer, so the model is in the list and can be installed (Q8_0, 3.4 GB), the studio says plainly that it cannot run yet, and it is kept out of the server's config (a family the server does not know would stop it from starting, with every other model).
+  `Model.Engine` (`core/internal/platform/audiocpp/magenta.go`) is the gate. To turn it on: move `pin.go` to a release that has the family, regenerate the two lists from that tag, delete the hand-written `magentaRT3` entry and the hand-written family in `modelsearch/catalog.json` (its `hand_added` note says so).
+- **Request shape.** The music route (POST speech) takes `audio` (the track, base64 WAV, up to 48 MiB) and `reference` (the style clip) for this family only; `/v1/tasks/run` gets `audio_base64` and `voice_ref`. The track sets the length, so `duration_sec` with a track is refused here (the server refuses it too). The style text may be empty.
+- **Not offered:** the live, streaming use (chunked input, output as it plays). The F16 package (5.4 GB) is in the search page, not in the install list.
+- **Python:** not added. The official `magenta-realtime` code can only do audio in on Apple Silicon (MLX); see the pull request.

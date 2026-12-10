@@ -223,3 +223,36 @@ func TestGeneratedAudioModelsGetCardsWithoutAnExtensionsJSONEntry(t *testing.T) 
 		t.Errorf("state of the derived card = %+v", st)
 	}
 }
+
+// Magenta RealTime 3 is in no audio.cpp release: its card says so before the person downloads 3.6 GB, still
+// lets them install it (a later engine finds it ready), and describes what it does, not "a text prompt".
+func TestMagentaCardSaysItCannotRunOnThePinnedEngine(t *testing.T) {
+	s, root, _ := audioStore(t, false)
+	pr, _ := paths.New(root)
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64"})
+	var card *Obj
+	for _, e := range s.Interface() {
+		if e.Str("package_name") == "audiocpp_magenta_realtime_3_base_q8_0" {
+			card = e
+		}
+	}
+	if card == nil {
+		t.Fatal("no card for Magenta RealTime 3")
+	}
+	d := card.Str("description")
+	for _, want := range []string{"Plays along with a recording", "Cannot run yet", "newer than the ones that exist", "3428 MB", "CC-BY-4.0"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("description %q lacks %q", d, want)
+		}
+	}
+	if strings.Contains(d, "from a text prompt") {
+		t.Errorf("the card describes it as a prompt-only music model: %q", d)
+	}
+	// An engine that has the family: no warning.
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64", Engine: audiocpp.EngineMain})
+	for _, e := range s.Interface() {
+		if e.Str("package_name") == "audiocpp_magenta_realtime_3_base_q8_0" && strings.Contains(e.Str("description"), "Cannot run yet") {
+			t.Errorf("the card still says it cannot run on a build that has it: %q", e.Str("description"))
+		}
+	}
+}

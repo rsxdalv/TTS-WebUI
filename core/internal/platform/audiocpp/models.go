@@ -98,6 +98,9 @@ type Model struct {
 	// Options are the request options of a model, from its spec: a request may carry only
 	// these, with the type and range they say.
 	Options []Option
+	// Engine is the first audio.cpp release that has the model's family, "" when every
+	// release the app pins does (magenta.go).
+	Engine string
 }
 
 // Option is one request option of a model (duration_sec, seed, num_steps, instruct ...),
@@ -170,6 +173,7 @@ const hf = "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/047ec541cc3f
 // one replaces. The sizes and sha256 are the ones Hugging Face lists for each file (the LFS
 // object id is the sha256).
 var handModels = []Model{
+	magentaRT3,
 	{
 		Package:      "audiocpp_pocket_tts_en",
 		ID:           "pocket-tts-en",

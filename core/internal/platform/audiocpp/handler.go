@@ -145,6 +145,12 @@ type ModelInfo struct {
 	// when it has a limit.
 	Transcribes bool `json:"transcribes,omitempty"`
 	MaxSeconds  int  `json:"max_seconds,omitempty"`
+	// Accompanies is true for a music model that plays along with a recording: POST speech takes
+	// its track as audio and its style clip as reference, and its prompt may be empty.
+	Accompanies bool `json:"accompanies,omitempty"`
+	// NeedsEngine is why the model cannot run on the installed audio.cpp ("" when it can): its family
+	// is in no release the app pins. Installing its files is allowed.
+	NeedsEngine string `json:"needs_engine,omitempty"`
 }
 
 // StatusAnswer is GET status.
@@ -178,7 +184,7 @@ func Status(ctx context.Context, root paths.Root) StatusAnswer {
 		a.Models = append(a.Models, ModelInfo{ID: m.ID, Package: m.Package, Name: m.Name, Voices: m.Voices,
 			DefaultVoice: m.DefaultVoice, SizeMB: m.SizeMB(), License: m.License,
 			Verified: m.Verified, Family: m.Family, BuildOf: m.build().Of, Group: m.build().Group, GroupTitle: m.build().GroupTitle, VariantLabel: m.variantLabel(), Mode: m.mode(), Languages: m.Languages, Commercial: m.Commercial,
-			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(), Transcribes: m.Transcribes(), MaxSeconds: m.maxSeconds(),
+			Repo: m.Repo, Clone: m.Clone, ReferenceText: m.ReferenceText, Files: len(m.ModelFiles()), Dir: m.Dir, Task: m.task(), Options: m.Options, NeedsReference: m.needsReference(), InputRate: m.inputRate(), Transcribes: m.Transcribes(), MaxSeconds: m.maxSeconds(), Accompanies: m.accompanies(), NeedsEngine: p.EngineNote(m),
 			Installed: p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed})
 	}
 	return a
@@ -233,6 +239,9 @@ type SpeechRequest struct {
 	// Voice. ReferenceText is its transcript.
 	Reference     string `json:"reference,omitempty"`
 	ReferenceText string `json:"reference_text,omitempty"`
+	// Audio is the track a music model that listens plays along with (a WAV, base64, a data: URI is
+	// fine); Reference is then that model's style clip. Only such a model takes it.
+	Audio string `json:"audio,omitempty"`
 	// Options are the request options of the model (duration_sec, seed, instruct, guidance_scale,
 	// num_steps ...); Input is its prompt. The model's own list says which exist.
 	Options map[string]any `json:"options,omitempty"`
@@ -264,8 +273,9 @@ func decode(w http.ResponseWriter, r *http.Request, v any) error {
 	return decodeLimit(w, r, v, maxBody)
 }
 
-// maxSpeechBody is a speech request with a reference clip: 5 MiB of WAV as base64.
-const maxSpeechBody = 8 << 20
+// maxSpeechBody is a speech request with a reference clip (5 MiB of WAV as base64) and, for a
+// music model that plays along, the track (up to MaxProcessAudio): the same as a process request.
+const maxSpeechBody = maxProcessBody
 
 func decodeLimit(w http.ResponseWriter, r *http.Request, v any, limit int64) error {
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
@@ -392,7 +402,15 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText, Options: in.Options})
+		var track []byte
+		if in.Audio != "" {
+			var err error
+			if track, err = decodeAudioField("audio", in.Audio); err != nil {
+				writeErr(w, http.StatusBadRequest, err.Error())
+				return
+			}
+		}
+		clip, err := srv.Speak(r.Context(), SpeakRequest{Model: in.Model, Input: in.Input, Voice: in.Voice, Reference: ref, ReferenceText: in.ReferenceText, Audio: track, Options: in.Options})
 		switch {
 		case errors.Is(err, ErrCancelled):
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "cancelled": true})
@@ -413,7 +431,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Seconds: clip.Seconds, Model: clip.Model.ID, Voice: clip.Voice})
 			return
 		}
-		sv, secs, err := openai.SaveClipFrom(studioPage(clip.Model), h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, in.Input, clip.Model.ID, clip.Voice, clip.WAV)
+		saved := in.Input
+		if strings.TrimSpace(saved) == "" {
+			saved = "(no style prompt)" // a music model that listens may have none
+		}
+		sv, secs, err := openai.SaveClipFrom(studioPage(clip.Model), h.root.Dir(), h.Now(), "audiocpp_"+clip.Model.ID, saved, clip.Model.ID, clip.Voice, clip.WAV)
 		if err != nil {
 			h.logf("audiocpp: saving the clip: %v", err)
 			writeErr(w, http.StatusInternalServerError, "saving the clip in outputs/ failed: "+err.Error())

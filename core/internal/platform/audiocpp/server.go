@@ -79,6 +79,8 @@ type Server struct {
 	// Client replaces the HTTP client and Models the pinned model list (tests).
 	Client *http.Client
 	Models []Model
+	// Engine is the audio.cpp the server is when it is not the pinned release (Options.Engine).
+	Engine string
 }
 
 type generation struct {
@@ -121,7 +123,9 @@ func (s *Server) Lines() []string {
 	return s.proc.Lines()
 }
 
-func (s *Server) platform() *Platform { return New(Options{Root: s.root, Models: s.Models}) }
+func (s *Server) platform() *Platform {
+	return New(Options{Root: s.root, Models: s.Models, Engine: s.Engine})
+}
 
 func (s *Server) modelByID(id string) (Model, bool) {
 	for _, m := range s.platform().models {
@@ -139,11 +143,12 @@ func (s *Server) client() *http.Client {
 	return http.DefaultClient
 }
 
-// installedModels are the models whose files are all there.
+// installedModels are the models whose files are all there and that the engine can run (magenta.go).
 func (p *Platform) installedModels(ctx context.Context) []Model {
 	var out []Model
 	for _, m := range p.models {
-		if p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed {
+		// A model the engine does not know is left out: its family would stop the server from starting.
+		if p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed && p.Runnable(m) {
 			out = append(out, m)
 		}
 	}
@@ -362,6 +367,9 @@ type SpeakRequest struct {
 	// model that takes it (Model.ReferenceText), because the others refuse the request.
 	Reference     []byte
 	ReferenceText string
+	// Audio is a WAV the model plays along with, for a music model that listens (Model.accompanies:
+	// Magenta RealTime 3); Reference is then its style clip, not a voice. At most MaxProcessAudio.
+	Audio []byte
 	// Options are the request options of the model (Model.Options): duration_sec, seed ... for
 	// a sound or music model, instruct, guidance_scale ... for a speech model. A model whose
 	// spec lists none takes none; a required one must be here (checkOptions).
@@ -467,8 +475,14 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if m.task() == "asr" {
 		return Clip{}, refuse("%q transcribes speech: it takes audio, not text (POST transcribe)", m.ID)
 	}
-	if strings.TrimSpace(r.Input) == "" {
+	if note := s.platform().EngineNote(m); note != "" {
+		return Clip{}, refuse("%s", note)
+	}
+	if strings.TrimSpace(r.Input) == "" && !m.accompanies() {
 		return Clip{}, errors.New("the text is empty")
+	}
+	if err := m.checkAccompaniment(r); err != nil {
+		return Clip{}, err
 	}
 	if err := m.checkScript(r.Input); err != nil {
 		return Clip{}, err
@@ -483,7 +497,7 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		return Clip{}, err
 	}
 	opts = m.streamingOptions(r.foldReferenceText(opts))
-	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
+	if m.task() != "tts" && (r.Voice != "" || (len(r.Reference) > 0 && !m.accompanies())) {
 		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
 	voice := r.Voice
@@ -531,7 +545,7 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		return Clip{}, err
 	}
 	if m.task() != "tts" {
-		wav, err := s.generate(gctx, base, m, r.Input, opts)
+		wav, err := s.generate(gctx, base, m, r.Input, opts, r.Audio, r.Reference)
 		if gctx.Err() != nil {
 			// An offline run is not cancelled by closing the request: stop the server (the
 			// next generation starts it again) rather than wait for the run to finish.

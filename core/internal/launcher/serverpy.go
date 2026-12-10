@@ -224,7 +224,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		var out []vramsrc.Source
 		for _, st := range mgr.List() {
 			if st.Pid > 0 && (st.State == extprocs.StateStarting || st.State == extprocs.StateReady) {
-				out = append(out, vramsrc.Source{Package: st.Package, Name: extensionShortName(st.Package), Platform: "PyTorch", PID: st.Pid})
+				out = append(out, vramsrc.Source{Package: st.Package, Name: extensionShortName(st.Package), Platform: "PyTorch", PID: st.Pid, Variant: st.Variant})
 			}
 		}
 		return out

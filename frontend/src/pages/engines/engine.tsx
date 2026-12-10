@@ -166,10 +166,7 @@ const EnginePage = () => {
     }
     setPending(false);
     if (stopped > 0) setStoppedByUser(true);
-    else if (last) {
-      const why = errorText(last);
-      setError(/forbidden|403/i.test(why) ? "Stopping an engine is off on this port: it is done on the control port." : why);
-    }
+    else if (last) setError(errorText(last)); // a refusal says why: only this computer may stop an engine
   };
 
   const installed = info ? info.installed : true;

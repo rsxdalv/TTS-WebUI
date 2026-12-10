@@ -102,6 +102,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["demucs", "Demucs", "audio-conversion", ["demucs"], ["htdemucs", "htdemucs-6stems"]],
   ["vocos", "Vocos", "audio-conversion", ["vocos"]],
   ["audio-separator", "Audio Separator", "audio-conversion", ["audio_separator"]],
+  ["karafan", "KaraFan", "audio-conversion", ["karafan"]],
   ["resemble-enhance", "Resemble Enhance", "audio-conversion", ["resemble_enhance"]],
   ["ap-bwe", "AP-BWE", "audio-conversion", ["ap_bwe"]],
   ["rnnoise", "RNNoise", "audio-conversion", ["pyrnnoise"]],

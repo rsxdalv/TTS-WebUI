@@ -31,7 +31,9 @@
     <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Main">
-      <Component Id="Program" Directory="INSTALLFOLDER">
+      <!-- A fixed Guid: WiX makes none for a component with a file and a registry key path
+           (which a per-user install needs). It must never change. -->
+      <Component Id="Program" Directory="INSTALLFOLDER" Guid="0098DBF9-E652-4622-8CED-BC8E9491F416">
         <File Id="TtsWebuiExe" Source="$(Exe)" Name="tts-webui.exe" />
         <RegistryValue Root="HKCU" Key="Software\TTS-WebUI\Installer" Name="InstallFolder"
                        Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />

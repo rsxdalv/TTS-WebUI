@@ -63,6 +63,7 @@ export const useRun = ({
   status,
   reload,
   sample,
+  textNeeded,
   transcribe: transcribeView,
 }: {
   family: string;
@@ -70,6 +71,7 @@ export const useRun = ({
   status: UiStatus;
   reload: () => void;
   sample?: string;
+  textNeeded?: string;
   /** The view transcribes (a speech model whose family also does speech to text). */
   transcribe?: boolean;
 }) => {
@@ -119,7 +121,7 @@ export const useRun = ({
   if (transcribes && !input) blockers.push("choose or record some audio");
   if (process && !input) blockers.push("choose an input file");
   // A model that plays along may have no prompt: with no style it plays "masked", the track alone steers it.
-  if (!transcribes && !process && !accompanies && text.trim() === "") blockers.push(prompted ? "write a prompt" : "write some text");
+  if (!transcribes && !process && !accompanies && text.trim() === "") blockers.push(textNeeded ?? (prompted ? "write a prompt" : "write some text"));
   if (model.needs_engine) blockers.push("the installed audio.cpp is too old for this model");
   if (process && model.needs_reference && !reference) blockers.push("choose a reference voice");
   if (takesReference && reference && model.reference_text === "required" && !refText.trim())

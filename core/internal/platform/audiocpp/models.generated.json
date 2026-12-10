@@ -19480,6 +19480,385 @@
       ]
     },
     {
+      "family": "yue2",
+      "name": "YuE2",
+      "description": "YuE2 music generation model with symbolic ABC planning, semantic codec generation, NAR acoustic flow synthesis, and Oobleck VAE decode.",
+      "status": "supported",
+      "tasks": [
+        "music"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "en"
+      ],
+      "options": [
+        {
+          "name": "style",
+          "type": "string",
+          "description": "Song style/tags.",
+          "required": true
+        },
+        {
+          "name": "cot",
+          "type": "enum",
+          "description": "Symbolic planning route. off skips ABC generation; melody/full generate or consume ABC before music tokens.",
+          "default": "full",
+          "values": [
+            "off",
+            "melody",
+            "full"
+          ]
+        },
+        {
+          "name": "abc",
+          "type": "string",
+          "description": "External ABC score text for melody/full routes."
+        },
+        {
+          "name": "guidance_scale",
+          "type": "float",
+          "description": "Semantic classifier-free guidance scale. Default follows the upstream route defaults. Omitted defaults to 1.01 with cot=off, otherwise 1.0.",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Generation seed. Must be nonnegative and less than 2^63.",
+          "default": 1234,
+          "min": 0
+        },
+        {
+          "name": "num_inference_steps",
+          "type": "int",
+          "description": "NAR midpoint ODE steps.",
+          "default": 8,
+          "min": 1
+        },
+        {
+          "name": "abc_temperature",
+          "type": "float",
+          "description": "ABC planner sampling temperature.",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "name": "abc_top_p",
+          "type": "float",
+          "description": "ABC planner nucleus sampling probability. Must be in (0, 1].",
+          "max": 1
+        },
+        {
+          "name": "abc_top_k",
+          "type": "int",
+          "description": "ABC planner top-k sampling limit.",
+          "min": 1
+        },
+        {
+          "name": "abc_repetition_penalty",
+          "type": "float",
+          "description": "ABC planner repetition penalty. Must be positive."
+        },
+        {
+          "name": "abc_penalty_window",
+          "type": "int",
+          "description": "ABC planner repetition penalty window.",
+          "min": 1
+        },
+        {
+          "name": "abc_min_tokens",
+          "type": "int",
+          "description": "Minimum ABC planner tokens before EOS is accepted.",
+          "min": 0
+        },
+        {
+          "name": "abc_max_tokens",
+          "type": "int",
+          "description": "Maximum ABC planner tokens. Zero is allowed when min_tokens is also zero.",
+          "min": 0
+        },
+        {
+          "name": "semantic_temperature",
+          "type": "float",
+          "description": "Semantic codec sampling temperature.",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "name": "semantic_top_p",
+          "type": "float",
+          "description": "Semantic codec nucleus sampling probability. Must be in (0, 1].",
+          "max": 1
+        },
+        {
+          "name": "semantic_top_k",
+          "type": "int",
+          "description": "Semantic codec top-k sampling limit.",
+          "min": 1
+        },
+        {
+          "name": "semantic_repetition_penalty",
+          "type": "float",
+          "description": "Semantic codec repetition penalty. Must be positive."
+        },
+        {
+          "name": "semantic_penalty_window",
+          "type": "int",
+          "description": "Semantic codec repetition penalty window.",
+          "min": 1
+        },
+        {
+          "name": "semantic_min_tokens",
+          "type": "int",
+          "description": "Minimum semantic tokens before EOS is accepted.",
+          "min": 0
+        },
+        {
+          "name": "semantic_max_tokens",
+          "type": "int",
+          "description": "Maximum semantic codec tokens. Zero is allowed when min_tokens is also zero.",
+          "min": 0
+        }
+      ],
+      "license": "CC-BY-NC-4.0",
+      "commercial_use": "No",
+      "weights_source": "https://huggingface.co/m-a-p/YuE2-3B",
+      "third_party": true,
+      "tags": [
+        "noncommercial",
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "yue2_main_q8_0",
+          "name": "Yue2 3B Main Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "music",
+          "gguf": "yue2-3b-q8_0.gguf",
+          "files": [
+            {
+              "rel": "sidecars/yue2-model-config.json",
+              "path": "sidecars/yue2-model-config.json",
+              "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329",
+              "size": 959
+            },
+            {
+              "rel": "sidecars/yue2-generation-config.json",
+              "path": "sidecars/yue2-generation-config.json",
+              "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61",
+              "size": 466
+            },
+            {
+              "rel": "sidecars/yue2-qwen.tiktoken",
+              "path": "sidecars/yue2-qwen.tiktoken",
+              "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+              "size": 2561218
+            },
+            {
+              "rel": "sidecars/yue2-vae-config.json",
+              "path": "sidecars/yue2-vae-config.json",
+              "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970",
+              "size": 1378
+            },
+            {
+              "rel": "yue2-3b-q8_0.gguf",
+              "path": "yue2-3b-q8_0.gguf",
+              "sha256": "52be345b5155bf9ef0b2411e7df8d1d2b8e13b6d977a2f70c35612ec69b1f591",
+              "size": 4264195616
+            }
+          ],
+          "size_mb": 4069,
+          "repo": "audio-cpp/Yue2-3B-GGUF",
+          "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
+          "offer": true
+        },
+        {
+          "id": "yue2_main_bf16",
+          "name": "Yue2 3B Main BF16",
+          "precision": "bf16",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "yue2-3b-bf16.gguf",
+          "files": [
+            {
+              "rel": "sidecars/yue2-model-config.json",
+              "path": "sidecars/yue2-model-config.json",
+              "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329",
+              "size": 959
+            },
+            {
+              "rel": "sidecars/yue2-generation-config.json",
+              "path": "sidecars/yue2-generation-config.json",
+              "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61",
+              "size": 466
+            },
+            {
+              "rel": "sidecars/yue2-qwen.tiktoken",
+              "path": "sidecars/yue2-qwen.tiktoken",
+              "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+              "size": 2561218
+            },
+            {
+              "rel": "sidecars/yue2-vae-config.json",
+              "path": "sidecars/yue2-vae-config.json",
+              "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970",
+              "size": 1378
+            },
+            {
+              "rel": "yue2-3b-bf16.gguf",
+              "path": "yue2-3b-bf16.gguf",
+              "sha256": "4cf3fdffbaaed2d8e30a3122ac7cd27d0c96f8921805f173da9758c685b3c7d6",
+              "size": 7261484576
+            }
+          ],
+          "size_mb": 6927,
+          "repo": "audio-cpp/Yue2-3B-GGUF",
+          "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "yue2_main_q4_0",
+          "name": "Yue2 3B Main Q4_0",
+          "precision": "q4_0",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "yue2-3b-q4_0.gguf",
+          "files": [
+            {
+              "rel": "sidecars/yue2-model-config.json",
+              "path": "sidecars/yue2-model-config.json",
+              "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329",
+              "size": 959
+            },
+            {
+              "rel": "sidecars/yue2-generation-config.json",
+              "path": "sidecars/yue2-generation-config.json",
+              "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61",
+              "size": 466
+            },
+            {
+              "rel": "sidecars/yue2-qwen.tiktoken",
+              "path": "sidecars/yue2-qwen.tiktoken",
+              "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+              "size": 2561218
+            },
+            {
+              "rel": "sidecars/yue2-vae-config.json",
+              "path": "sidecars/yue2-vae-config.json",
+              "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970",
+              "size": 1378
+            },
+            {
+              "rel": "yue2-3b-q4_0.gguf",
+              "path": "yue2-3b-q4_0.gguf",
+              "sha256": "b80215b59a7fe41a4c76b6163c0ae1031672f892b5951d66fefaa2053a815029",
+              "size": 2665641504
+            }
+          ],
+          "size_mb": 2544,
+          "repo": "audio-cpp/Yue2-3B-GGUF",
+          "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "yue2_vae_f16",
+          "name": "Yue2 VAE F16",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "yue2-vae-f16.gguf",
+          "files": [
+            {
+              "rel": "sidecars/yue2-model-config.json",
+              "path": "sidecars/yue2-model-config.json",
+              "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329",
+              "size": 959
+            },
+            {
+              "rel": "sidecars/yue2-generation-config.json",
+              "path": "sidecars/yue2-generation-config.json",
+              "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61",
+              "size": 466
+            },
+            {
+              "rel": "sidecars/yue2-qwen.tiktoken",
+              "path": "sidecars/yue2-qwen.tiktoken",
+              "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+              "size": 2561218
+            },
+            {
+              "rel": "sidecars/yue2-vae-config.json",
+              "path": "sidecars/yue2-vae-config.json",
+              "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970",
+              "size": 1378
+            },
+            {
+              "rel": "yue2-vae-f16.gguf",
+              "path": "yue2-vae-f16.gguf",
+              "sha256": "d4f4a05d8f291ae820cd1e43609da3fa91b56465810091a2b08c3350b751719d",
+              "size": 265218656
+            }
+          ],
+          "size_mb": 255,
+          "repo": "audio-cpp/Yue2-3B-GGUF",
+          "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "yue2_vae_f32",
+          "name": "Yue2 VAE F32",
+          "precision": "f32",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "yue2-vae-f32.gguf",
+          "files": [
+            {
+              "rel": "sidecars/yue2-model-config.json",
+              "path": "sidecars/yue2-model-config.json",
+              "sha256": "ad3477bbef890bf98ae196c1e4b44779494a6231c4ab66f32708eabadf265329",
+              "size": 959
+            },
+            {
+              "rel": "sidecars/yue2-generation-config.json",
+              "path": "sidecars/yue2-generation-config.json",
+              "sha256": "203830cebde6e3644eb291925362990d198e66c3b6006cd11f1aaa21904bcc61",
+              "size": 466
+            },
+            {
+              "rel": "sidecars/yue2-qwen.tiktoken",
+              "path": "sidecars/yue2-qwen.tiktoken",
+              "sha256": "b2b1b8dfb5cc5f024bafc373121c6aba3f66f9a5a0269e243470a1de16a33186",
+              "size": 2561218
+            },
+            {
+              "rel": "sidecars/yue2-vae-config.json",
+              "path": "sidecars/yue2-vae-config.json",
+              "sha256": "f0191bb9694009956de44e0c361a6f1334760be4c8f848e599bde242a54a0970",
+              "size": 1378
+            },
+            {
+              "rel": "yue2-vae-f32.gguf",
+              "path": "yue2-vae-f32.gguf",
+              "sha256": "cf3b71c6ef13b8b7970f8c1013b899e4af6ff9756c93bda45bef542dd6e10546",
+              "size": 530537760
+            }
+          ],
+          "size_mb": 508,
+          "repo": "audio-cpp/Yue2-3B-GGUF",
+          "revision": "cca74d8980c00f30ab8d52248a367c01ad633ec2",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "zipvoice",
       "name": "ZipVoice",
       "description": "Community ZipVoice / ZipVoice-Distill flow-matching TTS with a TTSZipformer backbone (U-Net downsampling stacks, compact relative position attention), duration prediction from prompt ratio, Euler solver with t-shift and classifier-free guidance, and Vocos mel-24kHz vocoder (k2-fsa/ZipVoice).",

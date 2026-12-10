@@ -1,6 +1,6 @@
 # audio.cpp studios: music and sound effects
 
-> **Magenta RealTime 3** (added 2026-12-10) is the exception to "none was run": see the last section.
+> **Magenta RealTime 3** (added 2026-12-10) is the exception to "none was run": see its section. **YuE2** (added 2026-12-10) is in the last section.
 
 Five studios, written on 2026-12-08. **None was type-checked, opened in a browser or run against a model**; no model was downloaded.
 Shared parts: `frontend/src/audiocpp-ui/shared/music.tsx`. Studios: `frontend/src/audiocpp-ui/families/<family>.tsx`.
@@ -43,3 +43,14 @@ Plays along with a recording: a track (optional), a style as words or as an exam
 - **Not offered:** the live, streaming use (chunked input, output as it plays). The F16 package (5.4 GB) is in the search page, not in the install list.
 - **Python:** `engine-repos/tts_webui_extension.magenta_rt3` (catalog entry `tts_webui_extension.magenta_rt3`): text-prompt music only, JAX on Linux/WSL (run on CPU), MLX on Apple Silicon (not run). No track input: the official code takes a track only on MLX. Details in its README and `magenta-rt3-python-spike.md`.
 - **About page:** `frontend/public/about-library/magenta-realtime.json` (speed and RAM measured, authors' GPU numbers).
+
+## YuE2 (`yue2`, `/audiocpp-ui/yue2`)
+
+A song from lyrics (the request text, with `[Verse]` / `[Chorus]` marks) and a style prompt (the required option `style`); 48 kHz stereo out. English only per audio.cpp's spec. In audio.cpp v0.9.6, the pinned release. **Never run in this app**: no weights were downloaded; the page was opened against a stubbed status and its request body checked.
+
+- **Install:** Q8_0, about 4.3 GB from `audio-cpp/Yue2-3B-GGUF`. audio.cpp lists the VAE (`yue2_vae_f16`, 255 MB) as a package of its own, so `fixups` (`generated.go`) adds its GGUF to the model's folder; the server is given the main GGUF and reads the VAE and `sidecars/` beside it (read from `src/models/yue2/session.cpp`, not run).
+- **Options left out** by the generator: `lyrics` (the request text is the lyrics), `stop_after`, `export_semantic`, `semantic_prefix` (a run that stops early returns no audio), and the server file paths.
+- **Length:** there is no duration option; the page cuts a song off with `semantic_max_tokens` (25 a second; the model's own limit is 9000, 6 minutes).
+- **Licence:** weights CC BY-NC 4.0 with a permission for individuals and creators to monetize outputs; companies need a licence from the authors.
+- **Not offered:** BF16 (6.9 GB) and Q4_0 (2.5 GB) variants, LoRA adapters, ABC score files.
+- **Unknown:** speed and peak memory, on Vulkan or CPU in particular. audio.cpp's docs show CUDA runs; one of its reports has a Q4_0 run on an 8 GB card, and a crash when host memory ran out on a long song in v0.9.0.

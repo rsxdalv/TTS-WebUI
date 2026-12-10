@@ -198,6 +198,8 @@ func (s *Store) audioDerived() []*Obj {
 		case m.Task == "music" && m.Engine != "":
 			// Magenta RealTime 3: plays along with a recording, and no release of audio.cpp has it yet.
 			desc += " Plays along with a recording you give it, or makes music from a style alone."
+		case m.Family == "yue2":
+			desc += " Makes a song from lyrics and a style prompt."
 		case m.Task == "sfx" || m.Task == "music":
 			what := "sound effects"
 			if m.Task == "music" {

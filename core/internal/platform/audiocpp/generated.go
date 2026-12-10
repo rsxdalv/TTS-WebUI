@@ -20,7 +20,7 @@ import (
 // To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
 // and nothing is written if a request still failed):
 //
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,yue2,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 //
 // -add-family adds the families the platform runs as sound effects or music (task sfx or
 // music, run through audio.cpp's gen route), voice conversion (vc), stem separation (sep) or
@@ -186,7 +186,23 @@ func modelsFromJSON(raw []byte, hand []Model) ([]Model, error) {
 // codecPackage is the MioCodec package MioTTS decodes its audio with.
 const codecPackage = "miocodec_q8_0"
 
-// fixups is what two families need that the list's own rules (the first GGUF is the main one,
+// yue2VAEPackage is the VAE YuE2 decodes its audio with. audio.cpp lists it as a package of
+// its own, and its server reads yue2-vae-f16.gguf from the main file's folder.
+const yue2VAEPackage = "yue2_vae_f16"
+
+// packageByID is a package of the list, whether or not it is offered.
+func packageByID(doc genDoc, id string) (genPackage, bool) {
+	for _, f := range doc.Families {
+		for _, p := range f.Packages {
+			if p.ID == id && p.GGUF != "" {
+				return p, true
+			}
+		}
+	}
+	return genPackage{}, false
+}
+
+// fixups is what some families need that the list's own rules (the first GGUF is the main one,
 // a family of the speech list is a speech model, a package is all a model needs) get wrong.
 // Both are from audio.cpp 0.9.6's docs/models pages.
 //
@@ -195,6 +211,9 @@ const codecPackage = "miocodec_q8_0"
 //     others being found next to it. Never run: 31 GB.
 //   - MioTTS needs a MioCodec model ("miotts.codec_model_path"), which is its own package:
 //     it is downloaded into the model's folder and named to the server.
+//   - YuE2's package has no VAE: the VAE package's files go into the same folder.
+//     Its licence has a permission for creators that audio.cpp's table does not mention
+//     (the "License" table of github.com/multimodal-art-projection/YuE).
 func fixups(m Model, doc genDoc) Model {
 	// first makes main the file the server is given.
 	first := func(main string) bool {
@@ -221,21 +240,33 @@ func fixups(m Model, doc genDoc) Model {
 			m.Task = "sfx"
 		}
 	case "miotts":
-		for _, f := range doc.Families {
-			for _, p := range f.Packages {
-				if p.ID != codecPackage || p.GGUF == "" {
-					continue
-				}
-				for _, fl := range p.Files {
-					rel := "codec/" + fl.Rel
-					m.Files = append(m.Files, File{Rel: rel, URL: fileURL(doc, p.Repo, p.Revision, fl.Path), SHA256: fl.SHA256, Size: fl.Size})
-					if fl.Rel == p.GGUF {
-						m.GGUFs = []string{m.GGUF, rel}
-						m.SessionFiles = map[string]string{"miotts.codec_model_path": rel}
-					}
+		if p, ok := packageByID(doc, codecPackage); ok {
+			for _, fl := range p.Files {
+				rel := "codec/" + fl.Rel
+				m.Files = append(m.Files, File{Rel: rel, URL: fileURL(doc, p.Repo, p.Revision, fl.Path), SHA256: fl.SHA256, Size: fl.Size})
+				if fl.Rel == p.GGUF {
+					m.GGUFs = []string{m.GGUF, rel}
+					m.SessionFiles = map[string]string{"miotts.codec_model_path": rel}
 				}
 			}
 		}
+	case "yue2":
+		m.License += "; creators may monetize their songs, companies need a licence from the authors"
+		p, ok := packageByID(doc, yue2VAEPackage)
+		if !ok {
+			break
+		}
+		have := map[string]bool{}
+		for _, fl := range m.Files {
+			have[fl.Rel] = true
+		}
+		// The two packages share the config files: only the VAE itself is new.
+		for _, fl := range p.Files {
+			if !have[fl.Rel] {
+				m.Files = append(m.Files, File{Rel: fl.Rel, URL: fileURL(doc, p.Repo, p.Revision, fl.Path), SHA256: fl.SHA256, Size: fl.Size})
+			}
+		}
+		m.GGUFs = []string{m.GGUF, p.GGUF}
 	}
 	return m
 }

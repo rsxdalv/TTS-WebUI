@@ -652,6 +652,13 @@ var notForPage = map[string]bool{
 	"qwen3_asr.preserve_punctuation":      true,
 	// The app loads every speech-to-text model offline.
 	"nemotron_asr.streaming": true,
+	// YuE2: the request text is the lyrics (`lyrics` would be a second box for them). Stopping
+	// early ends a run with a score or token list and no audio, and the app takes back audio
+	// only, so it never has the tokens a run would continue from either.
+	"yue2.lyrics":          true,
+	"yue2.stop_after":      true,
+	"yue2.export_semantic": true,
+	"yue2.semantic_prefix": true,
 }
 
 // pageOptions are a family's request options the page offers: the spec's own text, type,

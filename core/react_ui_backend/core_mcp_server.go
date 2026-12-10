@@ -19,9 +19,15 @@ package react_ui_backend
 //   - A bearer token of 256 random bits, made here. Only its SHA-256 is saved (section mcp_server of
 //     config.json), so the settings file and its backups open nothing; the token is shown once.
 //     Replacing or revoking it works on the next request, without a restart.
-//   - These routes answer only a client on this computer, on either port, and every change needs
+//   - The routes that change anything are privileged (the control port, not the normal one: a script
+//     of an add-on module cannot reach them), answer only a client on this computer, and need
 //     JSON (the front door has already checked Host and Origin). A page on the LAN or in another
 //     browser origin can neither start the listener nor read a token.
+//   - One lock (mcpRunner.op) covers every read-change-save of the settings and every start, so a
+//     replaced or revoked token cannot come back through a start that read the settings earlier.
+//     Replacing the token restarts a running listener, which ends the sessions of the old one.
+//   - A caller that is not the app's own page gets error texts without file paths or addresses,
+//     and free-text parameters that look like a path or a URL are refused (internal/mcp).
 //   - The listener checks Host (DNS rebinding) and refuses a cross-origin browser request, as
 //     `tts-webui mcp --http` does (internal/mcp/http.go).
 //   - The control API's token stays in this process: the tools reach it through coreControl and
@@ -60,7 +66,10 @@ func init() {
 			"POST /api/go-data/mcp-server/activate",
 			"POST /api/go-data/mcp-server/stop",
 		},
-		LocalOnly: []string{
+		// Opening a listener and making a secret are server settings: on the control port, like
+		// the server settings themselves, so a script of an add-on module on the normal port
+		// cannot do either. They are also this-computer-only (ServeHTTP).
+		Privileged: []string{
 			"PUT /api/go-data/mcp-server",
 			"POST /api/go-data/mcp-server/token",
 			"DELETE /api/go-data/mcp-server/token",
@@ -105,6 +114,10 @@ func (c mcpConfig) url() string { return "http://127.0.0.1:" + strconv.Itoa(c.Po
 // away takes it down.
 type mcpRunner struct {
 	core *Core
+
+	// op serializes the operations that read the settings and then change the token or the
+	// listener (settings changes, token changes, activate, auto start).
+	op sync.Mutex
 
 	mu    sync.Mutex
 	d     Deps
@@ -152,6 +165,8 @@ func (r *mcpRunner) coreChanged(ready bool) {
 }
 
 func (r *mcpRunner) autoStart() {
+	r.op.Lock()
+	defer r.op.Unlock()
 	r.mu.Lock()
 	bound := r.bound
 	r.mu.Unlock()
@@ -214,7 +229,7 @@ func (r *mcpRunner) start(cfg mcpConfig) error {
 		func(*http.Request) *sdk.Server {
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			srv, err := buildAppMCP(ctx, d, nil)
+			srv, err := buildAppMCP(ctx, d, nil, true)
 			if err != nil {
 				return nil
 			}
@@ -264,8 +279,9 @@ func (r *mcpRunner) stop() {
 
 // buildAppMCP is this app's MCP server: the speech tools over the OpenAI-compatible API it runs
 // and the three capability tools over every installed model (audio.cpp, ONNX, Python extensions).
-// clips is the audio speech-to-text capabilities may name; nil means they are not offered.
-func buildAppMCP(ctx context.Context, d Deps, clips mcp.Clips) (*sdk.Server, error) {
+// clips is the audio speech-to-text capabilities may name; nil means they are not offered. remote is
+// a caller that is another program: its error texts are redacted.
+func buildAppMCP(ctx context.Context, d Deps, clips mcp.Clips, remote bool) (*sdk.Server, error) {
 	tts := apiConfigOf(map[string]json.RawMessage{})
 	if s, err := loadNamedSection(ctx, d.Core, apiSection); err == nil {
 		tts = apiConfigOf(s)
@@ -275,7 +291,7 @@ func buildAppMCP(ctx context.Context, d Deps, clips mcp.Clips) (*sdk.Server, err
 	if err != nil {
 		return nil, errors.New("the speech API address is not valid")
 	}
-	return mcp.NewWith(backend.WithKey(key), mcp.Options{Clips: clips, Providers: []mcp.Provider{
+	return mcp.NewWith(backend.WithKey(key), mcp.Options{Clips: clips, Redact: remote, Providers: []mcp.Provider{
 		mcp.AudioCPPProvider(coreControl{d.Core}),
 		mcp.ONNXProvider(coreControl{d.Core}),
 		mcp.PagesProvider(enginePages{root: d.Root, auth: d.GradioAuth, core: d.Core}),
@@ -310,9 +326,13 @@ type mcpView struct {
 }
 
 func (a *mcpServerAPI) view(c mcpConfig) mcpView {
-	running, _ := a.runner.running()
-	return mcpView{AutoStart: c.AutoStart, Port: c.Port, TokenSet: c.Hash != "", Running: running,
+	running, addr := a.runner.running()
+	v := mcpView{AutoStart: c.AutoStart, Port: c.Port, TokenSet: c.Hash != "", Running: running,
 		URL: c.url(), Error: a.runner.lastError()}
+	if _, p, err := net.SplitHostPort(addr); err == nil && running {
+		v.URL = "http://127.0.0.1:" + p + "/mcp" // where it listens, which a saved port change has not moved yet
+	}
+	return v
 }
 
 func (a *mcpServerAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -377,6 +397,8 @@ func (a *mcpServerAPI) put(w http.ResponseWriter, r *http.Request) {
 	if !requireJSON(w, r) {
 		return
 	}
+	a.runner.op.Lock()
+	defer a.runner.op.Unlock()
 	body, ok := readBody(w, r)
 	if !ok {
 		return
@@ -390,7 +412,7 @@ func (a *mcpServerAPI) put(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Port != nil {
 		p := *in.Port
-		if p < mcpMinPort || p > 65535 || p == PublicPort || p == a.d.ControlPort {
+		if p < mcpMinPort || p > 65535 || p == PublicPort || p == a.d.ControlPort || p == apiDefaultPort {
 			writeAPIError(w, http.StatusBadRequest, fmt.Sprintf("port must be between %d and 65535 and not one the app already uses", mcpMinPort))
 			return
 		}
@@ -421,6 +443,8 @@ func (a *mcpServerAPI) newToken(w http.ResponseWriter, r *http.Request) {
 	if !requireJSON(w, r) {
 		return
 	}
+	a.runner.op.Lock()
+	defer a.runner.op.Unlock()
 	token, hash, err := mcp.NewToken()
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, "could not make a token")
@@ -436,11 +460,21 @@ func (a *mcpServerAPI) newToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.runner.hash.Store(hash)
+	// A running listener starts over: the sessions the old token opened end with it.
+	if running, _ := a.runner.running(); running {
+		a.runner.stop()
+		if err := a.runner.start(mcpConfigOf(section)); err != nil {
+			writeAPIError(w, http.StatusConflict, "the new token is saved, but the server could not start again: "+err.Error())
+			return
+		}
+	}
 	writeJSONStatus(w, http.StatusOK, map[string]any{"token": token, "status": a.view(mcpConfigOf(section))})
 }
 
 // revoke removes the token and closes the listener: with no token there is nothing to open it with.
 func (a *mcpServerAPI) revoke(w http.ResponseWriter, r *http.Request) {
+	a.runner.op.Lock()
+	defer a.runner.op.Unlock()
 	section, ok := a.section(w, r)
 	if !ok {
 		return
@@ -458,6 +492,8 @@ func (a *mcpServerAPI) activate(w http.ResponseWriter, r *http.Request) {
 	if !requireJSON(w, r) {
 		return
 	}
+	a.runner.op.Lock()
+	defer a.runner.op.Unlock()
 	section, ok := a.section(w, r)
 	if !ok {
 		return

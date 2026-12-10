@@ -3,6 +3,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
 import { errorText, goDelete, goGetJson, goSendJson } from "../../functions/goData";
+import { controlUrl, usePrivileges, whyNot } from "../../functions/privileges";
 import { Field } from "./SettingsForm";
 
 /** What GET /api/go-data/mcp-server answers. The token is never in it. */
@@ -24,6 +25,10 @@ const BASE = "/api/go-data/mcp-server";
  * fingerprint of it is kept, so a lost token is replaced, not looked up.
  */
 export const McpServerSettings = () => {
+  const privileges = usePrivileges();
+  /** Setting this up changes who can reach the app, so the normal port leaves it to the control port. */
+  const blockedReason = whyNot(privileges, "Setting up the MCP server");
+  const onlyOnControl = privileges?.mode === "blocked";
   const [status, setStatus] = React.useState<McpStatus | null>(null);
   const [port, setPort] = React.useState("");
   /** The token just made: held in this page only, until it is closed. */
@@ -108,6 +113,16 @@ export const McpServerSettings = () => {
         </p>
       </div>
 
+      {onlyOnControl && privileges && (
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+          The MCP server is set up on the control port, not here:{" "}
+          <a className="underline" href={controlUrl(privileges, "/settings/mcp-server")}>
+            open this page there
+          </a>
+          .
+        </p>
+      )}
+
       {error && (
         <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
@@ -143,7 +158,7 @@ export const McpServerSettings = () => {
                 aria-invalid={!portOk}
                 onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))}
               />
-              <Button type="button" variant="outline" disabled={busy || !portChanged} onClick={savePort}>
+              <Button type="button" variant="outline" disabled={busy || !portChanged || !!blockedReason} title={blockedReason} onClick={savePort}>
                 Save port
               </Button>
             </div>
@@ -160,11 +175,11 @@ export const McpServerSettings = () => {
             }
           >
             <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" disabled={busy} onClick={newToken}>
+              <Button type="button" variant="outline" disabled={busy || !!blockedReason} title={blockedReason} onClick={newToken}>
                 {status.token_set ? "Replace token" : "Make a token"}
               </Button>
               {status.token_set && (
-                <Button type="button" variant="outline" disabled={busy} onClick={revoke}>
+                <Button type="button" variant="outline" disabled={busy || !!blockedReason} title={blockedReason} onClick={revoke}>
                   Revoke (and stop)
                 </Button>
               )}
@@ -200,11 +215,11 @@ export const McpServerSettings = () => {
 
           <div className="flex flex-wrap items-center gap-3">
             {status.running ? (
-              <Button type="button" variant="outline" disabled={busy} onClick={stop}>
+              <Button type="button" variant="outline" disabled={busy || !!blockedReason} title={blockedReason} onClick={stop}>
                 Stop
               </Button>
             ) : (
-              <Button type="button" disabled={busy || !status.token_set || !portOk} onClick={start}>
+              <Button type="button" disabled={busy || !status.token_set || !portOk || !!blockedReason} title={blockedReason} onClick={start}>
                 Start
               </Button>
             )}
@@ -222,7 +237,7 @@ export const McpServerSettings = () => {
             <Switch
               aria-label="Start the MCP server with the app"
               checked={status.auto_start}
-              disabled={busy}
+              disabled={busy || !!blockedReason}
               onCheckedChange={autoStart}
             />
           </div>

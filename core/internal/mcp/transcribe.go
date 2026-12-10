@@ -82,7 +82,7 @@ func (b *Backend) Transcribe(ctx context.Context, audio []byte, model, language 
 	return *out.Text, nil
 }
 
-func addTranscribeTool(s *sdk.Server, b *Backend) {
+func addTranscribeTool(s *sdk.Server, b *Backend, fail func(error) *sdk.CallToolResult) {
 	sdk.AddTool(s, &sdk.Tool{
 		Name:        "transcribe_audio",
 		Description: "Speech to text. Returns what is said in the audio.",
@@ -93,23 +93,23 @@ func addTranscribeTool(s *sdk.Server, b *Backend) {
 			raw = raw[i+1:]
 		}
 		if raw == "" {
-			return failure(fmt.Errorf("audio_base64 is required")), nil, nil
+			return fail(fmt.Errorf("audio_base64 is required")), nil, nil
 		}
 		if len(raw) > base64.StdEncoding.EncodedLen(maxUploadBytes) {
-			return failure(fmt.Errorf("the audio is larger than %d MB", maxUploadBytes>>20)), nil, nil
+			return fail(fmt.Errorf("the audio is larger than %d MB", maxUploadBytes>>20)), nil, nil
 		}
 		if len(a.Model) > maxNameLen || len(a.Language) > 40 {
-			return failure(fmt.Errorf("model or language is too long")), nil, nil
+			return fail(fmt.Errorf("model or language is too long")), nil, nil
 		}
 		audio, err := base64.StdEncoding.DecodeString(raw)
 		if err != nil {
-			return failure(fmt.Errorf("audio_base64 is not base64")), nil, nil
+			return fail(fmt.Errorf("audio_base64 is not base64")), nil, nil
 		}
 		stop := heartbeat(ctx, req, "transcribe_audio")
 		heard, err := b.Transcribe(ctx, audio, a.Model, a.Language)
 		stop()
 		if err != nil {
-			return failure(err), nil, nil
+			return fail(err), nil, nil
 		}
 		if heard = strings.TrimSpace(heard); heard == "" {
 			heard = "(no words were heard)"

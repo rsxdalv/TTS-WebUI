@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -11,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -25,8 +27,16 @@ const (
 	maxHTTPBody = 40 << 20
 	// sessionIdle closes a session its client has not touched for this long.
 	sessionIdle = 30 * time.Minute
-	// maxInFlight bounds the requests answered at once (a run holds its request open).
+	// maxInFlight bounds the requests answered at once (a run holds its request open). Only POSTs
+	// count: a client's standing GET stream would otherwise hold a slot for as long as it is open.
 	maxInFlight = 16
+	// maxBigInFlight bounds the requests with a large body at once: one audio upload is held in
+	// memory about four times over (JSON, base64, decoded bytes, multipart).
+	maxBigInFlight = 2
+	bigBody        = 1 << 20
+	// maxNewSessions bounds the sessions a client may start within sessionIdle. Each is a server
+	// of its own and lives until it has been idle that long.
+	maxNewSessions = 32
 )
 
 // CheckListen refuses an HTTP address that is not loopback, or a missing or
@@ -84,6 +94,18 @@ func TokenMatches(hash, token string) bool {
 	return subtle.ConstantTimeCompare(got[:], want) == 1
 }
 
+type serverKey struct{}
+
+// bearerToken reads "Authorization: Bearer <token>"; the scheme name is case-insensitive (RFC 7235).
+func bearerToken(h string) (string, bool) {
+	scheme, token, ok := strings.Cut(h, " ")
+	token = strings.TrimSpace(token)
+	if !ok || !strings.EqualFold(scheme, "Bearer") || token == "" {
+		return "", false
+	}
+	return token, true
+}
+
 // Handler serves one MCP server over Streamable HTTP. A request needs the
 // bearer token; the SDK rejects a non-loopback Host (DNS rebinding) and the
 // standard library rejects a cross-origin browser request.
@@ -98,25 +120,83 @@ func Handler(s *sdk.Server, token string) http.Handler {
 // the bearer token of every request and may change its answer over time (a token can be replaced
 // or revoked while the listener runs). newServer may return nil to refuse a session.
 func HandlerFor(newServer func(*http.Request) *sdk.Server, allowed func(token string) bool) http.Handler {
-	inner := sdk.NewStreamableHTTPHandler(newServer, &sdk.StreamableHTTPOptions{
+	// The SDK asks for a server on EVERY request (to check the protocol version) and again when
+	// it opens a session, but it only keeps the one it is given when it opens a session. So the
+	// real server is made here, once, for a request that can open one (a POST with no session id),
+	// counted against the cap, and handed on in the request's context; every other request gets
+	// a shared plain server that is used only for its list of protocol versions.
+	var created []time.Time
+	var createdMu sync.Mutex
+	versionOnly := sdk.NewServer(&sdk.Implementation{Name: "tts-webui"}, nil)
+	limited := func(r *http.Request) *sdk.Server {
+		if s, ok := r.Context().Value(serverKey{}).(*sdk.Server); ok {
+			return s
+		}
+		return versionOnly
+	}
+	// newSession makes the server of a new session, or says why not.
+	newSession := func(r *http.Request) (*sdk.Server, int, string) {
+		createdMu.Lock()
+		now := time.Now()
+		for len(created) > 0 && now.Sub(created[0]) > sessionIdle {
+			created = created[1:]
+		}
+		if len(created) >= maxNewSessions {
+			createdMu.Unlock()
+			return nil, http.StatusServiceUnavailable, "too many new sessions; use the one you have"
+		}
+		created = append(created, now)
+		createdMu.Unlock()
+		srv := newServer(r)
+		if srv == nil {
+			return nil, http.StatusBadRequest, "no server available"
+		}
+		return srv, 0, ""
+	}
+	inner := sdk.NewStreamableHTTPHandler(limited, &sdk.StreamableHTTPOptions{
 		MaxRequestBodyBytes: maxHTTPBody,
 		SessionTimeout:      sessionIdle,
 	})
 	guarded := http.NewCrossOriginProtection().Handler(inner)
 	slots := make(chan struct{}, maxInFlight)
+	big := make(chan struct{}, maxBigInFlight)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-		if !ok || token == "" || !allowed(token) {
+		token, ok := bearerToken(r.Header.Get("Authorization"))
+		if !ok || !allowed(token) {
 			w.Header().Set("WWW-Authenticate", "Bearer")
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
-		select {
-		case slots <- struct{}{}:
+		if r.Method == http.MethodPost {
+			take := func(c chan struct{}) bool {
+				select {
+				case c <- struct{}{}:
+					return true
+				default:
+					return false
+				}
+			}
+			if !take(slots) {
+				http.Error(w, "too many requests in progress", http.StatusServiceUnavailable)
+				return
+			}
 			defer func() { <-slots }()
-		default:
-			http.Error(w, "too many requests in progress", http.StatusServiceUnavailable)
-			return
+			// A body of unknown length may be as large as the limit allows.
+			if r.ContentLength > bigBody || r.ContentLength < 0 {
+				if !take(big) {
+					http.Error(w, "too many large requests in progress", http.StatusServiceUnavailable)
+					return
+				}
+				defer func() { <-big }()
+			}
+		}
+		if r.Method == http.MethodPost && r.Header.Get("Mcp-Session-Id") == "" {
+			srv, code, msg := newSession(r)
+			if srv == nil {
+				http.Error(w, msg, code)
+				return
+			}
+			r = r.WithContext(context.WithValue(r.Context(), serverKey{}, srv))
 		}
 		guarded.ServeHTTP(w, r)
 	})

@@ -4,6 +4,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -38,10 +39,14 @@ func New(b *Backend) *sdk.Server { return NewWith(b, Options{}) }
 func NewWith(b *Backend, o Options) *sdk.Server {
 	s := sdk.NewServer(&sdk.Implementation{Name: "tts-webui", Version: version.String()}, nil)
 	if len(o.Providers) > 0 {
-		addCapabilityTools(s, &registry{providers: o.Providers, clips: o.Clips})
+		addCapabilityTools(s, &registry{providers: o.Providers, clips: o.Clips, redact: o.Redact})
 	}
 	if b == nil {
 		return s
+	}
+	fail := failure
+	if o.Redact {
+		fail = func(err error) *sdk.CallToolResult { return failure(errors.New(redactText(err.Error()))) }
 	}
 
 	sdk.AddTool(s, &sdk.Tool{
@@ -51,7 +56,7 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, _ noArgs) (*sdk.CallToolResult, any, error) {
 		ids, err := b.Models(ctx)
 		if err != nil {
-			return failure(err), nil, nil
+			return fail(err), nil, nil
 		}
 		if len(ids) == 0 {
 			return text("The backend lists no models."), nil, nil
@@ -65,29 +70,29 @@ func NewWith(b *Backend, o Options) *sdk.Server {
 		Annotations: generateHints(),
 	}, func(ctx context.Context, req *sdk.CallToolRequest, a speechArgs) (*sdk.CallToolResult, any, error) {
 		if strings.TrimSpace(a.Text) == "" {
-			return failure(fmt.Errorf("text is required")), nil, nil
+			return fail(fmt.Errorf("text is required")), nil, nil
 		}
 		if n := utf8.RuneCountInString(a.Text); n > MaxTextChars {
-			return failure(fmt.Errorf("text is %d characters; the limit is %d", n, MaxTextChars)), nil, nil
+			return fail(fmt.Errorf("text is %d characters; the limit is %d", n, MaxTextChars)), nil, nil
 		}
 		if len(a.Model) > maxNameLen || len(a.Voice) > maxNameLen {
-			return failure(fmt.Errorf("model and voice names are limited to %d bytes", maxNameLen)), nil, nil
+			return fail(fmt.Errorf("model and voice names are limited to %d bytes", maxNameLen)), nil, nil
 		}
 		if a.Speed != 0 && (a.Speed < minSpeed || a.Speed > maxSpeed) {
-			return failure(fmt.Errorf("speed must be between %g and %g", minSpeed, maxSpeed)), nil, nil
+			return fail(fmt.Errorf("speed must be between %g and %g", minSpeed, maxSpeed)), nil, nil
 		}
 		stop := heartbeat(ctx, req, "generate_speech")
 		wav, err := b.Speak(ctx, SpeechRequest{Text: a.Text, Model: a.Model, Voice: a.Voice, Speed: a.Speed})
 		stop()
 		if err != nil {
-			return failure(err), nil, nil
+			return fail(err), nil, nil
 		}
 		return &sdk.CallToolResult{Content: []sdk.Content{
 			&sdk.AudioContent{Data: wav, MIMEType: "audio/wav"},
 			&sdk.TextContent{Text: fmt.Sprintf("WAV audio, %d bytes.", len(wav))},
 		}}, nil, nil
 	})
-	addTranscribeTool(s, b)
+	addTranscribeTool(s, b, fail)
 	return s
 }
 

@@ -37,7 +37,7 @@ func init() {
 
 // thisMachine reports whether the request comes from the machine the app runs on.
 func thisMachine(r *http.Request) bool {
-	for _, h := range []string{"X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host"} {
+	for _, h := range []string{"X-Forwarded-For", "Forwarded", "X-Real-Ip", "X-Forwarded-Host", "Cf-Connecting-Ip", "True-Client-Ip", "X-Client-Ip"} {
 		if r.Header.Get(h) != "" {
 			return false
 		}

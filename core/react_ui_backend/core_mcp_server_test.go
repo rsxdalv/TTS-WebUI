@@ -408,7 +408,7 @@ func TestMCPServerRoutesRefuseOtherMachinesAndOtherContentTypes(t *testing.T) {
 	if resp.StatusCode != http.StatusUnsupportedMediaType {
 		t.Errorf("form post: %d", resp.StatusCode)
 	}
-	// Every route that changes anything is local-only in the claim.
+	// Every route that changes anything is privileged in the claim (control port only).
 	for _, c := range registeredClaims() {
 		if c.Switch != "core-mcp-server" {
 			continue
@@ -418,11 +418,11 @@ func TestMCPServerRoutesRefuseOtherMachinesAndOtherContentTypes(t *testing.T) {
 				continue
 			}
 			found := false
-			for _, l := range c.LocalOnly {
+			for _, l := range c.Privileged {
 				found = found || l == p
 			}
 			if !found {
-				t.Errorf("%s is not local-only", p)
+				t.Errorf("%s is not privileged", p)
 			}
 		}
 	}
@@ -490,4 +490,115 @@ func waitFor(t *testing.T, ok func() bool) {
 		time.Sleep(30 * time.Millisecond)
 	}
 	t.Fatal("condition not reached")
+}
+
+// On the normal port, with a control port, nothing that changes anything is served.
+func TestMCPServerChangesAreRefusedOnTheNormalPort(t *testing.T) {
+	fc := newMCPCore(t)
+	core := &Core{}
+	core.Set(fc.srv.URL, fakeToken)
+	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-mcp-server"), Core: core,
+		Privileged: PrivilegedBlocked, ControlPort: 7999})
+	if err != nil {
+		t.Fatal(err)
+	}
+	front := httptest.NewServer(h)
+	defer front.Close()
+	t.Cleanup(func() { mcpRunnerOf(core).stop() })
+	f := &mcpFixture{t: t, core: fc, c: core, front: front.URL, port: freePort(t)}
+	for _, c := range []struct{ m, p string }{{"PUT", ""}, {"POST", "/token"}, {"DELETE", "/token"}, {"POST", "/activate"}, {"POST", "/stop"}} {
+		if code, _ := f.call(c.m, c.p, map[string]any{}, nil); code != http.StatusForbidden {
+			t.Errorf("%s %s: %d", c.m, c.p, code)
+		}
+	}
+	if strings.Contains(fc.saved(), "token_sha256") {
+		t.Fatal("a refused request made a token")
+	}
+	if code, _ := f.call(http.MethodGet, "", nil, nil); code != 200 {
+		t.Errorf("status: %d", code)
+	}
+}
+
+// A replaced token ends the sessions the old one opened, and the status shows where it listens.
+func TestMCPServerRotationEndsOldSessions(t *testing.T) {
+	f := newMCPFixture(t)
+	old := f.newToken()
+	f.start()
+	cs, err := f.client(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cs.Close()
+	if _, err := cs.ListTools(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	fresh := f.newToken()
+	if running, _ := mcpRunnerOf(f.c).running(); !running {
+		t.Fatal("the listener did not come back with the new token")
+	}
+	if _, err := cs.ListTools(context.Background(), nil); err == nil {
+		t.Fatal("a session of the old token still works")
+	}
+	cs2, err := f.client(fresh)
+	if err != nil {
+		t.Fatalf("new token: %v", err)
+	}
+	cs2.Close()
+	// A saved port change does not move a running listener; the status says where it is.
+	other := freePort(t)
+	_, out := f.call(http.MethodPut, "", map[string]any{"port": other}, nil)
+	if !strings.Contains(out["url"].(string), ":"+strconv.Itoa(f.port)+"/") {
+		t.Fatalf("url = %v, listener is on %d", out["url"], f.port)
+	}
+}
+
+// Replacing or revoking the token while a start is racing must never bring the old one back.
+func TestMCPServerTokenChangesDoNotRaceWithStart(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		f := newMCPFixture(t)
+		f.newToken()
+		if code, _ := f.call(http.MethodPut, "", map[string]any{"port": f.port}, nil); code != 200 {
+			t.Fatal(code)
+		}
+		var wg sync.WaitGroup
+		wg.Add(2)
+		go func() { defer wg.Done(); f.call(http.MethodPost, "/activate", map[string]any{}, nil) }()
+		var fresh string
+		go func() {
+			defer wg.Done()
+			_, out := f.call(http.MethodPost, "/token", map[string]any{}, nil)
+			fresh, _ = out["token"].(string)
+		}()
+		wg.Wait()
+		running, _ := mcpRunnerOf(f.c).running()
+		if !running {
+			f.call(http.MethodPost, "/activate", map[string]any{}, nil)
+		}
+		if fresh == "" {
+			t.Fatal("no token")
+		}
+		if got := status(t, f.endpoint(), map[string]string{"Authorization": "Bearer " + fresh}, ""); got == 401 {
+			t.Fatalf("round %d: the new token is refused", i)
+		}
+		// And a revoke leaves nothing listening and nothing open.
+		f.call(http.MethodDelete, "/token", nil, nil)
+		if r, _ := mcpRunnerOf(f.c).running(); r {
+			t.Fatalf("round %d: running after revoke", i)
+		}
+		mcpRunnerOf(f.c).stop()
+	}
+}
+
+func TestThisMachineRefusesMoreProxyHeaders(t *testing.T) {
+	for _, h := range []string{"Cf-Connecting-Ip", "True-Client-Ip", "X-Client-Ip", "X-Real-Ip"} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = "127.0.0.1:5555"
+		if !thisMachine(r) {
+			t.Fatal("plain loopback refused")
+		}
+		r.Header.Set(h, "203.0.113.9")
+		if thisMachine(r) {
+			t.Errorf("%s accepted", h)
+		}
+	}
 }

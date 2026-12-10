@@ -18,6 +18,7 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -115,11 +116,24 @@ type Options struct {
 	Providers []Provider
 	// Clips is the audio speech-to-text capabilities can be given. Nil: they cannot run.
 	Clips Clips
+	// Redact is for a caller that is not this app's own page (another program over HTTP): error
+	// texts of the engines and the control API lose anything that looks like a file path or an
+	// address, so a failure does not tell that caller where the app keeps its files.
+	Redact bool
 }
 
 type registry struct {
 	providers []Provider
 	clips     Clips
+	redact    bool
+}
+
+// fail is failure, with the redaction of Options.Redact.
+func (r *registry) fail(err error) *sdk.CallToolResult {
+	if r.redact {
+		return failure(errors.New(redactText(err.Error())))
+	}
+	return failure(err)
 }
 
 func (r *registry) provider(name string) Provider {
@@ -181,11 +195,11 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 	}, func(ctx context.Context, _ *sdk.CallToolRequest, a describeArgs) (*sdk.CallToolResult, any, error) {
 		p, id, err := reg.split(a.ID)
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		d, err := p.Describe(ctx, id)
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		out := formatDetail(p.Name(), d)
 		if d.Kind == "asr" {
@@ -201,29 +215,29 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 	}, func(ctx context.Context, call *sdk.CallToolRequest, a runArgs) (*sdk.CallToolResult, any, error) {
 		p, id, err := reg.split(a.ID)
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		d, err := p.Describe(ctx, id)
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		req, err := checkRun(d, a)
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		if d.Kind == "asr" {
 			if reg.clips == nil {
-				return failure(fmt.Errorf("this server has no clips to transcribe")), nil, nil
+				return reg.fail(fmt.Errorf("this server has no clips to transcribe")), nil, nil
 			}
 			if req.Audio, err = reg.clips.Open(ctx, strings.TrimSpace(a.Audio)); err != nil {
-				return failure(err), nil, nil
+				return reg.fail(err), nil, nil
 			}
 		}
 		stop := heartbeat(ctx, call, "run_capability")
 		res, err := p.Run(ctx, id, req)
 		stop()
 		if err != nil {
-			return failure(err), nil, nil
+			return reg.fail(err), nil, nil
 		}
 		if d.Kind == "asr" {
 			heard := strings.TrimSpace(res.Text)
@@ -237,10 +251,10 @@ func addCapabilityTools(s *sdk.Server, reg *registry) {
 			return text(out), nil, nil
 		}
 		if len(res.WAV) < 12 || string(res.WAV[:4]) != "RIFF" || string(res.WAV[8:12]) != "WAVE" {
-			return failure(fmt.Errorf("the engine answered but not with a WAV file")), nil, nil
+			return reg.fail(fmt.Errorf("the engine answered but not with a WAV file")), nil, nil
 		}
 		if len(res.WAV) > MaxAudioBytes {
-			return failure(fmt.Errorf("the clip is larger than the %d byte limit", MaxAudioBytes)), nil, nil
+			return reg.fail(fmt.Errorf("the clip is larger than the %d byte limit", MaxAudioBytes)), nil, nil
 		}
 		note := strings.TrimSpace(res.Note)
 		if note == "" {
@@ -280,7 +294,11 @@ func (r *registry) list(ctx context.Context, a listArgs) string {
 	for _, p := range r.providers {
 		caps, err := p.List(ctx)
 		if err != nil {
-			problems = append(problems, fmt.Sprintf("%s is unavailable: %s", p.Name(), clip(err.Error(), 120)))
+			msg := err.Error()
+			if r.redact {
+				msg = redactText(msg)
+			}
+			problems = append(problems, fmt.Sprintf("%s is unavailable: %s", p.Name(), clip(msg, 120)))
 			continue
 		}
 		for _, c := range caps {
@@ -566,6 +584,9 @@ func checkValue(p Param, v any) error {
 		if len(s) > 2000 {
 			return fmt.Errorf("param %q is longer than 2000 bytes", p.Name)
 		}
+		if len(p.Values) == 0 && looksLikeLocation(s) {
+			return fmt.Errorf("param %q is text, not a file path or an address", p.Name)
+		}
 		if len(p.Values) > 0 {
 			for _, x := range p.Values {
 				if x == s {
@@ -612,4 +633,63 @@ func ternary[T any](c bool, a, b T) T {
 		return a
 	}
 	return b
+}
+
+// looksLikeLocation is true for text that names a file or a network address: an absolute or home
+// path, a Windows drive, a UNC path, a ".." step, or a URL. A free-text parameter is words; an
+// engine that reads a file from one would let a caller choose which file.
+func looksLikeLocation(s string) bool {
+	t := strings.TrimSpace(s)
+	if t == "" {
+		return false
+	}
+	switch t[0] {
+	case '/', '\\', '~':
+		return true
+	}
+	if len(t) >= 3 && t[1] == ':' && (t[2] == '\\' || t[2] == '/') && (t[0]|0x20 >= 'a' && t[0]|0x20 <= 'z') {
+		return true
+	}
+	if strings.Contains(t, "://") || strings.Contains(t, "../") || strings.Contains(t, "..\\") {
+		return true
+	}
+	return false
+}
+
+// redactText replaces what looks like a path or a network address in an error text.
+func redactText(s string) string {
+	words := strings.Fields(s)
+	for i, w := range words {
+		core := strings.Trim(w, "\"'`()[]{}<>,;:.")
+		switch {
+		case strings.ContainsAny(core, "/\\") && len(core) > 1:
+			words[i] = "<path>"
+		case len(core) >= 3 && core[1] == ':' && core[0]|0x20 >= 'a' && core[0]|0x20 <= 'z':
+			words[i] = "<path>"
+		case isAddress(core):
+			words[i] = "<address>"
+		}
+	}
+	return strings.Join(words, " ")
+}
+
+// isAddress is true for a dotted IPv4 address with or without a port, or localhost:port.
+func isAddress(w string) bool {
+	host, port, hasPort := strings.Cut(w, ":")
+	if hasPort && (port == "" || strings.Trim(port, "0123456789") != "") {
+		return false
+	}
+	if host == "localhost" {
+		return hasPort
+	}
+	parts := strings.Split(host, ".")
+	if len(parts) != 4 {
+		return false
+	}
+	for _, p := range parts {
+		if p == "" || len(p) > 3 || strings.Trim(p, "0123456789") != "" {
+			return false
+		}
+	}
+	return true
 }

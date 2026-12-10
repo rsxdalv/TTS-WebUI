@@ -201,17 +201,24 @@ with the Assistant) over Streamable HTTP at `http://127.0.0.1:<port>/mcp` (defau
 | M17 | **Off by default.** It starts only on the user's *Start*, or at app start when *Start with the app* is on, and **never without a token**. | An open port that makes the machine run models is a decision, not a default. |
 | M18 | **127.0.0.1 only, no host setting.** The port is the only address setting. | M5 stands. A LAN or remote caller uses the user's own tunnel. |
 | M19 | **The token is made by the app** (256 random bits, `ttsmcp_...`), **shown once**, and only its SHA-256 is saved (`mcp_server.token_sha256` in config.json). Replacing it ends the old one on its next request; revoking it removes it and stops the listener. | A copy of config.json or a backup opens nothing. The user does not choose a weak one. A lost token is replaced, not read back. |
-| M20 | **The settings routes answer only a client on this computer** (`LocalOnly`, plus `thisMachine`), and every change needs `Content-Type: application/json`. | A LAN device or a web page cannot start the listener or read a token. |
+| M20 | **Every route that changes anything is Privileged** (the control port; the normal port refuses it, like the server settings), answers only a client on this computer (`thisMachine`), and needs `Content-Type: application/json`. Only `GET` status is open on the normal port. | A LAN device, a web page or a script of an add-on module on the normal port cannot start the listener, make a token or read one. |
 | M21 | **The control token stays in the process.** The tools reach the control API through `coreControl`; no argument names an address, a path or a token. | Same as the Assistant (M3, M12). |
 | M22 | **Remote callers get no clip store.** Speech to text is not offered by `list_capabilities` (no clips to name), and `transcribe_audio` takes audio the caller sends. The Assistant's clips and the Outputs history stay closed. | The history holds the user's own recordings. |
+| M24 | **Token changes are serialized and a new token restarts the listener.** One lock covers every read-change-save of the settings and every start; replacing the token stops and starts the listener, which ends the sessions the old token opened. | Found in review: a start that had read the settings earlier could bring back a replaced or revoked token. |
+| M25 | **A remote caller gets redacted errors and no path-like text.** `Options.Redact` turns file paths and addresses in tool errors into `<path>` / `<address>`; a free-text parameter that is a path, a drive, a UNC path, a `..` step or a URL is refused (for every caller). | Engine and control-API errors carry local paths; an engine that reads a file named by a text box would let the caller pick the file. |
 | M23 | **The listener follows the control API.** One runner per `Core`; when the control API goes away (app stop or restart) the listener stops, and it comes back at the next start if *Start with the app* is on. | No listener left over from an earlier run, no stale token path. |
 
-Limits: 40 MB request (a 25 MB audio file as base64; read only after the token is checked), 16 requests at once, sessions closed after 30 minutes without a request,
-a 10 s header timeout. A foreign `Origin` is refused (403), a rebound `Host` is refused (403), anything but `/mcp` is 404.
+Limits: 40 MB request (a 25 MB audio file as base64; read only after the token is checked), at most 2 requests with a body over 1 MB at once, 16 POSTs at once (a client's standing GET stream
+does not count), 32 new sessions per 30 minutes, sessions closed after 30 minutes without a request, a 10 s header timeout. The server of a session is built once, when the session opens (the SDK asks for a server on every request). A foreign `Origin` is refused (403), a rebound `Host` is refused (403), anything but `/mcp` is 404.
 
 Tested with `httptest` and a real MCP client over HTTP (`core_mcp_server_test.go`, `http_test.go`): off at start, no token no start, the token never in the saved
 settings or any answer, start/stop/revoke/rotate, 401 for no or wrong token, 403 for origin and host, a forwarded (non-local) request refused on every route,
 tools listed and one run through `run_capability` (stub audio.cpp), speech to text not offered, auto start with and without a token, the listener ending with
 the core, port in use. **Not run:** a real engine, a real client (Claude Desktop, an IDE), a browser through the Settings window.
+
+Review (an independent Opus pass, 2026-12-10): no auth bypass found; fixed the token-resurrection race, the missing caps, GET streams holding a slot, error text with paths,
+the missing proxy headers in `thisMachine`, the unprivileged routes, the status URL after a port change, a case-sensitive `Bearer`. **Left, on purpose:** a token holder can
+still name a model the engines then download (a multi-GB fetch fills a disk): this is a capability of the tools, not of the listener, and the fix (installed models only for `model`
+strings) needs its own decision. Brute force of a 256-bit token is not rate-limited because it cannot succeed.
 
 Not done: `tts-webui mcp` (stdio and HTTP) still has the three speech tools only, and a LAN mode (TLS or a trusted network, an allowed `Host` list, which tools a remote caller gets) is still undesigned.

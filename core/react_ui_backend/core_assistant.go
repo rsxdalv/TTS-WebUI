@@ -441,7 +441,7 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 
 	// The tools: this app's MCP server over an in-memory pipe, with the speech API it already
 	// runs as the backend and the capability tools over every installed model (core_mcp_server.go).
-	srv, err := buildAppMCP(r.Context(), a.d, appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")})
+	srv, err := buildAppMCP(r.Context(), a.d, appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")}, false)
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
 		return

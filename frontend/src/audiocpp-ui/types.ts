@@ -19,6 +19,10 @@ export type UiModel = Model & {
   transcribes?: boolean;
   /** The longest recording it hears, when it has a limit. */
   max_seconds?: number;
+  /** A music model that plays along with a recording: it takes a track, a style clip, and its prompt may be empty. */
+  accompanies?: boolean;
+  /** Why the installed audio.cpp cannot run this model (its family is in no pinned release); empty when it can. */
+  needs_engine?: string;
 };
 
 export type UiStatus = Omit<Status, "models"> & { models: UiModel[] };

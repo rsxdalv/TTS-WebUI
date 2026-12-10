@@ -63,18 +63,23 @@ type Options struct {
 	GOOS, GOARCH string
 	// EspeakArchive replaces the pin of the shared eSpeak (tests serve a fake one).
 	EspeakArchive *espeak.Archive
+	// Engine is the audio.cpp the server is, when it is not the pinned release: EngineMain for a
+	// build of audio.cpp's main branch (magenta.go). Tests and a real run on a build made from
+	// source say it here; the app never does.
+	Engine string
 }
 
 // Platform is the audiocpp platform.
 type Platform struct {
-	root          paths.Root
-	row           string
-	env           []string
-	archive       *Archive
-	models        []Model
-	client        *http.Client
-	goos, goarch  string
-	espeakArchive *espeak.Archive
+	root           paths.Root
+	row            string
+	env            []string
+	archive        *Archive
+	models         []Model
+	client         *http.Client
+	goos, goarch   string
+	espeakArchive  *espeak.Archive
+	engineOverride string
 }
 
 var _ platform.Platform = (*Platform)(nil)
@@ -87,7 +92,7 @@ func (p *Platform) espeak() espeak.Component {
 // New returns the platform for one install folder.
 func New(o Options) *Platform {
 	p := &Platform{root: o.Root, row: o.Row, env: append([]string(nil), o.Env...), archive: o.Archive,
-		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH, espeakArchive: o.EspeakArchive}
+		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH, espeakArchive: o.EspeakArchive, engineOverride: o.Engine}
 	if p.models == nil {
 		p.models = Models
 	}

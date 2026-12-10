@@ -195,6 +195,9 @@ func (s *Store) audioDerived() []*Obj {
 			desc += " Languages: " + strings.Join(m.Languages, ", ") + "."
 		}
 		switch {
+		case m.Task == "music" && m.Engine != "":
+			// Magenta RealTime 3: plays along with a recording, and no release of audio.cpp has it yet.
+			desc += " Plays along with a recording you give it, or makes music from a style alone."
 		case m.Task == "sfx" || m.Task == "music":
 			what := "sound effects"
 			if m.Task == "music" {
@@ -225,6 +228,9 @@ func (s *Store) audioDerived() []*Obj {
 		}
 		if len(m.GGUFs) > 1 {
 			desc += fmt.Sprintf(" It has %d model files, all downloaded together.", len(m.GGUFs))
+		}
+		if note := s.opts.AudioCpp.EngineNote(m); note != "" {
+			desc += " Cannot run yet: " + note
 		}
 		if !m.Verified {
 			desc += " Not checked in this app: the install verifies its sha256, but whether it runs, how it sounds and which options it needs are unknown (status upstream: " + m.Status + ")."

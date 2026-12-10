@@ -3,6 +3,7 @@ package modelsearch
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
@@ -156,5 +157,42 @@ func TestEmbeddedOffersWhatTheAppInstalls(t *testing.T) {
 	}
 	if len(got) != len(audiocpp.Models) {
 		t.Errorf("%d packages offered, the app has %d models", len(got), len(audiocpp.Models))
+	}
+}
+
+// Magenta RealTime 3 is written into catalog.json by hand (no release has it, the generator reads a tag), and
+// the app's own model (audiocpp.Models) by hand too: they must agree on every file, or the search page would
+// offer a package the install refuses.
+func TestMagentaCatalogEntryAgreesWithTheAppsModel(t *testing.T) {
+	c, err := Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, items := c.Search(Query{Family: "magenta_realtime_3", Limit: 5})
+	if len(items) != 1 {
+		t.Fatalf("%d families", len(items))
+	}
+	f := items[0]
+	m, ok := audiocpp.ModelFor("audiocpp_magenta_realtime_3_base_q8_0")
+	if !ok {
+		t.Fatal("the app has no model for it")
+	}
+	var offered, other int
+	for _, p := range f.Packages {
+		if p.Offer {
+			offered++
+		}
+		if p.ID == "magenta_realtime_3_base_q8_0" {
+			other++
+			if !p.Offer || len(p.Files) != 1 || p.Files[0].SHA256 != m.Files[0].SHA256 || p.Files[0].Size != m.Files[0].Size || p.Repo != m.Repo || !strings.Contains(m.Files[0].URL, p.Revision) {
+				t.Errorf("q8_0: catalog %+v, app %+v", p, m.Files[0])
+			}
+		}
+	}
+	if offered != 1 || other != 1 || len(f.Packages) != 2 {
+		t.Errorf("%d offered, %d q8_0, %d packages", offered, other, len(f.Packages))
+	}
+	if f.Spec == "" || !strings.Contains(f.Spec, "7d0b898") {
+		t.Errorf("spec link %q: it must name the commit it was read at, there is no tag", f.Spec)
 	}
 }

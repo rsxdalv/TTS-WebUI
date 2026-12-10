@@ -9,6 +9,7 @@ import { errorText, goSendJson } from "../functions/goData";
 import { referenceClip } from "../functions/referenceWav";
 import { inputAudio } from "../functions/audioInput";
 import { runTranscribe, TRANSCRIBE_MAX_SECONDS, TRANSCRIBE_RATE, type Transcript } from "../functions/audiocppTranscribe";
+import { speechBody } from "./speechBody";
 import { buildProcessBody, fileUrl, runProcess, stemLabel, type ProcessModel } from "../functions/audiocppProcess";
 import type { UiModel, UiStatus } from "./types";
 
@@ -90,6 +91,8 @@ export const useRun = ({
   const takes = allTakes.filter((t) => !!t.transcript === transcribes);
   const process = isProcess(model);
   const prompted = isPrompted(model);
+  /** A music model that plays along with a track (Magenta RealTime 3): `input` is the track, `reference` its style clip. */
+  const accompanies = prompted && !!model.accompanies;
   const voice = model.voices.includes(inputs.voice) ? inputs.voice : model.default_voice;
   const takesReference = transcribes ? false : process ? !!model.needs_reference : !prompted && !!model.clone;
 
@@ -115,7 +118,9 @@ export const useRun = ({
   else if (!model.installed) blockers.push("this model is not installed");
   if (transcribes && !input) blockers.push("choose or record some audio");
   if (process && !input) blockers.push("choose an input file");
-  if (!transcribes && !process && text.trim() === "") blockers.push(prompted ? "write a prompt" : "write some text");
+  // A model that plays along may have no prompt: with no style it plays "masked", the track alone steers it.
+  if (!transcribes && !process && !accompanies && text.trim() === "") blockers.push(prompted ? "write a prompt" : "write some text");
+  if (model.needs_engine) blockers.push("the installed audio.cpp is too old for this model");
   if (process && model.needs_reference && !reference) blockers.push("choose a reference voice");
   if (takesReference && reference && model.reference_text === "required" && !refText.trim())
     blockers.push("write what the reference clip says");
@@ -135,9 +140,11 @@ export const useRun = ({
     setError("");
     setNote(status.server.running ? "Working..." : "Starting the audio.cpp server and loading the model...");
     try {
-      const ref = takesReference && reference ? await referenceClip(reference) : null;
+      const ref = (takesReference || accompanies) && reference ? await referenceClip(reference) : null;
+      const track = accompanies && input ? await inputAudio(input) : null;
       let take: Take;
-      const base = { at: Date.now(), model: model.id, text: process || transcribes ? input!.name : text, values: { ...values } };
+      const label = accompanies ? text.trim() || (input ? `Accompany ${input.name}` : "No style") : text;
+      const base = { at: Date.now(), model: model.id, text: process || transcribes ? input!.name : label, values: { ...values } };
       if (transcribes) {
         const clip = await referenceClip(input!, TRANSCRIBE_MAX_SECONDS, TRANSCRIBE_RATE);
         const options = sentOptions();
@@ -167,17 +174,19 @@ export const useRun = ({
           files: r.files.map((f) => ({ name: stemLabel(f.name), url: fileUrl(f.wav), seconds: f.seconds })),
         };
       } else {
-        const options = sentOptions();
         const clip = await goSendJson<{ folder: string; wav: string; seconds: number; voice: string }>(
           "POST",
           "/api/go-data/audiocpp/speech",
-          {
-            model: model.id,
-            input: text,
-            voice: prompted || ref ? "" : voice,
-            ...(Object.keys(options).length > 0 ? { options } : {}),
-            ...(ref ? { reference: ref.base64, reference_text: model.reference_text ? refText.trim() : "" } : {}),
-          }
+          speechBody({
+            model,
+            text,
+            voice,
+            prompted,
+            options: sentOptions(),
+            reference: ref?.base64,
+            referenceText: refText,
+            track: track?.base64,
+          })
         );
         take = {
           ...base,
@@ -217,6 +226,7 @@ export const useRun = ({
     status,
     process,
     prompted,
+    accompanies,
     transcribes,
     takesReference,
     text,

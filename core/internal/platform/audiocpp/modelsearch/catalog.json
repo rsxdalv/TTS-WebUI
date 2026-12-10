@@ -3,6 +3,9 @@
   "audiocpp_tag": "v0.9.6",
   "hf_repo": "audio-cpp/audio.cpp-gguf",
   "hf_revision": "047ec541cc3f7e50c583acd56e0177ae286c4078",
+  "hand_added": {
+    "magenta_realtime_3": "in no audio.cpp release (the latest, v0.9.8, has no such spec): its spec is read from audio.cpp's main branch at commit 7d0b898b9e592b40cd1049d7fd0385bad81f784d and its files from the Hugging Face commit named in each package. Not produced by the generator. When a release has the family, regenerate from that tag and this entry is replaced by the generated one (see platform/audiocpp/magenta.go)."
+  },
   "families": [
     {
       "family": "ace_step",
@@ -7268,6 +7271,72 @@
           "size_mb": 3495,
           "repo": "audio-cpp/Magenta-RealTime-2-GGUF",
           "revision": "16ebc99233e394fdb673ca1de94f1c81b560b5a0",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
+      "family": "magenta_realtime_3",
+      "name": "Magenta RealTime 3",
+      "description": "Streaming audio-to-audio musical accompaniment with text or audio style, target roles, and masked-input generation.",
+      "status": "supported",
+      "tasks": [
+        "music"
+      ],
+      "modes": [
+        "offline",
+        "streaming"
+      ],
+      "languages": [
+        "auto"
+      ],
+      "license": "CC-BY-4.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/google/magenta-realtime-3",
+      "spec": "https://github.com/0xShug0/audio.cpp/blob/7d0b898b9e592b40cd1049d7fd0385bad81f784d/model_specs/magenta_realtime_3.json",
+      "third_party": true,
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "magenta_realtime_3_base_f16",
+          "name": "Magenta RealTime 3 Base F16",
+          "precision": "f16",
+          "format": "gguf",
+          "default": true,
+          "gguf": "magenta-rt3-base-f16.gguf",
+          "files": [
+            {
+              "rel": "magenta-rt3-base-f16.gguf",
+              "path": "magenta-rt3-base-f16.gguf",
+              "sha256": "1d0992e355bba5616544778e3eb311ee5aee06de7956ed64f3bc4da6031afedf",
+              "size": 5721034144
+            }
+          ],
+          "size_mb": 5456,
+          "repo": "audio-cpp/Magenta-RealTime-3-GGUF",
+          "revision": "fb49737d6362de908cd4528406252ca534791cd1",
+          "offer": true
+        },
+        {
+          "id": "magenta_realtime_3_base_q8_0",
+          "name": "Magenta RealTime 3 Base Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "gguf": "magenta-rt3-base-q8_0.gguf",
+          "files": [
+            {
+              "rel": "magenta-rt3-base-q8_0.gguf",
+              "path": "magenta-rt3-base-q8_0.gguf",
+              "sha256": "a2446c79d8dac9d6558a8decefbc7f442008caf31c05ee1a744de0980ae5a429",
+              "size": 3594652384
+            }
+          ],
+          "size_mb": 3428,
+          "repo": "audio-cpp/Magenta-RealTime-3-GGUF",
+          "revision": "fb49737d6362de908cd4528406252ca534791cd1",
           "offer": false,
           "why_not": "a variant of the family's default package"
         }

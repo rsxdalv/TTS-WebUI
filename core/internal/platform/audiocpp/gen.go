@@ -135,8 +135,19 @@ func contains(l []string, s string) bool {
 // taskBody is the request body of /v1/tasks/run for a prompt: the prompt as "text" (what
 // `audiocpp_cli --text` sends) and the model's options in request.options, as the server's
 // README says for generic task endpoints.
-func taskBody(m Model, prompt string, opts map[string]any) []byte {
-	req := map[string]any{"text": prompt}
+func taskBody(m Model, prompt string, opts map[string]any, audio, style []byte) []byte {
+	req := map[string]any{}
+	if strings.TrimSpace(prompt) != "" || !m.accompanies() {
+		req["text"] = prompt
+	}
+	// The track to play along with and the style clip (audio.cpp docs/models/magenta_realtime_3.md:
+	// `--audio` and `--voice-ref`; over the API audio_base64 and voice_ref).
+	if len(audio) > 0 {
+		req["audio_base64"] = base64.StdEncoding.EncodeToString(audio)
+	}
+	if len(style) > 0 {
+		req["voice_ref"] = map[string]any{"type": "base64", "data": base64.StdEncoding.EncodeToString(style)}
+	}
 	if len(opts) > 0 {
 		req["options"] = opts
 	}
@@ -148,8 +159,8 @@ func taskBody(m Model, prompt string, opts map[string]any) []byte {
 // it answers. The result's audio is a Base64 WAV (api.md shows `"audio":"<Base64 WAV>"` in
 // the same result object of the stream route; the exact shape of the run route was read from
 // that, not seen from a real run). A reply that is the WAV itself is taken as it is.
-func (s *Server) generate(ctx context.Context, base string, m Model, prompt string, opts map[string]any) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/tasks/run", bytes.NewReader(taskBody(m, prompt, opts)))
+func (s *Server) generate(ctx context.Context, base string, m Model, prompt string, opts map[string]any, audio, style []byte) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/tasks/run", bytes.NewReader(taskBody(m, prompt, opts, audio, style)))
 	if err != nil {
 		return nil, err
 	}
@@ -209,4 +220,32 @@ func head(b []byte, n int) []byte {
 		return b[:n]
 	}
 	return b
+}
+
+// checkAccompaniment is what a request may carry beyond a prompt: only a music model that
+// listens takes a track, and the style clip of one is a WAV like any reference. The track is
+// checked as process checks its input (a WAV, not empty, not longer than MaxProcessAudio). The
+// server refuses a duration with a track (the track sets the length) with a bare error, so it
+// is refused here, by name.
+func (m Model) checkAccompaniment(r SpeakRequest) error {
+	if len(r.Audio) == 0 {
+		return nil
+	}
+	if !m.accompanies() {
+		return refuse("%q makes %s from a prompt: it takes no audio to play along with", m.ID, m.taskWords())
+	}
+	if len(r.Audio) > MaxProcessAudio {
+		return refuse("the track is %d MB: at most %d MB (about 4 minutes of stereo CD audio) is taken", len(r.Audio)>>20, MaxProcessAudio>>20)
+	}
+	w, err := readPCM16(r.Audio)
+	if err != nil {
+		return refuse("the track: %v", err)
+	}
+	if w.frames() == 0 {
+		return refuse("the track has no samples")
+	}
+	if _, set := r.Options["duration_sec"]; set {
+		return refuse("duration_sec is for a run with no track: with one, the track sets the length")
+	}
+	return nil
 }

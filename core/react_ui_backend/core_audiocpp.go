@@ -32,8 +32,10 @@ func init() {
 	})
 }
 
-// maxSpeechBody matches the control API's limit for a speech request with a reference clip.
-const maxSpeechBody = 8 << 20
+// maxSpeechBody matches the control API's limit for a speech request: a reference clip, or for
+// a music model that plays along (Magenta RealTime 3) a whole track too, both as base64
+// (platform/audiocpp audiotask.go).
+const maxSpeechBody = 80 << 20
 
 // maxProcessBody matches the control API's limit for a process or transcribe request (voice
 // conversion, stem separation or speech to text): up to 48 MiB of WAV and a reference clip, as base64 (platform/audiocpp

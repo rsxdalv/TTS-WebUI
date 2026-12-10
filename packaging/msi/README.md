@@ -39,4 +39,5 @@ WiX is pinned to v5; later versions come with a maintenance fee for some users.
 - It does not add `tts-webui` to PATH: start it from the Start menu.
 - winget still ships the portable exe. Pointing it at the MSI changes the installer type, which needs an
   upgrade test with an existing portable install first.
-- The in-app update refreshes the app files; a new launcher program needs a new MSI.
+- The in-app update replaces the installed exe itself, so Windows' "Installed apps" keeps showing the version the
+  MSI installed.

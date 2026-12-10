@@ -71,6 +71,18 @@ Alternative that costs nothing: ask audio.cpp upstream for a `kyutai_tts` family
 
 Read, not run: the model card, the DSM README, the PyPI metadata, the catalog and platform files. Not verified: that `moshi` installs cleanly into our uv venvs on Windows, VRAM and speed on the GTX 1070, voice quality. The Pocket claims rest on AUDIOCPP-ROOT section 6 (installed and run earlier, the cloned output length was checked, nobody listened).
 
-## 7. Suggested reply to the issue
+## 7. Built (2026-12-10)
+
+Route B is built: `engine-repos/tts_webui_extension.kyutai_tts` (1.6B English/French with a two-voice dialogue mode, and the 0.75B English model; a voice menu from `kyutai/tts-voices`, no cloning; an OpenAI API adapter, model id `kyutai-tts`), a catalog entry in both `extensions.json` files, the three route lines and the About page. The GitHub repository `rsxdalv/tts_webui_extension.kyutai_tts` that the entry's `requirements` names does not exist yet: it has to be published from the folder, as the other `engine-repos` extensions were.
+
+- **The torch pin.** `moshi` declares `torch<2.10`. Measured: with the 2.11 CPU row in place, `uv pip install moshi` removes it and installs PyPI's torch 2.9.1 with about 3 GB of nvidia packages (CPU-only on Windows). The entry sets `"overrides": ["torch>=2.2"]` (a new generic key: the uv platform passes it to uv as `--override`), so the row's torch stays; moshi generated correctly on torch 2.11 on the CPU, through the app. The same commit adds the other mechanism, `"torch_cap": "2.9"` (`torchrows.Capped`: `cu128-torch2.9`, `cu126-torch2.9`, `cpu-torch2.9`, `pypi-torch2.9`), for an engine that really needs an older torch (Tortoise may); Kyutai does not use it. A GPU run of moshi on torch 2.10 or later is the open risk of the override.
+- **`NO_TORCH_COMPILE=1`** (catalog `env`): without it moshi calls `torch.compile`, which needed a C++ compiler even on the CPU here.
+- **Licences of the voices differ**: Expresso and EARS are CC BY-NC (the default voice is a CC0 one; upstream's example voice is Expresso).
+- **Verified** on Linux, CPU only, through the app's installer and routes: install (row `cpu`, torch 2.11.0+cpu), both models generate, the words transcribe correctly, `/api/gradio/kyutai_tts_generate` and `/v1/audio/speech` answer. **Not verified**: Windows, any GPU, a browser on the page, anyone listening to the voices.
+- Found on the way, not touched: on Linux the uv platform can fail its first install because the ffmpeg `.tar.xz` unpack (`extractTarXZ`) needs the platform's Python while the Python install runs in parallel; a second run does not help until Python is there (reproduced; `uv python install 3.10.11` into the platform's folder fixed it).
+
+The 0.75B model card describes voice cloning by prefixing a recording. It is not built (the request was for a picker); it would be a file input on the 0.75B model only.
+
+## 8. Suggested reply to the issue
 
 > Kyutai's 1.6B TTS (DSM) isn't in the app yet. Two notes: (1) Kyutai deliberately did not release voice cloning for that model, only pre-computed voices (kyutai/tts-voices); (2) Kyutai's newer Pocket TTS (100M, English, CC-BY-4.0) does clone from a short clip and is available in the app through the audio.cpp engine: Extensions > "Pocket TTS (English, audio.cpp)", then the audio.cpp page, choose a reference clip. A Python extension for the 1.6B English/French model is possible (pip `moshi`, 4 GB weights); it stays open as a request.

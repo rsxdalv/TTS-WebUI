@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.kyutai_tts"
+version = "0.1.0"
+description = "Kyutai TTS (delayed streams modeling, 1.6B English and French, 0.75B English) for TTS WebUI, run in its own venv with moshi. Voices are Kyutai's pre-computed embeddings; there is no cloning from your own audio."
+readme = "README.md"
+authors = [{name = "rsxdalv"}]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+# moshi declares torch>=2.2,<2.10 (and numpy<2.3, huggingface-hub<1.0, sphn<0.3, sounddevice==0.5), the app's torch rows are
+# 2.11, and moshi ran on 2.11 on the CPU. Left alone, uv would replace the row's torch with the PyPI one (CPU-only on
+# Windows), so the catalog entry sets "overrides": ["torch>=2.2"], which the uv platform passes to uv as --override.
+dependencies = [
+    "moshi>=0.2.13,<0.3",
+    "gradio",
+    "tts_webui_extension.openai_tts_api>=1.3.4",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.kyutai_tts"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+# This will find all namespace packages automatically
+namespaces = true
+include = ["tts_webui_extension*"]
+
+[tool.setuptools.package-data]
+"tts_webui_extension.kyutai_tts" = ["ui/*.json"]

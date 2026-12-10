@@ -153,7 +153,16 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	if row.Xformers != "" { // only the cu128 row: the wheel is built for cu128
 		steps = append(steps, uvStep{"torch", append(append([]string{}, pip...), row.Xformers)})
 	}
-	steps = append(steps, uvStep{"requirements", append(append(append([]string{}, pip...), e.Requirements...), strings.Fields(compatibility)...)})
+	reqArgs := append([]string{}, pip...)
+	if len(e.Overrides) > 0 {
+		// uv reads the overrides from a file; it stays in the venv folder as the record of what was applied.
+		path := filepath.Join(venv, "overrides.txt")
+		if err := os.WriteFile(path, []byte(strings.Join(e.Overrides, "\n")+"\n"), 0o644); err != nil {
+			return fail("Failed: %v", err)
+		}
+		reqArgs = append(reqArgs, "--override", path)
+	}
+	steps = append(steps, uvStep{"requirements", append(append(reqArgs, e.Requirements...), strings.Fields(compatibility)...)})
 
 	id := func(group string) string { return e.Package + ":" + group }
 	// The plan is the caller's; a caller that made none is shown the steps as
@@ -252,13 +261,22 @@ func containsArg(args []string, want string) bool {
 }
 
 func (p *Platform) rowFor(e platform.Entry, g gpu.Label) (torchrows.Row, error) {
-	if e.TorchRow != "" {
-		return torchrows.ByName(e.TorchRow, p.goos)
-	}
-	if g == "" {
+	var row torchrows.Row
+	var err error
+	switch {
+	case e.TorchRow != "":
+		row, err = torchrows.ByName(e.TorchRow, p.goos)
+	case g == "":
 		return torchrows.Row{}, fmt.Errorf("the uv platform has no GPU choice")
+	default:
+		row, err = torchrows.Default(g, p.goos)
 	}
-	return torchrows.Default(g, p.goos)
+	if err != nil {
+		return torchrows.Row{}, err
+	}
+	// An entry that needs an older torch gets the sibling of its row: the requirements must not be left to
+	// replace the row's torch, which would swap a CUDA build for the PyPI one (CPU-only on Windows).
+	return torchrows.Capped(row, e.TorchCap, p.goos)
 }
 
 var versionRe = regexp.MustCompile(`^3\.\d{1,2}(\.\d{1,2})?$`)

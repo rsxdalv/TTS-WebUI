@@ -108,7 +108,7 @@ Open a new terminal and run:
 tts-webui
 ```
 
-The launcher page opens and downloads the app. The app and its engines go into `%LOCALAPPDATA%\TTS-WebUI`, and the audio you generate into `Music\TTS WebUI`. To install somewhere else, such as another drive, use `tts-webui --root D:\tts-webui` every time you start it.
+The first run unpacks the app and opens it in your browser. The app and its engines go into `%LOCALAPPDATA%\TTS-WebUI`, and the audio you generate into `Music\TTS WebUI`. To install somewhere else, such as another drive, use `tts-webui --root D:\tts-webui` every time you start it.
 
 This replaces TTS WebUI Ignition. If you installed Ignition through winget, `winget upgrade TTS-WebUI.Ignition` moves you to `tts-webui`.
 

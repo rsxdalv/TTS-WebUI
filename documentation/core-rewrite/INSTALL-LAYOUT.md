@@ -30,15 +30,22 @@ Python packages we cannot change. Junctions need no admin rights.
 - `TTS_WEBUI_USER_DIR` overrides `Music\TTS WebUI`.
 - `voices` stays in the install folder: the app ships sample voices there and updates overwrite them.
 
+## What the exe carries
+
+A release exe holds the web pages, the Python files and the sample voices (`core/internal/bundle`,
+built with `-tags bundled`). It writes them into the install folder on the first run and whenever the
+exe changes, so the two always match and nothing else has to be downloaded. The in-app update downloads
+the new exe, checks its SHA256 and swaps it in on restart; a winget install is told to run
+`winget upgrade` instead. Zip installs keep updating from the zip.
+
 ## Known gaps
 
-1. **A winget exe falls behind the app files.** The in-app update changes the web pages and Python files
-   in the install folder, never the exe winget installed (it says to run `winget upgrade`). Between
-   releases the two can drift apart. Candidates: build the web pages and Python files into the exe, or
-   have a winget install fetch the files that match its own version.
+1. **A downloaded exe unpacks into whatever folder it is in**, without asking, and overwrites files with
+   the same names (`data`, `voices`, `LICENSE` and so on). winget and MSI installs use their own folder.
 2. **Long Windows user names.** Engine venvs need about 150 characters below the install folder, so
    `%LOCALAPPDATA%\TTS-WebUI` leaves room only while user name plus package name is at most about 68.
 3. **A space in the user name** puts a space in the install path. The pre-flight check warns instead of
    failing for this folder; no engine has been installed under such a path yet.
 4. **Older installs are not moved.** The launcher names one it finds in `WinGet\Links` (where 3.0.0 put
    it) or in `~\TTS-WebUI`, with the `--root` command to use it.
+5. **An MSI install that updated itself** still shows the MSI's version in Windows' "Installed apps".

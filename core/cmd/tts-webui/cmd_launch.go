@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/bundle"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/launcher"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
@@ -98,8 +99,16 @@ func runLaunch(ctx context.Context, args []string) error {
 		opts = append(opts, launcher.WithDev(devURL))
 		slog.Info("dev mode: the React UI's pages come from " + devURL + " (run npm run dev in frontend/)")
 	}
+	if payload := bundle.Payload(); payload != nil {
+		opts = append(opts, launcher.WithBundle(payload))
+	}
 	l := launcher.New(root, opts...)
 	l.CleanupOrphans()
+	// A release binary writes the app's files into the install folder before
+	// anything looks for them: on the first run, and after the binary changed.
+	if err := l.UnpackBundle(ctx); err != nil {
+		return fmt.Errorf("unpacking the app into %s: %w", root.Dir(), err)
+	}
 	l.Register(srv)
 	startApp := autoStartApp(*start, *noAutostart, *dev, l.Downloaded())
 

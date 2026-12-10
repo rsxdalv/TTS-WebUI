@@ -140,7 +140,12 @@ func (l *Launcher) updateStatus() (st updateState, checking bool) {
 func (l *Launcher) refreshUpdate() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	st := archiveUpdateState(ctx, l.root)
+	var st updateState
+	if l.opts.bundle != nil {
+		st = releaseUpdateState(ctx)
+	} else {
+		st = archiveUpdateState(ctx, l.root)
+	}
 	l.updMu.Lock()
 	l.updState, l.updAt, l.updBusy = st, time.Now(), false
 	l.updMu.Unlock()
@@ -207,7 +212,11 @@ func (l *Launcher) startArchiveUpdate(w http.ResponseWriter) {
 	l.forgetUpdate()
 	go func() {
 		defer lg.Close()
-		if err := l.runArchiveUpdate(context.Background(), lg); err != nil {
+		run := l.runArchiveUpdate
+		if l.opts.bundle != nil {
+			run = l.runReleaseUpdate
+		}
+		if err := run(context.Background(), lg); err != nil {
 			lg.AddLine("ERROR: " + err.Error())
 			lg.SetExit(1)
 		}

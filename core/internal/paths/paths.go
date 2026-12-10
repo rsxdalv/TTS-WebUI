@@ -27,6 +27,16 @@ func New(dir string) (Root, error) {
 	return Root{dir: abs}, nil
 }
 
+// AppDataDir is %LOCALAPPDATA%\TTS-WebUI, where winget and MSI installs live,
+// or "" when LOCALAPPDATA is not set.
+func AppDataDir() string {
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return ""
+	}
+	return filepath.Join(base, userDirName)
+}
+
 // Default returns the Root for a launch without --root: the folder holding the
 // running binary, which is how the installer zip is used. A binary installed with
 // winget is in folders winget manages, so it gets %LOCALAPPDATA%\TTS-WebUI.

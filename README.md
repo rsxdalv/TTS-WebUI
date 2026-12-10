@@ -96,15 +96,23 @@
 
 ## Installation
 
-### Using TTS WebUI Ignition (Recommended)
-TTS WebUI Ignition is the new installer and launcher for TTS WebUI.
+### Using winget (Windows, recommended)
 
-On Windows:
-```
-winget install TTS-WebUI.Ignition
+```powershell
+winget install tts-webui
 ```
 
-For other platforms, download the latest release from the [releases page](https://github.com/rsxdalv/tts-webui-ignition/releases/tag/release-v2.2.0) or build it from source using the instructions in the [repository](https://github.com/rsxdalv/tts-webui-ignition).
+Open a new terminal and run:
+
+```powershell
+tts-webui
+```
+
+The launcher page opens and downloads the app. The app and its engines go into `%LOCALAPPDATA%\TTS-WebUI`, and the audio you generate into `Music\TTS WebUI`. To install somewhere else, such as another drive, use `tts-webui --root D:\tts-webui` every time you start it.
+
+This replaces TTS WebUI Ignition. If you installed Ignition through winget, `winget upgrade TTS-WebUI.Ignition` moves you to `tts-webui`.
+
+For Linux and macOS, download the binary for your system from the [tts-webui release](https://github.com/rsxdalv/TTS-WebUI/releases/tag/core-v3.0.0), put it in the folder you want to install into, make it executable and run it.
 
 ### Using the zip
 

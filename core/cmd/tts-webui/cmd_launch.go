@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/launcher"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/userfolders"
 )
 
 // errRestart is returned by runLaunch when the page asked for a restart.
@@ -53,6 +56,13 @@ func runLaunch(ctx context.Context, args []string) error {
 		for _, dir := range unused {
 			slog.Warn(fmt.Sprintf(`there is an install in %s, but this one uses %s. To use the other one: tts-webui --root "%s"`, dir, root.Dir(), dir))
 		}
+	}
+
+	// An install in AppData is out of sight, so its audio goes to Music. This
+	// goes by the folder, not by how it was chosen: the MSI's shortcuts name it
+	// with --root.
+	if strings.EqualFold(root.Dir(), paths.AppDataDir()) {
+		linkUserFolders(root)
 	}
 
 	controlPort := *port
@@ -164,4 +174,21 @@ func autoStartApp(start, noAutostart, dev, downloaded bool) bool {
 		return true
 	}
 	return !noAutostart && !dev && downloaded
+}
+
+// linkUserFolders puts the user's audio in the Music folder, before anything
+// writes into the install folder. Nothing here stops the launcher.
+func linkUserFolders(root paths.Root) {
+	dir, err := userfolders.Dir()
+	if err == nil {
+		err = userfolders.Link(root.Dir(), dir)
+	}
+	if err != nil {
+		slog.Warn("could not put all audio folders in the user's folder", "error", err)
+		return
+	}
+	// An outputs folder that was already there stays where it is.
+	if to, err := os.Readlink(filepath.Join(root.Dir(), "outputs")); err == nil {
+		slog.Info("generated audio goes to " + filepath.Dir(to))
+	}
 }

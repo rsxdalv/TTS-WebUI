@@ -83,7 +83,7 @@ jobs:
             tts-webui.exe tts-webui-linux-amd64 tts-webui-linux-arm64 tts-webui-macos-amd64 tts-webui-macos-arm64
             core/THIRD_PARTY_NOTICES.md core/third_party/licenses
             frontend/out frontend/public
-            tts_webui extensions engine-repos installer_scripts
+            tts_webui extensions installer_scripts
             data voices collections outputs-rvc"
           for p in $paths; do
             [ -e "$p" ] || { echo "::error::$p is not in the checkout, so it cannot go into the zip"; exit 1; }

@@ -44,7 +44,6 @@ var diskFolders = []struct{ name, rel string }{
 	{"Data (models, chats, database)", "data"},
 	{"Platforms (runtimes, models)", "platforms"},
 	{"Extensions", "extensions"},
-	{"Engine repos", "engine-repos"},
 	{"Cache", "cache"},
 	{"Temp", "temp"},
 	{"Collections", "collections"},

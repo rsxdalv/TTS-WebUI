@@ -104,6 +104,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["resemble-enhance", "Resemble Enhance", "audio-conversion", ["resemble_enhance"]],
   ["ap-bwe", "AP-BWE", "audio-conversion", ["ap_bwe"]],
   ["rnnoise", "RNNoise", "audio-conversion", ["pyrnnoise"]],
+  ["playdiffusion", "PlayDiffusion", "audio-conversion", ["tts_webui_extension.playdiffusion"]],
   ["whisper", "Whisper", "speech-to-text", ["whisper"]],
   ["kitten-asr", "Kitten-ASR", "speech-to-text", ["tts_webui_extension.kitten_asr", "tts_webui_onnx.kitten_asr_small_enhanced"]],
   ["kimi-audio", "Kimi Audio", "conversational-ai", ["kimi_audio"]],

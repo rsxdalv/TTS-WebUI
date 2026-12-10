@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "family": "playdiffusion",
+  "tagline": "Speech editing: change some words in a recording and keep the voice and the rest of the speech.",
+  "summary": "PlayDiffusion is made by Play.AI (PlayHT). You give it a recording, what it says and what it should say, and it regenerates only the words that differ. It turns the audio into discrete tokens with an XLS-R encoder, masks the tokens of the changed words, fills them in with a diffusion language model of about 0.37 billion parameters that reads the new text, and turns the tokens back into sound with a BigVGAN vocoder that is conditioned on the speaker of the original clip. It is English only, and this app takes recordings of up to 15 seconds. The weights are 10.3 GB, Apache 2.0, and the code is Apache 2.0. The Python extension runs it on the CPU in float32, one model in memory at a time, in its own environment with torch 2.6.0: on a 4-core Linux machine without a GPU an 11 second clip with one word replaced took about 3 minutes and at most 7.6 GiB of memory (measured December 2026, one clip, one speaker). The extension needs Linux or macOS, because fairseq2n, which the audio encoder uses, has no Windows build. The last commit in the GitHub repository is from 1 October 2025.",
+  "facts": [
+    "Speech editing (inpainting)",
+    "English only",
+    "Clips up to 15 s",
+    "CPU: about 3 min per 11 s clip, up to 7.6 GiB RAM",
+    "10.3 GB download",
+    "Linux and macOS",
+    "Apache 2.0 code and weights",
+    "by Play.AI"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "Demo on Hugging Face Spaces",
+      "href": "https://huggingface.co/spaces/PlayHT/PlayDiffusion",
+      "note": "The demo that the project README links. What you upload or type there is sent to Hugging Face."
+    },
+    {
+      "kind": "code",
+      "label": "PlayDiffusion on GitHub",
+      "href": "https://github.com/playht/PlayDiffusion",
+      "note": "The code, the README with how the model works, and a Gradio demo that needs a CUDA GPU."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card on Hugging Face",
+      "href": "https://huggingface.co/PlayHT/PlayDiffusion",
+      "note": "The six files the extension downloads on first use (10.3 GB), tagged Apache 2.0 and English."
+    },
+    {
+      "kind": "paper",
+      "label": "MaskGCT: Zero-shot text-to-speech with masked generative codec transformer",
+      "href": "https://arxiv.org/abs/2409.00750",
+      "note": "The masking and remasking scheme the PlayDiffusion README says its training and sampling follow. It is not a paper about PlayDiffusion, which has none."
+    }
+  ],
+  "caution": "The model's own GitHub repository has had no commit since 1 October 2025, and it only runs on a GPU as released; this app's extension carries a patched copy that runs on the CPU. The quality of the edits was checked here only by transcribing two results with Whisper (both gave exactly the edited sentence) on one clip of one speaker; nobody has listened to a set of edits or measured how well the voice is kept. Edits that insert or delete words, several edits in one clip, noisy audio and clips over 15 seconds were not tried."
+}

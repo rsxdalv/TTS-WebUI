@@ -131,8 +131,9 @@ func (m Model) engine() string {
 // k2-fsa/sherpa-onnx `tts-models` release, read on 2026-11-25; a download hashed to
 // the same value.
 //
-// Only Kitten nano is pinned. The release holds hundreds of voices and a pin per
-// model does not scale, so the others are installed from the catalog
+// Kitten nano and Kitten-ASR Small Enhanced are pinned (the second is not in a sherpa-onnx release:
+// it is on Hugging Face, so it has no listing to be installed from). The release holds hundreds of
+// voices and a pin per model does not scale, so the others are installed from the catalog
 // (InstallModel). The URL, checksum and size are here, not in the catalog entry
 // tts_webui_onnx.kitten_nano (extensions.json, "requires": ["onnx"]), which is
 // installed on the Extensions page. platform.Entry has no model field, so a model
@@ -150,6 +151,26 @@ var models = []Model{{
 	Files:    []string{"model.int8.onnx", "voices.bin", "tokens.txt", "espeak-ng-data"},
 	Voices:   8,
 	License:  "Apache-2.0 (model and runtime)",
+	Language: "en",
+}, {
+	// Kitten-ASR Small Enhanced, converted to the sherpa-onnx Qwen3-ASR layout and quantized to int8
+	// (about 1 GB unpacked). The archive is in the Hugging Face repo of the conversion, at the commit
+	// that was downloaded again, checked and run on 2026-12-10 (the checksum and size are the file's:
+	// the same as the LFS digest Hugging Face lists). The kind (kind_kitten_asr.go) sends Kitten's prompt.
+	Package: "tts_webui_onnx.kitten_asr_small_enhanced",
+	Dir:     "kitten-asr-small",
+	Title:   "Kitten-ASR Small Enhanced (ONNX int8)",
+	Kind:    "asr-kitten",
+	Engine:  runtimeV204,
+	Archive: Archive{
+		URL:    "https://huggingface.co/rsxdalv/kitten-asr-small-enhanced-onnx/resolve/fef54546f90bf63d3056038ddaa6c9507fc3954e/sherpa-onnx-kitten-asr-small-enhanced-int8-2026-12-10.tar.bz2",
+		SHA256: "4a1619dd02ece048ef28f3d2a922d751ee5b7e900cf732799e59997f74c733d2",
+		Size:   858706562,
+	},
+	Files:    []string{"conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx", "tokenizer/vocab.json"},
+	Layout:   Layout{roleFrontend: "conv_frontend.onnx", RoleEncoder: "encoder.int8.onnx", RoleDecoder: "decoder.int8.onnx", roleTokenizer: "tokenizer"},
+	Rate:     16000,
+	License:  "Apache-2.0 (as tagged by KittenML; converted by a third party)",
 	Language: "en",
 }}
 

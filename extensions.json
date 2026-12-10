@@ -782,6 +782,38 @@
                 "proxy": "native",
                 "openai_stt": "whisper_transcribe_detailed",
                 "openai_stt_default": "openai/whisper-tiny.en"
+            },
+            {
+                "package_name": "tts_webui_extension.kitten_asr",
+                "name": "Kitten-ASR",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_asr@main",
+                "description": "Kitten-ASR speech-to-text through KittenML's kittenml package (PyTorch, CPU or CUDA). The enhanced models return the words with emotion, delivery, emphasis and accent tags. Small Enhanced is Apache-2.0; Tiny and Medium Enhanced state no licence.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); models: see the README",
+                "website": "https://github.com/KittenML/KittenTTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_asr",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_onnx.kitten_asr_small_enhanced",
+                "name": "Kitten-ASR Small Enhanced (ONNX)",
+                "tags": ["onnx", "no-python"],
+                "requirements": "builtin",
+                "description": "Kitten-ASR Small Enhanced, int8 ONNX converted from KittenML's model (rsxdalv/kitten-asr-small-enhanced-onnx), run by the sherpa-onnx runtime on CPU. No Python, torch or venv: the onnx platform downloads a pinned runtime and the model (about 860 MB, 1 GB unpacked), both checked against their checksums. Returns the text with emotion, emphasis, pause and accent tags, for clips up to 30 s.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (as tagged by KittenML; converted by a third party)",
+                "website": "https://huggingface.co/rsxdalv/kitten-asr-small-enhanced-onnx",
+                "extension_website": "https://github.com/k2-fsa/sherpa-onnx",
+                "extension_platform_version": "0.0.1",
+                "requires": ["onnx"],
+                "react_page": "/onnx"
             }
         ],
         "audiocpp": [

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.kitten_asr"
+version = "0.1.0"
+description = "Kitten-ASR speech-to-text for TTS WebUI: transcripts with emotion, delivery, emphasis and accent tags (PyTorch, CPU or CUDA)"
+readme = "README.md"
+authors = [{name = "rsxdalv"}]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "kittenml>=0.9.9",
+    # kittenml 0.9.9 fails on transformers 5 ("KeyError: 'default'" building the rotary embedding).
+    "transformers>=4.55,<5",
+    "gradio",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.kitten_asr"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+# This will find all namespace packages automatically
+namespaces = true
+include = ["tts_webui_extension*"]

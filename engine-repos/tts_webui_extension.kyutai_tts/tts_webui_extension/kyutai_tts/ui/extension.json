@@ -1,0 +1,34 @@
+{
+  "id": "kyutai-tts",
+  "name": "Kyutai TTS",
+  "pkg": "tts_webui_extension.kyutai_tts",
+  "nav": {
+    "group": "Text-to-Speech"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/kyutai_tts_generate",
+      "method": "POST",
+      "omit": [
+        "use_random_seed",
+        "model",
+        "prompt",
+        "hash",
+        "date",
+        "models",
+        "outputs",
+        "license",
+        "_version",
+        "_hash_version",
+        "_type",
+        "_source"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

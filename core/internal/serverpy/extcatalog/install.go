@@ -288,7 +288,7 @@ func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	}
 	return platform.Entry{
 		Package: pkg, Name: name, Own: entry.Str("proxy") == "native", Requirements: toks,
-		Python: entry.Str("python"), TorchRow: entry.Str("torch"),
+		Python: entry.Str("python"), TorchRow: entry.Str("torch"), TorchCap: entry.Str("torch_cap"),
 	}
 }
 

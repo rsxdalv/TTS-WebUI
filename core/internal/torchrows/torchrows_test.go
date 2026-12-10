@@ -267,9 +267,9 @@ func TestKeplerRow(t *testing.T) {
 	if _, err := Default(gpu.NVIDIAKepler, "darwin"); err == nil {
 		t.Error("no cu118 on darwin")
 	}
-	// Every other row takes the newest torchcodec, as it always did.
+	// Every other row takes the newest torchcodec, as it always did (the capped rows pin the one of torch 2.9).
 	for _, r := range Rows("linux") {
-		if r.Name != "cu118" && r.TorchcodecArg() != "torchcodec" {
+		if r.Name != "cu118" && r.Cap == "" && r.TorchcodecArg() != "torchcodec" {
 			t.Errorf("row %s pins torchcodec %q", r.Name, r.Torchcodec)
 		}
 	}
@@ -281,5 +281,70 @@ func TestRowPackagesNameTheirTorch(t *testing.T) {
 		if r.Torch == "" || !strings.HasPrefix(r.Packages[0], "torch=="+r.Torch) {
 			t.Errorf("row %s: torch %q, packages %v", r.Name, r.Torch, r.Packages)
 		}
+	}
+}
+
+// An entry that needs torch below 2.10 (moshi) gets the sibling of the row its GPU choice gives: the same CUDA build
+// with torch 2.9.1, so a Windows install keeps CUDA (PyPI's torch there is CPU-only) and a Pascal card keeps cu126.
+func TestCappedRowKeepsTheBuildOfTheGPUChoice(t *testing.T) {
+	cases := []struct {
+		l          gpu.Label
+		goos, want string
+	}{
+		{gpu.NVIDIA, "windows", "cu128-torch2.9"},
+		{gpu.NVIDIA, "linux", "cu128-torch2.9"},
+		{gpu.NVIDIALegacy, "windows", "cu126-torch2.9"},
+		{gpu.CPU, "linux", "cpu-torch2.9"},
+		{gpu.CPU, "darwin", "pypi-torch2.9"},
+		{gpu.Apple, "darwin", "pypi-torch2.9"},
+		{gpu.NVIDIAKepler, "linux", "cu118"}, // 2.7.1 is under the cap already
+	}
+	for _, c := range cases {
+		base, err := Default(c.l, c.goos)
+		if err != nil {
+			t.Fatalf("%s/%s: %v", c.l, c.goos, err)
+		}
+		r, err := Capped(base, Cap29, c.goos)
+		if err != nil || r.Name != c.want {
+			t.Errorf("%s/%s: %s, %v; want %s", c.l, c.goos, r.Name, err, c.want)
+			continue
+		}
+		if r.Xformers != "" {
+			t.Errorf("%s: a capped row has no xformers (its wheel is for torch 2.11)", r.Name)
+		}
+		if r.Name != "cu118" && (r.Torch != Cap29Torch || r.Torchcodec != Cap29Torchcodec || !strings.HasPrefix(r.Packages[0], "torch=="+Cap29Torch)) {
+			t.Errorf("%s: %+v", r.Name, r)
+		}
+	}
+	// The CUDA build is in the wheel's version, so the index cannot hand out the PyPI (CPU-only on Windows) one.
+	if r, _ := ByName("cu128-torch2.9", "windows"); r.Packages[0] != "torch==2.9.1+cu128" || r.Packages[2] != "torchaudio==2.9.1+cu128" ||
+		r.IndexURL != "https://download.pytorch.org/whl/cu128" {
+		t.Errorf("cu128-torch2.9: %+v", r)
+	}
+}
+
+func TestCappedRowIsNeverADefaultAndHasNoRowWithoutABuild(t *testing.T) {
+	for _, goos := range []string{"windows", "linux", "darwin"} {
+		for _, l := range Choices(goos) {
+			if d, _ := Default(l, goos); d.Cap != "" {
+				t.Errorf("%s/%s defaults to the capped row %s", l, goos, d.Name)
+			}
+		}
+	}
+	for _, c := range []struct {
+		l    gpu.Label
+		goos string
+	}{{gpu.AMD, "linux"}, {gpu.Intel, "windows"}} {
+		base, _ := Default(c.l, c.goos)
+		if r, err := Capped(base, Cap29, c.goos); err == nil || !strings.Contains(err.Error(), "no torch 2.9 build") {
+			t.Errorf("%s: %+v, %v (no fallback to the newest torch)", c.l, r, err)
+		}
+	}
+	base, _ := Default(gpu.NVIDIA, "linux")
+	if _, err := Capped(base, "2.8", "linux"); err == nil {
+		t.Error("an unknown cap is an error")
+	}
+	if r, err := Capped(base, "", "linux"); err != nil || r.Name != "cu128" {
+		t.Errorf("no cap, no change: %+v %v", r, err)
 	}
 }

@@ -252,13 +252,22 @@ func containsArg(args []string, want string) bool {
 }
 
 func (p *Platform) rowFor(e platform.Entry, g gpu.Label) (torchrows.Row, error) {
-	if e.TorchRow != "" {
-		return torchrows.ByName(e.TorchRow, p.goos)
-	}
-	if g == "" {
+	var row torchrows.Row
+	var err error
+	switch {
+	case e.TorchRow != "":
+		row, err = torchrows.ByName(e.TorchRow, p.goos)
+	case g == "":
 		return torchrows.Row{}, fmt.Errorf("the uv platform has no GPU choice")
+	default:
+		row, err = torchrows.Default(g, p.goos)
 	}
-	return torchrows.Default(g, p.goos)
+	if err != nil {
+		return torchrows.Row{}, err
+	}
+	// An entry that needs an older torch gets the sibling of its row: the requirements must not be left to
+	// replace the row's torch, which would swap a CUDA build for the PyPI one (CPU-only on Windows).
+	return torchrows.Capped(row, e.TorchCap, p.goos)
 }
 
 var versionRe = regexp.MustCompile(`^3\.\d{1,2}(\.\d{1,2})?$`)

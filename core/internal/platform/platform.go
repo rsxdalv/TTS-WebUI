@@ -59,6 +59,7 @@ type Entry struct {
 	Requirements []string // already validated requirement tokens
 	Python       string   // Python version of an own-venv entry ("" = the platform's pin)
 	TorchRow     string   // torch table row of an own-venv entry ("" = the default row of the GPU choice)
+	TorchCap     string   // "2.9": the entry needs torch below 2.10, so it gets the capped sibling of its row ("" = no cap)
 }
 
 // Label is the name shown in messages.

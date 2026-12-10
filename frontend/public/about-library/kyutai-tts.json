@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "family": "kyutai-tts",
+  "tagline": "Streaming text to speech in English and French that can speak a dialogue between two voices, from Kyutai.",
+  "summary": "Kyutai TTS uses delayed streams modeling: it starts producing audio while the text is still arriving. The main model, kyutai/tts-1.6b-en_fr, has 1.8 billion parameters (the name rounds down), speaks English and French and writes 24 kHz audio from 32 codebooks per frame; fewer codebooks run faster at lower quality. A second model, kyutai/tts-0.75b-en-public, is English only and was trained on public data. The voice is not a recording you give it: it is one of the pre-computed voices of the kyutai/tts-voices repository (hundreds of them, from the Unmute voice donations, VCTK, CML-TTS French, EARS, Expresso and others). Kyutai chose not to release a way to make a voice from your own audio for the 1.6B model, so this app offers a voice picker and no cloning. Each voice carries the licence of its dataset: the Kyutai recordings and the donations are CC0, VCTK, CML-TTS and Alba MacKenna are CC BY 4.0, and Expresso and EARS are non-commercial only. The models are CC BY 4.0: credit Kyutai. In this app the Python extension runs both models through Kyutai's moshi package on CUDA or CPU. It needs torch 2.9 or older, so it gets its own torch build in its own environment. Downloads: about 4.1 GB for the 1.6B model, 1.9 GB for the 0.75B one. On a 4-core CPU in float32 the 1.6B model made 2.3 seconds of French speech in about 18 seconds; a GPU was not measured.",
+  "facts": [
+    "1.8B parameters, English and French",
+    "Dialogue between two voices",
+    "Pre-computed voices, no cloning",
+    "Models: CC BY 4.0",
+    "Some voices non-commercial",
+    "24 kHz audio",
+    "by Kyutai"
+  ],
+  "links": [
+    {
+      "kind": "weights",
+      "label": "Model card: Kyutai TTS 1.6B (English, French)",
+      "href": "https://huggingface.co/kyutai/tts-1.6b-en_fr",
+      "note": "The main model. CC BY 4.0, not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Kyutai TTS 0.75B (public data)",
+      "href": "https://huggingface.co/kyutai/tts-0.75b-en-public",
+      "note": "English only, trained on public datasets, 16 codebooks. Its card describes a voice prefix, which this app does not offer."
+    },
+    {
+      "kind": "voices",
+      "label": "kyutai/tts-voices",
+      "href": "https://huggingface.co/kyutai/tts-voices",
+      "note": "The voices, with the licence of each folder in the README."
+    },
+    {
+      "kind": "code",
+      "label": "delayed-streams-modeling on GitHub",
+      "href": "https://github.com/kyutai-labs/delayed-streams-modeling",
+      "note": "Kyutai's examples for the PyTorch, Rust and MLX runtimes."
+    },
+    {
+      "kind": "library",
+      "label": "moshi on PyPI",
+      "href": "https://pypi.org/project/moshi/",
+      "note": "The Python package the extension runs. It needs torch 2.9 or older."
+    },
+    {
+      "kind": "paper",
+      "label": "Streaming Sequence-to-Sequence Learning with Delayed Streams Modeling",
+      "href": "https://arxiv.org/abs/2509.08753",
+      "note": "The paper behind the model."
+    }
+  ],
+  "caution": "You cannot clone your own voice with the 1.6B model: Kyutai did not release the encoder. The voices of Expresso and EARS are non-commercial only, so check the label before using the output in a product. Kyutai adds no watermark to the audio. Nobody has listened to the output of this extension for quality: it was checked by transcribing it with a speech recognizer, and by comparing the pitch of the two voices of a dialogue."
+}

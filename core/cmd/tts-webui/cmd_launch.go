@@ -19,7 +19,7 @@ var errRestart = errors.New("restart requested")
 
 func runLaunch(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("tts-webui", flag.ContinueOnError)
-	rootDir := fs.String("root", "", "install root directory (default: parent of binary)")
+	rootDir := fs.String("root", "", `install root directory (default: the binary's folder; %LOCALAPPDATA%\TTS-WebUI for a winget install)`)
 	port := fs.Int("port", 0, "the control port: where the launcher and the privileged pages are (0: proxy.control_port of config.json, 7999)")
 	noBrowser := fs.Bool("no-browser", false, "do not open the browser automatically")
 	share := fs.Bool("share", false, "ignored: there is no Gradio to share (kept so old start scripts still run)")
@@ -41,9 +41,17 @@ func runLaunch(ctx context.Context, args []string) error {
 			return fmt.Errorf("invalid root %q: %w", *rootDir, err)
 		}
 	} else {
-		root, err = paths.FromBinary()
+		var unused []string
+		root, unused, err = paths.Default()
 		if err != nil {
 			return fmt.Errorf("detecting install root: %w", err)
+		}
+		// The folder of a winget install is not there before the first run.
+		if err := os.MkdirAll(root.Dir(), 0o755); err != nil {
+			return fmt.Errorf("creating install root: %w", err)
+		}
+		for _, dir := range unused {
+			slog.Warn(fmt.Sprintf(`there is an install in %s, but this one uses %s. To use the other one: tts-webui --root "%s"`, dir, root.Dir(), dir))
 		}
 	}
 

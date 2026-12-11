@@ -6,12 +6,12 @@ import { errorText } from "../../../functions/goData";
 import { onnxModelHref } from "../../../functions/onnxRun";
 import { fetchDetail } from "./detail";
 import { InstallState } from "./InstallState";
-import { taskName } from "./labels";
 import { languageName } from "./languages";
 import { licenseInfo, SHERPA_DOCS, sourcePage } from "./licenses";
 import { SamplePlayer } from "./SampleButton";
 import { formatSize } from "./size";
 import { button, buttonPrimary, codeBlock, errorColor, link, muted, okColor } from "./styles";
+import { TaskChip } from "./TaskChip";
 import { rowKey, type Entry, type RowContext } from "./types";
 
 export type DetailDrawerProps = {
@@ -201,7 +201,11 @@ const Facts = ({ entry: e }: { entry: Entry }) => {
   const page = sourcePage(e);
   return (
     <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1">
-      <Fact label="Task">{taskName(e.task)}</Fact>
+      {e.task && (
+        <Fact label="Task">
+          <TaskChip task={e.task} />
+        </Fact>
+      )}
       {spoken && <Fact label="Languages">{spoken}</Fact>}
       {(e.streaming || e.task === "stt") && <Fact label="Mode">{e.streaming ? "Streaming" : "Offline"}</Fact>}
       <Fact label="Size">{size(e)}</Fact>

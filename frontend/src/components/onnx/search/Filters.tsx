@@ -37,37 +37,41 @@ export const Filters = ({
   const props = { filters, update, facets, showCounts: counts };
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2 items-center">
+      {/* what to look for */}
+      <div className="flex items-center gap-2">
         <input
-          className={`${field} min-w-64 flex-1`}
+          className={`${field} min-w-0 flex-1`}
           placeholder="search: whisper tiny, piper, musicgen"
           value={filters.q}
           onChange={(e) => update({ q: e.target.value })}
         />
-        <TaskFilter {...props} />
-        <SourceFilter {...props} sources={sources} />
-        <FamilyFilter {...props} />
+        <SortSelect value={filters.sort} onChange={(sort) => update({ sort })} />
+        <button className={`${button} h-8`} onClick={onRefresh} title="Ask the sources for the lists now">
+          Refresh
+        </button>
+      </div>
+
+      <TaskFilter {...props} />
+
+      {/* narrowing it down: the lists, then the size */}
+      <div className="flex flex-wrap items-center gap-2">
         <LanguageFilter value={filters.lang} onChange={(lang) => update({ lang })} facets={facets} showCounts={counts} />
-        <LicenseFilter value={filters.license} onChange={(license) => update({ license })} facets={facets} showCounts={counts} />
-        <LicenseKnownFilter {...props} />
         <StreamingFilter {...props} />
         <PrecisionFilter {...props} />
+        <FamilyFilter {...props} />
+        <LicenseFilter value={filters.license} onChange={(license) => update({ license })} facets={facets} showCounts={counts} />
+        <SourceFilter {...props} sources={sources} />
       </div>
 
       <SizeFilter min={filters.minMb} max={filters.maxMb} onChange={(minMb, maxMb) => update({ minMb, maxMb })} />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <RunnableFilter checked={filters.runnable} onChange={(runnable) => update({ runnable })} />
+        <LicenseKnownFilter {...props} />
         <label className={checkboxLabel} title="Also ask Hugging Face's own search for the typed words (3 letters or more), beyond the most downloaded models">
           <input type="checkbox" className={checkbox} checked={filters.live} onChange={(e) => update({ live: e.target.checked })} />
           Live Hugging Face search
         </label>
-        <div className="ml-auto flex items-center gap-2">
-          <SortSelect value={filters.sort} onChange={(sort) => update({ sort })} />
-          <button className={`${button} h-8`} onClick={onRefresh} title="Ask the sources for the lists now">
-            Refresh
-          </button>
-        </div>
       </div>
 
       <CatalogServerField server={server} onServer={onServer} />

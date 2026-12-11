@@ -24,35 +24,38 @@ export const ResultsTable = ({
 }) => {
   const order = { sort, onSort };
   return (
-    <table className="text-sm w-full">
-      <thead>
-        <tr className={tableHeadRow}>
-          <SortHeader {...order} column="name" className="py-1 pr-3">
-            Name
-          </SortHeader>
-          <SortHeader {...order}>{TASK_HEADER}</SortHeader>
-          <SortHeader {...order}>{LANGUAGE_HEADER}</SortHeader>
-          <SortHeader {...order}>{LICENSE_HEADER}</SortHeader>
-          <SortHeader {...order} column="size" className="pr-3 text-right">
-            {SIZE_HEADER}
-          </SortHeader>
-          <SortHeader {...order} column="downloads" className="pr-3 text-right">
-            {DOWNLOADS_HEADER}
-          </SortHeader>
-          {DATE_HEADER && (
-            <SortHeader {...order} column="updated">
-              {DATE_HEADER}
+    /* at a narrow width the table scrolls sideways inside this box, not the page */
+    <div className="w-full overflow-x-auto">
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className={tableHeadRow}>
+            <SortHeader {...order} column="name" className="pl-2 pr-3">
+              Name
             </SortHeader>
-          )}
-          {showRunsOn(ctx.runnableOnly) && <SortHeader {...order}>{RUNS_ON_HEADER}</SortHeader>}
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((e) => (
-          <StackRow key={rowKey(e)} entry={e} ctx={ctx} />
-        ))}
-      </tbody>
-    </table>
+            <SortHeader {...order}>{TASK_HEADER}</SortHeader>
+            <SortHeader {...order}>{LANGUAGE_HEADER}</SortHeader>
+            <SortHeader {...order}>{LICENSE_HEADER}</SortHeader>
+            <SortHeader {...order} column="size" className="pr-3 text-right">
+              {SIZE_HEADER}
+            </SortHeader>
+            <SortHeader {...order} column="downloads" className="pr-3 text-right">
+              {DOWNLOADS_HEADER}
+            </SortHeader>
+            {DATE_HEADER && (
+              <SortHeader {...order} column="updated">
+                {DATE_HEADER}
+              </SortHeader>
+            )}
+            {showRunsOn(ctx.runnableOnly) && <SortHeader {...order}>{RUNS_ON_HEADER}</SortHeader>}
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((e) => (
+            <StackRow key={rowKey(e)} entry={e} ctx={ctx} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 };

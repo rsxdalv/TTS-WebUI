@@ -53,7 +53,7 @@ const OnnxSearchPage = () => {
 
   return (
     <Template title="Onnx searcher">
-      <div className="flex flex-col gap-4 p-4 w-full max-w-6xl">
+      <div className="flex flex-col gap-4 p-4 w-full max-w-7xl">
         <SearchHeader />
         <PrivilegeNotice privileges={privileges} what="Installing models" />
         <Filters

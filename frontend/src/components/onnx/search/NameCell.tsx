@@ -22,7 +22,7 @@ export const NameCell = ({ entry: e, variant, toggle }: { entry: Entry; variant?
   const text = !e.title ? file : variant ? label || "default" : e.title;
   const marks = e.title && !variant ? label || (toggle ? "default" : undefined) : undefined;
   return (
-    <td className={`py-1 pr-3 break-words ${variant ? "pl-5" : ""}`}>
+    <td className={`min-w-[15rem] break-words pr-3 ${variant ? "pl-6" : "pl-2"}`}>
       {toggle}
       {hf ? (
         <a className={link} href={e.url} target="_blank" rel="noreferrer" title={e.name}>

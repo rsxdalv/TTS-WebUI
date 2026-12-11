@@ -35,12 +35,23 @@ export const clearButton = `absolute right-1.5 rounded-sm ${muted} hover:text-gr
 /** The count that opens a stack of builds. */
 export const stackToggle = `mr-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-sm ${edge} ${surface} pl-0.5 pr-1 align-middle text-xs tabular-nums ${muted} ${hoverFill} ${focus}`;
 
+/**
+ * The one shape of every mark in the results (task, language, streaming, quantization); each adds its own
+ * border and fill colors. A task chip has no visible border.
+ */
+export const chip = "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-xs leading-[18px]";
+/** A chip that only names a value. */
+export const chipPlain = `${chip} border-gray-300 text-gray-800 dark:border-gray-700 dark:text-gray-200`;
+
 export const panel = `rounded-sm ${edge} ${surface} p-3 flex flex-col gap-2`;
 export const popover = "flex w-72 flex-col gap-2 border-gray-300 text-sm dark:border-gray-700";
 /** Program output: the install log, a pin snippet, a file list. */
 export const codeBlock = "overflow-auto rounded-sm bg-gray-100 p-2 text-xs text-gray-900 dark:bg-gray-950 dark:text-gray-100";
 
-export const tableHeadRow = "border-b-2 border-gray-300 text-left text-gray-700 dark:border-gray-700 dark:text-gray-300";
-export const tableRow = "border-b border-gray-200 hover:bg-sky-50 dark:border-gray-800 dark:hover:bg-gray-800";
+export const tableHeadRow =
+  "border-b-2 border-gray-300 text-left text-gray-700 dark:border-gray-700 dark:text-gray-300 [&>th]:whitespace-nowrap [&>th]:py-1.5 [&>th]:font-medium";
+/** Striped and lit under the pointer, to follow a row across from its name to its buttons. */
+export const tableRow =
+  "cursor-pointer border-b border-gray-200 even:bg-gray-50 hover:bg-sky-100 aria-selected:bg-sky-100 dark:border-gray-800 dark:even:bg-white/[0.03] dark:hover:bg-sky-900/40 dark:aria-selected:bg-sky-900/40 [&>td]:py-1.5";
 /** A build inside an opened stack, set apart from the models around it. */
 export const tableVariantRow = "bg-black/[0.04] dark:bg-white/[0.04]";

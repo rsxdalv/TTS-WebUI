@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { TASK_SHORT, taskTitle } from "./labels";
+import { chip } from "./styles";
 
 /** Icon and colour per task. Dark text on a pale fill, and the reverse in dark mode. */
 const LOOK: Record<string, [LucideIcon, string]> = {
@@ -31,7 +32,7 @@ const LOOK: Record<string, [LucideIcon, string]> = {
 };
 const OTHER: [LucideIcon, string] = [AudioLines, "bg-gray-200 text-gray-900 dark:bg-gray-800 dark:text-gray-200"];
 
-const shape = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium";
+const shape = `${chip} border-transparent font-medium`;
 
 /** The chip's classes, for something that is not a plain chip (the filter's buttons). */
 export const taskChipClass = (task: string) => `${shape} ${(LOOK[task] ?? OTHER)[1]}`;

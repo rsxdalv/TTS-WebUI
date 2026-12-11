@@ -39,7 +39,7 @@ export const LanguageFilter = ({
   return (
     <span className="relative inline-flex items-center">
       <input
-        className={`${field} w-44 pr-7`}
+        className={`${field} w-40 pr-7`}
         list={list}
         placeholder="any language"
         aria-label="Language"

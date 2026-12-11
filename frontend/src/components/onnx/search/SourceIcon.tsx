@@ -11,7 +11,7 @@ export const SourceIcon = ({ entry: e, variant }: { entry: Entry; variant?: bool
   const hf = isHuggingFace(e);
   const hint = sourceHint(e);
   return (
-    <span className={`ml-2 inline-flex items-center gap-1 align-middle text-xs ${muted}`} title={hint}>
+    <span className={`ml-2 inline-flex items-center gap-1 whitespace-nowrap align-middle text-xs ${muted}`} title={hint}>
       <span role="img" aria-label={hf ? "Hugging Face" : "GitHub"} className="inline-flex">
         {hf ? (
           <span className="rounded-sm border border-current px-0.5 text-[10px] font-semibold leading-3">HF</span>

@@ -1,11 +1,12 @@
 import { otherPrecisions, precisionMeaning } from "./precision";
+import { chip } from "./styles";
 import type { Entry } from "./types";
 
-const shape = "ml-1.5 inline-block whitespace-nowrap rounded border px-1 align-middle font-mono text-[11px] leading-4";
+const shape = `${chip} ml-1.5 align-middle tabular-nums`;
 
 const TONE: Record<string, string> = {
   int8: "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
-  fp16: "border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200",
+  fp16: "border-indigo-300 bg-indigo-50 text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200",
   fp32: "border-gray-300 bg-gray-100 text-gray-800 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200",
 };
 /** int4, q4, q8 and the rest. */

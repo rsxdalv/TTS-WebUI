@@ -25,7 +25,7 @@ export const RowActions = ({ entry: e, ctx }: { entry: Entry; ctx: RowContext })
   const name = e.title ?? e.name;
   const DetailIcon = hf ? Files : Code;
   return (
-    <td className="whitespace-nowrap">
+    <td className="whitespace-nowrap pr-1">
       <span className="flex items-center justify-end gap-0.5">
         <SampleButton entry={e} />
         <InstallState entry={e} ctx={ctx}>

@@ -1,27 +1,69 @@
-import { button, panel } from "./styles";
+import React from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { button, errorColor, okColor, panel } from "./styles";
 import type { Install } from "./types";
 
-/** The running (or just finished) install: its state and the lines it reports. */
+const STATE: Record<Install["state"], { text: string; color: string }> = {
+  running: { text: "running…", color: "" },
+  done: { text: "installed", color: okColor },
+  failed: { text: "failed", color: errorColor },
+};
+
+/**
+ * The running (or just finished) install: its state and the lines it reports, in a popover fixed to the corner of
+ * the window, so it is in view from whichever row Install was clicked on. It folds to its title line; a new install,
+ * or one that fails, opens it again.
+ */
 export const InstallLog = ({ install, onCancel, onClose }: { install: Install | null; onCancel: () => void; onClose: () => void }) => {
+  const [collapsed, setCollapsed] = React.useState(false);
+  const log = React.useRef<HTMLPreElement>(null);
+  const name = install?.name;
+  const state = install?.state;
+  const lineCount = install?.lines.length;
+
+  React.useEffect(() => {
+    if (state !== "done") setCollapsed(false);
+  }, [name, state]);
+  // the newest line stays in view
+  React.useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [lineCount, collapsed]);
+
   if (!install) return null;
+  const title = `Install ${install.name.replace(/\.tar\.bz2$/, "")}`;
+  const Chevron = collapsed ? ChevronUpIcon : ChevronDownIcon;
+  const toggleLabel = collapsed ? "Show the install log" : "Hide the install log";
   return (
-    <div className={panel}>
-      <div className="flex gap-2 items-center">
-        <b className="break-all">
-          Install {install.name.replace(/\.tar\.bz2$/, "")}:{" "}
-          {install.state === "running" ? "running" : install.state === "done" ? "installed" : "failed"}
+    <div
+      role="dialog"
+      aria-label="Install log"
+      className={`${panel} fixed bottom-4 right-4 z-50 w-[28rem] max-w-[calc(100vw-2rem)] bg-white shadow-lg dark:bg-gray-900`}
+    >
+      <div className="flex gap-2 items-center text-sm">
+        <b className="min-w-0 flex-1 truncate" title={title}>
+          {title}
         </b>
+        <span role="status" className={STATE[install.state].color}>
+          {STATE[install.state].text}
+        </span>
+        <button type="button" className={button} aria-expanded={!collapsed} aria-label={toggleLabel} title={toggleLabel} onClick={() => setCollapsed(!collapsed)}>
+          <Chevron className="h-4 w-4" />
+        </button>
         {install.state === "running" ? (
-          <button className={button} onClick={onCancel}>
+          <button type="button" className={button} onClick={onCancel}>
             Cancel
           </button>
         ) : (
-          <button className={button} onClick={onClose}>
+          <button type="button" className={button} onClick={onClose}>
             Close
           </button>
         )}
       </div>
-      <pre className="text-xs overflow-auto max-h-48">{install.lines.join("\n")}</pre>
+      {!collapsed && (
+        <pre ref={log} className="text-xs overflow-auto max-h-48 whitespace-pre-wrap break-words">
+          {install.lines.join("\n")}
+        </pre>
+      )}
     </div>
   );
 };

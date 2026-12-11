@@ -1,6 +1,6 @@
 import React from "react";
 import { XIcon } from "lucide-react";
-import { languageName } from "./labels";
+import { languageName } from "./languages";
 import { clearButton, field } from "./styles";
 import type { Facets } from "./types";
 

@@ -1,5 +1,7 @@
-import { languageName } from "./labels";
+import { languageName } from "./languages";
 import type { Entry } from "./types";
+
+export const LANGUAGE_HEADER = "Language";
 
 /** The language's code; hovering it gives the full name. */
 export const LanguageCell = ({ entry }: { entry: Entry }) => (

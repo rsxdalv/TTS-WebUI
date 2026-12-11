@@ -1,61 +1,29 @@
 import React from "react";
 import { errorText } from "../../../functions/goData";
-import { DEFAULT_SERVER, getJson, searchParams } from "./api";
-import { DEFAULT_PAGE_SIZE } from "./Pagination";
-import { RUNNABLE_DEFAULT } from "./RunnableFilter";
-import { STACK_DEFAULT } from "./StackRow";
-import type { Facets, Filters, Result } from "./types";
-
-const initialFilters: Filters = {
-  q: "",
-  task: "",
-  origin: "",
-  family: "",
-  lang: "",
-  license: "",
-  minMb: "",
-  maxMb: "",
-  sort: "downloads",
-  live: true,
-  runnable: RUNNABLE_DEFAULT,
-  stack: STACK_DEFAULT,
-};
+import { getJson, searchParams } from "./api";
+import { useCatalogServer } from "./catalogServer";
+import { useSearchState } from "./urlState";
+import { useFacets } from "./useFacets";
+import type { Result } from "./types";
 
 /** The search: which catalog, the filters and the page asked of it, and what it answered. */
 export const useSearch = () => {
-  const [server, setServerState] = React.useState(DEFAULT_SERVER);
-  const [filters, setFilters] = React.useState<Filters>(initialFilters);
-  /** From 0. */
-  const [page, setPage] = React.useState(0);
-  const [pageSize, setPageSizeState] = React.useState(DEFAULT_PAGE_SIZE);
-  const [facets, setFacets] = React.useState<Facets | null>(null);
+  const [server, setServerState] = useCatalogServer();
+  const { filters, update, page, setPage, pageSize, setPageSize } = useSearchState();
   const [result, setResult] = React.useState<Result | null>(null);
   const [error, setError] = React.useState("");
   const [reload, setReload] = React.useState(0);
 
   const base = server.trim().replace(/\/+$/, "");
+  const facets = useFacets(base, filters, reload);
 
-  // a new question starts at its first page
-  const update = React.useCallback((patch: Partial<Filters>) => {
-    setFilters((f) => ({ ...f, ...patch }));
-    setPage(0);
-  }, []);
-  const setServer = React.useCallback((s: string) => {
-    setServerState(s);
-    setPage(0);
-  }, []);
-  const setPageSize = React.useCallback((n: number) => {
-    setPageSizeState(n);
-    setPage(0);
-  }, []);
-
-  React.useEffect(() => {
-    const ctl = new AbortController();
-    getJson<Facets>(`${base}/facets`, ctl.signal)
-      .then(setFacets)
-      .catch(() => setFacets(null));
-    return () => ctl.abort();
-  }, [base, reload]);
+  const setServer = React.useCallback(
+    (s: string) => {
+      setServerState(s);
+      setPage(0);
+    },
+    [setServerState, setPage],
+  );
 
   React.useEffect(() => {
     const ctl = new AbortController();

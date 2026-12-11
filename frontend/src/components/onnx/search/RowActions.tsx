@@ -1,6 +1,8 @@
 import { Download, Files, Pin, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { onnxModelHref } from "../../../functions/onnxRun";
+import { InstallState } from "./InstallState";
+import { SampleButton } from "./SampleButton";
 import { button, buttonPrimary } from "./styles";
 import type { Entry, RowContext } from "./types";
 
@@ -19,6 +21,8 @@ export const RowActions = ({ entry: e, ctx }: { entry: Entry; ctx: RowContext })
   return (
     <td className="whitespace-nowrap">
       <span className="flex gap-1">
+        <SampleButton entry={e} />
+        <InstallState entry={e} ctx={ctx}>
         {installed ? (
           <>
             <Link className={action} to={onnxModelHref(installed)}>
@@ -43,6 +47,7 @@ export const RowActions = ({ entry: e, ctx }: { entry: Entry; ctx: RowContext })
             Install
           </button>
         ) : null}
+        </InstallState>
         <button className={action} onClick={() => ctx.onDetail(e)}>
           <DetailIcon className={icon} aria-hidden />
           {hf ? "Files" : "Pin snippet"}

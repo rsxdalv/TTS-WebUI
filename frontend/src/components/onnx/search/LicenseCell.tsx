@@ -12,6 +12,8 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
   </a>
 );
 
+export const LICENSE_HEADER = "License";
+
 /** The license by its usual name; a click says more and links to its text and to the model's page. */
 export const LicenseCell = ({ entry }: { entry: Entry }) => {
   const info = entry.license ? licenseInfo(entry.license) : null;

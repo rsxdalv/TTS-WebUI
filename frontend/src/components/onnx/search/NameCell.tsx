@@ -1,4 +1,8 @@
 import React from "react";
+import { marksOf } from "./precision";
+import { PrecisionBadge } from "./PrecisionBadge";
+import { SourceIcon } from "./SourceIcon";
+import { StreamingBadge } from "./StreamingBadge";
 import { link, muted, okColor } from "./styles";
 import type { Entry } from "./types";
 
@@ -14,8 +18,9 @@ export const NameCell = ({ entry: e, variant, toggle }: { entry: Entry; variant?
   const file = e.name.replace(/\.tar\.bz2$/, "");
   const hf = e.origin === "huggingface";
   // an older standalone catalog server sends no title: show the name as it is
-  const text = !e.title ? file : variant ? e.variant_label || "default" : e.title;
-  const marks = e.title && !variant ? e.variant_label || (toggle ? "default" : undefined) : undefined;
+  const label = marksOf(e);
+  const text = !e.title ? file : variant ? label || "default" : e.title;
+  const marks = e.title && !variant ? label || (toggle ? "default" : undefined) : undefined;
   return (
     <td className={`py-1 pr-3 break-words ${variant ? "pl-5" : ""}`}>
       {toggle}
@@ -28,11 +33,9 @@ export const NameCell = ({ entry: e, variant, toggle }: { entry: Entry; variant?
       )}
       {marks && <span className={`ml-2 text-xs ${muted}`}>{marks}</span>}
       {e.pinned && <span className={`ml-2 ${okColor}`}>pinned</span>}
-      {hf && !variant && (
-        <span className={`ml-2 text-xs ${muted}`} title="Hugging Face repo, by this author">
-          HF · {e.name.split("/")[0]}
-        </span>
-      )}
+      <StreamingBadge entry={e} />
+      <PrecisionBadge entry={e} />
+      <SourceIcon entry={e} variant={variant} />
     </td>
   );
 };

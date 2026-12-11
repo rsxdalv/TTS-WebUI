@@ -1,16 +1,20 @@
+import React from "react";
 import { PrivilegeNotice } from "../components/PrivilegeNotice";
 import { Template } from "../components/Template";
 import { useDetail } from "../components/onnx/search/detail";
+import { DetailDrawer } from "../components/onnx/search/DetailDrawer";
 import { DetailPanel } from "../components/onnx/search/DetailPanel";
 import { Filters } from "../components/onnx/search/Filters";
 import { InstallLog } from "../components/onnx/search/InstallLog";
 import { Pagination } from "../components/onnx/search/Pagination";
 import { NothingRunnable, ResultsSummary } from "../components/onnx/search/ResultsSummary";
 import { ResultsTable } from "../components/onnx/search/ResultsTable";
+import { RunsOnNote } from "../components/onnx/search/RunsOnNote";
 import { SearchHeader } from "../components/onnx/search/SearchHeader";
 import { errorColor } from "../components/onnx/search/styles";
-import type { RowContext } from "../components/onnx/search/types";
+import { rowKey, type Entry, type RowContext } from "../components/onnx/search/types";
 import { useInstalls } from "../components/onnx/search/useInstalls";
+import { useKeyboardNav } from "../components/onnx/search/useKeyboardNav";
 import { useSearch } from "../components/onnx/search/useSearch";
 import { usePrivileges } from "../functions/privileges";
 
@@ -29,6 +33,9 @@ const OnnxSearchPage = () => {
   const installs = useInstalls(search.setError);
   const { detail, openDetail, closeDetail } = useDetail(search.base, search.setError);
   const { result } = search;
+  /** The row whose details are open. */
+  const [selected, setSelected] = React.useState<Entry | null>(null);
+  const { rowProps } = useKeyboardNav({ items: result?.items ?? [], onOpen: setSelected });
 
   const rows: RowContext = {
     installed: installs.installed,
@@ -37,6 +44,11 @@ const OnnxSearchPage = () => {
     onInstall: installs.installModel,
     onRemove: installs.removeModel,
     onDetail: openDetail,
+    install: installs.install,
+    runnableOnly: search.filters.runnable,
+    onOpen: setSelected,
+    selectedKey: selected ? rowKey(selected) : null,
+    rowProps,
   };
 
   return (
@@ -48,6 +60,7 @@ const OnnxSearchPage = () => {
           filters={search.filters}
           update={search.update}
           facets={search.facets}
+          sources={result?.sources}
           server={search.server}
           onServer={search.setServer}
           onRefresh={search.refresh}
@@ -59,7 +72,8 @@ const OnnxSearchPage = () => {
             {result.total === 0 && search.filters.runnable && (
               <NothingRunnable onShowAll={() => search.update({ runnable: false })} />
             )}
-            <ResultsTable items={result.items} ctx={rows} />
+            <RunsOnNote result={result} runnableOnly={search.filters.runnable} />
+            <ResultsTable items={result.items} ctx={rows} sort={search.filters.sort} onSort={(sort) => search.update({ sort })} />
             <Pagination
               page={search.page}
               pageSize={search.pageSize}
@@ -70,6 +84,7 @@ const OnnxSearchPage = () => {
           </>
         )}
         <InstallLog install={installs.install} onCancel={installs.cancelInstall} onClose={installs.closeInstall} />
+        <DetailDrawer entry={selected} ctx={rows} base={search.base} onClose={() => setSelected(null)} />
         <DetailPanel detail={detail} onClose={closeDetail} />
       </div>
     </Template>

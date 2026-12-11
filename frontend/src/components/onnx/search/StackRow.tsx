@@ -2,10 +2,7 @@ import React from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { EntryRow } from "./EntryRow";
 import { stackToggle } from "./styles";
-import type { Entry, RowContext } from "./types";
-
-/** Whether the page asks the catalog to stack builds of one model (stack=true). */
-export const STACK_DEFAULT = true;
+import { rowKey, type Entry, type RowContext } from "./types";
 
 /**
  * One row of the result: a model, or a stack of builds (entry.variants, two or more, entry itself included).
@@ -38,7 +35,7 @@ export const StackRow = ({ entry, ctx }: { entry: Entry; ctx: RowContext }) => {
           </button>
         }
       />
-      {open && builds.map((b) => <EntryRow key={`${b.origin}/${b.name}`} entry={b} ctx={ctx} variant />)}
+      {open && builds.map((b) => <EntryRow key={rowKey(b)} entry={b} ctx={ctx} variant />)}
     </>
   );
 };

@@ -2,6 +2,7 @@
  * The data contract of the ONNX model searcher: what the catalog server answers
  * (core/internal/platform/onnx/modelcatalog) and what the page's parts pass to each other.
  */
+import type React from "react";
 import type { OnnxEngine } from "../../../functions/onnxEngines";
 import type { Privileges } from "../../../functions/privileges";
 
@@ -40,7 +41,29 @@ export type Entry = {
   variant_label?: string;
   /** With stack=true, on the entry that stands for a stack of two or more: all its builds, itself included. */
   variants?: Entry[];
+  /** sherpa-onnx release tag. */
+  release?: string;
+  /** When the source last changed it, RFC 3339; "0001-01-01T00:00:00Z" = not known. */
+  updated?: string;
+  /** What it takes and gives, for a model the app knows. */
+  shape?: string;
+  tags?: string[];
+  /** Normalized codes of every language it speaks (modelcatalog/language.go). */
+  languages?: string[];
+  /** More than one language, listed or not. */
+  multilingual?: boolean;
+  /** Takes audio as it arrives (modelcatalog/streaming.go). */
+  streaming?: boolean;
+  /** Where a license its source does not list came from (onnx/licenses.go). */
+  license_source?: string;
+  /** Audio of the model speaking (modelcatalog/sample.go). */
+  sample_url?: string;
+  /** Hz (modelcatalog/samplerate.go). */
+  sample_rate?: number;
 };
+
+/** The identity of a row: React key, selection, keyboard focus. */
+export const rowKey = (e: Entry) => `${e.origin}/${e.name}`;
 
 export type SourceStatus = {
   name: string;
@@ -60,6 +83,8 @@ export type Result = {
   offset: number;
   limit: number;
   items: Entry[];
+  /** All the matches (not only this page) by engine (modelcatalog/engines.go). */
+  engines?: Record<string, number>;
 };
 
 export type Facets = {
@@ -70,6 +95,10 @@ export type Facets = {
   /** By language without region. */
   languages?: Record<string, number>;
   licenses?: Record<string, number>;
+  /** "default" = the name says none. */
+  precisions?: Record<string, number>;
+  /** Under "streaming" and "offline". */
+  streaming?: Record<string, number>;
 };
 
 export type RepoFiles = {
@@ -87,6 +116,12 @@ export type Filters = {
   family: string;
   lang: string;
   license: string;
+  /** Only models that list a license (license_known=). */
+  licenseKnown: boolean;
+  /** int8, fp16, fp32, or "default" for none (precision=). */
+  precision: string;
+  /** "streaming" or "offline" (streaming=). */
+  streaming: string;
   /** Megabytes, as text; "" = no bound. */
   minMb: string;
   maxMb: string;
@@ -100,7 +135,22 @@ export type Filters = {
 };
 
 /** One install in progress or just finished: the lines the Go side reports. */
-export type Install = { name: string; lines: string[]; state: "running" | "done" | "failed" };
+export type Install = {
+  name: string;
+  lines: string[];
+  state: "running" | "done" | "failed";
+  /** 0 to 1 while downloading, when known. */
+  progress?: number;
+};
+
+/** What a filter control gets. */
+export type FilterProps = {
+  filters: Filters;
+  update: (patch: Partial<Filters>) => void;
+  facets: Facets | null;
+  /** Whether the numbers in `facets` are worth showing beside the choices. */
+  showCounts: boolean;
+};
 
 /** What a row needs to draw and drive its actions. */
 export type RowContext = {
@@ -113,4 +163,14 @@ export type RowContext = {
   onRemove: (pkg: string) => void;
   /** A Hugging Face repo's files, or a sherpa-onnx file's pin snippet. */
   onDetail: (e: Entry) => void;
+  /** The running or just finished install. */
+  install: Install | null;
+  /** The search shows only what runs here. */
+  runnableOnly: boolean;
+  /** A row was chosen: open its details. */
+  onOpen: (e: Entry) => void;
+  /** rowKey of the row whose details are open. */
+  selectedKey: string | null;
+  /** Extra attributes of a row, for keyboard navigation (useKeyboardNav.ts). */
+  rowProps: (e: Entry) => React.HTMLAttributes<HTMLTableRowElement>;
 };

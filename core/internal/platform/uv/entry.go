@@ -266,6 +266,8 @@ func (p *Platform) rowFor(e platform.Entry, g gpu.Label) (torchrows.Row, error) 
 	switch {
 	case e.TorchRow != "":
 		row, err = torchrows.ByName(e.TorchRow, p.goos)
+	case g != "" && e.TorchByGPU[string(g)] != "":
+		row, err = torchrows.ByName(e.TorchByGPU[string(g)], p.goos)
 	case g == "":
 		return torchrows.Row{}, fmt.Errorf("the uv platform has no GPU choice")
 	default:
@@ -283,7 +285,7 @@ var versionRe = regexp.MustCompile(`^3\.\d{1,2}(\.\d{1,2})?$`)
 
 func checkVersion(v string) error {
 	if !versionRe.MatchString(v) {
-		return fmt.Errorf("%q is not a Python version (use 3.10.11 or 3.11)", v)
+		return fmt.Errorf("%q is not a Python version (use 3.x or 3.x.y, for example 3.10.11 or 3.13)", v)
 	}
 	return nil
 }

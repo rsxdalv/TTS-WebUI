@@ -64,6 +64,11 @@ type Entry struct {
 	// the row's torch instead of replacing it with the PyPI one.
 	Overrides []string
 	TorchCap  string // "2.9": the entry needs torch below 2.10, so it gets the capped sibling of its row ("" = no cap)
+	// TorchByGPU names a torch row for the GPU choices it lists (the key is the choice's label, "NVIDIA GPU"); a choice it
+	// does not list gets the default row, as an entry without the field. TorchRow, when set, wins over it. It is how an
+	// engine that needs a newer torch than the app's (ACE Music Flash: cu130, torch 2.14) asks for it only where that row
+	// has kernels and a build, and leaves a Mac, an AMD card or a card older than Turing on its own row.
+	TorchByGPU map[string]string
 }
 
 // Label is the name shown in messages.

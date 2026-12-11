@@ -289,8 +289,33 @@ func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	return platform.Entry{
 		Package: pkg, Name: name, Own: entry.Str("proxy") == "native", Requirements: toks,
 		Python: entry.Str("python"), TorchRow: entry.Str("torch"), TorchCap: entry.Str("torch_cap"),
-		Overrides: entryOverrides(entry),
+		Overrides: entryOverrides(entry), TorchByGPU: entryTorchByGPU(entry),
 	}
+}
+
+// entryTorchByGPU is the "torch_by_gpu" of an entry: an object from a GPU choice's label to a torch row name. A value that
+// is not an object of non-empty strings is ignored (the install then runs on the default row, as an entry without the key).
+func entryTorchByGPU(entry *Obj) map[string]string {
+	raw, ok := entry.Get("torch_by_gpu")
+	if !ok {
+		return nil
+	}
+	o, ok := raw.(*Obj)
+	if !ok {
+		return nil
+	}
+	out := map[string]string{}
+	for _, k := range o.Keys {
+		s, ok := o.Vals[k].(string)
+		if !ok || strings.TrimSpace(s) == "" {
+			return nil
+		}
+		out[k] = strings.TrimSpace(s)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // entryOverrides is the "overrides" of an entry: requirement lines (one per string) for uv's --override. A value that is

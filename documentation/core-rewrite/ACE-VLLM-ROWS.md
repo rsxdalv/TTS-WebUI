@@ -61,3 +61,22 @@ A catalog entry that runs the Python package in its own venv on NVIDIA then read
 - `service_args(plan)` gives the `--backend/--lm-backend/--bits/--staged` part of `acemusic service start`.
 
 Memory classes (GiB, with half a GiB of slack): `>=11.5` defaults, `>=9.5` INT8 + `ACEMUSIC_LOW_VRAM=1`, `>=7.5` INT4 + `--staged`, below that the same with a warning (the release states 8 GB as the minimum). An unknown VRAM is not guessed. A card below compute capability 7.5 is `supported: false` for the CUDA 13 build.
+
+## Option 3: the row per GPU choice (`torch_by_gpu`) and Python 3.13
+
+The ACE Music Flash entry asks for its own venv on Python 3.13 and the cu130 row (torch 2.14.0, torchvision 0.29.0,
+torchaudio 2.11.0), but only where that row is right. Two entry fields, both app-owned (the app's `extensions.json` decides
+them whatever a catalog layer says, like `torch_cap`; `extcatalog/appfields.go`):
+
+- `"python": "3.13"`: the venv's interpreter (`uv python install 3.13`, `uv venv --python 3.13 --managed-python`). The
+  wheel cache is shared with the other venvs; only the interpreter is another one. Any `3.x` or `3.x.y` passes `checkVersion`.
+- `"torch_by_gpu": {"NVIDIA GPU": "cu130"}`: a torch row per GPU choice (the key is the choice's label, `gpu.Label`). A choice
+  not listed gets its default row as before: a card older than Turing stays on cu126 (CUDA 13 has no kernels for it), an AMD
+  card on ROCm, a CPU install on cpu, a Mac on the stock row. An explicit `"torch"` still wins. A listed row that does not
+  exist on the OS is an error that names it (`unknown torch row "cu130" on darwin`), never a fallback.
+
+On the machines that keep their default row the venv holds torch 2.11 (or none that ACE uses): the extension must not need
+the venv's torch there. Its fallback is the upstream `acemusic setup` route (its own uv environment), as in the plan helper.
+
+Open: the cu130 row installs `torchcodec` unpinned from the CPU index, like every default row; whether the newest torchcodec
+loads against torch 2.14 is unverified (the row has no `Torchcodec` pin). Nothing was downloaded or installed for this.

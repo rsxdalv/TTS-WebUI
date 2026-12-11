@@ -8,10 +8,11 @@ package extcatalog
 //
 // "torch_cap" and "overrides" are the others: what an engine needs of torch is a fact about how the app installs it (the
 // capped torch row, uv's --override), and a catalog that does not know the words must not turn the engine into one that
-// the newest torch or a package's own pin breaks.
+// the newest torch or a package's own pin breaks. The same goes for "python", "torch" and "torch_by_gpu": the Python of
+// the venv and the torch row (or the row per GPU choice) an engine runs on (ACE Music Flash: Python 3.13, cu130).
 
 // appFields are the keys of an entry that the app's own list decides.
-var appFields = []string{"proxy", "ui_stage", "torch_cap", "overrides"}
+var appFields = []string{"proxy", "ui_stage", "torch_cap", "overrides", "python", "torch", "torch_by_gpu"}
 
 // appOverlay is what the app's list says about each package under appFields.
 type appOverlay map[string]map[string]any

@@ -41,7 +41,7 @@ POST /refresh               ask the sources now
 GET answers carry `Access-Control-Allow-Origin: *` (the list is public data; it matters for the standalone server, the
 app's route is same-origin). `POST /refresh` does not. Through the app, the reads are open and the refresh is local-only (it
 makes the server ask GitHub and Hugging Face). Sort: `name`, `downloads`, `likes`, `size`, `-size`, `updated`. An entry of unknown size (every
-Hugging Face repo) passes `max_mb` and sorts last by size.
+Hugging Face repo) is left out by `max_mb` or `min_mb` and sorts last by size.
 
 ## What the app adds (`onnx.Annotate`)
 

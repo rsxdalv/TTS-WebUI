@@ -40,3 +40,21 @@ func TestCountLicenses(t *testing.T) {
 		t.Errorf("countLicenses = %v, want %v", got, want)
 	}
 }
+
+func TestMatchLicenseKnown(t *testing.T) {
+	for _, c := range []struct {
+		license     string
+		only, match bool
+	}{
+		{"", false, true},
+		{"", true, false},
+		{"unknown", true, false},
+		{"unknown", false, true},
+		{"other", true, true},
+		{"apache-2.0", true, true},
+	} {
+		if got := matchLicenseKnown(Entry{License: c.license}, c.only); got != c.match {
+			t.Errorf("matchLicenseKnown(%q, %v) = %v, want %v", c.license, c.only, got, c.match)
+		}
+	}
+}

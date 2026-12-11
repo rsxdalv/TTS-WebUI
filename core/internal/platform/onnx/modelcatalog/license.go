@@ -42,6 +42,8 @@ func countLicenses(entries []Entry) map[string]int {
 	return n
 }
 
-// matchLicenseKnown is the "known license only" filter (license_known=true).
-// Stub: matches all.
-func matchLicenseKnown(_ Entry, _ bool) bool { return true }
+// matchLicenseKnown is the "known license only" filter (license_known=true): it
+// leaves out an entry that lists no license, or whose card says "unknown".
+func matchLicenseKnown(e Entry, only bool) bool {
+	return !only || (e.License != "" && !strings.EqualFold(e.License, "unknown"))
+}

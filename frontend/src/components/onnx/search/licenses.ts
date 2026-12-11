@@ -67,6 +67,13 @@ export const licenseInfo = (id: string): License => {
 /** The readable name of a license id; the id itself when it is not known. */
 export const licenseName = (id: string): string => licenseInfo(id).name;
 
+/** Where a license the model's own source does not list came from (license_source: a model card's URL, or words). */
+export const licenseOrigin = (source: string | undefined): { text: string; href?: string } | null => {
+  if (!source) return null;
+  const repo = /^https:\/\/huggingface\.co\/(.+)$/.exec(source);
+  return repo ? { text: `As tagged on Hugging Face: ${repo[1]}`, href: source } : { text: `From ${source}` };
+};
+
 export const SHERPA_DOCS = "https://k2-fsa.github.io/sherpa/onnx/pretrained_models/index.html";
 
 /** The page about a model: its Hugging Face card, or the GitHub release its file is in (never the download itself). */

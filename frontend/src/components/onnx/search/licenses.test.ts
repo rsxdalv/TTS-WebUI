@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { licenseInfo, licenseName, sourcePage } from "./licenses";
+import { licenseInfo, licenseName, licenseOrigin, sourcePage } from "./licenses";
 
 describe("licenseName", () => {
   it("writes the usual name of an id", () => {
@@ -34,5 +34,13 @@ describe("sourcePage", () => {
     const url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx";
     expect(sourcePage({ origin: "sherpa-onnx", url })?.href).toBe("https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models");
     expect(sourcePage({ origin: "sherpa-onnx", url: "https://example.com/x.onnx" })).toBeNull();
+  });
+});
+
+describe("licenseOrigin", () => {
+  it("links a model card and words anything else", () => {
+    expect(licenseOrigin("https://huggingface.co/a/b")).toEqual({ text: "As tagged on Hugging Face: a/b", href: "https://huggingface.co/a/b" });
+    expect(licenseOrigin("this app's pinned model list")).toEqual({ text: "From this app's pinned model list" });
+    expect(licenseOrigin(undefined)).toBeNull();
   });
 });

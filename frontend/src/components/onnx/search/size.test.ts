@@ -18,8 +18,15 @@ describe("formatSize", () => {
   it("drops a .0 and moves up a unit instead of showing four digits", () => {
     expect(formatSize(2 * MB)).toBe("2 MB");
     expect(formatSize(1023.8 * KB)).toBe("1 MB");
-    expect(formatSize(1000 * MB)).toBe("1 GB");
+    expect(formatSize(1023.8 * MB)).toBe("1 GB");
     expect(formatSize(9.97 * GB)).toBe("10 GB");
+  });
+  it("writes sizes just under a gigabyte in GB, so they do not look like a cap", () => {
+    expect(formatSize(1047870769)).toBe("0.98 GB"); // SenseVoice 2024-07-17
+    expect(formatSize(1047319737)).toBe("0.98 GB"); // Streaming Paraformer bilingual
+    expect(formatSize(1000 * MB)).toBe("0.98 GB");
+    expect(formatSize(950 * MB)).toBe("0.93 GB");
+    expect(formatSize(949 * MB)).toBe("949 MB");
   });
   it("says ? for what is not a size", () => {
     expect(formatSize(NaN)).toBe("?");

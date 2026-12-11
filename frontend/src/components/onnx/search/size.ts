@@ -3,7 +3,8 @@ import type { RepoFiles } from "./types";
 
 /**
  * A size short enough for a column, with its own unit: "643 KB", "55 MB", "1.2 GB" (binary units, like the rest of
- * the app). One decimal only below 10, and never four digits: 1000 MB is "1 GB".
+ * the app). One decimal only below 10 and never four digits. From 950 MB on it is written in GB with two decimals:
+ * a real 999.3 MB model reads "0.98 GB", not a "999 MB" that looks like a cap.
  */
 export const formatSize = (bytes: number): string => {
   if (!Number.isFinite(bytes) || bytes < 0) return "?";
@@ -14,6 +15,8 @@ export const formatSize = (bytes: number): string => {
     v /= 1024;
     i++;
   }
+  const gb = bytes / 1024 ** 3;
+  if (gb >= 949.5 / 1024 && gb < 1) return `${Number(gb.toFixed(2))} GB`;
   const shown = i > 0 && v < 9.95 ? Number(v.toFixed(1)) : Math.round(v);
   return `${shown} ${units[i]}`;
 };

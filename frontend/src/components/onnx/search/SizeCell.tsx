@@ -5,7 +5,10 @@ import type { Entry } from "./types";
 export const SIZE_HEADER = "Size";
 
 export const SizeCell = ({ entry: e }: { entry: Entry }) => (
-  <td className="pr-3 text-right whitespace-nowrap tabular-nums" title={e.size ? "" : "A Hugging Face repo has many files: see Files"}>
+  <td
+    className="pr-3 text-right whitespace-nowrap tabular-nums"
+    title={e.size ? `${e.size.toLocaleString("en-US")} bytes` : "A Hugging Face repo has many files: see Files"}
+  >
     {e.size ? formatSize(e.size) : "?"}
   </td>
 );

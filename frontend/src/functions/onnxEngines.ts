@@ -62,6 +62,7 @@ const FAMILY_TITLES: Record<string, string> = {
   vad: "VAD",
   silero: "Silero",
   uvr: "UVR",
+  "asr-kitten": "Kitten ASR",
 };
 
 /** A family as a heading: "piper" -> "Piper", "nemo-parakeet" -> "NeMo parakeet". */

@@ -35,8 +35,8 @@ const InstalledPage = () => {
       <Page
         title="Installed"
         description="Extensions and models by what they run on, installed ones first. Add-ons are at the end."
-        actions={<ListingNav current="/tools/installed" />}
       >
+        <ListingNav current="/tools/installed" />
         <ExtensionsView
           onListed={() => setListed(true)}
           jump={

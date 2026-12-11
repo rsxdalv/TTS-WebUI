@@ -13,7 +13,8 @@ import { ListingNav } from "../launcher/ListingNav";
 const PlatformsPage = () => {
   return (
     <Template title="Platforms">
-      <Page title="Platforms" description="What engines and extensions run on." actions={<ListingNav current="/tools/platforms" />}>
+      <Page title="Platforms" description="What engines and extensions run on.">
+        <ListingNav current="/tools/platforms" />
         <ExtensionsView scope="platforms" />
       </Page>
     </Template>

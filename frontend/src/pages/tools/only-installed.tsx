@@ -6,11 +6,8 @@ import { OnlyInstalledView } from "./onlyInstalled/OnlyInstalledView";
 /** /tools/only-installed: strictly what is installed on this computer, with its actions. */
 const OnlyInstalledPage = () => (
   <Template title="Only Installed">
-    <Page
-      title="Only Installed"
-      description="What is on this computer: open it, update it or remove it."
-      actions={<ListingNav current="/tools/only-installed" />}
-    >
+    <Page title="Only Installed" description="What is on this computer: open it, update it or remove it.">
+      <ListingNav current="/tools/only-installed" />
       <OnlyInstalledView />
     </Page>
   </Template>

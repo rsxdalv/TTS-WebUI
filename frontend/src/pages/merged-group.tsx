@@ -32,7 +32,7 @@ const OnnxPages = ({ group }: { group: ModelGroupId }) => {
                 <h3 className={cn("text-base font-semibold", kit.ink)}>{p.title}</h3>
                 {count !== undefined && (
                   <Badge tone={count ? "success" : "warning"}>
-                    {count ? `${count} ${count === 1 ? "model" : "models"} installed` : "no model installed"}
+                    {count ? `${count} ${count === 1 ? "model" : "models"} installed` : "No model installed"}
                   </Badge>
                 )}
               </div>

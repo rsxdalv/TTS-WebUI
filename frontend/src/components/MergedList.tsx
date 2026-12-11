@@ -25,7 +25,7 @@ const EntryCard = ({ e, state }: { e: MergedEntry; state: boolean | null }) => {
       <Card stripe={state ? "success" : "neutral"} className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className={cn("text-base font-semibold", kit.ink)}>{e.title}</h3>
-          {state !== null && <Badge tone={state ? "success" : "neutral"}>{state ? "installed" : "not installed"}</Badge>}
+          {state !== null && <Badge tone={state ? "success" : "neutral"}>{state ? "Installed" : "Not installed"}</Badge>}
           {e.tags?.map((t) => (
             <Badge key={t} tone={t === "unstable" || t === "planned" || t === "early-access" ? "warning" : "info"}>
               {tagLabel(t)}

@@ -168,9 +168,9 @@ const MergedCatalogPage = () => (
     <Page
       title="Merged Catalog"
       description="Everything you can add to the app, whatever runs it. Pick what you want to do, then install it."
-      actions={<ListingNav current="/tools/merged-catalog" />}
       wide
     >
+      <ListingNav current="/tools/merged-catalog" />
       <Catalog />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {ELSEWHERE.map((e) => (

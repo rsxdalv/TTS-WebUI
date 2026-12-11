@@ -11,7 +11,7 @@ const PAGES = [
 
 /** The pages that list extensions, as tabs: the current one is filled. */
 export const ListingNav = ({ current }: { current: (typeof PAGES)[number]["to"] }) => (
-  <nav aria-label="Extension lists" className={cn("flex flex-wrap gap-1 rounded-lg p-1 shadow-sm", kit.edge, kit.surface)}>
+  <nav aria-label="Extension lists" className={cn("flex flex-wrap gap-1 self-start rounded-lg p-1 shadow-sm", kit.edge, kit.surface)}>
     {PAGES.map((p) => (
       <Link
         key={p.to}

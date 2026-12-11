@@ -10,7 +10,7 @@ authors = [{name = "rsxdalv"}]
 requires-python = ">=3.9"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
 # Deliberately tiny: inference runs in the upstream `acemusic` program and the Python

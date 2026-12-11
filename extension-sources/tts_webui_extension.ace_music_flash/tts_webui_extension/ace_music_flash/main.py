@@ -14,7 +14,7 @@ def extension__tts_generation_webui():
         "extension_class": "audio-music-generation",
         "author": "ACE Music",
         "extension_author": "rsxdalv",
-        "license": "Apache-2.0 (code); ACE Music v1 Flash Community License (weights)",
+        "license": "MIT (extension); Apache-2.0 (upstream code); ACE Music v1 Flash Community License (weights)",
         "website": "https://github.com/ACE-Music/ACE-Music-V1-Flash",
         "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ace_music_flash",
         "extension_platform_version": "0.0.1",

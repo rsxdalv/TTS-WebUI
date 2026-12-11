@@ -32,7 +32,11 @@ def generate(
     base = manager.ensure_running()
     client = AceClient(base)
 
-    if use_random_seed or seed is None or int(seed) < 0:
+    try:
+        seed = int(seed)
+    except (TypeError, ValueError):
+        seed = -1
+    if use_random_seed or seed < 0:
         seed = random.randint(0, 2**31 - 1)
     duration = float(audio_duration) if audio_duration and audio_duration > 0 else None
 
@@ -44,7 +48,7 @@ def generate(
             say(0.0, f"Writing {ev.get('stage', 'plan')}: {ev.get('tokens', 0)} tokens")
 
     result = client.generate(
-        caption, lyrics, duration, int(seed), out_dir=settings.out_path() / "webui", fmt=audio_format,
+        caption, lyrics, duration, seed, out_dir=settings.out_path() / "webui", fmt=audio_format,
         on_event=on_event, abc=bool(abc), bpm=bpm or None, keyscale=keyscale or None,
         timesignature=int(timesignature) if timesignature else None,
     )

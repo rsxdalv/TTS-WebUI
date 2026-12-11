@@ -9,10 +9,12 @@ import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
 /**
  * /tools/installed: the one place to install, update, uninstall, enable and disable extensions (interface extensions,
  * decorators, ONNX and audio.cpp models), by what they run on (Python, ONNX, audio.cpp; the top rows of each, the rest
- * behind Show more), and under them Add-ons (add-on modules and extension pages: AddOnsSections). The platforms the
+ * behind Show more; the ONNX group also has the models installed from the ONNX searcher), and under them Add-ons
+ * (add-on modules and extension pages: AddOnsSections). The platforms the
  * extensions run on are on /tools/platforms. It is the launcher's Extensions view on
  * the control port (the launcher's /api/ext/*, behind its token cookie); the normal port refuses all of it (see
- * react_ui_backend/privileged.go) and the notice sends you to the control port.
+ * react_ui_backend/privileged.go) and the notice sends you to the control port. With that block off, the normal port
+ * still has no /api/ext/*: the view then lists only the ONNX searcher's models and links to the control port.
  *
  * It replaces two pages that did the same: the Extension Installer's list and Extension Lists (/tools/extensions), which
  * ran a narrower install and uninstall of the same catalog without updates, requirements, GPU choice or audio.cpp builds.

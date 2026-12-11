@@ -1,7 +1,8 @@
 // ExtensionsView installs, updates, uninstalls, enables and disables engines and extensions: the body of the
 // Installed page (/tools/installed, scope "extensions") and of the Platforms page (/tools/platforms, scope
-// "platforms": what installs and engines run on, with the disk and system checks). It calls only /api/ext/*, which
-// the launcher serves from the same Go code the app uses.
+// "platforms": what installs and engines run on, with the disk and system checks). It calls /api/ext/*, which the
+// launcher serves from the same Go code the app uses, and for the models installed from the ONNX searcher the onnx
+// platform's own routes (onnxUserModels.ts).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { client } from "./client";
@@ -9,6 +10,9 @@ import { PlatformRows } from "./PlatformRows";
 import { SystemChecks } from "./SystemChecks";
 import { InstallProgress } from "./InstallDialog";
 import { applyStepMessage, type StepInfo, type StepMessage } from "./install-steps";
+import { getOnnxUserModels, onnxModelRow, removeOnnxModel } from "./onnxUserModels";
+import { onnxHref, type OnnxEngine } from "../../functions/onnxEngines";
+import { controlUrl, usePrivileges } from "../../functions/privileges";
 
 interface Ext {
   package_name: string;
@@ -25,6 +29,8 @@ interface Ext {
   can_be_disabled: boolean;
   requires: string[];
   requirements_state: Requirement[];
+  /** Set on a model installed from the ONNX searcher: it is opened and removed, not installed or updated. */
+  onnx_model?: OnnxEngine;
 }
 
 interface Requirement {
@@ -83,6 +89,32 @@ interface ListAnswer {
 }
 
 type Op = "install" | "uninstall" | "check-dependencies" | "latest-version";
+
+/** What is shown of the launcher's list on a port that does not serve it. */
+const NO_LIST: ListAnswer = { extensions: [], app_running: false, platform: "", platform_ready: false };
+
+// The launcher's API is on the control port only, also when the normal port allows privileged actions
+// (Server settings, block off).
+function OnControlPort() {
+  const privileges = usePrivileges();
+  const url = privileges ? controlUrl(privileges) : "";
+  return (
+    <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+      The list of extensions and platforms is on the control port
+      {url ? (
+        <>
+          :{" "}
+          <a className="underline" href={url}>
+            open this page there
+          </a>{" "}
+          (<code>{new URL(url).host}</code>).
+        </>
+      ) : (
+        "."
+      )}
+    </p>
+  );
+}
 
 const btn =
   "px-3 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed";
@@ -179,17 +211,34 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
   const [busy, setBusy] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepInfo[]>([]);
-  const load = useCallback(async () => {
+  const [elsewhere, setElsewhere] = useState(false);
+  const [onnxModels, setOnnxModels] = useState<OnnxEngine[]>([]);
+  const loadList = useCallback(async () => {
     try {
       const r = await client("/api/ext/list");
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error ?? `HTTP ${r.status}`);
+      if (r.status === 404) {
+        setElsewhere(true);
+        setData(NO_LIST);
+        setError(null);
+        return;
+      }
+      const body = await r.json().catch(() => null);
+      if (!r.ok || !body) throw new Error(body?.error ?? `HTTP ${r.status}`);
       setData(body);
       setError(null);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     }
   }, []);
+  const load = useCallback(async () => {
+    const models =
+      scope === "extensions"
+        ? getOnnxUserModels()
+            .then(setOnnxModels)
+            .catch(() => undefined) // the rest of the page does not depend on it
+        : undefined;
+    await Promise.all([loadList(), models]);
+  }, [loadList, scope]);
 
   useEffect(() => {
     load();
@@ -249,6 +298,19 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
     }
   };
 
+  const removeModel = async (ext: Ext) => {
+    if (!window.confirm(`Remove ${ext.name}?`)) return;
+    setBusy(ext.package_name);
+    try {
+      await removeOnnxModel(ext.package_name);
+    } catch (e: unknown) {
+      setLog([`Error: ${e instanceof Error ? e.message : String(e)}`]);
+    } finally {
+      setBusy(null);
+      await load();
+    }
+  };
+
   const toggle = async (ext: Ext) => {
     setBusy(ext.package_name);
     try {
@@ -271,7 +333,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
   const groups = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const out = new Map<string, Ext[]>();
-    for (const e of data?.extensions ?? []) {
+    for (const e of [...(data?.extensions ?? []), ...onnxModels.map(onnxModelRow) as Ext[]]) {
       if (isPlatformEntry(e) !== (scope === "platforms")) continue;
       if (q && !`${e.name} ${e.package_name} ${e.description}`.toLowerCase().includes(q)) continue;
       const key = scope === "platforms" ? "Platforms" : platformGroup(e);
@@ -283,7 +345,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
       );
     }
     return [...out.entries()].sort(([a], [b]) => GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b));
-  }, [data, filter, scope]);
+  }, [data, onnxModels, filter, scope]);
 
   if (error) {
     return (
@@ -293,9 +355,11 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
     );
   }
   if (!data) return <p className="text-gray-500 dark:text-gray-400 text-sm">Reading extensions…</p>;
+  if (elsewhere && scope === "platforms") return <OnControlPort />;
 
   return (
     <div className="flex flex-col gap-4">
+      {elsewhere && <OnControlPort />}
       {data.requires_error && (
         <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 text-sm">
           {data.requires_error}
@@ -329,7 +393,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
       </div>
       {scope === "platforms" && <SystemChecks filter={filter} />}
       {scope === "platforms" && <PlatformRows installing={!!busy} onChanged={load} filter={filter} />}
-      {groups.length === 0 && (scope === "extensions" || filter.trim()) && (
+      {groups.length === 0 && (filter.trim() || (scope === "extensions" && !elsewhere)) && (
         <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="no-extensions">
           {filter.trim()
             ? `No ${scope === "platforms" ? "platform" : "extension"} matches "${filter.trim()}".`
@@ -348,6 +412,11 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
               <span className="ml-2 text-xs font-normal normal-case tracking-normal">
                 {list.filter((x) => x.installed || x.builtin).length} installed of {list.length}
               </span>
+            )}
+            {group === "ONNX" && (
+              <Link className="ml-3 text-xs font-normal normal-case tracking-normal underline" to="/onnx-search">
+                Find more in the ONNX searcher
+              </Link>
             )}
           </h2>
           {shown.map((e) => (
@@ -372,7 +441,7 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
                     </span>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{e.description}</p>
-                  {e.requires.length > 0 && !e.builtin && (
+                  {e.requires.length > 0 && !e.builtin && !e.onnx_model && (
                     <p className="text-xs text-gray-600 dark:text-gray-400">
                       Requires: {e.requirements_state.map(requirementText).join(", ")}
                       {blocker(e) && (
@@ -412,6 +481,17 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2 justify-end shrink-0">
+                  {e.onnx_model ? (
+                    <>
+                      <Link className={btn} to={onnxHref(e.onnx_model)}>
+                        Open
+                      </Link>
+                      <button className={btn} disabled={!!busy} onClick={() => removeModel(e)}>
+                        Remove
+                      </button>
+                    </>
+                  ) : (
+                    <>
                   {!e.builtin && !e.installed && (
                     <button
                       className={btnPrimary}
@@ -443,6 +523,8 @@ export function ExtensionsView({ scope = "extensions" }: { scope?: ExtensionsSco
                     <button className={btn} disabled={!!busy} onClick={() => toggle(e)}>
                       {e.disabled ? "Enable" : "Disable"}
                     </button>
+                  )}
+                    </>
                   )}
                 </div>
               </div>

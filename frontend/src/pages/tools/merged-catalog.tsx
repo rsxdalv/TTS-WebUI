@@ -89,6 +89,9 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
   const [state, setFilters] = useState<Filters>({ ...NOTHING, query: params.get("search") ?? "" });
   const filters: Filters = { ...state, installed: params.get("installed") === "1" };
   const [shown, setShown] = useState(STEP);
+  // categories folded to their title on the front page (kept while the page is open)
+  const [folded, setFolded] = useState<Set<string>>(new Set());
+  const fold = (id: string) => setFolded((f) => { const n = new Set(f); if (!n.delete(id)) n.add(id); return n; });
 
   const privileges = usePrivileges();
   const refused = privileges !== null && !privileges.allowed;
@@ -217,6 +220,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
           const list = found.filter((i) => i.category === c.id);
           if (!list.length) return null;
           const cards = frontCards(list, PREVIEW);
+          const isFolded = folded.has(c.id);
           return (
             <Section
               key={c.id}
@@ -224,12 +228,15 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
               title={c.label}
               count={list.length}
               actions={
-                list.length > cards.length ? (
-                  <Button onClick={() => set({ category: c.id })}>Show all {list.length}</Button>
-                ) : undefined
+                <>
+                  {!isFolded && list.length > cards.length && <Button onClick={() => set({ category: c.id })}>Show all {list.length}</Button>}
+                  <Button aria-expanded={!isFolded} aria-label={`${isFolded ? "Expand" : "Collapse"} ${c.label}`} onClick={() => fold(c.id)}>
+                    {isFolded ? "Expand" : "Collapse"}
+                  </Button>
+                </>
               }
             >
-              <Grid items={cards} store={store} onAddJson={onAddJson} onInstallModel={installModel} installRefused={refused} />
+              {!isFolded && <Grid items={cards} store={store} onAddJson={onAddJson} onInstallModel={installModel} installRefused={refused} />}
             </Section>
           );
         })

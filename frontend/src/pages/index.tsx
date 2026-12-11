@@ -98,7 +98,7 @@ export default function Home() {
               Manage engines
             </Link>
             <Link
-              href="/tools/merged-catalog"
+              href="/extensions/catalog"
               className="inline-flex items-center rounded-md border px-4 py-2 font-medium hover:bg-muted"
             >
               Extension catalog
@@ -158,7 +158,7 @@ export default function Home() {
           {shown === 0 && (
             <p className="text-muted-foreground">
               No model matches “{query}”. More engines are in the{" "}
-              <Link className="underline" href="/tools/merged-catalog">
+              <Link className="underline" href="/extensions/catalog">
                 extension catalog
               </Link>
               .

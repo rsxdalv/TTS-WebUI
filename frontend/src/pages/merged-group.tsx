@@ -68,7 +68,7 @@ const MergedGroupPage = ({ group }: { group: ModelGroupId }) => {
       <Page
         title={title}
         actions={
-          <Link className={buttonClass("secondary")} to="/tools/merged-catalog">
+          <Link className={buttonClass("secondary")} to="/extensions/catalog">
             Discover more
           </Link>
         }

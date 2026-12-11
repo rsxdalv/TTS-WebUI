@@ -24,7 +24,7 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
         title: "Catalog",
         description:
           "Find, install and manage extensions, models and add-ons (Installed is a filter), or paste extension JSON under Add from JSON.",
-        href: "/tools/merged-catalog",
+        href: "/extensions/catalog",
         tags: ["Extensions", "Online"],
       },
     ],

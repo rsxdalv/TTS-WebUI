@@ -167,7 +167,7 @@ export const AppRoutes = () => (
       <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
-      <Route path="/about" element={<Navigate to="/tools/merged-catalog" replace />} />
+      <Route path="/about" element={<Navigate to="/extensions/catalog" replace />} />
       <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
@@ -176,7 +176,8 @@ export const AppRoutes = () => (
       <Route path="/tools/installed" element={<ToIntoCatalog installed />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />
       <Route path="/tools/only-installed" element={<ToIntoCatalog installed />} />
-      <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
+      <Route path="/extensions/catalog" element={<ToolsMergedCatalog />} />
+      <Route path="/tools/merged-catalog" element={<ToIntoCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<Navigate to="/add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

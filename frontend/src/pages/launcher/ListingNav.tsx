@@ -3,7 +3,7 @@ import { kit } from "../../components/kit";
 import { cn } from "../../lib/utils";
 
 const PAGES = [
-  { to: "/tools/merged-catalog", label: "Catalog" },
+  { to: "/extensions/catalog", label: "Catalog" },
   { to: "/tools/platforms", label: "Platforms" },
 ] as const;
 

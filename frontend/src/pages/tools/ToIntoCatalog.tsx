@@ -6,7 +6,7 @@ export const catalogTarget = (search: string, hash: string, installed: boolean) 
   const params = new URLSearchParams(search);
   if (installed) params.set("installed", "1");
   const q = params.toString();
-  return `/tools/merged-catalog${q ? `?${q}` : ""}${hash}`;
+  return `/extensions/catalog${q ? `?${q}` : ""}${hash}`;
 };
 
 /** The old Installed, Only Installed and Extension Catalog addresses. */

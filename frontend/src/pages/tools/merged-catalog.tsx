@@ -45,7 +45,7 @@ const STEP = 12;
 
 const NOTHING: Filters = { query: "", category: "", runtime: "", onlyNew: false, installed: false };
 
-/** The id of the "Add from JSON" section: /tools/merged-catalog#add-from-json opens the page there. */
+/** The id of the "Add from JSON" section: /extensions/catalog#add-from-json opens the page there. */
 export const ADD_FROM_JSON_ID = "add-from-json";
 
 const ELSEWHERE = [
@@ -268,7 +268,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
 }
 
 /**
- * /tools/merged-catalog: the one catalog. Everything that can be added to the app or is on this computer (extensions,
+ * /extensions/catalog: the one catalog. Everything that can be added to the app or is on this computer (extensions,
  * models, decorators, add-ons, extension pages, the extension catalog's entries and the ONNX searcher's finds), with
  * Installed as a filter next to the search and the manage actions on what you have. Add from JSON is a popover. The
  * add-on and extension-page managers are on /add-ons. The old Installed, Only Installed and Extension Catalog
@@ -308,7 +308,7 @@ const CatalogPage = () => {
         wide
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <ListingNav current="/tools/merged-catalog" />
+          <ListingNav current="/extensions/catalog" />
           <Link className={buttonClass("secondary")} to="/add-ons">
             Add-ons
           </Link>

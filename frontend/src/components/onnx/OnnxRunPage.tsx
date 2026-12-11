@@ -72,7 +72,7 @@ const NoModel = ({ shape, others }: { shape: OnnxRunShape; others: OnnxEngine[] 
         Find a model in the ONNX searcher
       </Link>
       {others.length > 0 && (
-        <Link className={buttonClass("secondary", "md")} to="/tools/merged-catalog?installed=1">
+        <Link className={buttonClass("secondary", "md")} to="/extensions/catalog?installed=1">
           Install {others.length === 1 ? others[0].name : `one of ${others.length} listed models`}
         </Link>
       )}

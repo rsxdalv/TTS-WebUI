@@ -128,7 +128,7 @@ export const routes: Route[] = [
       },
       // The one catalog: find, install and manage extensions, models and add-ons (Installed is a filter on it), and
       // add from JSON.
-      { href: "/tools/merged-catalog", text: "Catalog" },
+      { href: "/extensions/catalog", text: "Catalog" },
       // What they run on: the platforms, the system checks and their disk (control port only).
       { href: "/tools/platforms", text: "Platforms" },
       // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.

@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,6 +32,17 @@ type Server struct {
 
 	liveOnce sync.Once
 	live     liveCache
+
+	// built is the last merged, annotated list and what it was made from: a request that finds the providers'
+	// snapshots and the pinned set unchanged reuses it, because annotating a few thousand names is most of a request.
+	mu    sync.Mutex
+	built *builtList
+}
+
+type builtList struct {
+	key string
+	m   merged
+	err error
 }
 
 func (s *Server) liveCache() *liveCache {
@@ -109,6 +122,42 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 	if s.PinnedURLs != nil {
 		pinned = s.PinnedURLs()
 	}
+	key := buildKey(snaps, errs, pinned)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if b := s.built; b != nil && b.key == key {
+		// a copy of the slices: a caller may sort or append to what it gets, and the cached list stays as built
+		m := merged{Sources: append([]SourceStatus(nil), b.m.Sources...), Entries: append([]Entry(nil), b.m.Entries...)}
+		return m, b.err
+	}
+	m, err := s.build(snaps, errs, pinned)
+	s.built = &builtList{key: key, m: m, err: err}
+	return m, err
+}
+
+// buildKey names what a merged list is made of: each provider's snapshot (when it was fetched and its state) and the
+// pinned URLs. Annotate reads only the entry itself, so nothing else changes the list.
+func buildKey(snaps []Snapshot, errs []error, pinned map[string]bool) string {
+	var b strings.Builder
+	for i, sn := range snaps {
+		fmt.Fprintf(&b, "%d|%d|%d|%t|%s|%s|", i, sn.FetchedAt.UnixNano(), len(sn.Entries), sn.Stale, sn.LastError, sn.Warning)
+		if errs[i] != nil {
+			b.WriteString(errs[i].Error())
+		}
+		b.WriteByte(';')
+	}
+	urls := make([]string, 0, len(pinned))
+	for u, on := range pinned {
+		if on {
+			urls = append(urls, u)
+		}
+	}
+	sort.Strings(urls)
+	b.WriteString(strings.Join(urls, ","))
+	return b.String()
+}
+
+func (s *Server) build(snaps []Snapshot, errs []error, pinned map[string]bool) (merged, error) {
 	var m merged
 	var firstErr error
 	for i, sn := range snaps {

@@ -14,3 +14,16 @@ func TestRunnableFilter(t *testing.T) {
 		t.Errorf("without the filter: got %d entries, want 2", got.Total)
 	}
 }
+
+func TestCountEngines(t *testing.T) {
+	entries := []Entry{
+		{Name: "a", Engine: "sherpa-onnx v1.13.8"},
+		{Name: "b", Engine: "sherpa-onnx v1.13.8"},
+		{Name: "c", Engine: "sherpa-onnx v2.0.3"},
+		{Name: "d"},
+	}
+	got := Search(entries, Query{}).Engines
+	if len(got) != 2 || got["sherpa-onnx v1.13.8"] != 2 || got["sherpa-onnx v2.0.3"] != 1 {
+		t.Errorf("engines = %v", got)
+	}
+}

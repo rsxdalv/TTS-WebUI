@@ -27,7 +27,10 @@ func NeedForEntry(e modelcatalog.Entry) Need {
 		if e.Kind == "vits" {
 			what = "vits (" + e.Family + ")"
 		}
-		return Need{Kind: e.Kind, Reason: what + " models are not wired yet"}
+		if what == "" {
+			what = "these " + e.Task
+		}
+		return Need{Kind: e.Kind, Reason: "this app has no engine setup for " + what + " models yet"}
 	}
 	n := Need{Kind: k.Name}
 	if k.Refuse != nil {

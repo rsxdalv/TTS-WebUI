@@ -1,7 +1,9 @@
 import React from "react";
 import { OnnxRunPage } from "../components/onnx/OnnxRunPage";
 import { AudioOutput } from "../components/AudioComponents";
+import { kit } from "../components/kit";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
+import { cn } from "../lib/utils";
 import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
 
 /** Audio in, audio out: noise removal and stem separation (/onnx-process). */
@@ -10,10 +12,12 @@ const OnnxProcessPage = () => (
     {(r) => (
       <>
         {r.files.map((f) => (
-          <AudioOutput key={f.wav} label={f.name} audioOutput={{ url: getWebuiURLWithHost(f.wav) }} filter={SEND_TO_WITHOUT_AUDIO} />
+          <div key={f.wav} className={cn("rounded-md p-2", kit.edge, kit.well)}>
+            <AudioOutput label={f.name} audioOutput={{ url: getWebuiURLWithHost(f.wav) }} filter={SEND_TO_WITHOUT_AUDIO} />
+          </div>
         ))}
-        <p className="text-sm text-gray-600">
-          Saved as <code>{r.folder}</code>.
+        <p className={cn("text-sm", kit.muted)}>
+          Saved as <code className={kit.code}>{r.folder}</code>
         </p>
       </>
     )}

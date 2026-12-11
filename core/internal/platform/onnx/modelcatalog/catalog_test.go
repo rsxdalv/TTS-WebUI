@@ -244,8 +244,8 @@ func TestSearch(t *testing.T) {
 		{Query{Task: "audio-gen", License: "cc-by"}, "Xenova/musicgen-small"},
 		{Query{Text: "music"}, "Xenova/musicgen-small"}, // from a tag
 		{Query{Text: "english whisper"}, "Xenova/whisper-tiny.en"},
-		// an entry of unknown size passes a size limit; it sorts after the known ones
-		{Query{Origin: "huggingface", MaxMB: 1}, "Xenova/musicgen-small,Xenova/whisper-tiny.en"},
+		// an entry of unknown size is left out by a size limit; it sorts after the known ones
+		{Query{Origin: "huggingface", MaxMB: 1}, ""},
 		{Query{Sort: "size", Limit: 1}, "kitten-nano-en-v0_8-int8"},
 	} {
 		if got := names(c.q); got != c.want {

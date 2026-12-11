@@ -10,6 +10,7 @@ import {
   PaletteIcon,
   RocketIcon,
   ScrollTextIcon,
+  SearchIcon,
   ServerIcon,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -20,6 +21,7 @@ import { AssistantSettings } from "./AssistantSettings";
 import { GeneratedFilesSettings } from "./GeneratedFilesSettings";
 import { LauncherSettings } from "./LauncherSettings";
 import { LogsSettings } from "./LogsSettings";
+import { OnnxCatalogSettings } from "./OnnxCatalogSettings";
 import { OPENAI_API_PAGES, OpenAiTtsApiSettings } from "./OpenAiApiSettings";
 import { ServerSettings } from "./ServerSettings";
 import { STORAGE_PAGES, StorageSettings } from "./StorageSettings";
@@ -41,6 +43,7 @@ const SECTIONS = [
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
   { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
   { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings />, children: STORAGE_PAGES },
+  { id: "onnx-catalog", label: "ONNX catalog", icon: SearchIcon, render: () => <OnnxCatalogSettings /> },
   { id: "launcher", label: "Launcher", icon: RocketIcon, render: () => <LauncherSettings /> },
   { id: "logs", label: "Logs", icon: ScrollTextIcon, render: () => <LogsSettings /> },
   { id: "assistant", label: "Assistant", icon: BotIcon, render: () => <AssistantSettings /> },

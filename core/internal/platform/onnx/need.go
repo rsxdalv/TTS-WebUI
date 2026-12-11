@@ -27,7 +27,10 @@ func NeedForEntry(e modelcatalog.Entry) Need {
 		if e.Kind == "vits" {
 			what = "vits (" + e.Family + ")"
 		}
-		return Need{Kind: e.Kind, Reason: what + " models are not wired yet"}
+		if what == "" {
+			what = "these " + e.Task
+		}
+		return Need{Kind: e.Kind, Reason: "this app has no engine setup for " + what + " models yet"}
 	}
 	n := Need{Kind: k.Name}
 	if k.Refuse != nil {
@@ -54,8 +57,9 @@ func PackageFor(asset string) string { return ModelPrefix + baseName(asset) }
 // its shape, the engine it needs, and whether and why it cannot run. For
 // modelcatalog.Server.Annotate.
 func Annotate(e *modelcatalog.Entry) {
+	fillLicense(e)
 	if e.Origin != "sherpa-onnx" {
-		e.RunNote = "a Hugging Face repo needs its own engine, which is not built yet"
+		e.RunNote = hfRunNote(e)
 		return
 	}
 	q := *e

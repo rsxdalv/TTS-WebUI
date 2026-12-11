@@ -1,11 +1,12 @@
 import type { MergedEntry, MergedGroup, MergedVariant } from "./merged";
 import { addBuilds, type PlatformBuild } from "./platformBuilds";
-import { familyTitle, isSpeech, onnxEngineHref, type OnnxEngine } from "./onnxEngines";
+import { familyTitle, isSpeech, onnxHref, type OnnxEngine, type OnnxShape } from "./onnxEngines";
 
 /**
  * The ONNX engines in the merged lists: another build of a model the catalog already has
  * (a variant after the Python ones), or an entry of their own. Named runtime first
- * like the other variants: "ONNX · React page" (the platform's own page, /onnx/<package>).
+ * like the other variants: "ONNX · React page" (the platform's own page: /onnx/<package> for
+ * speech, the page of its shape for the others).
  */
 export const ONNX_REACT = "ONNX · React page";
 
@@ -15,7 +16,7 @@ const variantLabel = (e: OnnxEngine) => (e.user ? `ONNX · ${e.name}` : ONNX_REA
 export const onnxVariant = (e: OnnxEngine): MergedVariant => ({
   id: `onnx-${e.package}`,
   label: variantLabel(e),
-  href: onnxEngineHref(e.package),
+  href: onnxHref(e),
 });
 
 /** The model of a family the link opens: the first installed one, else the first. */
@@ -23,10 +24,18 @@ const firstOf = (list: OnnxEngine[]) => list.find((e) => e.installed) ?? list[0]
 
 /** One link for a whole family (hundreds of Piper voices, the Kitten sizes): its page picks language, voice or size, and precision. */
 const familyVariant = (family: string, list: OnnxEngine[]): MergedVariant => ({
-  id: `onnx-family-${family}`,
+  id: isSpeech(list[0]) ? `onnx-family-${family}` : `onnx-family-${list[0].shape}-${family}`,
   label: `ONNX · ${familyTitle(family)}`,
-  href: onnxEngineHref(firstOf(list).package),
+  href: onnxHref(firstOf(list)),
 });
+
+/** What a model that is not speech does, as the merged lists name tasks (see groupOfTask): the menu group it goes in. */
+const SHAPE_TASK: Partial<Record<OnnxShape, string>> = {
+  transcribe: "asr",
+  analyze: "asr",
+  punctuate: "asr",
+  process: "sep",
+};
 
 /** The engines the page's pickers choose among: the installed ones of the same family, for a family that has pickers. */
 export const familyEngines = (engines: OnnxEngine[], of: OnnxEngine): OnnxEngine[] => {
@@ -85,14 +94,22 @@ export const folderOf = (e: OnnxEngine): string | undefined => e.family || undef
 /**
  * The engines as builds for the merged lists (see platformBuilds): the model of a family (Piper voices, the Kitten
  * sizes) is one link, a model with no family a variant of its own. What each is a build of is the platform's `build_of`.
+ * A model that is not speech goes in the group of what it does (Speech-to-Text, Audio Conversion); its family folds
+ * only with models of the same shape, and one alone in its family keeps its own name.
  */
 export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
+  const keyOf = (e: OnnxEngine) => `${e.shape ?? "speech"}|${folderOf(e)}`;
+  const sizeOfFamily = new Map<string, number>();
+  for (const e of engines) sizeOfFamily.set(keyOf(e), (sizeOfFamily.get(keyOf(e)) ?? 0) + 1);
   const families = new Map<string, OnnxEngine[]>();
   const out: PlatformBuild[] = [];
-  // these lists are of voices: a model of another shape is run from its own page and listed on /onnx
-  for (const e of engines.filter(isSpeech)) {
-    const f = folderOf(e);
-    if (f) families.set(f, [...(families.get(f) ?? []), e]);
+  const taskOf = (e: OnnxEngine) => {
+    const task = isSpeech(e) ? undefined : SHAPE_TASK[e.shape!];
+    return task ? { task } : {};
+  };
+  for (const e of engines) {
+    if (folderOf(e) && (isSpeech(e) || sizeOfFamily.get(keyOf(e))! > 1))
+      families.set(keyOf(e), [...(families.get(keyOf(e)) ?? []), e]);
     else
       out.push({
         platform: "onnx",
@@ -100,25 +117,31 @@ export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
         variant: onnxVariant(e),
         buildOf: e.build_of,
         // the runtime is the badge, not part of the name ("Kitten TTS nano 0.8 (ONNX)")
-        title: e.name.replace(/\s*\(ONNX\)\s*$/i, ""),
+        title: e.name.replace(/\s*\(ONNX[^)]*\)\s*$/i, ""),
         tags: ["onnx"],
         description: [e.language && `Language: ${e.language}`, e.voices ? `${e.voices} voices` : "", e.license]
           .filter(Boolean)
           .join(" · "),
+        ...taskOf(e),
       });
   }
-  for (const [family, list] of families)
+  for (const list of families.values()) {
+    const family = folderOf(list[0])!;
+    const speech = isSpeech(list[0]);
+    const noun = speech ? "voice" : "model";
     out.push({
       platform: "onnx",
       ids: list.map((e) => e.package),
       variant: familyVariant(family, list),
       buildOf: list.find((e) => e.build_of)?.build_of,
-      group: family,
+      group: speech ? family : `onnx-${list[0].shape}-${family}`,
       groupTitle: familyTitle(family),
       title: familyTitle(family),
       tags: ["onnx"],
-      description: `${list.length} ${list.length === 1 ? "voice" : "voices"}`,
+      description: `${list.length} ${list.length === 1 ? noun : `${noun}s`}`,
+      ...taskOf(list[0]),
     });
+  }
   return out;
 };
 

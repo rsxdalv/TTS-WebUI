@@ -40,6 +40,12 @@ describe("isCurrent", () => {
     expect(isCurrent(plain, "/tools/engine?pkg=p")).toBe(true);
     expect(isCurrent(plain, "/tools/engine?pkg=k")).toBe(false);
   });
+  it("gives way to a more exact link elsewhere in the menu", () => {
+    const page: Route = { href: "/onnx-transcribe", text: "Transcribe (ONNX)", yieldsTo: ["/onnx-transcribe?model=a"] };
+    expect(isCurrent(page, "/onnx-transcribe?model=a")).toBe(false);
+    expect(isCurrent(page, "/onnx-transcribe?model=b")).toBe(true);
+    expect(isCurrent(page, "/onnx-transcribe")).toBe(true);
+  });
   it("highlights an entry whose own link is not below it", () => {
     expect(isCurrent(kitten, "/onnx/x")).toBe(false);
     expect(isCurrent({ href: "/onnx", text: "ONNX", subroutes: [{ href: "/onnx/a", text: "a" }] }, "/onnx")).toBe(true);

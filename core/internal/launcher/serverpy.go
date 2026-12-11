@@ -244,6 +244,8 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
 	mux.Handle(extcatalog.Prefix, ext.Handler())
+	// The Installed pages' list for the normal port, read only (see ext_list_core.go).
+	mux.Handle("GET "+coreExtListPath, coreExtList(&extHost{root: root, cfg: cfg, cat: ext, platform: p}, token))
 	// flac and Opus for the speech API, mp3 and aac through ffmpeg (a WAV in, the encoded file out; see audioenc).
 	mux.Handle(audioenc.Prefix, audioenc.Handler(audioenc.Options{
 		Token:  token,

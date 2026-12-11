@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
 import { SchemaView } from "../schema-ui/SchemaView";
 import { listProblem, loadExtPages, type ExtPagesResult } from "./load";
-import { describeApproval } from "./prepare";
+import { Permissions } from "./PermissionList";
 
 /** The installed extension pages, read when the page opens, and whether the list could be read. `null` while it loads. */
 export function useExtPages(): ExtPagesResult | null {
@@ -56,14 +56,9 @@ export default function ExtPage() {
           <SchemaView json={rec.page} options={rec.options} />
         )}
         {rec ? (
-          <details className="mx-4 text-xs text-muted-foreground">
-            <summary className="cursor-pointer">What this page is allowed to do</summary>
-            <ul className="mt-1 list-disc pl-5">
-              {describeApproval(rec.entry, rec.page).map((l, i) => (
-                <li key={i}>{l}</li>
-              ))}
-            </ul>
-          </details>
+          <div className="mx-4">
+            <Permissions entry={rec.entry} page={rec.page} />
+          </div>
         ) : null}
       </div>
     </Template>

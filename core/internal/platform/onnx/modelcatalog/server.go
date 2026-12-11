@@ -3,7 +3,9 @@ package modelcatalog
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -43,11 +45,11 @@ func (s *Server) liveCache() *liveCache {
 // Handler routes (names go in the query, because a Hugging Face id has a slash):
 //
 //	GET  /                      a small search page
-//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&sort=&limit=&offset=
+//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&license_known=&precision=&streaming=&quality=&max_mb=&min_mb=&pinned=&runnable=&stack=&sort=&limit=&offset=
 //	GET  /model?name=           one entry
 //	GET  /pin?name=             the start of a pin.go entry (text/plain; sherpa-onnx files only)
 //	GET  /files?name=           a Hugging Face repo's files with sizes and sha256
-//	GET  /facets                counts by task, origin, family, kind, language, precision
+//	GET  /facets?...            counts by task, origin, family, kind, language, precision, license, streaming (takes the filters of /models)
 //	POST /refresh               ask the sources now, ignoring the ttl
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -120,9 +122,7 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 		m.Sources = append(m.Sources, st)
 		for _, e := range sn.Entries { // e is a copy: the provider's own list stays unmarked
 			e.Pinned = pinned[e.URL]
-			if s.Annotate != nil {
-				s.Annotate(&e)
-			}
+			s.annotate(&e)
 			m.Entries = append(m.Entries, e)
 		}
 	}
@@ -131,6 +131,22 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 	}
 	m.Entries = uniq(m.Entries)
 	return m, nil
+}
+
+// annotate adds what a source does not say about an entry: what the app knows
+// (Annotate), then what the catalog reads out of it. The order matters: the name
+// is split (names.go) and grouped (grouping.go) after the fields they may read.
+func (s *Server) annotate(e *Entry) {
+	if s.Annotate != nil {
+		s.Annotate(e)
+	}
+	markPrecision(e)
+	markLanguages(e)
+	markStreaming(e)
+	describeName(e)
+	groupName(e)
+	markSample(e)
+	markSampleRate(e)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -152,68 +168,48 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := r.URL.Query()
-	q := Query{
-		Text: v.Get("q"), Task: v.Get("task"), Origin: v.Get("origin"), Family: v.Get("family"), Kind: v.Get("kind"),
-		Language: v.Get("lang"), License: v.Get("license"), Precision: v.Get("precision"), Quality: v.Get("quality"), Sort: v.Get("sort"),
+	q, err := parseQuery(v)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
 	}
-	for name, dst := range map[string]*float64{"max_mb": &q.MaxMB, "min_mb": &q.MinMB} {
-		if x := v.Get(name); x != "" {
-			f, err := strconv.ParseFloat(x, 64)
-			if err != nil || f < 0 {
-				fail(w, http.StatusBadRequest, name+" must be a number of megabytes")
-				return
-			}
-			*dst = f
-		}
-	}
-	for name, dst := range map[string]*int{"limit": &q.Limit, "offset": &q.Offset} {
-		if x := v.Get(name); x != "" {
-			n, err := strconv.Atoi(x)
-			if err != nil || n < 0 {
-				fail(w, http.StatusBadRequest, name+" must be a non-negative integer")
-				return
-			}
-			*dst = n
-		}
-	}
-	if x := v.Get("pinned"); x != "" {
-		b, err := strconv.ParseBool(x)
-		if err != nil {
-			fail(w, http.StatusBadRequest, "pinned must be true or false")
-			return
-		}
-		q.Pinned = &b
-	}
-	entries, sources := m.Entries, m.Sources
-	if x := v.Get("live"); x != "" {
-		on, err := strconv.ParseBool(x)
-		if err != nil {
-			fail(w, http.StatusBadRequest, "live must be true or false")
-			return
-		}
-		if on && s.HF != nil && len([]rune(strings.TrimSpace(q.Text))) >= MinLiveQuery {
-			// Hugging Face's own search, for what the most-downloaded lists leave
-			// out. The local list comes first, so an entry both have is not doubled.
-			live, warn, err := s.liveCache().get(r.Context(), *s.HF, q.Text)
-			st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
-			if err != nil {
-				st.LastError = err.Error()
-			}
-			sources = append(append([]SourceStatus(nil), sources...), st)
-			annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
-			copy(annotated, live)
-			if s.Annotate != nil {
-				for i := range annotated {
-					s.Annotate(&annotated[i])
-				}
-			}
-			entries = uniq(append(append([]Entry(nil), entries...), annotated...))
-		}
+	entries, sources, err := s.withLive(r.Context(), v, q, m)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Sources []SourceStatus `json:"sources"`
 		Result
 	}{sources, Search(entries, q)})
+}
+
+// withLive adds Hugging Face's own search to the list when ?live=true asks for
+// it, for what the most-downloaded lists leave out. The local list comes first,
+// so an entry both have is not doubled. The error is a bad ?live=.
+func (s *Server) withLive(ctx context.Context, v url.Values, q Query, m merged) ([]Entry, []SourceStatus, error) {
+	x := v.Get("live")
+	if x == "" {
+		return m.Entries, m.Sources, nil
+	}
+	on, err := strconv.ParseBool(x)
+	if err != nil {
+		return nil, nil, errors.New("live must be true or false")
+	}
+	if !on || s.HF == nil || len([]rune(strings.TrimSpace(q.Text))) < MinLiveQuery {
+		return m.Entries, m.Sources, nil
+	}
+	live, warn, err := s.liveCache().get(ctx, *s.HF, q.Text)
+	st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
+	if err != nil {
+		st.LastError = err.Error()
+	}
+	annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
+	copy(annotated, live)
+	for i := range annotated {
+		s.annotate(&annotated[i])
+	}
+	return uniq(append(append([]Entry(nil), m.Entries...), annotated...)), append(append([]SourceStatus(nil), m.Sources...), st), nil
 }
 
 // entry loads the merged list and finds ?name=; when ok is false it has already
@@ -276,17 +272,29 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"name": e.Name, "total_bytes": total, "total_mb": float64(total) / (1 << 20), "files": files})
 }
 
+// facets counts for the filters in the query (the same as /models takes).
 func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
+	v := r.URL.Query()
+	q, err := parseQuery(v)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	m, err := s.snapshot(r.Context(), false)
 	if err != nil {
 		fail(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	entries, sources, err := s.withLive(r.Context(), v, q, m)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Sources []SourceStatus `json:"sources"`
 		Total   int            `json:"total"`
 		Facets
-	}{m.Sources, len(m.Entries), CountFacets(m.Entries)})
+	}{sources, len(entries), filteredFacets(entries, q)})
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
@@ -302,7 +310,7 @@ func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 // indexHTML is a bare search page for trying the server from a browser; the
-// app's own page is frontend/src/pages/onnxSearch.tsx.
+// app's own page is frontend/src/pages/onnxSearch.tsx (parts in components/onnx/search).
 const indexHTML = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>ONNX model catalog</title>
 <style>body{font:14px system-ui;margin:16px auto;max-width:1000px;padding:0 16px}input,select{font:inherit;padding:4px;margin:0 4px 8px 0}

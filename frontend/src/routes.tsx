@@ -42,6 +42,8 @@ const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
+const ToolsOnlyInstalled = lazy(() => import("./pages/tools/only-installed"));
+const ToolsMergedCatalog = lazy(() => import("./pages/tools/merged-catalog"));
 const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
@@ -66,6 +68,7 @@ const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
+const AboutIndex = lazy(() => import("./pages/aboutIndex"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginesOverview = lazy(() => import("./pages/engines/overview"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
@@ -165,6 +168,7 @@ export const AppRoutes = () => (
       <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
+      <Route path="/about" element={<AboutIndex />} />
       <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
@@ -172,6 +176,8 @@ export const AppRoutes = () => (
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/installed" element={<ToolsInstalled />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />
+      <Route path="/tools/only-installed" element={<ToolsOnlyInstalled />} />
+      <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

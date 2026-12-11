@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { onnxGroups, onnxShapeGroups } from "./onnxOverview";
+import { familyOpenHref, onnxGroups, onnxShapeGroups } from "./onnxOverview";
 import { familyTitle, onnxHref, type OnnxEngine } from "./onnxEngines";
 
 const e = (pkg: string, family: string | undefined, language: string, installed = true): OnnxEngine => ({
@@ -58,6 +58,14 @@ describe("onnxGroups", () => {
       "NeMo parakeet",
       "Streaming zipformer",
     ]);
+  });
+
+  it("opens a family at its installed model, and offers nothing while none is installed", () => {
+    const [kitten] = onnxGroups([e("nano", "kitten", "en", false), e("onnx:mini", "kitten", "en")]);
+    expect(familyOpenHref(kitten)).toBe("/onnx/onnx%3Amini");
+    const [heard] = onnxGroups([{ ...e("onnx:tiny", "whisper", "en"), shape: "transcribe" }]);
+    expect(familyOpenHref(heard)).toBe("/onnx-transcribe?model=onnx%3Atiny");
+    expect(familyOpenHref(onnxGroups([e("nano", "kitten", "en", false)])[0])).toBeUndefined();
   });
 
   it("is empty for no models", () => {

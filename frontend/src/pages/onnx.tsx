@@ -1,6 +1,8 @@
 import React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
+import { buttonClass, kit } from "../components/kit";
+import { cn } from "../lib/utils";
 import { AudioOutput } from "../components/AudioComponents";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { errorText, goGetJson } from "../functions/goData";
@@ -25,11 +27,11 @@ const MAX_TEXT = 4000;
 const MIN_SPEED = 0.25;
 const MAX_SPEED = 4;
 
-const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
-const button =
-  "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200 disabled:opacity-50";
-const primary =
-  "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
+const field = cn(kit.field, "w-full");
+const button = buttonClass("secondary", "md");
+const primary = buttonClass("primary", "md");
+/** A raised block on the page's pale background, like the cards of /onnx. */
+const panel = cn("rounded-xl p-4 shadow-sm", kit.edge, kit.surface);
 
 /**
  * The onnx platform: engines run by a native ONNX runtime that TTS WebUI
@@ -56,14 +58,14 @@ const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
     <Template title={chosen?.name ?? "ONNX"}>
       <div className="flex flex-col gap-5 p-4 w-full max-w-3xl">
         <header className="flex flex-col gap-1">
-          <Link className="text-xs text-gray-500 underline" to="/onnx">
-            ONNX models
+          <Link className={cn("self-start text-xs", kit.link)} to="/onnx">
+            ← ONNX models
           </Link>
-          <h1 className="text-2xl font-bold">{chosen?.name ?? "ONNX"}</h1>
-          <p className="text-sm text-gray-600">
+          <h1 className={cn("text-2xl font-bold", kit.ink)}>{chosen?.name ?? "ONNX"}</h1>
+          <p className={kit.prose}>
             Speech models run by a native ONNX runtime on the CPU, with no
             Python. The pinned model is installed on the {launcher}; any other from the sherpa-onnx
-            catalog on the <Link className="underline" to="/onnx-search">Onnx searcher</Link>.
+            catalog on the <Link className={kit.link} to="/onnx-search">Onnx searcher</Link>.
           </p>
         </header>
         {error && <div className="text-red-600">{error}</div>}
@@ -77,7 +79,7 @@ const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
           </p>
         )}
         {chosen && !chosen.installed && (
-          <p className="border rounded-sm p-3">
+          <p className={panel}>
             <b>{chosen.name}</b> is not installed
             {chosen.detail ? ` (${chosen.detail})` : ""}. Install it on the{" "}
             {launcher}.
@@ -176,7 +178,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
   };
 
   return (
-    <section className="flex flex-col gap-4 border rounded-sm p-4">
+    <section className={cn("flex flex-col gap-4", panel)}>
       {!locked && options.length > 1 && (
         <label className="flex flex-col gap-1">
           Engine
@@ -323,7 +325,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
         <label className="flex flex-col gap-1">
           Speed
           <input
-            className={`${field} ${speedBad ? "border-red-500" : ""}`}
+            className={cn(field, speedBad && "border-red-500 dark:border-red-500")}
             type="number"
             min={MIN_SPEED}
             max={MAX_SPEED}

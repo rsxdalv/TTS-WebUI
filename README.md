@@ -102,13 +102,13 @@
 winget install tts-webui
 ```
 
-Open a new terminal and run:
+Open a new terminal, then start it with the folder you want TTS WebUI installed in:
 
 ```powershell
-tts-webui
+tts-webui --root "$HOME\tts-webui"
 ```
 
-The first run unpacks the app and opens it in your browser. The app and its engines go into `%LOCALAPPDATA%\TTS-WebUI`, and the audio you generate into `Music\TTS WebUI`. To install somewhere else, such as another drive, use `tts-webui --root D:\tts-webui` every time you start it.
+The launcher page opens and downloads the app into that folder. Pass the same `--root` every time: without it, the files end up in winget's own `Links` folder.
 
 This replaces TTS WebUI Ignition. If you installed Ignition through winget, `winget upgrade TTS-WebUI.Ignition` moves you to `tts-webui`.
 

@@ -103,6 +103,10 @@ type Engine struct {
 	Kind   string `json:"kind"`
 	Engine string `json:"engine"`
 	User   bool   `json:"user"`
+	// URL and SHA256 are the file a model installed from the catalog came from: the
+	// searcher says "update available" when the catalog now lists another checksum for that URL.
+	URL    string `json:"url,omitempty"`
+	SHA256 string `json:"sha256,omitempty"`
 	// Family is what the sidebar groups by: "kitten", "piper", another vits
 	// collection, or the kind. Language is its language (a Piper voice: en_US).
 	Family string `json:"family"`
@@ -138,7 +142,11 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		st := p.engineReady(ctx, m.engine())
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
 		k := registry[m.Kind]
-		out = append(out, Engine{Shape: k.Shape, Reference: k.Reference, ReferenceText: k.ReferenceText, Languages: k.Languages, Options: k.Options,
+		var from Archive
+		if m.User {
+			from = m.Archive
+		}
+		out = append(out, Engine{URL: from.URL, SHA256: from.SHA256, Shape: k.Shape, Reference: k.Reference, ReferenceText: k.ReferenceText, Languages: k.Languages, Options: k.Options,
 			Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
 			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m), BuildOf: buildOf(m), Dir: m.Dir})

@@ -14,6 +14,7 @@ import { MenuLabel, orderSoon } from "./labels";
 import { contains, isCurrent } from "./activeRoute";
 import { SearchTrigger } from "./CommandPalette";
 import { GPUStatus } from "./GPUStatus";
+import { VersionTag } from "./VersionTag";
 import { openSettings } from "../settings/SettingsDialog";
 import {
   closeSidebarDrawer,
@@ -177,9 +178,12 @@ export const Sidebar = ({ routes }: { routes: Route[] }) => {
           )}
         >
           {!collapsed && (
-            <Link href="/" className="truncate text-lg font-bold text-gray-900 dark:text-gray-100">
-              TTS WebUI
-            </Link>
+            <span className="flex min-w-0 items-baseline gap-1.5">
+              <Link href="/" className="truncate text-lg font-bold text-gray-900 dark:text-gray-100">
+                TTS WebUI
+              </Link>
+              <VersionTag />
+            </span>
           )}
           <button
             type="button"

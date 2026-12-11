@@ -1,0 +1,151 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Badge, Button, Card, buttonClass, kit, type Tone } from "../../../components/kit";
+import { useExtState } from "../../../ext-host/registry";
+import { cn } from "../../../lib/utils";
+import {
+  AudioCppBuildPicker,
+  blocker,
+  categoryLabel,
+  isInstalled,
+  openHref,
+  requirementText,
+  statusOf,
+  type ExtensionsStore,
+} from "../../launcher/extensions";
+import { defaultBuild, type AudioCppListed, type CatalogItem, type Runtime } from "./items";
+
+const RUNTIME_TONE: Record<Runtime, Tone> = {
+  Python: "info",
+  ONNX: "accent",
+  "audio.cpp": "warning",
+  Decorators: "neutral",
+  "Add-ons": "neutral",
+  "Extension pages": "neutral",
+};
+
+const RUNTIME_LABEL: Record<Runtime, string> = {
+  Python: "Python",
+  ONNX: "ONNX",
+  "audio.cpp": "audio.cpp",
+  Decorators: "Decorator",
+  "Add-ons": "Add-on",
+  "Extension pages": "Extension page",
+};
+
+const sizeText = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`);
+
+/** One thing to get: what it is, what runs it, and the one thing to do with it (Install, or Open if you have it). */
+export function ItemCard({ item, store, showCategory }: { item: CatalogItem; store: ExtensionsStore; showCategory?: boolean }) {
+  const [picked, setPicked] = useState("");
+  const { pages: addOnPages } = useExtState();
+  const entry = item.builds.find((e) => e.package_name === picked) ?? defaultBuild(item);
+  const model = (store.audioCpp as AudioCppListed[] | null)?.find((m) => m.package === entry?.package_name);
+  const had = entry ? isInstalled(entry) : true;
+  const status = entry ? (had ? statusOf(entry) : null) : item.page?.problem || item.addOn?.problem ? { label: "Not served", tone: "danger" as const } : { label: "Installed", tone: "success" as const };
+  const blocked = entry && !had ? blocker(entry) : undefined;
+  const facts = [model?.size_mb ? sizeText(model.size_mb) : "", model?.license ?? ""].filter(Boolean).join(" · ");
+
+  const action = () => {
+    if (entry) {
+      if (!had)
+        return (
+          <Button
+            variant="primary"
+            disabled={!store.canManage || !!store.busy || !!blocked}
+            title={!store.canManage ? "Done on the control port" : blocked ? requirementText(blocked) : undefined}
+            onClick={() => store.run(entry, "install")}
+          >
+            {store.busy === entry.package_name ? "Installing…" : "Install"}
+          </Button>
+        );
+      const href = openHref(entry, store.audioCpp);
+      return href ? (
+        <Link className={buttonClass("secondary")} to={href}>
+          Open
+        </Link>
+      ) : (
+        <Link className={buttonClass("ghost")} to="/tools/only-installed">
+          Manage
+        </Link>
+      );
+    }
+    // an extension page runs on the normal port only (the one that cannot manage); an add-on's page is there once loaded
+    const addOnPage = item.addOn && addOnPages.find((p) => p.owner === item.addOn!.id);
+    const href = addOnPage
+      ? addOnPage.path.replace(/\/\*$/, "")
+      : item.page && !item.page.problem && !store.canManage
+        ? `/react/ext-page/${encodeURIComponent(item.page.id)}`
+        : "";
+    return href ? (
+      <Link className={buttonClass("secondary")} to={href}>
+        Open
+      </Link>
+    ) : (
+      <Link className={buttonClass("ghost")} to="/tools/installed#add-ons">
+        Details
+      </Link>
+    );
+  };
+
+  return (
+    <Card stripe={had ? "success" : undefined} className="flex h-full flex-col gap-2" data-testid={`catalog-item-${item.key}`}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className={cn("min-w-0 break-words font-semibold leading-snug", kit.ink)}>{item.name}</h3>
+        {status && <Badge tone={status.tone}>{status.label}</Badge>}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge tone={RUNTIME_TONE[item.runtime]}>{RUNTIME_LABEL[item.runtime]}</Badge>
+        {showCategory && <Badge>{categoryLabel(item.category)}</Badge>}
+        {entry?.validation === "unvalidated" && (
+          <Badge tone="warning" title="Installs and starts; no audio checked">
+            unvalidated
+          </Badge>
+        )}
+      </div>
+      <p className={cn("line-clamp-3", kit.prose)} title={entry?.description ?? item.description}>
+        {entry?.description ?? item.description}
+      </p>
+      <div className="mt-auto flex flex-col gap-2 pt-1">
+        {item.builds.length > 1 && entry && (
+          <select
+            className={cn(kit.field, "w-full py-1 text-xs")}
+            aria-label={`Build of ${item.name}`}
+            value={entry.package_name}
+            onChange={(e) => setPicked(e.target.value)}
+          >
+            {item.builds.map((b) => (
+              <option key={b.package_name} value={b.package_name}>
+                {b.name}
+                {isInstalled(b) ? " (installed)" : ""}
+              </option>
+            ))}
+          </select>
+        )}
+        {entry && <AudioCppBuildPicker entry={entry} store={store} />}
+        {blocked && (
+          <p className={cn("text-xs", kit.muted)}>
+            Needs {requirementText(blocked)} ·{" "}
+            <Link className={kit.link} to="/tools/platforms">
+              Platforms
+            </Link>
+          </p>
+        )}
+        <div className="flex items-center justify-between gap-2 border-t border-gray-200 pt-2 dark:border-gray-700">
+          <span className={cn("min-w-0 truncate text-xs", kit.muted)} title={facts || undefined}>
+            {facts}
+            {entry?.website && (
+              <>
+                {facts && " · "}
+                <a className={kit.link} href={entry.website} target="_blank" rel="noreferrer">
+                  website
+                </a>
+              </>
+            )}
+          </span>
+          <span className="shrink-0">{action()}</span>
+        </div>
+      </div>
+    </Card>
+  );
+}

@@ -5,21 +5,33 @@ import type { Entry } from "./types";
 /**
  * The Name column. `variant`: the row is one build inside an opened stack. `toggle`: the control that opens
  * the stack, drawn before the name (StackRow passes it).
+ *
+ * A model shows its title ("Piper amy") with what marks the build after it ("medium, int8"); a stack shows the
+ * title alone, and its builds show only their marks. The file or repo name is the hover text.
  */
 export const NameCell = ({ entry: e, variant, toggle }: { entry: Entry; variant?: boolean; toggle?: React.ReactNode }) => {
-  const name = e.name.replace(/\.tar\.bz2$/, "");
+  const file = e.name.replace(/\.tar\.bz2$/, "");
+  const hf = e.origin === "huggingface";
+  // an older standalone catalog server sends no title: show the name as it is
+  const text = !e.title ? file : variant ? e.variant_label || "default" : e.title;
+  const marks = e.title && !variant && !toggle ? e.variant_label : undefined;
   return (
-    <td className={`py-1 pr-3 break-all ${variant ? "pl-5" : ""}`}>
+    <td className={`py-1 pr-3 break-words ${variant ? "pl-5" : ""}`}>
       {toggle}
-      {e.origin === "huggingface" ? (
-        <a className={link} href={e.url} target="_blank" rel="noreferrer">
-          {name}
+      {hf ? (
+        <a className={link} href={e.url} target="_blank" rel="noreferrer" title={e.name}>
+          {text}
         </a>
       ) : (
-        name
+        <span title={file}>{text}</span>
       )}
+      {marks && <span className={`ml-2 text-xs ${muted}`}>{marks}</span>}
       {e.pinned && <span className={`ml-2 ${okColor}`}>pinned</span>}
-      {e.origin === "huggingface" && <span className={`ml-2 ${muted}`}>HF</span>}
+      {hf && !variant && (
+        <span className={`ml-2 text-xs ${muted}`} title="Hugging Face repo, by this author">
+          HF · {e.name.split("/")[0]}
+        </span>
+      )}
     </td>
   );
 };

@@ -179,9 +179,6 @@ var spelled = func() map[string]string {
 // are, for a Hugging Face repo, whose language tags are not exact.
 func readName(name, language string, keepLanguages bool) modelName {
 	var n modelName
-	if language == "asr" || language == "kws" || language == "ljs" { // ParseName takes these for codes
-		language = ""
-	}
 	for _, m := range isoDateRe.FindAllStringSubmatch(name, -1) {
 		n.dates = append(n.dates, m[2])
 	}

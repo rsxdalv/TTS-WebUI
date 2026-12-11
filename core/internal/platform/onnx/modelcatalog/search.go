@@ -17,7 +17,7 @@ type Query struct {
 	Language  string // en matches en_US and en_GB; en_US matches only en_US
 	Precision string // "default" matches entries whose name says none
 	Quality   string
-	MaxMB     float64 // 0 = no limit; an entry of unknown size (Hugging Face) passes
+	MaxMB     float64 // 0 = no limit; either bound leaves out an entry of unknown size (sizefilter.go)
 	MinMB     float64
 	Pinned    *bool
 	Runnable  bool   // only what this app can run (runnable.go)
@@ -116,8 +116,22 @@ func Search(entries []Entry, q Query) Result {
 			return a.Size < b.Size
 		}
 	}
+	// by name is by what the page shows: the title where there is one, the file or repo name between equal titles
+	byName := func(a, b Entry) bool {
+		x, y := lower(a.Title), lower(b.Title)
+		if x == "" {
+			x = lower(a.Name)
+		}
+		if y == "" {
+			y = lower(b.Name)
+		}
+		if x != y {
+			return x < y
+		}
+		return a.Name < b.Name
+	}
 	less := map[string]func(a, b Entry) bool{
-		"name":      func(a, b Entry) bool { return a.Name < b.Name },
+		"name":      byName,
 		"size":      bySize(false),
 		"-size":     bySize(true),
 		"downloads": func(a, b Entry) bool { return a.Downloads > b.Downloads },
@@ -125,7 +139,7 @@ func Search(entries []Entry, q Query) Result {
 		"updated":   func(a, b Entry) bool { return a.Updated.After(b.Updated) },
 	}[q.Sort]
 	if less == nil {
-		less = func(a, b Entry) bool { return a.Name < b.Name }
+		less = byName
 	}
 	sort.SliceStable(hit, func(i, j int) bool { return less(hit[i], hit[j]) })
 

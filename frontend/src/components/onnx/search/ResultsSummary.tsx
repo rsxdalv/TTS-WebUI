@@ -1,5 +1,18 @@
-import { errorColor, prose } from "./styles";
+import { errorColor, link, prose } from "./styles";
 import type { Result } from "./types";
+
+/**
+ * For an empty answer while Runnable is on. Some filters can only match what it hides: what runs comes from
+ * sherpa-onnx, which lists no license, so any license, or the Hugging Face source, finds nothing.
+ */
+export const NothingRunnable = ({ onShowAll }: { onShowAll: () => void }) => (
+  <p className={prose}>
+    Nothing this app can run matches. Runnable hides every Hugging Face model, and only those list a license.{" "}
+    <button type="button" className={link} onClick={onShowAll}>
+      Show all models
+    </button>
+  </p>
+);
 
 /** "26–50 of 312 matches", or just "7 matches" when they are all on the page. total counts rows, as the pager does. */
 export const matchesText = ({ total, total_models, offset, items }: Result) => {

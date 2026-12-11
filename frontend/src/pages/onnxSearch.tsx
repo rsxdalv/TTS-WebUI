@@ -5,7 +5,7 @@ import { DetailPanel } from "../components/onnx/search/DetailPanel";
 import { Filters } from "../components/onnx/search/Filters";
 import { InstallLog } from "../components/onnx/search/InstallLog";
 import { Pagination } from "../components/onnx/search/Pagination";
-import { ResultsSummary } from "../components/onnx/search/ResultsSummary";
+import { NothingRunnable, ResultsSummary } from "../components/onnx/search/ResultsSummary";
 import { ResultsTable } from "../components/onnx/search/ResultsTable";
 import { SearchHeader } from "../components/onnx/search/SearchHeader";
 import { errorColor } from "../components/onnx/search/styles";
@@ -56,6 +56,9 @@ const OnnxSearchPage = () => {
         {result && (
           <>
             <ResultsSummary result={result} />
+            {result.total === 0 && search.filters.runnable && (
+              <NothingRunnable onShowAll={() => search.update({ runnable: false })} />
+            )}
             <ResultsTable items={result.items} ctx={rows} />
             <Pagination
               page={search.page}

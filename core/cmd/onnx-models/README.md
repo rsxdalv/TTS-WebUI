@@ -30,13 +30,17 @@ Every entry gets a `task` (`tts`, `stt`, `vad`, `audio-gen`, `audio-convert`, `e
 
 ```
 GET  /                      a bare search page
-GET  /models?q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&live=&sort=&limit=&offset=
+GET  /models?q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&runnable=&stack=&live=&sort=&limit=&offset=
 GET  /model?name=           one entry          (names go in the query: a Hugging Face id has a slash)
 GET  /pin?name=             the start of a pin.go entry (sherpa-onnx files)
 GET  /files?name=           a Hugging Face repo's files with sizes and sha256 (only for repos the catalog lists)
-GET  /facets                counts by task, origin, family, kind, language, precision
+GET  /facets                counts by task, origin, family, kind, language, precision, license
 POST /refresh               ask the sources now
 ```
+
+`runnable=true` keeps only what the app has an engine for. `stack=true` answers one item per model, its builds (size,
+quality, precision…) in `variants`; `total`, `limit` and `offset` then count those items and `total_models` the builds.
+Every entry carries `title`, `stack_key` and `variant_label`, split from its name.
 
 GET answers carry `Access-Control-Allow-Origin: *` (the list is public data; it matters for the standalone server, the
 app's route is same-origin). `POST /refresh` does not. Through the app, the reads are open and the refresh is local-only (it

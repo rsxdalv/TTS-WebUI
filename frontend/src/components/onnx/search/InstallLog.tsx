@@ -1,5 +1,6 @@
 import React from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import { ProgressBar } from "./ProgressBar";
 import { button, codeBlock, errorColor, okColor, panel } from "./styles";
 import type { Install } from "./types";
 
@@ -59,6 +60,9 @@ export const InstallLog = ({ install, onCancel, onClose }: { install: Install | 
           </button>
         )}
       </div>
+      {install.state === "running" && install.progress !== undefined && (
+        <ProgressBar value={install.progress} label={`Downloading for ${install.name}`} />
+      )}
       {!collapsed && (
         <pre ref={log} className={`${codeBlock} max-h-48 whitespace-pre-wrap break-words`}>
           {install.lines.join("\n")}

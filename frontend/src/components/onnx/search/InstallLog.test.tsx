@@ -23,6 +23,12 @@ describe("InstallLog", () => {
     expect(html).not.toContain("Close");
   });
 
+  it("has a progress bar only while the size is known", () => {
+    expect(render({ name: "a", lines: [], state: "running", progress: 0.45 })).toContain('aria-valuenow="45"');
+    expect(render({ name: "a", lines: [], state: "running" })).not.toContain("progressbar");
+    expect(render({ name: "a", lines: [], state: "done", progress: 1 })).not.toContain("progressbar");
+  });
+
   it("offers Close once finished", () => {
     const html = render({ name: "a", lines: [], state: "failed" });
     expect(html).toContain("failed");

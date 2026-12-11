@@ -2,6 +2,8 @@ import React from "react";
 import { errorText, goGetJson } from "../../../functions/goData";
 import { OnnxEngine, refreshOnnxEngines } from "../../../functions/onnxEngines";
 import type { Entry, Install } from "./types";
+import { refreshDisk } from "./useDisk";
+import { progressAfter } from "./installProgress";
 
 /**
  * What this app has installed, and installing and removing. These go to the app's own Go server
@@ -24,7 +26,9 @@ export const useInstalls = (onError: (message: string) => void) => {
     const ctl = new AbortController();
     installAbort.current = ctl;
     const lines: string[] = [];
-    const show = (state: Install["state"]) => setInstall({ name: e.name, lines: [...lines], state });
+    let progress: number | undefined;
+    const show = (state: Install["state"]) =>
+      setInstall({ name: e.name, lines: [...lines], state, progress: state === "running" ? progress : undefined });
     show("running");
     let ok = false;
     try {
@@ -48,7 +52,10 @@ export const useInstalls = (onError: (message: string) => void) => {
           buffer = buffer.slice(end + 1);
           if (!text) continue;
           const message = JSON.parse(text);
-          if (message.line) lines.push(message.line);
+          if (message.line) {
+            lines.push(message.line);
+            progress = progressAfter(message.line, progress);
+          }
           if (message.done) ok = message.ok === true;
           show("running");
         }
@@ -58,6 +65,7 @@ export const useInstalls = (onError: (message: string) => void) => {
     }
     show(ok ? "done" : "failed");
     refreshOnnxEngines();
+    refreshDisk();
     loadInstalled();
   };
 
@@ -70,6 +78,7 @@ export const useInstalls = (onError: (message: string) => void) => {
       });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `${response.status}`);
       refreshOnnxEngines();
+      refreshDisk();
       loadInstalled();
     } catch (err) {
       onError(errorText(err));

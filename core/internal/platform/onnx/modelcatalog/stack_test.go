@@ -65,3 +65,46 @@ func TestSearchPagesStacks(t *testing.T) {
 		t.Errorf("without stack: total %d, variants %v", r.Total, r.Items[0].Variants)
 	}
 }
+
+// Rows that differ only by language say it; another author's row does not count.
+func TestRowsToldApart(t *testing.T) {
+	got := stackEntries([]Entry{
+		{Name: "z-en", Title: "Zipformer", Language: "en", StackKey: "a"},
+		{Name: "z-ru", Title: "Zipformer", Language: "ru", StackKey: "b"},
+		{Name: "z-ru-int8", Title: "Zipformer", Language: "ru", StackKey: "b", VariantLabel: "int8"},
+		{Name: "k", Title: "Kitten", Language: "en", StackKey: "c"},
+		{Name: "bob/k", Origin: "huggingface", Title: "Kitten", Language: "de", StackKey: "d"},
+	})
+	var titles []string
+	for _, e := range got {
+		titles = append(titles, e.Title)
+	}
+	if s := strings.Join(titles, ", "); s != "Zipformer (en), Zipformer (ru), Kitten, Kitten" {
+		t.Errorf("titles = %q", s)
+	}
+	if got[1].Variants[1].Title != "Zipformer (ru)" {
+		t.Errorf("build title = %q", got[1].Variants[1].Title)
+	}
+	for language, want := range map[string]string{"zh_en": "zh/en", "en_US": "en_US", "multi": "multilingual"} {
+		if s := languageText(language); s != want {
+			t.Errorf("languageText(%s) = %q", language, s)
+		}
+	}
+}
+
+func TestSameLabelsToldApart(t *testing.T) {
+	got := stackEntries([]Entry{
+		{Name: "o/whisper-base", VariantLabel: "base", StackKey: "w"},
+		{Name: "o/whisper-base-ONNX", VariantLabel: "base", StackKey: "w"},
+		{Name: "o/whisper-tiny", VariantLabel: "tiny", StackKey: "w"},
+	})[0]
+	want := []string{"base, whisper-base", "base, whisper-base-ONNX", "tiny"}
+	for i, e := range got.Variants {
+		if e.VariantLabel != want[i] {
+			t.Errorf("build %d label = %q, want %q", i, e.VariantLabel, want[i])
+		}
+	}
+	if got.VariantLabel != want[0] {
+		t.Errorf("row label = %q", got.VariantLabel)
+	}
+}

@@ -1217,6 +1217,9 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"ace_step_infer": aceStepInfer,
 
+	// ACE Music v1 Flash: the extension's one-call route, answers {audio, metadata}.
+	"ace_music_flash_generate": aceMusicFlashGenerate,
+
 	"kokoro_generate": resolvedPassThroughWithParamsLoopback("/kokoro", objectOf(
 		"audio", optDataAt(0), "tokens", optDataAt(1), "metadata", optDataAt(2), "folder_root", optDataAt(3))),
 	"chatterbox_tts": resolvedPassThroughWithParamsLoopback("/chatterbox_tts", objectOf(

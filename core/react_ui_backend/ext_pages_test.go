@@ -176,6 +176,8 @@ func TestExtPagesRefusesAnEndpointOutsideTheExtensionsOwnMount(t *testing.T) {
 		`"ext":{"a":{"url":"/api/gradio/musicgen","method":"GET"}}`:                 false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/ace_step_infer"}}`:                          true,  // ACE-Step
 		`"ext":{"a":{"url":"/api/gradio/ace_step_infer","method":"GET"}}`:           false, // the wrong method for that route
+		`"ext":{"a":{"url":"/api/gradio/ace_music_flash_generate"}}`:                true,  // ACE Music v1 Flash
+		`"ext":{"a":{"url":"/api/gradio/ace_music_flash_generate","method":"GET"}}`: false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/demucs_stems"}}`:                            true,  // Demucs
 		`"ext":{"a":{"url":"/api/gradio/demucs_stems","method":"GET"}}`:             false, // the wrong method for that route
 		`"ext":{"a":{"url":"/api/gradio/demucs"}}`:                                  false, // the raw route is not listed

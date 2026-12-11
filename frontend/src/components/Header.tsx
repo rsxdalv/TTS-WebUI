@@ -3,6 +3,7 @@ import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
+import { VersionTag } from "./menu/VersionTag";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedGroup } from "../functions/merged";
@@ -262,9 +263,12 @@ const SlimBar = () => (
     >
       <MenuIcon className="h-4 w-4" />
     </button>
-    <Link href="/" className="whitespace-nowrap text-xl font-bold">
-      TTS WebUI
-    </Link>
+    <span className="flex items-baseline gap-1.5">
+      <Link href="/" className="whitespace-nowrap text-xl font-bold">
+        TTS WebUI
+      </Link>
+      <VersionTag />
+    </span>
     <SearchTrigger className="max-w-xs" />
     <div className="ml-auto flex items-center gap-2">
       <button

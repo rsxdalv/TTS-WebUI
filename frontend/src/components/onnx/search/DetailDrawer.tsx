@@ -7,7 +7,7 @@ import { onnxModelHref } from "../../../functions/onnxRun";
 import { fetchDetail } from "./detail";
 import { InstallState } from "./InstallState";
 import { languageName } from "./languages";
-import { licenseInfo, SHERPA_DOCS, sourcePage } from "./licenses";
+import { licenseInfo, licenseOrigin, SHERPA_DOCS, sourcePage } from "./licenses";
 import { SamplePlayer } from "./SampleButton";
 import { formatSize } from "./size";
 import { button, buttonPrimary, codeBlock, errorColor, link, muted, okColor } from "./styles";
@@ -217,6 +217,7 @@ const Facts = ({ entry: e }: { entry: Entry }) => {
   const codes = e.languages?.length ? e.languages : e.language ? [e.language] : [];
   const spoken = codes.map((c) => languageName(c)).join(", ") || (e.multilingual ? "Multilingual (not listed)" : "");
   const license = e.license ? licenseInfo(e.license) : null;
+  const origin = licenseOrigin(e.license_source);
   const page = sourcePage(e);
   return (
     <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1">
@@ -234,8 +235,12 @@ const Facts = ({ entry: e }: { entry: Entry }) => {
         {license ? (
           <>
             {license.url ? <External href={license.url}>{license.name}</External> : license.name}
-            {e.license_source && <span className={muted}> (from {e.license_source})</span>}
             {license.note && <div className={muted}>{license.note}</div>}
+            {origin && (
+              <div className={`${muted} break-words`}>
+                {origin.href ? <External href={origin.href}>{origin.text}</External> : origin.text}
+              </div>
+            )}
           </>
         ) : (
           <span className={muted}>Not listed by the source</span>

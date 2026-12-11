@@ -25,7 +25,7 @@ export const ResultsTable = ({
   const order = { sort, onSort };
   return (
     /* at a narrow width the table scrolls sideways inside this box, not the page */
-    <div className="w-full overflow-x-auto">
+    <div className="relative w-full overflow-x-auto">
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className={tableHeadRow}>

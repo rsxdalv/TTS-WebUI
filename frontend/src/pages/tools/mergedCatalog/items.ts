@@ -2,6 +2,7 @@
 // and how it is filtered and ordered for someone looking for something new.
 import { aboutFamilies } from "../../../about/groups";
 import { FAMILIES, type Family } from "../../../data/families";
+import type { Entry } from "../../../components/onnx/search/types";
 import type { Extension } from "../../../catalog/types";
 import type { InstalledPage } from "../../../ext-pages/manage";
 import type { AudioCppModel } from "../../../functions/audioCppModels";
@@ -41,13 +42,15 @@ export type CatalogItem = {
   page?: InstalledPage;
   /** What the extension catalog says about the extension on the card (author, license, repository, featured, version). */
   info?: Extension;
+  /** A model the ONNX searcher found, not installed (see searcher.ts). */
+  search?: Entry;
   /** In the extension catalog but not in the app's list: it can only be added from JSON. */
   catalogOnly?: boolean;
 };
 
 export const isAboutOnly = (item: CatalogItem) => item.runtime === "";
 
-export const isHad = (item: CatalogItem) => !isAboutOnly(item) && (item.builds.length === 0 || item.builds.some(isInstalled));
+export const isHad = (item: CatalogItem) => !isAboutOnly(item) && !item.search && (item.builds.length === 0 || item.builds.some(isInstalled));
 
 export const isBuiltIn = (item: CatalogItem) => item.builds.length > 0 && item.builds.every((e) => e.builtin);
 
@@ -221,6 +224,7 @@ const CAVEAT = /not available yet|\[unstable\]|\(mac\)|\(planned\)/i;
  */
 const rank = (item: CatalogItem) => {
   if (isAboutOnly(item)) return 5;
+  if (item.search) return item.search.runnable ? 0 : 3;
   if (isBuiltIn(item)) return 4;
   if (isHad(item)) return 2;
   if (item.builds.every((e) => blocker(e))) return 3;
@@ -255,6 +259,9 @@ const matches = (item: CatalogItem, query: string) => {
     item.description,
     item.runtime,
     ...item.builds.flatMap((e) => [e.name, e.package_name]),
+    item.search?.name,
+    item.search?.task,
+    item.search?.language,
     item.info?.author,
     item.info?.extension_author,
     ...(item.about ?? []).flatMap((a) => [a.id, a.title]),

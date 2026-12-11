@@ -21,6 +21,10 @@ import {
   useInstalledExtPages,
   type ExtensionsStore,
 } from "../launcher/extensions";
+import { InstallLog } from "../../components/onnx/search/InstallLog";
+import { useInstalls } from "../../components/onnx/search/useInstalls";
+import { MIN_SEARCH, searchModels, searcherItems } from "./mergedCatalog/searcher";
+import type { Entry as SearchEntry } from "../../components/onnx/search/types";
 import { AboutOnlyCard, ItemCard } from "./mergedCatalog/ItemCard";
 import {
   BROWSE_CATEGORIES,
@@ -55,18 +59,22 @@ const Grid = ({
   store,
   showCategory,
   onAddJson,
+  onInstallModel,
+  installRefused,
 }: {
   items: CatalogItem[];
   store: ExtensionsStore;
   showCategory?: boolean;
   onAddJson: (item: CatalogItem) => void;
+  onInstallModel: (e: SearchEntry) => void;
+  installRefused: boolean;
 }) => (
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     {items.map((i) =>
       isAboutOnly(i) ? (
         <AboutOnlyCard key={i.key} item={i} showCategory={showCategory} />
       ) : (
-        <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} onAddJson={onAddJson} />
+        <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} onAddJson={onAddJson} onInstallModel={onInstallModel} installRefused={installRefused} />
       ),
     )}
   </div>
@@ -83,10 +91,40 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
   const filters: Filters = { ...state, installed: params.get("installed") === "1" };
   const [shown, setShown] = useState(STEP);
 
-  const items = useMemo(
-    () => discoveryOrder(withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries), store.audioCpp)),
-    [store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries],
-  );
+  const privileges = usePrivileges();
+  const refused = privileges !== null && !privileges.allowed;
+  const installs = useInstalls((m) => window.alert(m));
+  // a typed search also asks the ONNX searcher (cached for ten minutes: searcher.ts); what it finds is listed with the rest
+  const [fromSearcher, setFromSearcher] = useState<{ error: string; items: SearchEntry[] }>({ error: "", items: [] });
+  const [asking, setAsking] = useState(false);
+  const typed = filters.query;
+  useEffect(() => {
+    let alive = true;
+    if ([...typed.trim()].length < MIN_SEARCH) {
+      setFromSearcher({ error: "", items: [] });
+      return;
+    }
+    setAsking(true);
+    const t = setTimeout(() => {
+      void searchModels(typed).then((r) => {
+        if (!alive) return;
+        setFromSearcher(r);
+        setAsking(false);
+      });
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [typed]);
+  const installModel = async (e: SearchEntry) => {
+    await installs.installModel(e);
+    void store.reload();
+  };
+  const items = useMemo(() => {
+    const base = withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries), store.audioCpp);
+    return discoveryOrder([...base, ...searcherItems(fromSearcher.items, base)]);
+  }, [store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries, fromSearcher.items]);
   const found = filterItems(items, filters);
   const categories = countBy(items, filters, "category");
   const runtimes = countBy(items, filters, "runtime");
@@ -192,7 +230,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
                 ) : undefined
               }
             >
-              <Grid items={cards} store={store} onAddJson={onAddJson} />
+              <Grid items={cards} store={store} onAddJson={onAddJson} onInstallModel={installModel} installRefused={refused} />
             </Section>
           );
         })
@@ -203,7 +241,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
           count={found.length}
           actions={<Button onClick={() => set({ ...NOTHING, onlyNew: filters.onlyNew, installed: filters.installed })}>Back to overview</Button>}
         >
-          <Grid items={found.slice(0, shown)} store={store} showCategory={!filters.category} onAddJson={onAddJson} />
+          <Grid items={found.slice(0, shown)} store={store} showCategory={!filters.category} onAddJson={onAddJson} onInstallModel={installModel} installRefused={refused} />
           {found.length > shown && (
             <Button className="self-center" size="md" onClick={() => setShown((n) => n + STEP)}>
               Show {Math.min(STEP, found.length - shown)} more of {found.length - shown}
@@ -211,7 +249,13 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
           )}
         </Section>
       )}
+      {(asking || fromSearcher.error) && (
+        <p className={cn("text-xs", kit.muted)} data-testid="searcher-status">
+          {asking ? "Asking the ONNX searcher…" : `The ONNX searcher could not be asked: ${fromSearcher.error}`}
+        </p>
+      )}
       <OperationDialog store={store} />
+      <InstallLog install={installs.install} onCancel={installs.cancelInstall} onClose={installs.closeInstall} />
     </>
   );
 }

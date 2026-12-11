@@ -17,6 +17,7 @@ import {
   type Ext,
   type ExtensionsStore,
 } from "../../launcher/extensions";
+import type { Entry as SearchEntry } from "../../../components/onnx/search/types";
 import { defaultBuild, type AudioCppListed, type CatalogItem, type Runtime } from "./items";
 
 const RUNTIME_TONE: Record<Runtime, Tone> = {
@@ -137,23 +138,49 @@ export function ItemCard({
   store,
   showCategory,
   onAddJson,
+  onInstallModel,
+  installRefused,
 }: {
   item: CatalogItem;
   store: ExtensionsStore;
   showCategory?: boolean;
   /** Hands a catalog-only entry to the Add from JSON panel. */
   onAddJson?: (item: CatalogItem) => void;
+  /** Installs a model the ONNX searcher found. */
+  onInstallModel?: (e: SearchEntry) => void;
+  /** Installing is not allowed on this port. */
+  installRefused?: boolean;
 }) {
   const [picked, setPicked] = useState("");
   const { pages: addOnPages } = useExtState();
   const entry = item.builds.find((e) => e.package_name === picked) ?? defaultBuild(item);
   const model = (store.audioCpp as AudioCppListed[] | null)?.find((m) => m.package === entry?.package_name);
-  const had = entry ? isInstalled(entry) : true;
-  const status = entry ? (had ? statusOf(entry) : null) : item.page?.problem || item.addOn?.problem ? { label: "Not served", tone: "danger" as const } : { label: "Installed", tone: "success" as const };
+  const had = item.search ? false : entry ? isInstalled(entry) : true;
+  const status = item.search ? null : entry ? (had ? statusOf(entry) : null) : item.page?.problem || item.addOn?.problem ? { label: "Not served", tone: "danger" as const } : { label: "Installed", tone: "success" as const };
   const blocked = entry && !had ? blocker(entry) : undefined;
   const facts = [model?.size_mb ? sizeText(model.size_mb) : "", model?.license ?? ""].filter(Boolean).join(" · ");
 
   const action = () => {
+    if (item.search) {
+      const e = item.search;
+      return (
+        <span className="flex items-center gap-2">
+          <Link className={cn("text-xs", kit.link)} to={`/onnx-search?q=${encodeURIComponent(e.name)}`}>
+            In the searcher
+          </Link>
+          {e.runnable && !e.pinned && (
+            <Button
+              variant="primary"
+              disabled={!!store.busy || !!installRefused}
+              title={installRefused ? "Done on the control port" : undefined}
+              onClick={() => onInstallModel?.(e)}
+            >
+              Install
+            </Button>
+          )}
+        </span>
+      );
+    }
     if (entry) {
       if (item.catalogOnly && !had)
         return (
@@ -213,6 +240,12 @@ export function ItemCard({
       <p className={cn("line-clamp-3", kit.prose)} title={entry?.description ?? item.description}>
         {entry?.description ?? item.description}
       </p>
+      {item.search && (
+        <p className={cn("text-xs", kit.muted)}>
+          From the ONNX searcher ({item.search.origin}).{" "}
+          {!item.search.runnable && (item.search.run_note || "This app cannot run it yet.")}
+        </p>
+      )}
       <div className="mt-auto flex flex-col gap-2 pt-1">
         {item.builds.length > 1 && entry && (
           <select

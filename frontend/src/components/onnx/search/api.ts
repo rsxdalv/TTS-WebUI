@@ -1,6 +1,6 @@
 import type { Filters } from "./types";
 
-/** The catalog is part of this app's Go server (relayed from the control API). A standalone `go run ./cmd/onnx-models` can be typed in the field instead. */
+/** The catalog is part of this app's Go server (relayed from the control API). A standalone `go run ./cmd/onnx-models` can be set in Settings > ONNX catalog instead. */
 export const DEFAULT_SERVER = "/api/go-data/onnx/catalog";
 
 export const getJson = async <T,>(url: string, signal?: AbortSignal): Promise<T> => {

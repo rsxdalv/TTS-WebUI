@@ -24,7 +24,7 @@ import { usePrivileges } from "../functions/privileges";
  * the sherpa-onnx GitHub releases and Hugging Face's model search. The catalog is
  * part of this app's Go server (/api/go-data/onnx/catalog, see
  * core/cmd/onnx-models/README.md); a standalone `go run ./cmd/onnx-models` (in
- * core/) can be typed into the catalog field instead. The page's parts are in
+ * core/) can be set in Settings > ONNX catalog instead. The page's parts are in
  * components/onnx/search.
  */
 const OnnxSearchPage = () => {
@@ -61,8 +61,6 @@ const OnnxSearchPage = () => {
           update={search.update}
           facets={search.facets}
           sources={result?.sources}
-          server={search.server}
-          onServer={search.setServer}
           onRefresh={search.refresh}
         />
         {search.error && <div className={`${errorColor} whitespace-pre-wrap`}>{search.error}</div>}
@@ -78,6 +76,7 @@ const OnnxSearchPage = () => {
               page={search.page}
               pageSize={search.pageSize}
               total={result.total}
+              stale={search.stale}
               onPage={search.setPage}
               onPageSize={search.setPageSize}
             />

@@ -24,19 +24,35 @@ export type DetailDrawerProps = {
 };
 
 /** Everything about one model, at the side of the page; a stack's builds are compared here. Esc closes. */
-export const DetailDrawer = ({ entry, ctx, base, onClose }: DetailDrawerProps) => (
-  <Dialog.Root open={entry !== null} onOpenChange={(open) => !open && onClose()}>
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-gray-300 bg-white p-4 text-sm text-gray-900 shadow-xl sm:max-w-xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
-      >
-        {entry && <Details key={rowKey(entry)} entry={entry} ctx={ctx} base={base} />}
-      </Dialog.Content>
-    </Dialog.Portal>
-  </Dialog.Root>
-);
+export const DetailDrawer = ({ entry, ctx, base, onClose }: DetailDrawerProps) => {
+  // there is no Dialog.Trigger (a row opens it), so closing has to be told where the focus was
+  const opener = React.useRef<HTMLElement | null>(null);
+  return (
+    <Dialog.Root open={entry !== null} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            if (!opener.current?.isConnected) return;
+            event.preventDefault();
+            opener.current.focus();
+          }}
+          // the install log floats over the drawer: using it must not close the drawer
+          onInteractOutside={(event) => {
+            if ((event.target as Element).closest?.("[data-install-log]")) event.preventDefault();
+          }}
+          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col gap-4 overflow-y-auto border-l border-gray-300 bg-white p-4 text-sm text-gray-900 shadow-xl sm:max-w-xl dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+        >
+          {entry && <Details key={rowKey(entry)} entry={entry} ctx={ctx} base={base} />}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+};
 
 const fileName = (e: Entry) => e.name.replace(/\.tar\.bz2$/, "");
 
@@ -153,7 +169,10 @@ const Variants = ({
             {builds.map((b) => {
               const key = rowKey(b);
               const on = key === chosen;
-              const name = [languages ? b.language : "", b.variant_label || "default"].filter(Boolean).join(", ");
+              const label = b.variant_label || "default";
+              // a Whisper label already says it: "tiny, English only"
+              const said = /English only|multilingual/.test(label);
+              const name = [languages && !said ? b.language : "", label].filter(Boolean).join(", ");
               return (
                 <tr
                   key={key}

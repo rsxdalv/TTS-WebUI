@@ -19,8 +19,8 @@ export const NameCell = ({ entry: e, variant, toggle }: { entry: Entry; variant?
   const hf = e.origin === "huggingface";
   // an older standalone catalog server sends no title: show the name as it is
   const label = marksOf(e);
-  const text = !e.title ? file : variant ? label || "default" : e.title;
-  const marks = e.title && !variant ? label || (toggle ? "default" : undefined) : undefined;
+  const text = !e.title ? file : variant ? label || e.precision || "default" : e.title;
+  const marks = e.title && !variant ? label || (toggle && !e.precision ? "default" : undefined) : undefined;
   return (
     <td className={`min-w-[15rem] break-words pr-3 ${variant ? "pl-6" : "pl-2"}`}>
       {toggle}

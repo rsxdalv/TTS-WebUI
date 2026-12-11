@@ -11,18 +11,20 @@ export type PaginationProps = {
   pageSize: number;
   /** All rows that match: result.total. */
   total: number;
+  /** `total` still answers the previous search: do not move the page because of it. */
+  stale?: boolean;
   onPage: (page: number) => void;
   /** Also goes back to the first page. */
   onPageSize: (size: number) => void;
 };
 
 /** The pager under the table: previous and next, where you are, and how many rows a page holds. */
-export const Pagination = ({ page, pageSize, total, onPage, onPageSize }: PaginationProps) => {
+export const Pagination = ({ page, pageSize, total, stale, onPage, onPageSize }: PaginationProps) => {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   // a refreshed list can be shorter than the page being looked at
   React.useEffect(() => {
-    if (page >= pages) onPage(pages - 1);
-  }, [page, pages, onPage]);
+    if (!stale && page >= pages) onPage(pages - 1);
+  }, [stale, page, pages, onPage]);
 
   // everything fits the smallest page: nothing to page through or choose
   if (total <= PAGE_SIZES[0]) return null;

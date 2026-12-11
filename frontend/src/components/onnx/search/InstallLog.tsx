@@ -38,7 +38,8 @@ export const InstallLog = ({ install, onCancel, onClose }: { install: Install | 
     <div
       role="dialog"
       aria-label="Install log"
-      className={`${panel} fixed bottom-4 right-4 z-50 w-[28rem] max-w-[calc(100vw-2rem)] shadow-lg`}
+      data-install-log
+      className={`${panel} pointer-events-auto fixed bottom-4 right-4 z-[60] w-[28rem] max-w-[calc(100vw-2rem)] shadow-lg`}
     >
       <div className="flex gap-2 items-center text-sm">
         <b className="min-w-0 flex-1 truncate" title={title}>

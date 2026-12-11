@@ -89,13 +89,13 @@ export const refreshOnnxEngines = () => {
   pending = null;
 };
 
-/** The speech engines the menu and the model lists show, or null while unknown (loading, or the Go server did not answer). */
+/** The engines the menu and the model lists show, of every shape, or null while unknown (loading, or the Go server did not answer). */
 export const useOnnxEngines = (): OnnxEngine[] | null => {
   const [engines, setEngines] = React.useState<OnnxEngine[] | null>(null);
   React.useEffect(() => {
     let live = true;
     askOnce()
-      .then((e) => live && setEngines(e.filter(isSpeech)))
+      .then((e) => live && setEngines(e))
       .catch(() => undefined);
     return () => {
       live = false;

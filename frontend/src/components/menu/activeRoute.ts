@@ -22,7 +22,10 @@ export const contains = (r: Route, asPath: string): boolean =>
 
 /**
  * The route is the page and nothing below it is: when an entry and one of its own links open the same address (Kitten TTS and
- * its "Python · Gradio tab"), the one deepest in the menu is the highlighted one.
+ * its "Python · Gradio tab"), the one deepest in the menu is the highlighted one. A link also gives way to a more
+ * exact one elsewhere (`yieldsTo`: "Transcribe (ONNX)" to the link of the model that is chosen).
  */
 export const isCurrent = (r: Route, asPath: string): boolean =>
-  sameLocation(r.href, asPath) && !r.subroutes?.some((s) => contains(s, asPath));
+  sameLocation(r.href, asPath) &&
+  !r.subroutes?.some((s) => contains(s, asPath)) &&
+  !r.yieldsTo?.some((h) => sameLocation(h, asPath));

@@ -26,6 +26,8 @@ export type Route = {
   /** Status of the entry ("unstable", "early-access", "planned"): shown as a badge. */
   tags?: string[];
   subroutes?: Route[];
+  /** Links elsewhere in the menu that are more exact than this one (/page?model=x of /page): on them, this one is not highlighted. */
+  yieldsTo?: string[];
 };
 
 export const routes: Route[] = [
@@ -45,7 +47,14 @@ export const routes: Route[] = [
   {
     href: "/speech-to-text",
     text: "Speech-to-Text",
-    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged),
+    // which puts these pages after the installed models.
+    subroutes: [
+      // the ONNX models that are not speech: audio to text, to segments and labels; text to text
+      { href: "/onnx-transcribe", text: "Transcribe (ONNX)" },
+      { href: "/onnx-analyze", text: "Analyze audio (ONNX)" },
+      { href: "/onnx-punctuate", text: "Punctuate (ONNX)" },
+    ],
   },
   {
     href: "/audio-music-generation",
@@ -55,7 +64,12 @@ export const routes: Route[] = [
   {
     href: "/audio-conversion",
     text: "Audio Conversion",
-    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged),
+    // which puts these pages after the installed models.
+    subroutes: [
+      // audio in, audio out with the ONNX models: noise removal and stem separation
+      { href: "/onnx-process", text: "Enhance and separate (ONNX)" },
+    ],
   },
   {
     href: "/conversational-ai",
@@ -134,11 +148,6 @@ export const routes: Route[] = [
       { href: "/tools/synth", text: "Synth" },
       // audio in, audio out with the audio.cpp models: voice conversion and stem separation
       { href: "/audiocpp-process", text: "Convert and separate" },
-      // the ONNX models that are not speech: audio to text, to audio, to segments and labels; text to text
-      { href: "/onnx-transcribe", text: "Transcribe (ONNX)" },
-      { href: "/onnx-process", text: "Enhance and separate (ONNX)" },
-      { href: "/onnx-analyze", text: "Analyze audio (ONNX)" },
-      { href: "/onnx-punctuate", text: "Punctuate (ONNX)" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
       // the one engine of the catalog that is in none of the model groups
@@ -161,8 +170,8 @@ export const routes: Route[] = [
 ];
 
 /**
- * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
- * behind its own "More…". A model with more than one way to open it (variants, an About
+ * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, then the
+ * group's own pages (`pages`), the rest behind its own "More…". A model with more than one way to open it (variants, an About
  * page) is a submenu of its own, named runtime first ("Python · React page", "Python · Gradio tab", ...); an
  * engine with only its Gradio tab opens it directly.
  */
@@ -171,7 +180,8 @@ const mergedGroupRoutes = (
   installed: Record<string, boolean> | null,
   audioCpp: AudioCppModel[] | null,
   onnx: OnnxEngine[] | null,
-  moreHref: string
+  moreHref: string,
+  pages: Route[]
 ): Route[] => {
   const link = (e: MergedEntry): Route => ({
     href: e.href,
@@ -180,8 +190,11 @@ const mergedGroupRoutes = (
     ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
   });
   const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
+  // a model's link to one of the pages (/onnx-transcribe?model=x) takes the highlight from the page's own link
+  const modelHrefs = g.entries.flatMap((e) => [e.href, ...e.variants.map((v) => v.href)]);
   return [
     ...here.map(link),
+    ...pages.map((p) => ({ ...p, yieldsTo: modelHrefs.filter((h) => h.startsWith(`${p.href}?`)) })),
     ...(more.length > 0 ? [{ href: moreHref, text: "More…", subroutes: more.map(link) }] : []),
   ];
 };
@@ -209,7 +222,7 @@ const withMerged = (
   const groups = mergedGroups(tabs, audioCpp, onnx);
   return routes.map((r) => {
     const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
-    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
+    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`, r.subroutes ?? []) } : r;
   });
 };
 

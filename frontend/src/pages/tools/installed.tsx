@@ -1,7 +1,10 @@
 import React from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { Page, kit } from "../../components/kit";
 import { Template } from "../../components/Template";
+import { cn } from "../../lib/utils";
 import { ExtensionsView } from "../launcher/ExtensionsView";
+import { ListingNav } from "../launcher/ListingNav";
 import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
 
 /**
@@ -9,7 +12,8 @@ import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
  * decorators, ONNX and audio.cpp models), by what they run on (Python, ONNX, audio.cpp; the top rows of each, the rest
  * behind Show more; the ONNX group also has the models installed from the ONNX searcher), and under them Add-ons
  * (add-on modules and extension pages: AddOnsSections). The platforms the
- * extensions run on are on /tools/platforms. Both ports show the same list; only the control port (the launcher's
+ * extensions run on are on /tools/platforms; Only Installed and the Merged Catalog are the same list cut for using
+ * and for discovering. Both ports show the same page; only the control port (the launcher's
  * /api/ext/*, behind its token cookie) can change it, and elsewhere the buttons are disabled with a notice that links
  * there (see pages/launcher/extensions).
  *
@@ -26,10 +30,20 @@ const InstalledPage = () => {
   }, [hash]);
   return (
     <Template title="Installed">
-      <div className="flex w-full max-w-4xl flex-col gap-3">
-        <ExtensionsView />
+      <Page
+        title="Installed"
+        description="Extensions and models by what they run on, installed ones first. Add-ons are at the end."
+        actions={<ListingNav current="/tools/installed" />}
+      >
+        <ExtensionsView
+          jump={
+            <Link className={cn("text-sm", kit.link)} to={`#${ADD_ONS_ID}`}>
+              Add-ons ↓
+            </Link>
+          }
+        />
         <AddOnsSections />
-      </div>
+      </Page>
     </Template>
   );
 };

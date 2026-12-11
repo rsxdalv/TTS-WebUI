@@ -21,13 +21,15 @@ import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
  * ran a narrower install and uninstall of the same catalog without updates, requirements, GPU choice or audio.cpp builds.
  */
 const InstalledPage = () => {
-  const { hash } = useLocation();
-  // /tools/installed#add-ons (where /tools/add-ons goes) opens the page at the Add-ons part, once it is drawn.
+  const { hash, key } = useLocation();
+  const [listed, setListed] = React.useState(false);
+  // /tools/installed#add-ons (where /tools/add-ons goes) opens the page at the Add-ons part, once it is drawn: and again
+  // when the list above it arrives and pushes it down. `key`: the jump link works a second time.
   React.useEffect(() => {
     if (hash !== `#${ADD_ONS_ID}`) return;
     const t = window.setTimeout(() => document.getElementById(ADD_ONS_ID)?.scrollIntoView({ block: "start" }), 300);
     return () => window.clearTimeout(t);
-  }, [hash]);
+  }, [hash, key, listed]);
   return (
     <Template title="Installed">
       <Page
@@ -36,6 +38,7 @@ const InstalledPage = () => {
         actions={<ListingNav current="/tools/installed" />}
       >
         <ExtensionsView
+          onListed={() => setListed(true)}
           jump={
             <Link className={cn("text-sm", kit.link)} to={`#${ADD_ONS_ID}`}>
               Add-ons ↓

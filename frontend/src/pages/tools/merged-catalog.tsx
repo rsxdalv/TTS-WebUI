@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Template } from "../../components/Template";
-import { Button, Card, Chip, Notice, Page, SearchInput, Section, buttonClass, kit } from "../../components/kit";
+import { Button, Card, Chip, Notice, Page, SearchInput, Section, kit } from "../../components/kit";
+import { ListingNav } from "../launcher/ListingNav";
 import { cn } from "../../lib/utils";
 import {
   OperationDialog,
@@ -167,11 +168,7 @@ const MergedCatalogPage = () => (
     <Page
       title="Merged Catalog"
       description="Everything you can add to the app, whatever runs it. Pick what you want to do, then install it."
-      actions={
-        <Link className={buttonClass("secondary")} to="/tools/only-installed">
-          Only Installed
-        </Link>
-      }
+      actions={<ListingNav current="/tools/merged-catalog" />}
       wide
     >
       <Catalog />

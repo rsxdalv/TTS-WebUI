@@ -1,6 +1,5 @@
 import React from "react";
 import { Notice, Section } from "../components/kit";
-import { PrivilegeNotice } from "../components/PrivilegeNotice";
 import { usePrivileges, whyNot } from "../functions/privileges";
 import { useExtPages } from "./ExtPage";
 import { ExtPagesManager } from "./ExtPagesManager";
@@ -23,11 +22,9 @@ export function ExtPagesSection() {
       description="Pages that extensions bring. The app checks and draws each one, any code of its own runs in a sandbox with no network, and it can only do what was approved when it was installed."
       data-testid="ext-pages-section"
     >
-      <PrivilegeNotice privileges={privileges} what="Installing and removing extension pages" />
       {notRunHere ? (
-        <Notice data-testid="ext-pages-unavailable">
-          This is the control port: it installs and removes pages and does not run them, because their code would sit next to
-          the installer. Open the app on its normal port to use them.
+        <Notice title="Extension pages don't run on the control port" data-testid="ext-pages-unavailable">
+          Their code would sit next to the installer. Use them from the app&apos;s normal port.
         </Notice>
       ) : result?.state === "unreadable" ? (
         <Notice tone="danger" data-testid="ext-pages-unavailable">

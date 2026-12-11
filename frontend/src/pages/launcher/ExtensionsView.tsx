@@ -118,10 +118,16 @@ function ExtensionRow({ entry: e, store }: { entry: Ext; store: ExtensionsStore 
   );
 }
 
-/** `jump`: more to reach from the row of filters (the Installed page's Add-ons part). */
-export function ExtensionsView({ scope = "extensions", jump }: { scope?: ExtensionsScope; jump?: React.ReactNode }) {
+/** `jump`: more to reach from the row of filters (the Installed page's Add-ons part). `onListed`: the list is drawn. */
+export function ExtensionsView({ scope = "extensions", jump, onListed }: { scope?: ExtensionsScope; jump?: React.ReactNode; onListed?: () => void }) {
   const store = useExtensions();
   const { data, error, entries, canManage, busy, reload } = store;
+  const listed = !!data || !!error;
+  React.useEffect(() => {
+    if (listed) onListed?.();
+    // once, when the list arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listed]);
   const [filter, setFilter] = useState("");
   const [only, setOnly] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});

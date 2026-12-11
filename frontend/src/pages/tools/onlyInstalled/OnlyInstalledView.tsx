@@ -6,6 +6,7 @@ import { errorText, goSendJson } from "../../../functions/goData";
 import { usePrivileges } from "../../../functions/privileges";
 import { cn } from "../../../lib/utils";
 import { OperationDialog, ReadOnlyNotice, useAddOnModules, useExtensions, useInstalledExtPages } from "../../launcher/extensions";
+import { stateOf } from "../AddOnCard";
 import { BUILT_IN, installedGroups, type Item } from "./groups";
 import { AddOnRow, ExtensionRow, PageRow } from "./Rows";
 
@@ -58,7 +59,7 @@ export function OnlyInstalledView() {
         <AddOnRow
           key={item.key}
           addOn={a}
-          state={modules.find((m) => m.id === a.id)?.state ?? (manifest === "blocked" ? "not loaded here" : "not loaded yet")}
+          state={stateOf(a, modules.find((m) => m.id === a.id), manifest)}
           links={addOnPages.filter((p) => p.owner === a.id).map((p) => ({ href: p.path.replace(/\/\*$/, ""), title: p.title }))}
           locked={locked}
           busy={removing}

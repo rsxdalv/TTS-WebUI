@@ -117,7 +117,7 @@ export function ExtPagesManager({ records, lockedWhy, notRunHere, onCount }: Pro
               <div className="flex min-w-0 flex-col gap-0.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={cn("font-semibold", kit.ink)}>{name}</span>
-                  <Badge tone={state === "ready" ? "success" : "danger"}>{state}</Badge>
+                  <Badge tone={state === "ready" ? "success" : "danger"}>{state.charAt(0).toUpperCase() + state.slice(1)}</Badge>
                 </div>
                 <p className={cn("text-xs", kit.muted)}>
                   {bundled ? `Comes with ${pkg ?? "its extension"}` : "Installed from a folder"} · <code className="font-mono">{id}</code>

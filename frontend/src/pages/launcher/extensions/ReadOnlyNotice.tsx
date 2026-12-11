@@ -6,7 +6,7 @@ export function ReadOnlyNotice({ store }: { store: ExtensionsStore }) {
   if (!store.data || store.canManage) return null;
   return (
     <Notice tone="warning" data-testid="read-only-notice">
-      You can browse here. Installing, updating and removing is done on the control port
+      You can browse here. Installing, updating and removing extensions is done on the control port
       {store.manageUrl ? (
         <>
           :{" "}

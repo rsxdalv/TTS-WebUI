@@ -57,8 +57,8 @@ const lockedWhy = (locked: boolean) => (locked ? "Done on the control port" : un
 
 export function AddOnRow({ addOn: a, state, links, locked, busy, onRemove }: {
   addOn: AddOnModule;
-  /** What became of it in this page: "loaded", "not loaded here", ... */
-  state: string;
+  /** What became of it in this page, as the Add-ons section's badge says it. */
+  state: { label: string; tone: Tone };
   links: { href: string; title: string }[];
   locked: boolean;
   busy: boolean;
@@ -67,11 +67,11 @@ export function AddOnRow({ addOn: a, state, links, locked, busy, onRemove }: {
   return (
     <Row
       id={`addon-${a.id}`}
-      stripe={a.problem ? "danger" : "success"}
+      stripe={state.tone}
       name={a.name}
       detail={`${a.id} · in ${a.dir}`}
       problem={a.problem}
-      badges={<Badge tone={a.problem ? "danger" : state === "loaded" ? "success" : "neutral"}>{a.problem ? "Not served" : state}</Badge>}
+      badges={<Badge tone={state.tone}>{state.label}</Badge>}
     >
       {links.map((l) => (
         <Link key={l.href} className={buttonClass("secondary")} to={l.href}>

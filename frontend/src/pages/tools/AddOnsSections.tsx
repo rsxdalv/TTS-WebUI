@@ -2,7 +2,7 @@ import React from "react";
 import { Button, Card, Notice, Section, kit } from "../../components/kit";
 import { HOST_API, HOST_BUILD, useExtState } from "../../ext-host/registry";
 import { errorText, goSendJson } from "../../functions/goData";
-import { controlUrl, usePrivileges, whyNot } from "../../functions/privileges";
+import { usePrivileges, whyNot } from "../../functions/privileges";
 import { ExtPagesSection } from "../../ext-pages/ExtPagesSection";
 import { cn } from "../../lib/utils";
 import { useAddOnModules } from "../launcher/extensions/extras";
@@ -22,7 +22,9 @@ const AddOnsSections = () => {
   // Installing and removing work on the control port only; until the answer is in the buttons stay as they were.
   const locked = privileges !== null && !privileges.allowed;
   const why = whyNot(privileges, "Installing and removing add-ons");
-  const control = locked && privileges.mode === "blocked" ? controlUrl(privileges) : "";
+  // On the normal port the page already says it, once, at the top (ReadOnlyNotice). Over the network there is no such
+  // notice, so it is said here, once for add-on modules and extension pages.
+  const sayWhy = locked && privileges.mode !== "blocked";
   const { items: installed, error: listError, reload } = useAddOnModules();
   const [dir, setDir] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -63,21 +65,7 @@ const AddOnsSections = () => {
         }
         data-testid="addons-section"
       >
-        {locked && (
-          <Notice tone="warning">
-            {control ? (
-              <>
-                Install and remove on the control port:{" "}
-                <a className={kit.link} href={`${control}#${ADD_ONS_ID}`}>
-                  open this page there
-                </a>
-                .
-              </>
-            ) : (
-              why
-            )}
-          </Notice>
-        )}
+        {sayWhy && <Notice tone="warning">{whyNot(privileges, "Installing and removing add-ons and extension pages")}</Notice>}
         {manifest === "blocked" && (
           <Notice tone="info" title="Add-ons don't run on the control port" data-testid="addons-blocked">
             Use them from the app&apos;s normal port.

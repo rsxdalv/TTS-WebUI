@@ -5,8 +5,8 @@ import type { ManifestState, ModuleStatus } from "../../ext-host/registry";
 import { cn } from "../../lib/utils";
 import type { AddOnModule } from "../launcher/extensions/extras";
 
-/** What became of an installed add-on in this page, as its badge says it. */
-const stateOf = (a: AddOnModule, m: ModuleStatus | undefined, manifest: ManifestState): { tone: Tone; label: string } => {
+/** What became of an installed add-on in this page, as its badge says it (Only Installed says the same). */
+export const stateOf = (a: AddOnModule, m: ModuleStatus | undefined, manifest: ManifestState): { tone: Tone; label: string } => {
   if (a.problem) return { tone: "danger", label: "Not served" };
   switch (m?.state) {
     case "loaded":

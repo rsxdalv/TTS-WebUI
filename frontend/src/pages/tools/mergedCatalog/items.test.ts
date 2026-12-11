@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ext } from "../../launcher/extensions";
+import type { Extension } from "../../../catalog/types";
 import type { Family } from "../../../data/families";
 import { buildItems, countBy, defaultBuild, discoveryOrder, filterItems, frontCards, isHad, withAbout, type AudioCppListed, type Filters } from "./items";
 
@@ -21,7 +22,7 @@ const ext = (over: Partial<Ext> & { package_name: string }): Ext => ({
 
 const gguf = (name: string, installed = false) => ext({ package_name: name, extension_class: "audiocpp", requires: ["audiocpp"], installed });
 const model = (pkg: string, group?: string): AudioCppListed => ({ id: pkg, name: pkg, installed: false, package: pkg, group, group_title: group && "Kokoro" });
-const all: Filters = { query: "", category: "", runtime: "", onlyNew: false };
+const all: Filters = { query: "", category: "", runtime: "", onlyNew: false, installed: false };
 
 describe("the merged catalog's list", () => {
   it("leaves platforms out and folds the builds of one audio.cpp model into one card", () => {
@@ -69,6 +70,7 @@ describe("the merged catalog's list", () => {
     );
     expect(filterItems(items, { ...all, query: "sound speech" }).map((i) => i.key)).toEqual(["bark"]);
     expect(filterItems(items, { ...all, onlyNew: true }).map((i) => i.key)).toEqual(["music"]);
+    expect(filterItems(items, { ...all, installed: true }).map((i) => i.key)).toEqual(["bark"]);
     const counts = countBy(items, { ...all, category: "text-to-speech" }, "category");
     expect(counts.get("audio-music-generation")).toBe(1);
   });
@@ -105,10 +107,38 @@ describe("the merged catalog's list", () => {
     expect(filterItems(items, { ...all, query: "inside" }).map((i) => i.key)).toEqual(["p.one"]);
     expect(filterItems(items, { ...all, runtime: "Python" })).not.toContain(only);
     expect(filterItems(items, { ...all, onlyNew: true })).toContain(only);
+    expect(filterItems(items, { ...all, installed: true })).not.toContain(only);
     expect(countBy(items, all, "category").get("text-to-speech")).toBe(4);
     expect(frontCards(items, 1).map((i) => i.key)).toEqual(["p.one", "about:nowhere"]);
     // while the audio.cpp list is unknown, nothing is added
     expect(withAbout([], null, families)).toEqual([]);
+  });
+
+  it("joins the extension catalog onto the list, and adds what only the catalog has", () => {
+    const x = (package_name: string, over: Partial<Extension> = {}): Extension => ({
+      package_name,
+      name: package_name,
+      requirements: "",
+      description: "",
+      extension_type: "interface",
+      extension_class: "text-to-speech",
+      author: "",
+      extension_author: "",
+      license: "",
+      website: "",
+      extension_website: "",
+      extension_platform_version: "",
+      ...over,
+    });
+    const items = buildItems([ext({ package_name: "have", installed: true })], null, null, null, [x("have", { author: "Ann" }), x("only_cat", { name: "Only cat" }), x("cat_in", { installed: true })]);
+    expect(items.map((i) => [i.key, !!i.catalogOnly, i.info?.author ?? ""])).toEqual([
+      ["have", false, "Ann"],
+      ["only_cat", true, ""],
+      ["cat_in", true, ""],
+    ]);
+    expect(items.map(isHad)).toEqual([true, false, true]);
+    expect(filterItems(items, { ...all, query: "ann" }).map((i) => i.key)).toEqual(["have"]);
+    expect(filterItems(items, { ...all, installed: true }).map((i) => i.key)).toEqual(["have", "cat_in"]);
   });
 
   it("gives BlueTTS, which nothing installs, a card, and Bark, which an extension runs, none of its own", () => {

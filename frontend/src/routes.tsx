@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { ToIntoCatalog } from "./pages/tools/ToIntoCatalog";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 import { RegisteredPage } from "./ext-host/RegisteredPage";
 import { LEGACY_MODEL_PAGES } from "./functions/legacyModelPages";
@@ -40,12 +41,9 @@ const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
-const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
-const ToolsOnlyInstalled = lazy(() => import("./pages/tools/only-installed"));
 const ToolsMergedCatalog = lazy(() => import("./pages/tools/merged-catalog"));
 const Launcher = lazy(() => import("./pages/launcher"));
-const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
 /** The DAW: kept out of the main bundle (the audio libraries are about 250 KB gzipped). */
@@ -173,14 +171,14 @@ export const AppRoutes = () => (
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/react" element={<Navigate to="/python" replace />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/tools/installed" element={<ToolsInstalled />} />
+      <Route path="/tools/installed" element={<ToIntoCatalog installed />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />
-      <Route path="/tools/only-installed" element={<ToolsOnlyInstalled />} />
+      <Route path="/tools/only-installed" element={<ToIntoCatalog installed />} />
       <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
-      <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
+      <Route path="/tools/add-ons" element={<Navigate to="/tools/merged-catalog#add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
-      <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
+      <Route path="/tools/extension-catalog" element={<ToIntoCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/daw" element={<ToolsDaw />} />

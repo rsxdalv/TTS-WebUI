@@ -1,5 +1,13 @@
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ExtensionJsonPanel } from "../../components/ExtensionJsonPanel";
+import { PrivilegeNotice } from "../../components/PrivilegeNotice";
+import { installText } from "../../catalog/install";
+import { useCatalog } from "../../catalog/load";
+import { allExtensions } from "../../catalog/model";
+import { usePrivileges } from "../../functions/privileges";
+import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
+import { CatalogSource } from "./mergedCatalog/CatalogSource";
 import { Template } from "../../components/Template";
 import { Button, Card, Chip, Notice, Page, SearchInput, Section, kit } from "../../components/kit";
 import { ListingNav } from "../launcher/ListingNav";
@@ -32,37 +40,52 @@ import {
 const PREVIEW = 6;
 const STEP = 24;
 
-const NOTHING: Filters = { query: "", category: "", runtime: "", onlyNew: false };
+const NOTHING: Filters = { query: "", category: "", runtime: "", onlyNew: false, installed: false };
+
+/** The id of the "Add from JSON" section: /tools/merged-catalog#add-from-json opens the page there. */
+export const ADD_FROM_JSON_ID = "add-from-json";
 
 const ELSEWHERE = [
   { to: "/onnx-search", title: "ONNX searcher", text: "Thousands of speech and audio models from sherpa-onnx and Hugging Face." },
   { to: "/audiocpp-search", title: "audio.cpp searcher", text: "GGUF models for the audio.cpp runtime." },
-  { to: "/tools/extension-catalog", title: "Online catalog", text: "Extensions published since this install, and adding your own." },
 ];
 
-const Grid = ({ items, store, showCategory }: { items: CatalogItem[]; store: ExtensionsStore; showCategory?: boolean }) => (
+const Grid = ({
+  items,
+  store,
+  showCategory,
+  onAddJson,
+}: {
+  items: CatalogItem[];
+  store: ExtensionsStore;
+  showCategory?: boolean;
+  onAddJson: (item: CatalogItem) => void;
+}) => (
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
     {items.map((i) =>
       isAboutOnly(i) ? (
         <AboutOnlyCard key={i.key} item={i} showCategory={showCategory} />
       ) : (
-        <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} />
+        <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} onAddJson={onAddJson} />
       ),
     )}
   </div>
 );
 
 /** The front page is a few of each kind; choosing a chip or searching lists every match, a step at a time. */
-function Catalog() {
+function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem) => void; catalogEntries: ReturnType<typeof allExtensions> | null }) {
   const store = useExtensions();
   const addOns = useAddOnModules();
   const pages = useInstalledExtPages();
-  const [filters, setFilters] = useState<Filters>(NOTHING);
+  const [params, setParams] = useSearchParams();
+  // "Installed" is in the address (?installed=1), so the old Installed and Only Installed addresses can preselect it.
+  const [state, setFilters] = useState<Filters>({ ...NOTHING, query: params.get("search") ?? "" });
+  const filters: Filters = { ...state, installed: params.get("installed") === "1" };
   const [shown, setShown] = useState(STEP);
 
   const items = useMemo(
-    () => discoveryOrder(withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items), store.audioCpp)),
-    [store.entries, store.audioCpp, addOns.items, pages.items],
+    () => discoveryOrder(withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries), store.audioCpp)),
+    [store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries],
   );
   const found = filterItems(items, filters);
   const categories = countBy(items, filters, "category");
@@ -70,7 +93,22 @@ function Catalog() {
   const total = (counts: Map<unknown, number>) => [...counts.values()].reduce((a, b) => a + b, 0);
 
   const set = (patch: Partial<Filters>) => {
-    setFilters((f) => ({ ...f, ...patch }));
+    const { installed, ...rest } = patch;
+    // "Installed" and "Hide what I have" are opposites: turning one on turns the other off
+    if (installed !== undefined) {
+      setParams(
+        (p) => {
+          const next = new URLSearchParams(p);
+          if (installed) next.set("installed", "1");
+          else next.delete("installed");
+          return next;
+        },
+        { replace: true },
+      );
+      if (installed) rest.onlyNew = false;
+    }
+    if (rest.onlyNew) setParams((p) => { const next = new URLSearchParams(p); next.delete("installed"); return next; }, { replace: true });
+    setFilters((f) => ({ ...f, ...rest }));
     setShown(STEP);
   };
   const front = !filters.query.trim() && !filters.category && !filters.runtime;
@@ -87,7 +125,15 @@ function Catalog() {
       )}
 
       <Card className="flex flex-col gap-3">
-        <SearchInput value={filters.query} onChange={(query) => set({ query })} label="Search the catalog" />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="min-w-48 flex-1">
+            <SearchInput value={filters.query} onChange={(query) => set({ query })} label="Search the catalog" />
+          </div>
+          <label className={cn("flex items-center gap-2 text-sm", kit.ink)}>
+            <input type="checkbox" checked={filters.installed} onChange={(e) => set({ installed: e.target.checked })} />
+            Installed
+          </label>
+        </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="What it does">
           <span className={cn("w-24 shrink-0 text-xs font-semibold uppercase tracking-wide", kit.muted)}>Does</span>
           <Chip active={!filters.category} count={total(categories)} onClick={() => set({ category: "" })}>
@@ -115,7 +161,7 @@ function Catalog() {
             </Chip>
           ))}
           <label className={cn("ml-auto flex items-center gap-2 text-sm", kit.ink)}>
-            <input type="checkbox" checked={filters.onlyNew} onChange={(e) => set({ onlyNew: e.target.checked })} />
+            <input type="checkbox" checked={filters.onlyNew} onChange={(e) => set({ onlyNew: e.target.checked, ...(e.target.checked ? { installed: false } : {}) })} />
             Hide what I have
           </label>
         </div>
@@ -146,7 +192,7 @@ function Catalog() {
                 ) : undefined
               }
             >
-              <Grid items={cards} store={store} />
+              <Grid items={cards} store={store} onAddJson={onAddJson} />
             </Section>
           );
         })
@@ -155,9 +201,9 @@ function Catalog() {
           data-testid="catalog-results"
           title={filters.category ? categoryLabel(filters.category) : filters.runtime || "Matches"}
           count={found.length}
-          actions={<Button onClick={() => set({ ...NOTHING, onlyNew: filters.onlyNew })}>Back to overview</Button>}
+          actions={<Button onClick={() => set({ ...NOTHING, onlyNew: filters.onlyNew, installed: filters.installed })}>Back to overview</Button>}
         >
-          <Grid items={found.slice(0, shown)} store={store} showCategory={!filters.category} />
+          <Grid items={found.slice(0, shown)} store={store} showCategory={!filters.category} onAddJson={onAddJson} />
           {found.length > shown && (
             <Button className="self-center" size="md" onClick={() => setShown((n) => n + STEP)}>
               Show {Math.min(STEP, found.length - shown)} more of {found.length - shown}
@@ -170,26 +216,76 @@ function Catalog() {
   );
 }
 
-/** /tools/merged-catalog: everything that can be added to the app, in one place, for finding something new. */
-const MergedCatalogPage = () => (
-  <Template title="Merged Catalog">
-    <Page
-      title="Merged Catalog"
-      description="Everything you can add to the app, whatever runs it. Pick what you want to do, then install it."
-      wide
-    >
-      <ListingNav current="/tools/merged-catalog" />
-      <Catalog />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {ELSEWHERE.map((e) => (
-          <Link key={e.to} to={e.to} className={cn("rounded-lg p-3 shadow-sm hover:border-sky-600 dark:hover:border-sky-500", kit.edge, kit.surface, kit.focus)}>
-            <span className={cn("block font-semibold", kit.ink)}>{e.title} →</span>
-            <span className={cn("block text-xs", kit.muted)}>{e.text}</span>
-          </Link>
-        ))}
-      </div>
-    </Page>
-  </Template>
-);
+/**
+ * /tools/merged-catalog: the one catalog. Everything that can be added to the app or is on this computer (extensions,
+ * models, decorators, add-ons, extension pages, and the extension catalog's entries), with Installed as a filter next
+ * to the search; for what you have, the manage actions; under the list the add-on and extension-page managers
+ * (#add-ons) and Add from JSON (#add-from-json). The old Installed, Only Installed and Extension Catalog addresses
+ * come here (routes.tsx).
+ */
+const CatalogPage = () => {
+  const { hash, key } = useLocation();
+  const privileges = usePrivileges();
+  const { state, reload } = useCatalog();
+  const catalog = state.status === "ready" ? state.catalog : null;
+  const catalogEntries = useMemo(() => (catalog ? allExtensions(catalog, false) : null), [catalog]);
+  const [text, setText] = useState("");
+  const [signal, setSignal] = useState(0);
 
-export default MergedCatalogPage;
+  const addJson = (item: CatalogItem) => {
+    if (!item.info) return;
+    setText(installText(item.info));
+    setSignal((n) => n + 1);
+  };
+
+  // #add-ons and #add-from-json open the page at that part once drawn, and again when the list above pushes it down.
+  useEffect(() => {
+    const id = signal ? ADD_FROM_JSON_ID : hash.slice(1);
+    if (id !== ADD_ONS_ID && id !== ADD_FROM_JSON_ID) return;
+    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 300);
+    return () => window.clearTimeout(t);
+  }, [hash, key, signal, catalog]);
+
+  return (
+    <Template title="Catalog">
+      <Page
+        title="Catalog"
+        description="Everything you can add to the app, whatever runs it, and what you have. Pick what you want to do, then install or open it."
+        wide
+      >
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <ListingNav current="/tools/merged-catalog" />
+          <Link className={cn("text-sm", kit.link)} to={{ hash: `#${ADD_ONS_ID}` }}>
+            Add-ons ↓
+          </Link>
+          <Link className={cn("text-sm", kit.link)} to={{ hash: `#${ADD_FROM_JSON_ID}` }}>
+            Add from JSON ↓
+          </Link>
+        </div>
+        <PrivilegeNotice privileges={privileges} what="Installing extensions" />
+        <Catalog onAddJson={addJson} catalogEntries={catalogEntries} />
+        {state.status === "error" && <Notice tone="warning">The extension catalog could not be read: {state.error}</Notice>}
+        <CatalogSource catalog={catalog} reload={reload} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {ELSEWHERE.map((e) => (
+            <Link key={e.to} to={e.to} className={cn("rounded-lg p-3 shadow-sm hover:border-sky-600 dark:hover:border-sky-500", kit.edge, kit.surface, kit.focus)}>
+              <span className={cn("block font-semibold", kit.ink)}>{e.title} →</span>
+              <span className={cn("block text-xs", kit.muted)}>{e.text}</span>
+            </Link>
+          ))}
+        </div>
+        <AddOnsSections />
+        <section id={ADD_FROM_JSON_ID} className="flex scroll-mt-4 flex-col gap-2 pt-4" data-testid="add-from-json">
+          <h2 className={cn("text-xl font-bold", kit.ink)}>Add from JSON</h2>
+          <p className={kit.prose}>
+            Paste one extension JSON object, or an array of them (your own). They are checked and previewed first; then they can be added to{" "}
+            <code className={kit.code}>extensions.external.json</code> and installed right away.
+          </p>
+          <ExtensionJsonPanel text={text} setText={setText} previewSignal={signal} />
+        </section>
+      </Page>
+    </Template>
+  );
+};
+
+export default CatalogPage;

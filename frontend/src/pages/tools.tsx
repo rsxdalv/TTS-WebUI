@@ -15,12 +15,6 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
         tags: ["Extensions"],
       },
       {
-        title: "Installed",
-        description: "Install, update and uninstall extensions by what they run on (Python, ONNX, audio.cpp), and the add-ons.",
-        href: "/tools/installed",
-        tags: ["Extensions"],
-      },
-      {
         title: "Platforms",
         description: "What they run on: the main Python environment, uv, ONNX and audio.cpp, the system checks and their disk.",
         href: "/tools/platforms",
@@ -29,8 +23,8 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
       {
         title: "Catalog",
         description:
-          "Browse the online catalog and press Install on an entry, or paste extension JSON under Add from JSON.",
-        href: "/tools/extension-catalog",
+          "Find, install and manage extensions, models and add-ons (Installed is a filter), or paste extension JSON under Add from JSON.",
+        href: "/tools/merged-catalog",
         tags: ["Extensions", "Online"],
       },
     ],

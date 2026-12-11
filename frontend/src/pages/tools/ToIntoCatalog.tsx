@@ -1,0 +1,15 @@
+import { Navigate, useLocation } from "react-router-dom";
+
+/** Where an old listing address goes: the unified catalog, with its search and hash kept (and the Installed filter on for Installed and Only Installed). */
+export const catalogTarget = (search: string, hash: string, installed: boolean) => {
+  const params = new URLSearchParams(search);
+  if (installed) params.set("installed", "1");
+  const q = params.toString();
+  return `/tools/merged-catalog${q ? `?${q}` : ""}${hash}`;
+};
+
+/** The old Installed, Only Installed and Extension Catalog addresses. */
+export const ToIntoCatalog = ({ installed = false }: { installed?: boolean }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={catalogTarget(search, hash, installed)} replace />;
+};

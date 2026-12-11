@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, buttonClass, kit, type Tone } from "../../../components/kit";
 import { fetchAbout } from "../../../about/library";
@@ -7,12 +7,14 @@ import { useExtState } from "../../../ext-host/registry";
 import { cn } from "../../../lib/utils";
 import {
   AudioCppBuildPicker,
+  ExtensionActions,
   blocker,
   categoryLabel,
   isInstalled,
   openHref,
   requirementText,
   statusOf,
+  type Ext,
   type ExtensionsStore,
 } from "../../launcher/extensions";
 import { defaultBuild, type AudioCppListed, type CatalogItem, type Runtime } from "./items";
@@ -81,8 +83,67 @@ export function AboutOnlyCard({ item, showCategory }: { item: CatalogItem; showC
   );
 }
 
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <>
+    <dt>{label}</dt>
+    <dd className="break-all">{children}</dd>
+  </>
+);
+
+const shortUrl = (u: string) => u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+
+const Out = ({ href }: { href: string }) => (
+  <a className={kit.link} href={href} target="_blank" rel="noreferrer">
+    {shortUrl(href)}
+  </a>
+);
+
+/** What else is known of an extension: its package, environment and requirements, and what the extension catalog says. */
+function Details({ item, entry }: { item: CatalogItem; entry: Ext }) {
+  const info = item.info;
+  const required = entry.requirements_state.length > 0 && !entry.builtin;
+  return (
+    <details className={cn("text-xs", kit.muted)}>
+      <summary className={cn("w-fit cursor-pointer select-none rounded", kit.focus)}>Details</summary>
+      <dl className="mt-1.5 grid grid-cols-[max-content_1fr] gap-x-3 gap-y-1">
+        <Row label="Package">
+          <code className={kit.code}>{entry.package_name}</code>
+        </Row>
+        {(entry.proxy === "native" || info?.proxy === "native") && <Row label="Environment">its own venv</Row>}
+        {required && <Row label="Requires">{entry.requirements_state.map(requirementText).join(", ")}</Row>}
+        {info?.author && <Row label="Author">{info.author}</Row>}
+        {info?.extension_author && info.extension_author !== info.author && <Row label="Extension by">{info.extension_author}</Row>}
+        {info?.license && <Row label="License">{info.license}</Row>}
+        {info?.version && <Row label="Version">{info.version}</Row>}
+        {info?.extension_platform_version && <Row label="Platform version">{info.extension_platform_version}</Row>}
+        {info?.extension_website && (
+          <Row label="Repository">
+            <Out href={info.extension_website} />
+          </Row>
+        )}
+        {(info?.website || entry.website) && (info?.website || entry.website) !== info?.extension_website && (
+          <Row label="Website">
+            <Out href={(info?.website || entry.website)!} />
+          </Row>
+        )}
+      </dl>
+    </details>
+  );
+}
+
 /** One thing to get: what it is, what runs it, and the one thing to do with it (Install, or Open if you have it). */
-export function ItemCard({ item, store, showCategory }: { item: CatalogItem; store: ExtensionsStore; showCategory?: boolean }) {
+export function ItemCard({
+  item,
+  store,
+  showCategory,
+  onAddJson,
+}: {
+  item: CatalogItem;
+  store: ExtensionsStore;
+  showCategory?: boolean;
+  /** Hands a catalog-only entry to the Add from JSON panel. */
+  onAddJson?: (item: CatalogItem) => void;
+}) {
   const [picked, setPicked] = useState("");
   const { pages: addOnPages } = useExtState();
   const entry = item.builds.find((e) => e.package_name === picked) ?? defaultBuild(item);
@@ -94,6 +155,12 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
 
   const action = () => {
     if (entry) {
+      if (item.catalogOnly && !had)
+        return (
+          <Button variant="primary" onClick={() => onAddJson?.(item)} title="This entry is not in the app's list: add it from JSON">
+            Add from JSON
+          </Button>
+        );
       if (!had)
         return (
           <Button
@@ -105,16 +172,7 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
             {store.busy === entry.package_name ? "Installing…" : "Install"}
           </Button>
         );
-      const href = openHref(entry, store.audioCpp);
-      return href ? (
-        <Link className={buttonClass("secondary")} to={href}>
-          Open
-        </Link>
-      ) : (
-        <Link className={buttonClass("ghost")} to="/tools/only-installed">
-          Manage
-        </Link>
-      );
+      return null; // what you have is managed by the actions row
     }
     // an extension page runs on the normal port only (the one that cannot manage); an add-on's page is there once loaded
     const addOnPage = item.addOn && addOnPages.find((p) => p.owner === item.addOn!.id);
@@ -128,7 +186,7 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
         Open
       </Link>
     ) : (
-      <Link className={buttonClass("ghost")} to="/tools/installed#add-ons">
+      <Link className={buttonClass("ghost")} to="#add-ons">
         Details
       </Link>
     );
@@ -143,6 +201,9 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
       <div className="flex flex-wrap items-center gap-1.5">
         <Badge tone={RUNTIME_TONE[item.runtime as Runtime]}>{RUNTIME_LABEL[item.runtime as Runtime]}</Badge>
         {showCategory && <Badge>{categoryLabel(item.category)}</Badge>}
+        {item.info?.featured && <Badge tone="accent">Featured</Badge>}
+        {item.info?.recommended && <Badge tone="success">Recommended</Badge>}
+        {item.info?.proxy === "native" && <Badge title="Runs in its own environment">own venv</Badge>}
         {entry?.validation === "unvalidated" && (
           <Badge tone="warning" title="Installs and starts; no audio checked">
             unvalidated
@@ -169,6 +230,7 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
           </select>
         )}
         {entry && <AudioCppBuildPicker entry={entry} store={store} />}
+        {entry && had && <ExtensionActions entry={entry} store={store} className="justify-start" />}
         {blocked && (
           <p className={cn("text-xs", kit.muted)}>
             Needs {requirementText(blocked)} ·{" "}
@@ -177,6 +239,7 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
             </Link>
           </p>
         )}
+        {entry && <Details item={item} entry={entry} />}
         <div className="flex items-center justify-between gap-2 border-t border-gray-200 pt-2 dark:border-gray-700">
           <span className={cn("min-w-0 truncate text-xs", kit.muted)} title={facts || undefined}>
             {facts}

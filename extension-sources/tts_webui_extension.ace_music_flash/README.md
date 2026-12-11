@@ -14,10 +14,30 @@ re-package inference**. It manages that program:
 | Step | What the extension does |
 | --- | --- |
 | Install program | downloads the release file for this computer (`acemusic-linux-x86_64.tar.gz`, `acemusic-darwin-arm64.tar.gz`, `acemusic-windows-amd64.zip`), checks the published `.sha256`, reads only the one named executable |
-| Python environment | `acemusic setup` (uv): MLX on Apple silicon; PyTorch + vLLM on NVIDIA; ROCm vLLM / nanovllm on AMD. It lives outside this extension's venv, which only needs `gradio` |
+| Python environment | **This extension's own venv** when it has `acemusic` in it (see "How it installs"): the service is started with `ACEMUSIC_PYTHON` set to this interpreter and `acemusic setup` is skipped. Otherwise the fallback, `acemusic setup` (uv): ROCm vLLM / nanovllm on AMD, anything the venv does not cover |
 | Models | `acemusic download` (Hugging Face, ModelScope as fallback): `lm-int4` + `dit` + `decoder`, about 8 GB |
 | Service | `acemusic service start` / `POST /api/shutdown`, ports 23765..23784, readiness from `GET /api/info` |
 | Generate | `POST /api/sessions`, poll `/events`, `GET /api/sessions/{id}/flac`; returns the audio file plus metadata |
+
+### How it installs
+
+The core builds the extension's venv with uv, and that venv is the inference environment:
+
+| Machine | Row and Python | What `pyproject.toml` adds on top of the row |
+| --- | --- | --- |
+| NVIDIA, Linux | torch row `cu130` (torch 2.14.0+cu130, torchvision 0.29.0, torchaudio 2.11.0), Python 3.13 | `acemusic[pytorch,vllm]` from a pinned upstream commit, `vllm==0.34.0` |
+| NVIDIA, Windows | the same row, Python 3.13 | `acemusic[pytorch,vllm]`; PyPI has no vLLM wheel, so the community cp313 build (`vllm-0.33.0`, CUDA 13) is a direct URL (upstream's `[tool.uv.sources]` only applies to its own checkout); `triton-windows` and `tornado` come from upstream's `vllm` extra |
+| Apple silicon | the default row, Python 3.12 or newer | `acemusic[mlx]` (MLX, mlx-lm, mlx-dspark, no torch) |
+| AMD, Moore Threads, Python older than 3.12 | any | nothing of `acemusic` (the markers skip it): the fallback, `acemusic setup`, with a note in the status text |
+
+The requirements are installed on top of the row and must not replace its torch. Checked with
+`uv pip compile --python-version 3.13` for `x86_64-manylinux_2_28` and `windows` with the row's three pins as
+constraints and `--extra-index-url https://download.pytorch.org/whl/cu130`: Linux resolves to torch
+2.14.0+cu130, vllm 0.34.0; Windows to torch 2.14.0+cu130 and the vLLM 0.33.0 wheel. Apple silicon was
+resolved with `--universal` (mlx 0.32.5, mlx-lm 0.32.2, mlx-dspark 0.21.3; uv's per-platform mode targets
+macOS 13 and the MLX wheels start at macOS 14). Nothing was installed. vLLM 0.34 and newer pin
+`torch==2.14.0`, so torch 2.14.1 is not an option on Linux. The *Install & service* tab shows which mode is
+in use (`Note: Python environment: ...`).
 
 ### Backends by machine
 

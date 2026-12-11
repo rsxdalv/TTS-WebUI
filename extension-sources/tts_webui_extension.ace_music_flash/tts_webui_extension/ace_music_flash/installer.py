@@ -3,17 +3,26 @@
 The program is the upstream release file for this computer, checked against the published
 `.sha256` before one named member is read from the archive (the same rules as upstream's
 install.sh: archive paths never become filesystem destinations). The Python environment
-(torch, vLLM or MLX) is prepared by `acemusic setup` with uv, outside this extension's venv.
+(torch, vLLM or MLX) comes from one of three places (`python_mode`):
+
+- "venv": this extension's own venv, built by the core's uv platform (torch row cu130, Python 3.13, or the
+  default row on Apple silicon) with `acemusic` installed from the requirements. The service is started with
+  ACEMUSIC_PYTHON set to this interpreter and `acemusic setup` is skipped.
+- "setting": a developer-managed interpreter named in the `python` setting.
+- "setup": `acemusic setup` prepares a separate environment with uv (AMD, Moore Threads, anything the
+  requirements do not cover, and an older Python where `acemusic` was not installed).
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import io
 import os
 import shutil
 import stat
 import subprocess
+import sys
 import tarfile
 import urllib.request
 import zipfile
@@ -104,12 +113,49 @@ def install_program(settings: Settings, plan: Optional[Plan] = None, log: Log = 
     return dest
 
 
+def venv_has_acemusic() -> bool:
+    """Is the `acemusic` package installed in this interpreter's environment? (Found, not imported.)"""
+    try:
+        return importlib.util.find_spec("acemusic") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def python_mode(settings: Settings, plan: Optional[Plan] = None) -> str:
+    """Where the inference Python comes from: "setting", "venv" or "setup" (see the module docstring)."""
+    if settings.python:
+        return "setting"
+    if venv_has_acemusic():
+        # The requirements put the CUDA vLLM build into the venv; a card it cannot drive uses `acemusic setup`.
+        if plan is None or (plan.runtime in ("vllm", "mlx", "transformers") and not (plan.gpu and plan.gpu.vendor == "amd")):
+            return "venv"
+    return "setup"
+
+
+def effective_python(settings: Settings, plan: Optional[Plan] = None) -> str:
+    """The interpreter ACEMUSIC_PYTHON names, or "" to let `acemusic` use the one `acemusic setup` made."""
+    mode = python_mode(settings, plan)
+    if mode == "setting":
+        return settings.python
+    return sys.executable if mode == "venv" else ""
+
+
+def describe_environment(settings: Settings, plan: Optional[Plan] = None) -> str:
+    mode = python_mode(settings, plan)
+    if mode == "venv":
+        return f"Python environment: this extension's own venv ({sys.executable}), passed as ACEMUSIC_PYTHON; `acemusic setup` is skipped."
+    if mode == "setting":
+        return f"Python environment: your 'python' setting ({settings.python}), passed as ACEMUSIC_PYTHON."
+    return "Python environment: prepared by `acemusic setup` (uv) in upstream's own folder (fallback; `acemusic` is not usable from this venv here)."
+
+
 def program_env(settings: Settings, plan: Optional[Plan] = None) -> dict:
     env = dict(os.environ)
     if plan:
         env.update(plan.env)
-    if settings.python:
-        env["ACEMUSIC_PYTHON"] = settings.python
+    python = effective_python(settings, plan)
+    if python:
+        env["ACEMUSIC_PYTHON"] = python
     env.setdefault("PYTHONUTF8", "1")
     return env
 
@@ -131,8 +177,13 @@ def _stream(argv: List[str], env: dict, log: Log) -> int:
 
 
 def run_setup(settings: Settings, plan: Optional[Plan] = None, log: Log = _noop) -> None:
-    """`acemusic setup`: the Python environment for this machine, prepared by uv."""
+    """`acemusic setup`: the Python environment for this machine, prepared by uv.
+
+    Skipped when this venv already is that environment (mode "venv")."""
     plan = plan or detect_plan()
+    if python_mode(settings, plan) == "venv":
+        log(describe_environment(settings, plan))
+        return
     if shutil.which("uv") is None and not settings.python:
         log("warning: `uv` is not on PATH; acemusic setup needs it (or set the 'python' setting)")
     argv = [str(settings.binary()), "setup", "--models", str(settings.models_path())]
@@ -166,9 +217,17 @@ def models_present(settings: Settings, precision: Optional[str] = None) -> bool:
     return all(p.is_file() for p in needed)
 
 
+def annotate(plan: Plan, settings: Settings) -> Plan:
+    """The plan with a note saying which Python environment is in use (added once)."""
+    note = describe_environment(settings, plan)
+    if note not in plan.notes:
+        plan.notes.append(note)
+    return plan
+
+
 def install_all(settings: Settings, log: Log = _noop, plan: Optional[Plan] = None) -> None:
     plan = plan or detect_plan()
-    for note in plan.notes:
+    for note in annotate(plan, settings).notes:
         log(note)
     install_program(settings, plan, log)
     run_setup(settings, plan, log)

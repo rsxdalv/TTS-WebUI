@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 from typing import Callable, Iterable, List, Optional
 
-from .installer import InstallError, program_env
+from .installer import InstallError, annotate, program_env
 from .platform_plan import Plan, detect_plan, recommended_staged
 from .settings import Settings
 
@@ -81,7 +81,7 @@ def build_service_args(settings: Settings, plan: Plan) -> List[str]:
 class ServiceManager:
     def __init__(self, settings: Settings, plan: Optional[Plan] = None, ports: Iterable[int] = PORTS):
         self.settings = settings
-        self.plan = plan or detect_plan()
+        self.plan = annotate(plan or detect_plan(), settings)
         self.ports = list(ports)
 
     def base_url(self) -> Optional[str]:

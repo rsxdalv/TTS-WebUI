@@ -18,7 +18,7 @@ LICENSE_NOTE = (
 def _status_text() -> str:
     s = load_settings()
     plan = detect_plan()
-    manager = ServiceManager(s, plan)
+    manager = ServiceManager(s, plan)  # adds the "Python environment" note to the plan
     lines = [
         f"Machine: {plan.system}/{plan.arch}, runtime plan: {plan.runtime}"
         + (f", GPU: {plan.gpu.name} ({plan.vram_gib:.1f} GiB)" if plan.gpu and plan.gpu.vram_bytes else ""),

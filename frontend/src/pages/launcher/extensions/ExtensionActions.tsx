@@ -16,7 +16,7 @@ export function ExtensionActions({ entry: e, store, showOpen = true, className }
   const open = showOpen ? openHref(e, store.audioCpp) : "";
   const blocked = blocker(e);
   return (
-    <div className={cn("flex shrink-0 flex-wrap justify-end gap-2", className)}>
+    <div className={cn("flex max-w-full shrink-0 flex-wrap justify-end gap-2", className)}>
       {open && (
         <Link className={buttonClass("secondary")} to={open}>
           Open

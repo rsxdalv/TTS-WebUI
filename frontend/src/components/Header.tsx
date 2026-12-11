@@ -279,13 +279,16 @@ const SlimBar = () => (
     >
       <MenuIcon className="h-4 w-4" />
     </button>
-    <span className="flex items-baseline gap-1.5">
+    <span className="flex shrink-0 items-baseline gap-1.5">
       <Link href="/" className="whitespace-nowrap text-xl font-bold">
         TTS WebUI
       </Link>
-      <VersionTag />
+      {/* a phone has no room for it beside the search button; the sidebar drawer shows it */}
+      <span className="max-[479px]:hidden">
+        <VersionTag />
+      </span>
     </span>
-    <SearchTrigger className="max-w-xs" />
+    <SearchTrigger className="min-w-0 max-w-xs flex-1" />
     <div className="ml-auto flex items-center gap-2">
       <button
         type="button"

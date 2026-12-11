@@ -43,7 +43,7 @@ export const LanguageFilter = ({
         list={list}
         placeholder="any language"
         aria-label="Language"
-        title="Pick a language, or type one: german, de, en_US"
+        title="Pick a language, or type one: german, de, en_US, multilingual"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

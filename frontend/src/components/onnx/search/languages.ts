@@ -33,3 +33,27 @@ export const languageName = (code: string): string => {
   }
   return lookUp(code.replace(/_/g, "-")) ?? code;
 };
+
+/** How many language chips a row shows before the rest become "+n". */
+const CHIPS = 3;
+
+/**
+ * What the language column shows for a model: up to three codes and how many more, whether to say "multilingual"
+ * (it speaks several but its name does not list them), and the full names for the tooltip.
+ */
+export const languageChips = (e: { language: string; languages?: string[]; multilingual?: boolean }) => {
+  // An older standalone server sends only `language`.
+  const codes = e.languages?.length ? e.languages : !e.multilingual && e.language ? [e.language] : [];
+  // One language with its region keeps it: en-US and en-GB are different voices.
+  const region = codes.length === 1 && /^[a-z]{2,3}_[A-Z]{2}$/.test(e.language);
+  const multilingual = !!e.multilingual && codes.length < 2;
+  const names = (region ? [e.language] : codes).map(languageName).join(", ");
+  return {
+    chips: region ? [e.language.replace("_", "-")] : codes.slice(0, CHIPS),
+    more: Math.max(0, codes.length - CHIPS),
+    multilingual,
+    title: multilingual
+      ? `Multilingual${names ? `, including ${names}` : " (the model's name does not list the languages)"}`
+      : names,
+  };
+};

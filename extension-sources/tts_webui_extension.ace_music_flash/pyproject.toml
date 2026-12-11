@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.ace_music_flash"
+version = "0.1.0"
+description = "ACE Music v1 Flash (open-source full-song generation) for TTS WebUI: installs and drives the upstream `acemusic` service."
+authors = [{name = "rsxdalv"}]
+requires-python = ">=3.9"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+]
+# Deliberately tiny: inference runs in the upstream `acemusic` program and the Python
+# environment it prepares with uv (torch>=2.14, vLLM or MLX), never in this venv.
+dependencies = [
+    "gradio",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.ace_music_flash"
+Upstream = "https://github.com/ACE-Music/ACE-Music-V1-Flash"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"tts_webui_extension.ace_music_flash" = ["ui/*.json", "ui/*.js"]
+
+[tool.setuptools.packages.find]
+namespaces = true
+include = ["tts_webui_extension*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

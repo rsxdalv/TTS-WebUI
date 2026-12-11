@@ -1,0 +1,23 @@
+{
+  "id": "ace-music-flash",
+  "name": "ACE Music v1 Flash",
+  "pkg": "tts_webui_extension.ace_music_flash",
+  "nav": {
+    "group": "Audio & music generation"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/ace_music_flash_generate",
+      "method": "POST",
+      "omit": [
+        "use_random_seed"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

@@ -1,7 +1,9 @@
 import React from "react";
+import { cn } from "../../lib/utils";
 import type { OnnxOptionField } from "../../functions/onnxRun";
+import { kit } from "../kit";
 
-const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
+const field = cn(kit.field, "w-full font-normal");
 
 /** One input per option of the chosen model; an empty one leaves the model's default. */
 export const OnnxOptions = ({
@@ -17,7 +19,7 @@ export const OnnxOptions = ({
     {fields.map((f) => {
       const value = values[f.name] ?? "";
       return (
-        <label key={f.name} className="flex flex-col gap-1">
+        <label key={f.name} className={cn("flex flex-col gap-1 text-sm font-semibold", kit.ink)}>
           {f.label}
           {f.type === "choice" ? (
             <select className={field} value={value} onChange={(e) => onChange(f.name, e.target.value)}>
@@ -40,7 +42,7 @@ export const OnnxOptions = ({
               onChange={(e) => onChange(f.name, e.target.value)}
             />
           )}
-          {f.hint && <span className="text-sm text-gray-600">{f.hint}</span>}
+          {f.hint && <span className={cn("text-xs font-normal", kit.muted)}>{f.hint}</span>}
         </label>
       );
     })}

@@ -1,14 +1,84 @@
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { UploadIcon } from "lucide-react";
 import { Template } from "../Template";
+import { cn } from "../../lib/utils";
 import { errorText, goGetJson } from "../../functions/goData";
+import { formatBytes } from "../../functions/formatBytes";
 import type { OnnxEngine } from "../../functions/onnxEngines";
 import { audioForOnnx, onnxOptionFields, onnxOptions, runOnnx, type OnnxResults, type OnnxRunShape } from "../../functions/onnxRun";
+import { Badge, Button, buttonClass, Card, kit, Notice, Page, Section } from "../kit";
 import { OnnxOptions } from "./OnnxOptions";
 
-const field = "border rounded-sm px-2 py-1 w-full bg-transparent";
-const primary = "rounded-sm px-3 py-1 bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50";
-const button = "border rounded-sm px-3 py-1 bg-gray-100 hover:bg-gray-200";
+/** The task to pick in the ONNX searcher to find a model for each page. */
+const SEARCH_FOR: Record<OnnxRunShape, string> = {
+  transcribe: "speech to text",
+  process: "noise removal or stem separation",
+  analyze: "voice activity, speaker or sound classification",
+  punctuate: "punctuation",
+};
+
+const heading = cn("text-sm font-semibold", kit.ink);
+
+/** A file picker that is also a drop target. The input stays reachable by keyboard: the label around it shows its focus. */
+const FileDrop = ({ file, onFile }: { file: File | null; onFile: (file: File | null) => void }) => {
+  const [over, setOver] = React.useState(false);
+  return (
+    <label
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        const dropped = e.dataTransfer.files?.[0];
+        if (dropped) onFile(dropped);
+      }}
+      className={cn(
+        "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center focus-within:outline-2 focus-within:outline-sky-600",
+        over || file
+          ? "border-sky-600 bg-sky-50 dark:border-sky-500 dark:bg-sky-950"
+          : "border-gray-400 bg-gray-50 hover:border-sky-600 dark:border-gray-600 dark:bg-gray-900",
+      )}
+    >
+      <input type="file" accept="audio/*" className="sr-only" aria-label="Audio file" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
+      <UploadIcon className={cn("h-6 w-6", kit.muted)} aria-hidden="true" />
+      {file ? (
+        <>
+          <span className={cn("break-all text-sm font-semibold", kit.ink)}>{file.name}</span>
+          <span className={cn("text-xs", kit.muted)}>{formatBytes(file.size)} · click or drop another file to replace it</span>
+        </>
+      ) : (
+        <>
+          <span className={cn("text-sm font-semibold", kit.ink)}>Drop an audio file here</span>
+          <span className={buttonClass("secondary")}>Choose a file</span>
+        </>
+      )}
+    </label>
+  );
+};
+
+/** Nothing to run: say what to get and where. */
+const NoModel = ({ shape, others }: { shape: OnnxRunShape; others: OnnxEngine[] }) => (
+  <Card stripe="warning" className="flex flex-col items-start gap-3 p-5">
+    <h2 className={cn("text-base font-semibold", kit.ink)}>No model for this is installed yet.</h2>
+    <p className={kit.prose}>
+      Find one in the ONNX searcher (task: {SEARCH_FOR[shape]}), install it, and come back to this page.
+    </p>
+    <div className="flex flex-wrap gap-2">
+      <Link className={buttonClass("primary", "md")} to="/onnx-search">
+        Find a model in the ONNX searcher
+      </Link>
+      {others.length > 0 && (
+        <Link className={buttonClass("secondary", "md")} to="/tools/installed">
+          Install {others.length === 1 ? others[0].name : `one of ${others.length} listed models`}
+        </Link>
+      )}
+    </div>
+  </Card>
+);
 
 /**
  * The page of one shape of ONNX model: pick an installed model, give it a file or
@@ -43,7 +113,8 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
       .catch((e) => setError(errorText(e)));
   }, []);
 
-  const mine = (engines ?? []).filter((e) => e.shape === shape && e.installed);
+  const ofShape = (engines ?? []).filter((e) => e.shape === shape);
+  const mine = ofShape.filter((e) => e.installed);
   const engine = mine.find((e) => e.package === params.get("model")) ?? mine[0];
   const takesText = shape === "punctuate";
   const fields = engine ? onnxOptionFields(engine) : [];
@@ -77,62 +148,90 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
 
   return (
     <Template title={title}>
-      <div className="flex flex-col gap-4 p-4 w-full max-w-3xl">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold">{title}</h1>
-          <p className="text-sm text-gray-600">
-            {blurb} Models are installed from the{" "}
-            <Link className="underline" to="/onnx-search">
-              Onnx searcher
-            </Link>
-            .
-          </p>
-        </header>
-        {engines && !engine && <p className="border rounded-sm p-3">No model for this is installed yet.</p>}
+      <Page
+        title={title}
+        description={blurb}
+        actions={
+          <Link className={buttonClass("secondary")} to="/onnx-search">
+            Get more models
+          </Link>
+        }
+      >
+        {!engines && !error && <p className={kit.prose}>Looking for installed models…</p>}
+        {engines && !engine && <NoModel shape={shape} others={ofShape} />}
         {engine && (
-          <section className="flex flex-col gap-4 border rounded-sm p-4">
-            <label className="flex flex-col gap-1">
-              Model
-              <select className={field} value={engine.package} onChange={(e) => setParams({ model: e.target.value }, { replace: true })}>
-                {mine.map((e) => (
-                  <option key={e.package} value={e.package}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {takesText ? (
-              <label className="flex flex-col gap-1">
-                Text
-                <textarea className={field} rows={6} value={text} onChange={(e) => setText(e.target.value)} />
+          <Section title="Input" count={`${mine.length} ${mine.length === 1 ? "model" : "models"} installed`} bodyClassName="gap-3">
+            <Card>
+              <label className={cn("flex flex-col gap-1", heading)}>
+                Model
+                <select
+                  className={cn(kit.field, "w-full font-normal")}
+                  value={engine.package}
+                  onChange={(e) => setParams({ model: e.target.value }, { replace: true })}
+                >
+                  {mine.map((e) => (
+                    <option key={e.package} value={e.package}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
               </label>
-            ) : (
-              <label className="flex flex-col gap-1">
-                Audio file
-                <input type="file" accept="audio/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              </label>
-            )}
-            <OnnxOptions
-              fields={fields}
-              values={mineValues}
-              onChange={(name, value) => setValues((all) => ({ ...all, [engine.package]: { ...all[engine.package], [name]: value } }))}
-            />
-            <div className="flex items-center gap-2">
-              <button className={primary} disabled={!ready} onClick={run}>
-                {busy ? "Running..." : "Run"}
-              </button>
-              {busy && (
-                <button className={button} onClick={() => abort.current?.abort()}>
-                  Cancel
-                </button>
+            </Card>
+            <Card className="flex flex-col gap-1">
+              {takesText ? (
+                <label className={cn("flex flex-col gap-1", heading)}>
+                  Text
+                  <textarea
+                    className={cn(kit.field, "w-full font-normal")}
+                    rows={6}
+                    placeholder="Type or paste text that has no punctuation"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                  />
+                </label>
+              ) : (
+                <>
+                  <span className={heading}>Audio file</span>
+                  <FileDrop file={file} onFile={setFile} />
+                </>
               )}
-              {note && <span className="text-sm text-amber-700">{note}</span>}
+            </Card>
+            {fields.length > 0 && (
+              <Card className="flex flex-col gap-3">
+                <OnnxOptions
+                  fields={fields}
+                  values={mineValues}
+                  onChange={(name, value) => setValues((all) => ({ ...all, [engine.package]: { ...all[engine.package], [name]: value } }))}
+                />
+              </Card>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="md" className="min-w-32" disabled={!ready} onClick={run}>
+                {busy ? "Running…" : "Run"}
+              </Button>
+              {busy && (
+                <Button size="md" onClick={() => abort.current?.abort()}>
+                  Cancel
+                </Button>
+              )}
+              {!ready && !busy && <span className={cn("text-sm", kit.muted)}>{takesText ? "Enter some text to run." : "Choose an audio file to run."}</span>}
+              {note && <Badge tone="warning" className="whitespace-normal">{note}</Badge>}
             </div>
-          </section>
+          </Section>
         )}
-        {error && <div className="text-red-600 wrap-break-word">{error}</div>}
-        {result && <section className="flex flex-col gap-2 border rounded-sm p-4">{children(result)}</section>}
-      </div>
+        {error && (
+          <Notice tone="danger" className="wrap-break-word" role="alert">
+            {error}
+          </Notice>
+        )}
+        {result && (
+          <Section title="Result">
+            <Card stripe="success" className="flex flex-col gap-3">
+              {children(result)}
+            </Card>
+          </Section>
+        )}
+      </Page>
     </Template>
   );
 };

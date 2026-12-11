@@ -1,5 +1,7 @@
 import React from "react";
 import { OnnxRunPage } from "../components/onnx/OnnxRunPage";
+import { Badge, kit } from "../components/kit";
+import { cn } from "../lib/utils";
 
 /** What is in a clip: stretches of speech, speakers, tags, languages (/onnx-analyze). */
 const OnnxAnalyzePage = () => (
@@ -7,27 +9,33 @@ const OnnxAnalyzePage = () => (
     {(r) => (
       <>
         {r.labels.length > 0 && (
-          <ul>
+          <ul className="flex flex-wrap gap-2">
             {r.labels.map((l) => (
               <li key={l.name}>
-                {l.name}
-                {l.score ? ` (${Math.round(l.score * 100)}%)` : ""}
+                <Badge tone="info" className="text-sm">
+                  {l.name}
+                  {l.score ? ` (${Math.round(l.score * 100)}%)` : ""}
+                </Badge>
               </li>
             ))}
           </ul>
         )}
         {r.segments.length > 0 && (
-          <ul className="font-mono text-sm">
+          <ul className={cn("divide-y divide-gray-300 rounded-md font-mono text-sm dark:divide-gray-700", kit.edge, kit.well, kit.ink)}>
             {r.segments.map((s, i) => (
-              <li key={i}>
-                {s.start.toFixed(2)} – {s.end.toFixed(2)} s {s.label} {s.text}
+              <li key={i} className="flex flex-wrap gap-x-3 px-3 py-1.5">
+                <span className={cn("tabular-nums", kit.muted)}>
+                  {s.start.toFixed(2)} – {s.end.toFixed(2)} s
+                </span>
+                {s.label && <span className="font-semibold">{s.label}</span>}
+                {s.text && <span>{s.text}</span>}
               </li>
             ))}
           </ul>
         )}
-        {!r.labels.length && !r.segments.length && <p>{r.text || "Nothing was found."}</p>}
-        <p className="text-sm text-gray-600">
-          {r.seconds.toFixed(1)} s, saved as <code>{r.folder}</code>.
+        {!r.labels.length && !r.segments.length && <p className={kit.prose}>{r.text || "Nothing was found."}</p>}
+        <p className={cn("text-sm", kit.muted)}>
+          {r.seconds.toFixed(1)} s, saved as <code className={kit.code}>{r.folder}</code>
         </p>
       </>
     )}

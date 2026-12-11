@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Entry, Result } from "../../../components/onnx/search/types";
 import { buildItems, discoveryOrder, filterItems, isHad } from "./items";
-import { SEARCH_TTL_MS, clearSearchCache, searchModels, searcherItems } from "./searcher";
+import { SEARCH_TTL_MS, audioCppSearchItems, clearSearchCache, searchModels, searcherItems } from "./searcher";
 
 const entry = (over: Partial<Entry> & { name: string }): Entry =>
   ({ origin: "sherpa-onnx", task: "tagging", runnable: true, pinned: false, ...over }) as Entry;
@@ -47,5 +47,18 @@ describe("the ONNX searcher in the catalog", () => {
     expect(filterItems(cards, { query: "", category: "", runtime: "", onlyNew: false, installed: true })).toHaveLength(0);
     const installed = [{ ...cards[0], builds: [{ package_name: "pkg.ced" } as never] }];
     expect(searcherItems([entry({ name: "ced-mini", package: "pkg.ced" })], installed)).toEqual([]);
+  });
+
+  it("lists an audio.cpp family the app cannot install, and leaves out one it offers", () => {
+    const fam = (family: string, offer: boolean, tasks = ["s2s"]) => ({
+      family,
+      name: family.toUpperCase(),
+      status: "supported",
+      tasks,
+      packages: [{ id: `${family}_x`, offer, size_mb: 63, why_not: offer ? undefined : "the app does not install this model" }],
+    });
+    const cards = audioCppSearchItems([fam("apollo", false), fam("ace_step", true, ["music"])]);
+    expect(cards.map((c) => [c.key, c.runtime, c.category, isHad(c)])).toEqual([["audiocpp-search:apollo", "audio.cpp", "audio-conversion", false]]);
+    expect(filterItems(cards, { query: "apollo", category: "", runtime: "audio.cpp", onlyNew: false, installed: false })).toHaveLength(1);
   });
 });

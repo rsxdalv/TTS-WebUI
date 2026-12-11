@@ -14,3 +14,9 @@ export const ToIntoCatalog = ({ installed = false }: { installed?: boolean }) =>
   const { search, hash } = useLocation();
   return <Navigate to={catalogTarget(search, hash, installed)} replace />;
 };
+
+/** An address that moved under /extensions/: the same page there, with its search and hash kept. */
+export const MovedTo = ({ to }: { to: string }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+};

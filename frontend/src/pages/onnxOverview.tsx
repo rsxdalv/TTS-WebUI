@@ -142,14 +142,14 @@ const OnnxOverview = () => {
             Speech and audio models run by a native ONNX runtime (sherpa-onnx) on the CPU, with no Python. The pinned model is
             installed on the <LauncherExtensionsLink text="launcher's Extensions page" />; any other from the sherpa-onnx
             catalog on the{" "}
-            <Link className={kit.link} to="/onnx-search">
+            <Link className={kit.link} to="/extensions/onnx-search">
               Onnx searcher
             </Link>
             . Open a model to run it.
           </>
         }
         actions={
-          <Link className={buttonClass("primary", "md")} to="/onnx-search">
+          <Link className={buttonClass("primary", "md")} to="/extensions/onnx-search">
             Find more models
           </Link>
         }

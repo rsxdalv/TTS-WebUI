@@ -1,5 +1,5 @@
 // ExtensionsView is the body of the Installed page (/tools/installed, scope "extensions") and of the Platforms page
-// (/tools/platforms, scope "platforms": what installs and engines run on, with the disk and system checks). The list,
+// (/extensions/platforms, scope "platforms": what installs and engines run on, with the disk and system checks). The list,
 // the operations and their progress are in ./extensions, which the merged catalog and Only Installed use too. The page
 // is the same on both ports; where this one cannot change something, its buttons are disabled and a notice says so once.
 import React, { useMemo, useState } from "react";
@@ -75,7 +75,7 @@ function ExtensionRow({ entry: e, store }: { entry: Ext; store: ExtensionsStore 
           {blocker(e) && !isPlatformEntry(e) && (
             <>
               {" · "}
-              <Link className={kit.link} to="/tools/platforms">
+              <Link className={kit.link} to="/extensions/platforms">
                 Platforms
               </Link>
             </>
@@ -197,11 +197,11 @@ export function ExtensionsView({ scope = "extensions", jump, onListed }: { scope
               description={ABOUT[group]}
               actions={
                 group === "ONNX" ? (
-                  <Link className={cn("text-xs", kit.link)} to="/onnx-search">
+                  <Link className={cn("text-xs", kit.link)} to="/extensions/onnx-search">
                     Find more in the ONNX searcher
                   </Link>
                 ) : group === "audio.cpp" ? (
-                  <Link className={cn("text-xs", kit.link)} to="/audiocpp-search">
+                  <Link className={cn("text-xs", kit.link)} to="/extensions/audiocpp-search">
                     Find more in the audio.cpp searcher
                   </Link>
                 ) : undefined

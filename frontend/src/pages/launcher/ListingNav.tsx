@@ -4,7 +4,7 @@ import { cn } from "../../lib/utils";
 
 const PAGES = [
   { to: "/extensions/catalog", label: "Catalog" },
-  { to: "/tools/platforms", label: "Platforms" },
+  { to: "/extensions/platforms", label: "Platforms" },
 ] as const;
 
 /** The pages that list extensions, as tabs: the current one is filled. */

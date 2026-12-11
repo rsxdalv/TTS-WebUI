@@ -11,13 +11,13 @@ const SECTIONS: { title: string; pages: ToolPage[] }[] = [
       {
         title: "Engines",
         description: "What runs the models: Python engines, OpenAI, ONNX and audio.cpp.",
-        href: "/engines",
+        href: "/extensions/engines",
         tags: ["Extensions"],
       },
       {
         title: "Platforms",
         description: "What they run on: the main Python environment, uv, ONNX and audio.cpp, the system checks and their disk.",
-        href: "/tools/platforms",
+        href: "/extensions/platforms",
         tags: ["Extensions"],
       },
       {

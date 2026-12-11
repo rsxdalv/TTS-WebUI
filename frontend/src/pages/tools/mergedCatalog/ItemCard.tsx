@@ -155,17 +155,24 @@ export function ItemCard({
   const { pages: addOnPages } = useExtState();
   const entry = item.builds.find((e) => e.package_name === picked) ?? defaultBuild(item);
   const model = (store.audioCpp as AudioCppListed[] | null)?.find((m) => m.package === entry?.package_name);
-  const had = item.search ? false : entry ? isInstalled(entry) : true;
-  const status = item.search ? null : entry ? (had ? statusOf(entry) : null) : item.page?.problem || item.addOn?.problem ? { label: "Not served", tone: "danger" as const } : { label: "Installed", tone: "success" as const };
+  const had = item.search || item.audioSearch ? false : entry ? isInstalled(entry) : true;
+  const status = item.search || item.audioSearch ? null : entry ? (had ? statusOf(entry) : null) : item.page?.problem || item.addOn?.problem ? { label: "Not served", tone: "danger" as const } : { label: "Installed", tone: "success" as const };
   const blocked = entry && !had ? blocker(entry) : undefined;
   const facts = [model?.size_mb ? sizeText(model.size_mb) : "", model?.license ?? ""].filter(Boolean).join(" · ");
 
   const action = () => {
+    if (item.audioSearch) {
+      return (
+        <Link className={cn("text-xs", kit.link)} to="/extensions/audiocpp-search">
+          In the searcher
+        </Link>
+      );
+    }
     if (item.search) {
       const e = item.search;
       return (
         <span className="flex items-center gap-2">
-          <Link className={cn("text-xs", kit.link)} to={`/onnx-search?q=${encodeURIComponent(e.name)}`}>
+          <Link className={cn("text-xs", kit.link)} to={`/extensions/onnx-search?q=${encodeURIComponent(e.name)}`}>
             In the searcher
           </Link>
           {e.runnable && !e.pinned && (
@@ -240,6 +247,12 @@ export function ItemCard({
       <p className={cn("line-clamp-3", kit.prose)} title={entry?.description ?? item.description}>
         {entry?.description ?? item.description}
       </p>
+      {item.audioSearch && (
+        <p className={cn("text-xs", kit.muted)}>
+          From the audio.cpp searcher (status upstream: {item.audioSearch.status}
+          {item.audioSearch.sizeMb ? `, ${sizeText(item.audioSearch.sizeMb)}` : ""}). Not installable in this app yet: {item.audioSearch.why}.
+        </p>
+      )}
       {item.search && (
         <p className={cn("text-xs", kit.muted)}>
           From the ONNX searcher ({item.search.origin}).{" "}
@@ -267,7 +280,7 @@ export function ItemCard({
         {blocked && (
           <p className={cn("text-xs", kit.muted)}>
             Needs {requirementText(blocked)} ·{" "}
-            <Link className={kit.link} to="/tools/platforms">
+            <Link className={kit.link} to="/extensions/platforms">
               Platforms
             </Link>
           </p>

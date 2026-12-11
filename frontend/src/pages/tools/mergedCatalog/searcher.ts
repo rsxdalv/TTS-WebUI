@@ -100,3 +100,76 @@ export function searcherItems(found: Entry[], have: CatalogItem[]): CatalogItem[
       search: e,
     }));
 }
+
+// ---- the audio.cpp searcher ----
+
+/** A family of /api/go-data/audiocpp-search/models: only what the catalog uses. */
+export type AudioCppFamily = {
+  family: string;
+  name: string;
+  description?: string;
+  status: string;
+  tasks: string[];
+  license?: string;
+  packages: { id: string; offer: boolean; why_not?: string; size_mb: number }[];
+};
+
+export const AUDIOCPP_SERVER = "/api/go-data/audiocpp-search";
+
+const familyCache = new Map<string, { at: number; items: AudioCppFamily[]; error: string }>();
+
+/** The audio.cpp searcher's families for a text, cached like searchModels. Never rejects. */
+export async function searchAudioCpp(
+  text: string,
+  opts: { now?: () => number; get?: (url: string) => Promise<{ items: AudioCppFamily[] }> } = {},
+): Promise<{ items: AudioCppFamily[]; error: string }> {
+  const q = norm(text);
+  if ([...q].length < MIN_SEARCH) return { items: [], error: "" };
+  const now = opts.now ?? Date.now;
+  const known = familyCache.get(q);
+  if (known && now() - known.at < (known.error ? FAILED_TTL_MS : SEARCH_TTL_MS)) return known;
+  const url = `${AUDIOCPP_SERVER}/models?${new URLSearchParams({ q, limit: String(SEARCH_LIMIT) })}`;
+  const done = await (opts.get ?? ((u: string) => getJson<{ items: AudioCppFamily[] }>(u)))(url).then(
+    (r) => ({ at: now(), items: r.items ?? [], error: "" }),
+    (e) => ({ at: now(), items: [] as AudioCppFamily[], error: e instanceof Error ? e.message : String(e) }),
+  );
+  familyCache.set(q, done);
+  return done;
+}
+
+const AUDIOCPP_CATEGORY: Record<string, CategoryId> = {
+  tts: "text-to-speech",
+  asr: "speech-to-text",
+  music: "audio-music-generation",
+  sfx: "audio-music-generation",
+  vc: "audio-conversion",
+  sep: "audio-conversion",
+  s2s: "audio-conversion",
+};
+
+/**
+ * Cards for the audio.cpp families the searcher lists and the app cannot install. A family with a package the app
+ * offers is already a card of the list (its models are extensions), so it is left out.
+ */
+export function audioCppSearchItems(found: AudioCppFamily[]): CatalogItem[] {
+  return found
+    .filter((f) => !f.packages.some((p) => p.offer))
+    .map((f) => {
+      const sizes = f.packages.map((p) => p.size_mb).filter(Boolean);
+      return {
+        key: `audiocpp-search:${f.family}`,
+        name: f.name,
+        description: f.description ?? "",
+        runtime: "audio.cpp" as const,
+        category: f.tasks.map((t) => AUDIOCPP_CATEGORY[t]).find(Boolean) ?? "other",
+        builds: [],
+        audioSearch: {
+          family: f.family,
+          status: f.status,
+          why: f.packages.find((p) => p.why_not)?.why_not ?? "the app does not install this model",
+          tasks: f.tasks,
+          sizeMb: sizes.length ? Math.min(...sizes) : 0,
+        },
+      };
+    });
+}

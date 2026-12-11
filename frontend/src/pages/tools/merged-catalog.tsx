@@ -21,7 +21,7 @@ import {
 } from "../launcher/extensions";
 import { InstallLog } from "../../components/onnx/search/InstallLog";
 import { useInstalls } from "../../components/onnx/search/useInstalls";
-import { MIN_SEARCH, searchModels, searcherItems } from "./mergedCatalog/searcher";
+import { MIN_SEARCH, audioCppSearchItems, searchAudioCpp, searchModels, searcherItems } from "./mergedCatalog/searcher";
 import type { Entry as SearchEntry } from "../../components/onnx/search/types";
 import { CatalogSource } from "./mergedCatalog/CatalogSource";
 import { AboutOnlyCard, ItemCard } from "./mergedCatalog/ItemCard";
@@ -49,8 +49,8 @@ const NOTHING: Filters = { query: "", category: "", runtime: "", onlyNew: false,
 export const ADD_FROM_JSON_ID = "add-from-json";
 
 const ELSEWHERE = [
-  { to: "/onnx-search", title: "ONNX searcher", text: "Thousands of speech and audio models from sherpa-onnx and Hugging Face." },
-  { to: "/audiocpp-search", title: "audio.cpp searcher", text: "GGUF models for the audio.cpp runtime." },
+  { to: "/extensions/onnx-search", title: "ONNX searcher", text: "Thousands of speech and audio models from sherpa-onnx and Hugging Face." },
+  { to: "/extensions/audiocpp-search", title: "audio.cpp searcher", text: "GGUF models for the audio.cpp runtime." },
 ];
 
 const Grid = ({
@@ -97,20 +97,20 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
   const refused = privileges !== null && !privileges.allowed;
   const installs = useInstalls((m) => window.alert(m));
   // a typed search also asks the ONNX searcher (cached for ten minutes: searcher.ts); what it finds is listed with the rest
-  const [fromSearcher, setFromSearcher] = useState<{ error: string; items: SearchEntry[] }>({ error: "", items: [] });
+  const [fromSearcher, setFromSearcher] = useState<{ error: string; items: SearchEntry[]; audio: CatalogItem[] }>({ error: "", items: [], audio: [] });
   const [asking, setAsking] = useState(false);
   const typed = filters.query;
   useEffect(() => {
     let alive = true;
     if ([...typed.trim()].length < MIN_SEARCH) {
-      setFromSearcher({ error: "", items: [] });
+      setFromSearcher({ error: "", items: [], audio: [] });
       return;
     }
     setAsking(true);
     const t = setTimeout(() => {
-      void searchModels(typed).then((r) => {
+      void Promise.all([searchModels(typed), searchAudioCpp(typed)]).then(([r, a]) => {
         if (!alive) return;
-        setFromSearcher(r);
+        setFromSearcher({ items: r.items, error: r.error || a.error, audio: audioCppSearchItems(a.items) });
         setAsking(false);
       });
     }, 350);
@@ -125,8 +125,8 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
   };
   const items = useMemo(() => {
     const base = withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries), store.audioCpp);
-    return discoveryOrder([...base, ...searcherItems(fromSearcher.items, base)]);
-  }, [store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries, fromSearcher.items]);
+    return discoveryOrder([...base, ...searcherItems(fromSearcher.items, base), ...fromSearcher.audio]);
+  }, [store.entries, store.audioCpp, addOns.items, pages.items, catalogEntries, fromSearcher.items, fromSearcher.audio]);
   const found = filterItems(items, filters);
   const categories = countBy(items, filters, "category");
   const runtimes = countBy(items, filters, "runtime");
@@ -258,7 +258,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
       )}
       {(asking || fromSearcher.error) && (
         <p className={cn("text-xs", kit.muted)} data-testid="searcher-status">
-          {asking ? "Asking the ONNX searcher…" : `The ONNX searcher could not be asked: ${fromSearcher.error}`}
+          {asking ? "Asking the searchers…" : `A searcher could not be asked: ${fromSearcher.error}`}
         </p>
       )}
       <OperationDialog store={store} />

@@ -1,6 +1,6 @@
 import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { ToIntoCatalog } from "./pages/tools/ToIntoCatalog";
+import { MovedTo, ToIntoCatalog } from "./pages/tools/ToIntoCatalog";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 import { RegisteredPage } from "./ext-host/RegisteredPage";
 import { LEGACY_MODEL_PAGES } from "./functions/legacyModelPages";
@@ -156,12 +156,12 @@ export const AppRoutes = () => (
       <Route path="/audiocpp/:model" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
-      <Route path="/onnx-search" element={<OnnxSearch />} />
+      <Route path="/extensions/onnx-search" element={<OnnxSearch />} />
       <Route path="/onnx-transcribe" element={<OnnxTranscribe />} />
       <Route path="/onnx-process" element={<OnnxProcess />} />
       <Route path="/onnx-analyze" element={<OnnxAnalyze />} />
       <Route path="/onnx-punctuate" element={<OnnxPunctuate />} />
-      <Route path="/audiocpp-search" element={<AudioCppSearch />} />
+      <Route path="/extensions/audiocpp-search" element={<AudioCppSearch />} />
       <Route path="/audiocpp-process" element={<AudioCppProcess />} />
       <Route path="/audiocpp-ui" element={<AudioCppStudios />} />
       <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
@@ -169,15 +169,19 @@ export const AppRoutes = () => (
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
       <Route path="/about" element={<Navigate to="/extensions/catalog" replace />} />
       <Route path="/about/:family" element={<ModelAbout />} />
-      <Route path="/engines" element={<EnginesOverview />} />
+      <Route path="/extensions/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/react" element={<Navigate to="/python" replace />} />
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/installed" element={<ToIntoCatalog installed />} />
-      <Route path="/tools/platforms" element={<ToolsPlatforms />} />
+      <Route path="/extensions/platforms" element={<ToolsPlatforms />} />
       <Route path="/tools/only-installed" element={<ToIntoCatalog installed />} />
       <Route path="/extensions/catalog" element={<ToolsMergedCatalog />} />
       <Route path="/tools/merged-catalog" element={<ToIntoCatalog />} />
+      <Route path="/engines" element={<MovedTo to="/extensions/engines" />} />
+      <Route path="/tools/platforms" element={<MovedTo to="/extensions/platforms" />} />
+      <Route path="/onnx-search" element={<MovedTo to="/extensions/onnx-search" />} />
+      <Route path="/audiocpp-search" element={<MovedTo to="/extensions/audiocpp-search" />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<Navigate to="/add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

@@ -3,7 +3,8 @@ package modelcatalog
 import "sort"
 
 // sortEntries orders hits in place by a sort key: name (also for an unknown
-// key), size, -size, downloads, likes, updated.
+// key) and -name (Z first), size (smallest first) and -size, downloads (most
+// first) and -downloads, updated (newest first) and -updated, likes.
 func sortEntries(hit []Entry, key string) {
 	// an unknown size sorts after every known one, both ways
 	bySize := func(desc bool) func(a, b Entry) bool {
@@ -31,13 +32,23 @@ func sortEntries(hit []Entry, key string) {
 		}
 		return a.Name < b.Name
 	}
+	// an unknown date sorts after every known one, both ways
+	oldest := func(a, b Entry) bool {
+		if a.Updated.IsZero() || b.Updated.IsZero() {
+			return !a.Updated.IsZero() && b.Updated.IsZero()
+		}
+		return a.Updated.Before(b.Updated)
+	}
 	less := map[string]func(a, b Entry) bool{
-		"name":      byName,
-		"size":      bySize(false),
-		"-size":     bySize(true),
-		"downloads": func(a, b Entry) bool { return a.Downloads > b.Downloads },
-		"likes":     func(a, b Entry) bool { return a.Likes > b.Likes },
-		"updated":   func(a, b Entry) bool { return a.Updated.After(b.Updated) },
+		"name":       byName,
+		"-name":      func(a, b Entry) bool { return byName(b, a) },
+		"size":       bySize(false),
+		"-size":      bySize(true),
+		"downloads":  func(a, b Entry) bool { return a.Downloads > b.Downloads },
+		"-downloads": func(a, b Entry) bool { return a.Downloads < b.Downloads },
+		"likes":      func(a, b Entry) bool { return a.Likes > b.Likes },
+		"updated":    func(a, b Entry) bool { return a.Updated.After(b.Updated) },
+		"-updated":   oldest,
 	}[key]
 	if less == nil {
 		less = byName

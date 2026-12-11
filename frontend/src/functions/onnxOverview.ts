@@ -1,4 +1,4 @@
-import { familyTitle, type OnnxEngine, type OnnxShape } from "./onnxEngines";
+import { familyTitle, onnxHref, type OnnxEngine, type OnnxShape } from "./onnxEngines";
 
 /** One family of the overview (Kitten, Piper, ...): its models by language. */
 export type OnnxFamilyGroup = {
@@ -51,4 +51,10 @@ export const onnxGroups = (engines: OnnxEngine[]): OnnxFamilyGroup[] => {
         total: list.length,
       };
     });
+};
+
+/** Where a family's Open button goes: the page of its first installed model; nothing while none is installed. */
+export const familyOpenHref = (g: OnnxFamilyGroup): string | undefined => {
+  const first = g.languages.flatMap((l) => l.engines).find((e) => e.installed);
+  return first && onnxHref(first);
 };

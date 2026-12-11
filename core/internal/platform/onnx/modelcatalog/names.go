@@ -105,13 +105,17 @@ var (
 	isoDateRe      = regexp.MustCompile(`(^|[-_])(20\d\d-\d{1,2}-\d{1,2})`)
 	plainDateRe    = regexp.MustCompile(`^20\d\d[01]\d[0-3]\d$`)
 	underVersionRe = regexp.MustCompile(`(^|[-_])([vV]\d+)_(\d+)`)
-	dotMarkRe      = regexp.MustCompile(`\.(int8|fp16|fp32|en)($|[-_])`)
-	regionRe       = regexp.MustCompile(`(^|[-_])([a-z]{2})[-_]([A-Z]{2})($|[-_])`)
-	precisionRe    = regexp.MustCompile(`^(int4|int8|uint8|fp16|fp32|q4|q8|q4f16|bnb4|quantized)$`)
-	sizeCountRe    = regexp.MustCompile(`^\d+(\.\d+)?[mb]$`) // 82m, 0.6b, 20M parameters
-	versionWordRe  = regexp.MustCompile(`^v\d+(\.\d+)*$`)
-	buildRe        = regexp.MustCompile(`^(\d+ms|mobile|\d{4,6}|\d+k|\d+khz|vocab\d+)$`)
-	dpdfnetRe      = regexp.MustCompile(`^dpdfnet(\d+)$`)
+	// A version whose point became a separator: segmentation-3-0, gamma_0_25.
+	// Only these two shapes: ast-10-10 and test-10-7 are two numbers.
+	pointZeroRe   = regexp.MustCompile(`(^|[-_])([1-9])[-_]0($|[-_])`)
+	gammaRe       = regexp.MustCompile(`(gamma[-_])(\d+)_(\d+)`)
+	dotMarkRe     = regexp.MustCompile(`\.(int8|fp16|fp32|en)($|[-_])`)
+	regionRe      = regexp.MustCompile(`(^|[-_])([a-z]{2})[-_]([A-Z]{2})($|[-_])`)
+	precisionRe   = regexp.MustCompile(`^(int4|int8|uint8|fp16|fp32|q4|q8|q4f16|bnb4|quantized)$`)
+	sizeCountRe   = regexp.MustCompile(`^\d+(\.\d+)?[mb]$`) // 82m, 0.6b, 20M parameters
+	versionWordRe = regexp.MustCompile(`^v\d+(\.\d+)*$`)
+	buildRe       = regexp.MustCompile(`^(\d+ms|mobile|\d{4,6}|\d+k|\d+khz|vocab\d+)$`)
+	dpdfnetRe     = regexp.MustCompile(`^dpdfnet(\d+)$`)
 )
 
 // sizeWords name how big or how good a build is.
@@ -180,6 +184,8 @@ func readName(name, language string, keepLanguages bool) modelName {
 	}
 	name = isoDateRe.ReplaceAllString(name, "$1")
 	name = underVersionRe.ReplaceAllString(name, "$1$2.$3")
+	name = pointZeroRe.ReplaceAllString(name, "$1$2.0$3")
+	name = gammaRe.ReplaceAllString(name, "$1$2.$3")
 	name = dotMarkRe.ReplaceAllString(name, "-$1$2")
 	name = regionRe.ReplaceAllString(name, "$1$2~~$3$4")
 	name = joinPhrases(name)

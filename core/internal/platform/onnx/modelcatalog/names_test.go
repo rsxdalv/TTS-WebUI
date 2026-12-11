@@ -40,6 +40,7 @@ func TestDescribeName(t *testing.T) {
 		{"sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09.tar.bz2", "SenseVoice (zh/en/ja/ko/yue)", "int8, 2025-09-09"},
 		{"sherpa-onnx-nemo-ctc-giga-am-v2-russian-2025-04-19.tar.bz2", "NeMo CTC GigaAM (Russian)", "v2, 2025-04-19"},
 		{"sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-int8-2026-06-05.tar.bz2", "X-ASR streaming Zipformer transducer (zh/en)", "160ms, int8, 2026-06-05"},
+		{"sherpa-onnx-pyannote-segmentation-3-0.tar.bz2", "Pyannote segmentation 3.0", ""},
 		{"silero_vad_v5.onnx", "Silero VAD", "v5"},
 		{"fire_red_vad.int8.onnx", "FireRed VAD", "int8"},
 		{"dpdfnet2_48khz_hr.onnx", "DPDFNet HR", "2, 48khz"},
@@ -55,6 +56,8 @@ func TestDescribeName(t *testing.T) {
 		{"istupakov/parakeet-tdt-0.6b-v3-onnx", "Parakeet TDT", "0.6b v3"},
 		{"xezpeleta/parakeet-tdt-0.6b-v3-basque-onnx-asr", "Parakeet TDT basque ASR", "0.6b v3"},
 		{"speaches-ai/piper-en_US-amy-low", "Piper en_US amy", "low"},
+		{"neongeckocom/stt_fr_citrinet_512_gamma_0_25", "STT fr Citrinet 512 gamma 0.25", ""},
+		{"Xenova/ast-finetuned-audioset-10-10-0.4593", "Ast finetuned audioset 10 10 0.4593", ""},
 		{"someone/tiny-onnx", "Tiny-onnx", ""},
 	} {
 		if e := describedRepo(c.id); e.Title != c.title || e.VariantLabel != c.label {

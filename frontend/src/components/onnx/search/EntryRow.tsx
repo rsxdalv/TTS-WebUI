@@ -4,7 +4,7 @@ import { LicenseCell } from "./LicenseCell";
 import { NameCell } from "./NameCell";
 import { RowActions } from "./RowActions";
 import { SizeCell } from "./SizeCell";
-import { muted, tableRow } from "./styles";
+import { muted, tableRow, tableVariantRow } from "./styles";
 import { TaskCell } from "./TaskCell";
 import type { Entry, RowContext } from "./types";
 
@@ -20,13 +20,13 @@ export const EntryRow = ({
   variant?: boolean;
   toggle?: React.ReactNode;
 }) => (
-  <tr className={tableRow}>
+  <tr className={variant ? `${tableRow} ${tableVariantRow}` : tableRow}>
     <NameCell entry={e} variant={variant} toggle={toggle} />
     <TaskCell entry={e} />
     <LanguageCell entry={e} />
     <LicenseCell entry={e} />
     <SizeCell entry={e} />
-    <td className="pr-3 text-right">{e.downloads}</td>
+    <td className="pr-3 text-right tabular-nums">{e.downloads}</td>
     <td className="pr-3" title={e.run_note ?? ""}>
       {e.engine ?? <span className={muted}>not yet</span>}
     </td>

@@ -1,7 +1,7 @@
 import React from "react";
 import { XIcon } from "lucide-react";
 import { languageName } from "./labels";
-import { field, muted } from "./styles";
+import { clearButton, field } from "./styles";
 import type { Facets } from "./types";
 
 /**
@@ -38,7 +38,7 @@ export const LanguageFilter = ({ value, onChange, facets }: { value: string; onC
         onChange={(e) => onChange(e.target.value)}
       />
       {value && (
-        <button type="button" className={`absolute right-1.5 ${muted}`} aria-label="Clear language" title="Clear" onClick={() => onChange("")}>
+        <button type="button" className={clearButton} aria-label="Clear language" title="Clear" onClick={() => onChange("")}>
           <XIcon className="h-3.5 w-3.5" />
         </button>
       )}

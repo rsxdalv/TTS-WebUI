@@ -1,11 +1,13 @@
 import { Download, Files, Pin, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { onnxModelHref } from "../../../functions/onnxRun";
-import { button } from "./styles";
+import { button, buttonPrimary } from "./styles";
 import type { Entry, RowContext } from "./types";
 
 /** A button with an icon beside its label. */
-const action = `${button} inline-flex items-center gap-1`;
+const layout = "inline-flex items-center gap-1";
+const action = `${button} ${layout}`;
+const primaryAction = `${buttonPrimary} ${layout}`;
 const icon = "size-3.5 shrink-0";
 
 /** The last cell of a row: Open and Remove for an installed model, Install for one that can be, and Files / Pin snippet. */
@@ -32,7 +34,7 @@ export const RowActions = ({ entry: e, ctx }: { entry: Entry; ctx: RowContext })
           </>
         ) : e.runnable && !e.pinned ? (
           <button
-            className={action}
+            className={primaryAction}
             disabled={ctx.installing || refused}
             title={refused ? "Installing is done on the control port" : ""}
             onClick={() => ctx.onInstall(e)}

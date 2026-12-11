@@ -1,5 +1,5 @@
 import type { Detail } from "./detail";
-import { button, panel } from "./styles";
+import { button, codeBlock, panel } from "./styles";
 
 /** The pin snippet or the file list of one entry. */
 export const DetailPanel = ({ detail, onClose }: { detail: Detail | null; onClose: () => void }) => {
@@ -7,7 +7,7 @@ export const DetailPanel = ({ detail, onClose }: { detail: Detail | null; onClos
   return (
     <div className={panel}>
       <div className="flex gap-2 items-center">
-        <b className="break-all">{detail.name}</b>
+        <b className="mr-auto break-all">{detail.name}</b>
         <button className={button} onClick={() => navigator.clipboard?.writeText(detail.text)}>
           Copy
         </button>
@@ -15,7 +15,7 @@ export const DetailPanel = ({ detail, onClose }: { detail: Detail | null; onClos
           Close
         </button>
       </div>
-      <pre className="text-xs overflow-auto max-h-96">{detail.text}</pre>
+      <pre className={`${codeBlock} max-h-96`}>{detail.text}</pre>
     </div>
   );
 };

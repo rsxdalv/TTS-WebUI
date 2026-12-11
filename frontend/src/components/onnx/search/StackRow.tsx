@@ -1,7 +1,7 @@
 import React from "react";
 import { ChevronRightIcon } from "lucide-react";
 import { EntryRow } from "./EntryRow";
-import { muted } from "./styles";
+import { stackToggle } from "./styles";
 import type { Entry, RowContext } from "./types";
 
 /** Whether the page asks the catalog to stack builds of one model (stack=true). */
@@ -27,7 +27,7 @@ export const StackRow = ({ entry, ctx }: { entry: Entry; ctx: RowContext }) => {
         toggle={
           <button
             type="button"
-            className={`mr-1.5 inline-flex items-center gap-0.5 whitespace-nowrap rounded-sm border pl-0.5 pr-1 align-middle text-xs tabular-nums ${muted}`}
+            className={stackToggle}
             aria-expanded={open}
             aria-label={label}
             title={label}

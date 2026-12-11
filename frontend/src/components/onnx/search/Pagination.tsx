@@ -28,7 +28,7 @@ export const Pagination = ({ page, pageSize, total, onPage, onPageSize }: Pagina
   if (total <= PAGE_SIZES[0]) return null;
 
   return (
-    <nav aria-label="Result pages" className={`${prose} flex flex-wrap items-center gap-3`}>
+    <nav aria-label="Result pages" className={`${prose} flex flex-wrap items-center gap-3 pt-1`}>
       <button type="button" className={button} disabled={page <= 0} onClick={() => onPage(page - 1)}>
         Previous
       </button>

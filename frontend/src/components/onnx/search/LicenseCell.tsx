@@ -2,7 +2,7 @@ import React from "react";
 import { ExternalLinkIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { licenseInfo, SHERPA_DOCS, sourcePage } from "./licenses";
-import { link, muted } from "./styles";
+import { detailTrigger, link, muted, popover } from "./styles";
 import type { Entry } from "./types";
 
 const Out = ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -28,13 +28,13 @@ export const LicenseCell = ({ entry }: { entry: Entry }) => {
         <PopoverTrigger asChild>
           <button
             type="button"
-            className={`text-left underline decoration-dotted underline-offset-2 ${info ? "" : muted}`}
+            className={`${detailTrigger} ${info ? "" : muted}`}
             title="License details"
           >
             {info ? info.name : "not listed"}
           </button>
         </PopoverTrigger>
-        <PopoverContent className="w-72 flex flex-col gap-2 text-sm">
+        <PopoverContent className={popover}>
           <b>{info ? info.name : "No license listed"}</b>
           {note && <p>{note}</p>}
           {info?.url && <Out href={info.url}>{info.urlLabel ?? "License text"}</Out>}

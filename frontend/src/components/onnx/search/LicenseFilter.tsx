@@ -1,7 +1,7 @@
 import React from "react";
 import { XIcon } from "lucide-react";
 import { licenseName } from "./licenses";
-import { field, muted } from "./styles";
+import { clearButton, field } from "./styles";
 import type { Facets } from "./types";
 
 /** The license choices of the catalog, the most common first, each with its name and how many models have it. */
@@ -26,7 +26,7 @@ export const LicenseFilter = ({ value, onChange, facets }: { value: string; onCh
         onChange={(e) => onChange(e.target.value)}
       />
       {value && (
-        <button type="button" className={`absolute right-1.5 ${muted}`} aria-label="Clear license" title="Clear" onClick={() => onChange("")}>
+        <button type="button" className={clearButton} aria-label="Clear license" title="Clear" onClick={() => onChange("")}>
           <XIcon className="h-3.5 w-3.5" />
         </button>
       )}

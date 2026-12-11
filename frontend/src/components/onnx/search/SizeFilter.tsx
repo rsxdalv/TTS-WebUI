@@ -1,4 +1,4 @@
-import { field, muted } from "./styles";
+import { errorColor, field, muted, pill, pillOn } from "./styles";
 
 /** Cut points in MB that split the sized (sherpa-onnx) models into useful shares: most are under 200. */
 const PRESETS = [
@@ -9,17 +9,13 @@ const PRESETS = [
   { label: "Over 500 MB", min: "500", max: "" },
 ];
 
-const pill = "rounded-full border px-2.5 py-0.5 text-sm";
-const pillOff = "hover:bg-gray-100 dark:hover:bg-gray-800";
-const pillOn = "border-sky-600 bg-sky-600 text-white";
-
 /** The size filter. `min` and `max` are megabytes as text, "" = no bound; both are sent to the catalog (min_mb=, max_mb=). */
 export const SizeFilter = ({ min, max, onChange }: { min: string; max: string; onChange: (min: string, max: string) => void }) => {
   const bounded = Number(min) > 0 || Number(max) > 0;
   const backwards = Number(min) > 0 && Number(max) > 0 && Number(min) > Number(max);
   const bound = (value: string, placeholder: string, label: string, set: (v: string) => void) => (
     <input
-      className={`${field} w-20 text-sm`}
+      className={`${field} w-20`}
       placeholder={placeholder}
       aria-label={label}
       inputMode="numeric"
@@ -29,12 +25,12 @@ export const SizeFilter = ({ min, max, onChange }: { min: string; max: string; o
     />
   );
   return (
-    <div role="group" aria-label="Size" className="flex basis-full flex-wrap items-center gap-1.5">
+    <div role="group" aria-label="Size" className="flex flex-wrap items-center gap-1.5">
       <span className="text-sm">Size</span>
       {PRESETS.map((p) => {
         const on = p.min === min && p.max === max;
         return (
-          <button key={p.label} type="button" aria-pressed={on} className={`${pill} ${on ? pillOn : pillOff}`} onClick={() => onChange(p.min, p.max)}>
+          <button key={p.label} type="button" aria-pressed={on} className={on ? pillOn : pill} onClick={() => onChange(p.min, p.max)}>
             {p.label}
           </button>
         );
@@ -43,7 +39,7 @@ export const SizeFilter = ({ min, max, onChange }: { min: string; max: string; o
       <span className={muted}>–</span>
       {bound(max, "max MB", "Largest size in MB", (v) => onChange(min, v))}
       {backwards ? (
-        <span className="text-sm text-red-600">The minimum is larger than the maximum.</span>
+        <span className={`text-sm ${errorColor}`}>The minimum is larger than the maximum.</span>
       ) : bounded ? (
         <span className={`text-sm ${muted}`}>Models with no listed size (Hugging Face) are hidden.</span>
       ) : null}

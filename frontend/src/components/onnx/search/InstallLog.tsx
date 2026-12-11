@@ -1,6 +1,6 @@
 import React from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { button, errorColor, okColor, panel } from "./styles";
+import { button, codeBlock, errorColor, okColor, panel } from "./styles";
 import type { Install } from "./types";
 
 const STATE: Record<Install["state"], { text: string; color: string }> = {
@@ -37,7 +37,7 @@ export const InstallLog = ({ install, onCancel, onClose }: { install: Install | 
     <div
       role="dialog"
       aria-label="Install log"
-      className={`${panel} fixed bottom-4 right-4 z-50 w-[28rem] max-w-[calc(100vw-2rem)] bg-white shadow-lg dark:bg-gray-900`}
+      className={`${panel} fixed bottom-4 right-4 z-50 w-[28rem] max-w-[calc(100vw-2rem)] shadow-lg`}
     >
       <div className="flex gap-2 items-center text-sm">
         <b className="min-w-0 flex-1 truncate" title={title}>
@@ -60,7 +60,7 @@ export const InstallLog = ({ install, onCancel, onClose }: { install: Install | 
         )}
       </div>
       {!collapsed && (
-        <pre ref={log} className="text-xs overflow-auto max-h-48 whitespace-pre-wrap break-words">
+        <pre ref={log} className={`${codeBlock} max-h-48 whitespace-pre-wrap break-words`}>
           {install.lines.join("\n")}
         </pre>
       )}

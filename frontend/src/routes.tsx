@@ -68,7 +68,6 @@ const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
-const AboutIndex = lazy(() => import("./pages/aboutIndex"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginesOverview = lazy(() => import("./pages/engines/overview"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
@@ -168,7 +167,7 @@ export const AppRoutes = () => (
       <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
-      <Route path="/about" element={<AboutIndex />} />
+      <Route path="/about" element={<Navigate to="/tools/merged-catalog" replace />} />
       <Route path="/about/:family" element={<ModelAbout />} />
       <Route path="/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />

@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Card, buttonClass, kit, type Tone } from "../../../components/kit";
+import { fetchAbout } from "../../../about/library";
+import { familyAboutHref } from "../../../data/families";
 import { useExtState } from "../../../ext-host/registry";
 import { cn } from "../../../lib/utils";
 import {
@@ -34,6 +36,50 @@ const RUNTIME_LABEL: Record<Runtime, string> = {
 };
 
 const sizeText = (mb: number) => (mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${Math.round(mb)} MB`);
+
+/** The way to the About page(s) of a card's model: the first is just "About", another says whose it is. */
+const AboutLinks = ({ item }: { item: CatalogItem }) => (
+  <>
+    {item.about?.map((a, n) => (
+      <Link key={a.id} className={cn("text-xs", kit.link)} to={familyAboutHref(a.id)} aria-label={`About ${a.title}`}>
+        {n === 0 ? "About" : `About ${a.title}`}
+      </Link>
+    ))}
+  </>
+);
+
+/** A model with an About page and nothing to install yet: its name, what it is, and where to read about it. */
+export function AboutOnlyCard({ item, showCategory }: { item: CatalogItem; showCategory?: boolean }) {
+  const id = item.about?.[0]?.id ?? "";
+  const [tagline, setTagline] = useState(item.description);
+  useEffect(() => {
+    let alive = true;
+    void fetchAbout(id).then((r) => {
+      if (alive && r.ok) setTagline(r.about.tagline);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  return (
+    <Card className="flex h-full flex-col gap-2" data-testid={`catalog-item-${item.key}`}>
+      <h3 className={cn("min-w-0 break-words font-semibold leading-snug", kit.ink)}>{item.name}</h3>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge>Not in the app yet</Badge>
+        {showCategory && <Badge>{categoryLabel(item.category)}</Badge>}
+      </div>
+      {tagline && (
+        <p className={cn("line-clamp-3", kit.prose)} title={tagline}>
+          {tagline}
+        </p>
+      )}
+      <div className="mt-auto flex justify-end border-t border-gray-200 pt-2 dark:border-gray-700">
+        <AboutLinks item={item} />
+      </div>
+    </Card>
+  );
+}
 
 /** One thing to get: what it is, what runs it, and the one thing to do with it (Install, or Open if you have it). */
 export function ItemCard({ item, store, showCategory }: { item: CatalogItem; store: ExtensionsStore; showCategory?: boolean }) {
@@ -95,7 +141,7 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
         {status && <Badge tone={status.tone}>{status.label}</Badge>}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge tone={RUNTIME_TONE[item.runtime]}>{RUNTIME_LABEL[item.runtime]}</Badge>
+        <Badge tone={RUNTIME_TONE[item.runtime as Runtime]}>{RUNTIME_LABEL[item.runtime as Runtime]}</Badge>
         {showCategory && <Badge>{categoryLabel(item.category)}</Badge>}
         {entry?.validation === "unvalidated" && (
           <Badge tone="warning" title="Installs and starts; no audio checked">
@@ -143,7 +189,10 @@ export function ItemCard({ item, store, showCategory }: { item: CatalogItem; sto
               </>
             )}
           </span>
-          <span className="shrink-0">{action()}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            <AboutLinks item={item} />
+            {action()}
+          </span>
         </div>
       </div>
     </Card>

@@ -13,7 +13,7 @@ import {
   useInstalledExtPages,
   type ExtensionsStore,
 } from "../launcher/extensions";
-import { ItemCard } from "./mergedCatalog/ItemCard";
+import { AboutOnlyCard, ItemCard } from "./mergedCatalog/ItemCard";
 import {
   BROWSE_CATEGORIES,
   RUNTIMES,
@@ -21,6 +21,9 @@ import {
   countBy,
   discoveryOrder,
   filterItems,
+  frontCards,
+  isAboutOnly,
+  withAbout,
   type CatalogItem,
   type Filters,
 } from "./mergedCatalog/items";
@@ -39,9 +42,13 @@ const ELSEWHERE = [
 
 const Grid = ({ items, store, showCategory }: { items: CatalogItem[]; store: ExtensionsStore; showCategory?: boolean }) => (
   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    {items.map((i) => (
-      <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} />
-    ))}
+    {items.map((i) =>
+      isAboutOnly(i) ? (
+        <AboutOnlyCard key={i.key} item={i} showCategory={showCategory} />
+      ) : (
+        <ItemCard key={i.key} item={i} store={store} showCategory={showCategory} />
+      ),
+    )}
   </div>
 );
 
@@ -54,7 +61,7 @@ function Catalog() {
   const [shown, setShown] = useState(STEP);
 
   const items = useMemo(
-    () => discoveryOrder(buildItems(store.entries, store.audioCpp, addOns.items, pages.items)),
+    () => discoveryOrder(withAbout(buildItems(store.entries, store.audioCpp, addOns.items, pages.items), store.audioCpp)),
     [store.entries, store.audioCpp, addOns.items, pages.items],
   );
   const found = filterItems(items, filters);
@@ -126,6 +133,7 @@ function Catalog() {
         BROWSE_CATEGORIES.map((c) => {
           const list = found.filter((i) => i.category === c.id);
           if (!list.length) return null;
+          const cards = frontCards(list, PREVIEW);
           return (
             <Section
               key={c.id}
@@ -133,12 +141,12 @@ function Catalog() {
               title={c.label}
               count={list.length}
               actions={
-                list.length > PREVIEW ? (
+                list.length > cards.length ? (
                   <Button onClick={() => set({ category: c.id })}>Show all {list.length}</Button>
                 ) : undefined
               }
             >
-              <Grid items={list.slice(0, PREVIEW)} store={store} />
+              <Grid items={cards} store={store} />
             </Section>
           );
         })

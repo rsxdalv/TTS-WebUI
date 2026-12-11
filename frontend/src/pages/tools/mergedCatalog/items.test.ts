@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Ext } from "../../launcher/extensions";
-import { buildItems, countBy, defaultBuild, discoveryOrder, filterItems, isHad, type AudioCppListed, type Filters } from "./items";
+import type { Family } from "../../../data/families";
+import { buildItems, countBy, defaultBuild, discoveryOrder, filterItems, frontCards, isHad, withAbout, type AudioCppListed, type Filters } from "./items";
 
 const ext = (over: Partial<Ext> & { package_name: string }): Ext => ({
   name: over.package_name,
@@ -70,5 +71,49 @@ describe("the merged catalog's list", () => {
     expect(filterItems(items, { ...all, onlyNew: true }).map((i) => i.key)).toEqual(["music"]);
     const counts = countBy(items, { ...all, category: "text-to-speech" }, "category");
     expect(counts.get("audio-music-generation")).toBe(1);
+  });
+
+  it("links cards to their About pages, and adds a card for a page that has nothing to install", () => {
+    const family = (id: string, over: Partial<Family> = {}): Family => ({
+      id,
+      title: id.toUpperCase(),
+      group: "text-to-speech",
+      variants: [],
+      library: true,
+      ...over,
+    });
+    const families = [
+      family("bypkg", { variants: [{ id: "python-engine", label: "", href: "", pkg: "p.one" }], aboutAlso: ["inside"] }),
+      family("inside"),
+      family("bygroup", { groups: ["other-group"] }),
+      family("nowhere"),
+    ];
+    const models = [model("g1", "other-group")];
+    const cards = buildItems([ext({ package_name: "p.one" }), gguf("g1"), ext({ package_name: "plain" })], models, null, null);
+    const items = withAbout(cards, models, families);
+    expect(items.map((i) => [i.key, i.about?.map((a) => a.id) ?? []])).toEqual([
+      ["p.one", ["bypkg", "inside"]],
+      ["audiocpp-group:other-group:text-to-speech", ["bygroup"]],
+      ["plain", []],
+      ["about:nowhere", ["nowhere"]],
+    ]);
+    const only = items[3];
+    expect([only.name, only.runtime, only.category, isHad(only)]).toEqual(["NOWHERE", "", "text-to-speech", false]);
+    const ordered = discoveryOrder([only, ...items.slice(0, 3)]);
+    expect(ordered[ordered.length - 1]).toBe(only);
+    expect(filterItems(items, { ...all, query: "nowhere" })).toEqual([only]);
+    expect(filterItems(items, { ...all, query: "inside" }).map((i) => i.key)).toEqual(["p.one"]);
+    expect(filterItems(items, { ...all, runtime: "Python" })).not.toContain(only);
+    expect(filterItems(items, { ...all, onlyNew: true })).toContain(only);
+    expect(countBy(items, all, "category").get("text-to-speech")).toBe(4);
+    expect(frontCards(items, 1).map((i) => i.key)).toEqual(["p.one", "about:nowhere"]);
+    // while the audio.cpp list is unknown, nothing is added
+    expect(withAbout([], null, families)).toEqual([]);
+  });
+
+  it("gives BlueTTS, which nothing installs, a card, and Bark, which an extension runs, none of its own", () => {
+    const keys = withAbout(buildItems([ext({ package_name: "tts_webui_extension.bark" })], [], null, null), []).map((i) => i.key);
+    expect(keys).toContain("about:bluetts");
+    expect(keys).not.toContain("about:bark");
   });
 });

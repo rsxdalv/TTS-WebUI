@@ -1,7 +1,7 @@
 import React from "react";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button, kit } from "../../../components/kit";
-import { ONLINE_CATALOG_URL, refreshCatalog } from "../../../catalog/load";
+import { refreshCatalog } from "../../../catalog/load";
 import type { Catalog } from "../../../catalog/types";
 import { allExtensions } from "../../../catalog/model";
 import { errorText } from "../../../functions/goData";
@@ -45,25 +45,7 @@ export function CatalogSource({ catalog, reload }: { catalog: Catalog | null; re
             {note.text}
           </span>
         )}
-        <a className={cn("inline-flex items-center gap-1", kit.link)} href={ONLINE_CATALOG_URL} target="_blank" rel="noreferrer">
-          Open the online catalog
-          <ExternalLink className="h-3 w-3" />
-        </a>
       </div>
-      {!!catalog?.broken.length && (
-        <details className={cn("text-xs", kit.muted)} data-testid="catalog-broken">
-          <summary className="w-fit cursor-pointer select-none">Known not to work ({catalog.broken.length})</summary>
-          <p className="py-1">The catalog lists these as broken; installing one may fail.</p>
-          <ul className="list-disc pl-5">
-            {catalog.broken.map((b) => (
-              <li key={b.package_name}>
-                <span className={kit.ink}>{b.name}</span>
-                {b.description ? `: ${b.description}` : ""}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }

@@ -52,6 +52,7 @@ const ToolsSynth = lazy(() => import("./pages/tools/synth"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
+const AddOns = lazy(() => import("./pages/addons"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const OnnxTranscribe = lazy(() => import("./pages/onnxTranscribe"));
 const OnnxProcess = lazy(() => import("./pages/onnxProcess"));
@@ -148,6 +149,7 @@ export const AppRoutes = () => (
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
       <Route path="/tools/frame-demo" element={<FrameDemo />} />
       <Route path="/tools/audio-player" element={<AudioPlayerDemo />} />
+      <Route path="/add-ons" element={<AddOns />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
@@ -176,7 +178,7 @@ export const AppRoutes = () => (
       <Route path="/tools/only-installed" element={<ToIntoCatalog installed />} />
       <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
-      <Route path="/tools/add-ons" element={<Navigate to="/tools/merged-catalog#add-ons" replace />} />
+      <Route path="/tools/add-ons" element={<Navigate to="/add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
       <Route path="/tools/extension-catalog" element={<ToIntoCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />

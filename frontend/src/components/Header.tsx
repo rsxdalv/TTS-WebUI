@@ -123,6 +123,7 @@ export const routes: Route[] = [
           { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },
+          { href: "/add-ons", text: "Add-ons" },
         ],
       },
       // The one catalog: find, install and manage extensions, models and add-ons (Installed is a filter on it), and

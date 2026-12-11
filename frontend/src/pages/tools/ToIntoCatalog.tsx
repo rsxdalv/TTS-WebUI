@@ -2,6 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 
 /** Where an old listing address goes: the unified catalog, with its search and hash kept (and the Installed filter on for Installed and Only Installed). */
 export const catalogTarget = (search: string, hash: string, installed: boolean) => {
+  if (hash === "#add-ons") return "/add-ons"; // the add-ons part of the old Installed page is its own page now
   const params = new URLSearchParams(search);
   if (installed) params.set("installed", "1");
   const q = params.toString();

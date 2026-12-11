@@ -213,7 +213,7 @@ export function ItemCard({
         Open
       </Link>
     ) : (
-      <Link className={buttonClass("ghost")} to="#add-ons">
+      <Link className={buttonClass("ghost")} to="/add-ons">
         Details
       </Link>
     );

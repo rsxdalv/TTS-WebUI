@@ -16,7 +16,7 @@ export const ADD_ONS_ID = "add-ons";
  * build of the app: what is installed, what became of each in this page, and a way to install a built add-on folder or
  * remove one (both off where the app does not allow it). Extension pages (ExtPagesSection) are sandboxed data pages.
  */
-const AddOnsSections = () => {
+const AddOnsSections = ({ heading = true }: { heading?: boolean }) => {
   const { modules, pages, manifest } = useExtState();
   const privileges = usePrivileges();
   // Installing and removing work on the control port only; until the answer is in the buttons stay as they were.
@@ -50,10 +50,12 @@ const AddOnsSections = () => {
 
   return (
     <div id={ADD_ONS_ID} className="flex w-full scroll-mt-4 flex-col gap-3 pt-4" data-testid="add-ons">
-      <div className="flex flex-col gap-0.5">
-        <h2 className={cn("text-xl font-bold", kit.ink)}>Add-ons</h2>
-        <p className={kit.prose}>Extra pages for the app: add-on modules (trusted code) and extension pages (sandboxed).</p>
-      </div>
+      {heading && (
+        <div className="flex flex-col gap-0.5">
+          <h2 className={cn("text-xl font-bold", kit.ink)}>Add-ons</h2>
+          <p className={kit.prose}>Extra pages for the app: add-on modules (trusted code) and extension pages (sandboxed).</p>
+        </div>
+      )}
 
       <Section
         title="Add-on modules"

@@ -6,10 +6,8 @@ import { installText } from "../../catalog/install";
 import { useCatalog } from "../../catalog/load";
 import { allExtensions } from "../../catalog/model";
 import { usePrivileges } from "../../functions/privileges";
-import AddOnsSections, { ADD_ONS_ID } from "./AddOnsSections";
-import { CatalogSource } from "./mergedCatalog/CatalogSource";
 import { Template } from "../../components/Template";
-import { Button, Card, Chip, Notice, Page, SearchInput, Section, kit } from "../../components/kit";
+import { Button, Card, buttonClass, Chip, Notice, Page, SearchInput, Section, kit } from "../../components/kit";
 import { ListingNav } from "../launcher/ListingNav";
 import { cn } from "../../lib/utils";
 import {
@@ -25,6 +23,7 @@ import { InstallLog } from "../../components/onnx/search/InstallLog";
 import { useInstalls } from "../../components/onnx/search/useInstalls";
 import { MIN_SEARCH, searchModels, searcherItems } from "./mergedCatalog/searcher";
 import type { Entry as SearchEntry } from "../../components/onnx/search/types";
+import { CatalogSource } from "./mergedCatalog/CatalogSource";
 import { AboutOnlyCard, ItemCard } from "./mergedCatalog/ItemCard";
 import {
   BROWSE_CATEGORIES,
@@ -42,7 +41,7 @@ import {
 
 /** Cards of a category on the front page, and cards per step of a filtered list. */
 const PREVIEW = 6;
-const STEP = 24;
+const STEP = 12;
 
 const NOTHING: Filters = { query: "", category: "", runtime: "", onlyNew: false, installed: false };
 
@@ -262,33 +261,36 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
 
 /**
  * /tools/merged-catalog: the one catalog. Everything that can be added to the app or is on this computer (extensions,
- * models, decorators, add-ons, extension pages, and the extension catalog's entries), with Installed as a filter next
- * to the search; for what you have, the manage actions; under the list the add-on and extension-page managers
- * (#add-ons) and Add from JSON (#add-from-json). The old Installed, Only Installed and Extension Catalog addresses
- * come here (routes.tsx).
+ * models, decorators, add-ons, extension pages, the extension catalog's entries and the ONNX searcher's finds), with
+ * Installed as a filter next to the search and the manage actions on what you have. Add from JSON is a popover. The
+ * add-on and extension-page managers are on /add-ons. The old Installed, Only Installed and Extension Catalog
+ * addresses come here (routes.tsx).
  */
 const CatalogPage = () => {
-  const { hash, key } = useLocation();
+  const { hash } = useLocation();
   const privileges = usePrivileges();
   const { state, reload } = useCatalog();
   const catalog = state.status === "ready" ? state.catalog : null;
   const catalogEntries = useMemo(() => (catalog ? allExtensions(catalog, false) : null), [catalog]);
   const [text, setText] = useState("");
   const [signal, setSignal] = useState(0);
+  const [jsonOpen, setJsonOpen] = useState(hash === `#${ADD_FROM_JSON_ID}`);
 
   const addJson = (item: CatalogItem) => {
     if (!item.info) return;
     setText(installText(item.info));
     setSignal((n) => n + 1);
+    setJsonOpen(true);
   };
-
-  // #add-ons and #add-from-json open the page at that part once drawn, and again when the list above pushes it down.
   useEffect(() => {
-    const id = signal ? ADD_FROM_JSON_ID : hash.slice(1);
-    if (id !== ADD_ONS_ID && id !== ADD_FROM_JSON_ID) return;
-    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 300);
-    return () => window.clearTimeout(t);
-  }, [hash, key, signal, catalog]);
+    if (hash === `#${ADD_FROM_JSON_ID}`) setJsonOpen(true);
+  }, [hash]);
+  useEffect(() => {
+    if (!jsonOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setJsonOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [jsonOpen]);
 
   return (
     <Template title="Catalog">
@@ -299,34 +301,45 @@ const CatalogPage = () => {
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <ListingNav current="/tools/merged-catalog" />
-          <Link className={cn("text-sm", kit.link)} to={{ hash: `#${ADD_ONS_ID}` }}>
-            Add-ons ↓
+          <Link className={buttonClass("secondary")} to="/add-ons">
+            Add-ons
           </Link>
-          <Link className={cn("text-sm", kit.link)} to={{ hash: `#${ADD_FROM_JSON_ID}` }}>
-            Add from JSON ↓
-          </Link>
+          <span className="relative">
+            <button type="button" className={buttonClass("secondary")} aria-expanded={jsonOpen} aria-controls={ADD_FROM_JSON_ID} onClick={() => setJsonOpen((o) => !o)}>
+              Add from JSON
+            </button>
+            {jsonOpen && (
+              <div
+                id={ADD_FROM_JSON_ID}
+                role="dialog"
+                aria-label="Add from JSON"
+                data-testid="add-from-json"
+                className={cn("absolute left-0 top-full z-40 mt-2 flex w-[min(42rem,90vw)] flex-col gap-2 rounded-lg p-3 shadow-lg", kit.edge, kit.surface)}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h2 className={cn("text-base font-bold", kit.ink)}>Add from JSON</h2>
+                  <Button size="sm" onClick={() => setJsonOpen(false)}>
+                    Close
+                  </Button>
+                </div>
+                <p className={kit.prose}>
+                  Paste one extension JSON object, or an array of them (your own). They are checked and previewed first; then they can be added to{" "}
+                  <code className={kit.code}>extensions.external.json</code> and installed right away.
+                </p>
+                <ExtensionJsonPanel text={text} setText={setText} previewSignal={signal} />
+              </div>
+            )}
+          </span>
+          {ELSEWHERE.map((e) => (
+            <Link key={e.to} to={e.to} className={buttonClass("secondary")} title={e.text}>
+              {e.title} →
+            </Link>
+          ))}
         </div>
         <PrivilegeNotice privileges={privileges} what="Installing extensions" />
         <Catalog onAddJson={addJson} catalogEntries={catalogEntries} />
         {state.status === "error" && <Notice tone="warning">The extension catalog could not be read: {state.error}</Notice>}
         <CatalogSource catalog={catalog} reload={reload} />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {ELSEWHERE.map((e) => (
-            <Link key={e.to} to={e.to} className={cn("rounded-lg p-3 shadow-sm hover:border-sky-600 dark:hover:border-sky-500", kit.edge, kit.surface, kit.focus)}>
-              <span className={cn("block font-semibold", kit.ink)}>{e.title} →</span>
-              <span className={cn("block text-xs", kit.muted)}>{e.text}</span>
-            </Link>
-          ))}
-        </div>
-        <AddOnsSections />
-        <section id={ADD_FROM_JSON_ID} className="flex scroll-mt-4 flex-col gap-2 pt-4" data-testid="add-from-json">
-          <h2 className={cn("text-xl font-bold", kit.ink)}>Add from JSON</h2>
-          <p className={kit.prose}>
-            Paste one extension JSON object, or an array of them (your own). They are checked and previewed first; then they can be added to{" "}
-            <code className={kit.code}>extensions.external.json</code> and installed right away.
-          </p>
-          <ExtensionJsonPanel text={text} setText={setText} previewSignal={signal} />
-        </section>
       </Page>
     </Template>
   );

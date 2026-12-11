@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/requires"
 )
 
 // The extensions.json of the repository: every entry gets a requires, derived
@@ -141,4 +142,50 @@ func handWrittenAudioModels() int {
 		}
 	}
 	return n
+}
+
+// "mlx" is an accelerator, not an installable platform: provided on Apple silicon,
+// otherwise an entry that requires it is refused with the reason, and mps's Apple
+// choice is unchanged.
+func TestMLXRequirementFollowsTheMachine(t *testing.T) {
+	for _, have := range []bool{true, false} {
+		s, root, _ := installStore(t)
+		s.opts.MLX = func() bool { return have }
+		writeFile(t, root, "extensions.json", `{"tabs":[`+entry("music", "Music", `"requires":["main-python","mlx"]`)+`]}`)
+		g, err := s.RequiresGraph(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := g.Check("music"); err != nil {
+			t.Fatal(err)
+		}
+		_, provided := g.Provided["mlx"]
+		if provided != have {
+			t.Fatalf("have=%v: provided=%v", have, provided)
+		}
+		var mlx requires.Req
+		for _, r := range g.State("music") {
+			if r.Name == "mlx" {
+				mlx = r
+			}
+		}
+		if have && mlx.State != "ready" || !have && (mlx.State != "missing" || mlx.Installable || !strings.Contains(mlx.Would, "Apple silicon")) {
+			t.Errorf("have=%v: %+v", have, mlx)
+		}
+		p, err := g.Resolve("music")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if blocked := len(p.Blocked) > 0; blocked == have {
+			t.Errorf("have=%v: blocked=%v", have, p.Blocked)
+		}
+	}
+}
+
+func TestMLXIsAReservedName(t *testing.T) {
+	s, root, _ := installStore(t)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("mlx", "Fake MLX")+`]}`)
+	if _, err := s.RequiresGraph(context.Background()); err == nil || !strings.Contains(err.Error(), "reserved") {
+		t.Fatalf("got %v", err)
+	}
 }

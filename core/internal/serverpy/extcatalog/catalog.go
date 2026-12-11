@@ -55,6 +55,9 @@ type Options struct {
 	// AudioCpp is the platform audio.cpp models run on. Nil means there is none: a
 	// model cannot be installed.
 	AudioCpp *audiocpp.Platform
+	// MLX says whether this machine runs Apple's MLX (macOS on Apple silicon): it is the
+	// requirement "mlx". Nil asks the OS and CPU of this process (gpu.MLXAvailable).
+	MLX func() bool
 	// StopEngine stops the running process of an own-venv engine before its venv
 	// is removed (Windows will not delete a running python.exe). It returns true
 	// when it stopped one. Nil means nothing runs engines in this process.

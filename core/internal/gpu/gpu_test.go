@@ -53,3 +53,23 @@ func TestOlderThanTuring(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestMLXAvailableOnlyOnAppleSilicon(t *testing.T) {
+	for _, c := range []struct {
+		goos, arch string
+		want       bool
+	}{
+		{"darwin", "arm64", true},
+		{"darwin", "amd64", false}, // an Intel Mac: no MLX wheels, torch mps only on its own GPU
+		{"linux", "arm64", false},
+		{"linux", "amd64", false},
+		{"windows", "amd64", false},
+	} {
+		if got := gpu.MLXAvailable(c.goos, c.arch); got != c.want {
+			t.Errorf("%s/%s: %v", c.goos, c.arch, got)
+		}
+	}
+	if !gpu.Apple.MLX() || gpu.NVIDIA.MLX() || gpu.CPU.MLX() {
+		t.Error("only the Apple choice runs MLX")
+	}
+}

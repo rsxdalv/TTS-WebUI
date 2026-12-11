@@ -31,6 +31,14 @@ const (
 	ROCmTag            = "rocm7.2" // ROCM_VERSION_TAG["2.11.0"]
 	XformersVersion    = "0.0.35"  // NVIDIA only
 
+	// The cu130 row is not the default of any GPU choice: it is the build of an engine that needs a newer torch
+	// than the app's own (ACE Music Flash: torch 2.14 with vLLM; its pyproject pins these three for Windows).
+	// An entry asks for it with "torch": "cu130" (and "python": "3.13" on Windows, where the vLLM wheel is cp313).
+	NewTorchCUDATag = "cu130"
+	NewTorchVersion = "2.14.0"
+	NewTorchvision  = "0.29.0"
+	NewTorchaudio   = "2.11.0" // torchaudio has no 2.14: 2.11.0 is what the ACE pyproject pins with it
+
 	// TorchcodecIndex is where torchcodec comes from on every row.
 	TorchcodecIndex = "https://download.pytorch.org/whl/cpu"
 
@@ -125,6 +133,18 @@ var rows = []Row{
 		Packages: []string{"torch==" + TorchVersion, "torchvision", "torchaudio==" + TorchVersion},
 		OS:       []string{"windows", "linux", "darwin"},
 		ApproxMB: 900,
+	},
+	{
+		// CUDA 13.0 with torch 2.14.0: for an engine that needs a newer torch than the app's (ACE Music Flash, whose
+		// vLLM 0.33 (Windows) and 0.34 (Linux) are built for it). Opt-in by "torch": "cu130", never a default. No
+		// xformers (its wheel is for cu128). No Pascal, Maxwell or Volta: CUDA 13 builds dropped them, so a card
+		// below Turing stays on its own row and cannot run this one. The index carries 2.14.0 (cudabuilds.go).
+		Name: NewTorchCUDATag, Torch: NewTorchVersion,
+		Packages: []string{"torch==" + NewTorchVersion + "+" + NewTorchCUDATag, "torchvision==" + NewTorchvision,
+			"torchaudio==" + NewTorchaudio},
+		IndexURL: "https://download.pytorch.org/whl/" + NewTorchCUDATag,
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 4500,
 	},
 	{
 		// The cu128 row with torch 2.9.1, for a package that needs torch<2.10. The CUDA build matters on Windows:

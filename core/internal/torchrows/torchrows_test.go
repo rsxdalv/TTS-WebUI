@@ -348,3 +348,38 @@ func TestCappedRowIsNeverADefaultAndHasNoRowWithoutABuild(t *testing.T) {
 		t.Errorf("no cap, no change: %+v %v", r, err)
 	}
 }
+
+// The cu130 row is the opt-in build of an engine that needs torch 2.14 (ACE Music Flash with vLLM): an entry names it
+// with "torch": "cu130". No GPU choice defaults to it, it carries no xformers, and it exists on Windows and Linux only.
+func TestNewTorchRowIsOptInOnly(t *testing.T) {
+	for _, goos := range []string{"linux", "windows"} {
+		r, err := ByName(NewTorchCUDATag, goos)
+		if err != nil {
+			t.Fatalf("%s: %v", goos, err)
+		}
+		want := "torch==2.14.0+cu130 torchvision==0.29.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu130"
+		if got := strings.Join(r.InstallArgs(), " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", goos, got, want)
+		}
+		if r.Xformers != "" || r.Cap != "" || r.Torchcodec != "" {
+			t.Errorf("%s: xformers %q cap %q torchcodec %q", goos, r.Xformers, r.Cap, r.Torchcodec)
+		}
+		for _, l := range Choices(goos) {
+			if d, err := Default(l, goos); err == nil && d.Name == NewTorchCUDATag {
+				t.Errorf("%s: %s defaults to %s", goos, l, d.Name)
+			}
+		}
+	}
+	if _, err := ByName(NewTorchCUDATag, "darwin"); err == nil {
+		t.Error("no cu130 build on macOS")
+	}
+}
+
+// An entry that asks for the cu130 row and for torch below 2.10 asks for two things that cannot both be true: the
+// cap has no sibling of this row and says so, nothing falls back to another torch.
+func TestNewTorchRowHasNoCappedSibling(t *testing.T) {
+	r, _ := ByName(NewTorchCUDATag, "linux")
+	if _, err := Capped(r, Cap29, "linux"); err == nil {
+		t.Error("torch_cap 2.9 on the cu130 row must be an error")
+	}
+}

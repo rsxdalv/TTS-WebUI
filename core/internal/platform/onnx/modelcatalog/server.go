@@ -3,7 +3,9 @@ package modelcatalog
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -171,34 +173,43 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	entries, sources := m.Entries, m.Sources
-	if x := v.Get("live"); x != "" {
-		on, err := strconv.ParseBool(x)
-		if err != nil {
-			fail(w, http.StatusBadRequest, "live must be true or false")
-			return
-		}
-		if on && s.HF != nil && len([]rune(strings.TrimSpace(q.Text))) >= MinLiveQuery {
-			// Hugging Face's own search, for what the most-downloaded lists leave
-			// out. The local list comes first, so an entry both have is not doubled.
-			live, warn, err := s.liveCache().get(r.Context(), *s.HF, q.Text)
-			st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
-			if err != nil {
-				st.LastError = err.Error()
-			}
-			sources = append(append([]SourceStatus(nil), sources...), st)
-			annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
-			copy(annotated, live)
-			for i := range annotated {
-				s.annotate(&annotated[i])
-			}
-			entries = uniq(append(append([]Entry(nil), entries...), annotated...))
-		}
+	entries, sources, err := s.withLive(r.Context(), v, q, m)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
 	}
 	writeJSON(w, http.StatusOK, struct {
 		Sources []SourceStatus `json:"sources"`
 		Result
 	}{sources, Search(entries, q)})
+}
+
+// withLive adds Hugging Face's own search to the list when ?live=true asks for
+// it, for what the most-downloaded lists leave out. The local list comes first,
+// so an entry both have is not doubled. The error is a bad ?live=.
+func (s *Server) withLive(ctx context.Context, v url.Values, q Query, m merged) ([]Entry, []SourceStatus, error) {
+	x := v.Get("live")
+	if x == "" {
+		return m.Entries, m.Sources, nil
+	}
+	on, err := strconv.ParseBool(x)
+	if err != nil {
+		return nil, nil, errors.New("live must be true or false")
+	}
+	if !on || s.HF == nil || len([]rune(strings.TrimSpace(q.Text))) < MinLiveQuery {
+		return m.Entries, m.Sources, nil
+	}
+	live, warn, err := s.liveCache().get(ctx, *s.HF, q.Text)
+	st := SourceStatus{Name: "huggingface:search " + strconv.Quote(normQuery(q.Text)), FetchedAt: time.Now(), Count: len(live), Warning: warn}
+	if err != nil {
+		st.LastError = err.Error()
+	}
+	annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
+	copy(annotated, live)
+	for i := range annotated {
+		s.annotate(&annotated[i])
+	}
+	return uniq(append(append([]Entry(nil), m.Entries...), annotated...)), append(append([]SourceStatus(nil), m.Sources...), st), nil
 }
 
 // entry loads the merged list and finds ?name=; when ok is false it has already
@@ -263,7 +274,8 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 
 // facets counts for the filters in the query (the same as /models takes).
 func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
-	q, err := parseQuery(r.URL.Query())
+	v := r.URL.Query()
+	q, err := parseQuery(v)
 	if err != nil {
 		fail(w, http.StatusBadRequest, err.Error())
 		return
@@ -273,11 +285,16 @@ func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadGateway, err.Error())
 		return
 	}
+	entries, sources, err := s.withLive(r.Context(), v, q, m)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	writeJSON(w, http.StatusOK, struct {
 		Sources []SourceStatus `json:"sources"`
 		Total   int            `json:"total"`
 		Facets
-	}{m.Sources, len(m.Entries), filteredFacets(m.Entries, q)})
+	}{sources, len(entries), filteredFacets(entries, q)})
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {

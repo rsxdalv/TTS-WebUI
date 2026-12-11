@@ -50,6 +50,15 @@ type Entry struct {
 	Engine   string `json:"engine,omitempty"`
 	Runnable bool   `json:"runnable"`
 	RunNote  string `json:"run_note,omitempty"`
+	// Set by describeName (names.go): the name for people; the key that entries
+	// which are builds of one model share; and what tells this build from the
+	// others of its stack.
+	Title        string `json:"title"`
+	StackKey     string `json:"stack_key"`
+	VariantLabel string `json:"variant_label,omitempty"`
+	// Variants is set by stackEntries (stack.go) on the entry that stands for a
+	// stack of two or more: all its builds, itself included.
+	Variants []Entry `json:"variants,omitempty"`
 }
 
 // LangBase is the language without the region: en_US -> en.

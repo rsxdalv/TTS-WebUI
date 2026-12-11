@@ -20,6 +20,8 @@ type Query struct {
 	MaxMB     float64 // 0 = no limit; an entry of unknown size (Hugging Face) passes
 	MinMB     float64
 	Pinned    *bool
+	Runnable  bool   // only what this app can run (runnable.go)
+	Stack     bool   // builds of one model as one item (stack.go)
 	Sort      string // name (default), size, -size, downloads, likes, updated
 	Limit     int    // 0 = 50
 	Offset    int
@@ -51,18 +53,8 @@ func (q Query) match(e Entry) bool {
 	if q.Origin != "" && !strings.EqualFold(e.Origin, q.Origin) {
 		return false
 	}
-	if q.License != "" && !strings.Contains(lower(e.License), lower(q.License)) {
+	if !matchLicense(e, q.License) || !matchLanguage(e, q.Language) {
 		return false
-	}
-	if q.Language != "" {
-		l := strings.ToLower(q.Language)
-		if strings.Contains(l, "_") {
-			if strings.ToLower(e.Language) != l {
-				return false
-			}
-		} else if e.LangBase() != l {
-			return false
-		}
 	}
 	if q.Precision != "" {
 		p := strings.ToLower(q.Precision)
@@ -76,10 +68,7 @@ func (q Query) match(e Entry) bool {
 	if q.Quality != "" && !strings.EqualFold(e.Quality, q.Quality) {
 		return false
 	}
-	if e.Size > 0 && ((q.MaxMB > 0 && e.SizeMB > q.MaxMB) || e.SizeMB < q.MinMB) {
-		return false
-	}
-	if e.Size == 0 && q.MinMB > 0 {
+	if !matchSize(e, q.MinMB, q.MaxMB) || (q.Runnable && !matchRunnable(e)) {
 		return false
 	}
 	if q.Pinned != nil && e.Pinned != *q.Pinned {
@@ -100,10 +89,11 @@ func (q Query) match(e Entry) bool {
 
 // Result is a page of a search.
 type Result struct {
-	Total  int     `json:"total"` // matches before the page was cut
-	Offset int     `json:"offset"`
-	Limit  int     `json:"limit"`
-	Items  []Entry `json:"items"`
+	Total       int     `json:"total"`        // items before the page was cut: stacks with Query.Stack, models otherwise
+	TotalModels int     `json:"total_models"` // matching models before stacking
+	Offset      int     `json:"offset"`
+	Limit       int     `json:"limit"`
+	Items       []Entry `json:"items"`
 }
 
 // Search filters, sorts and pages the entries.
@@ -139,6 +129,12 @@ func Search(entries []Entry, q Query) Result {
 	}
 	sort.SliceStable(hit, func(i, j int) bool { return less(hit[i], hit[j]) })
 
+	// stacked before paging, so a page counts stacks
+	models := len(hit)
+	if q.Stack {
+		hit = stackEntries(hit)
+	}
+
 	limit := q.Limit
 	if limit <= 0 {
 		limit = 50
@@ -154,7 +150,7 @@ func Search(entries []Entry, q Query) Result {
 		}
 	}
 	end := min(off+limit, len(hit))
-	return Result{Total: len(hit), Offset: off, Limit: limit, Items: append([]Entry{}, hit[off:end]...)}
+	return Result{Total: len(hit), TotalModels: models, Offset: off, Limit: limit, Items: append([]Entry{}, hit[off:end]...)}
 }
 
 // Facet counts, for the filters of a page.
@@ -165,11 +161,15 @@ type Facets struct {
 	Kinds     map[string]int `json:"kinds"`
 	Languages map[string]int `json:"languages"` // by language without region
 	Precision map[string]int `json:"precisions"`
+	Licenses  map[string]int `json:"licenses"` // license.go
 }
 
 // CountFacets counts the entries by family, kind, language and precision.
 func CountFacets(entries []Entry) Facets {
-	f := Facets{map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}, map[string]int{}}
+	f := Facets{
+		Tasks: map[string]int{}, Origins: map[string]int{}, Families: map[string]int{}, Kinds: map[string]int{},
+		Languages: map[string]int{}, Precision: map[string]int{}, Licenses: countLicenses(entries),
+	}
 	for _, e := range entries {
 		f.Tasks[e.Task]++
 		f.Origins[e.Origin]++

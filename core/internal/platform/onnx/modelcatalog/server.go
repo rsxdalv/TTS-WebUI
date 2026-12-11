@@ -43,11 +43,11 @@ func (s *Server) liveCache() *liveCache {
 // Handler routes (names go in the query, because a Hugging Face id has a slash):
 //
 //	GET  /                      a small search page
-//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&sort=&limit=&offset=
+//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&runnable=&stack=&sort=&limit=&offset=
 //	GET  /model?name=           one entry
 //	GET  /pin?name=             the start of a pin.go entry (text/plain; sherpa-onnx files only)
 //	GET  /files?name=           a Hugging Face repo's files with sizes and sha256
-//	GET  /facets                counts by task, origin, family, kind, language, precision
+//	GET  /facets                counts by task, origin, family, kind, language, precision, license
 //	POST /refresh               ask the sources now, ignoring the ttl
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -120,9 +120,7 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 		m.Sources = append(m.Sources, st)
 		for _, e := range sn.Entries { // e is a copy: the provider's own list stays unmarked
 			e.Pinned = pinned[e.URL]
-			if s.Annotate != nil {
-				s.Annotate(&e)
-			}
+			s.annotate(&e)
 			m.Entries = append(m.Entries, e)
 		}
 	}
@@ -131,6 +129,15 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 	}
 	m.Entries = uniq(m.Entries)
 	return m, nil
+}
+
+// annotate adds what a source does not say about an entry: what the app knows
+// (Annotate), then the name split for people (names.go).
+func (s *Server) annotate(e *Entry) {
+	if s.Annotate != nil {
+		s.Annotate(e)
+	}
+	describeName(e)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -184,6 +191,16 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		}
 		q.Pinned = &b
 	}
+	for name, dst := range map[string]*bool{"runnable": &q.Runnable, "stack": &q.Stack} {
+		if x := v.Get(name); x != "" {
+			b, err := strconv.ParseBool(x)
+			if err != nil {
+				fail(w, http.StatusBadRequest, name+" must be true or false")
+				return
+			}
+			*dst = b
+		}
+	}
 	entries, sources := m.Entries, m.Sources
 	if x := v.Get("live"); x != "" {
 		on, err := strconv.ParseBool(x)
@@ -202,10 +219,8 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 			sources = append(append([]SourceStatus(nil), sources...), st)
 			annotated := make([]Entry, len(live)) // a copy: the cached answer stays as it came
 			copy(annotated, live)
-			if s.Annotate != nil {
-				for i := range annotated {
-					s.Annotate(&annotated[i])
-				}
+			for i := range annotated {
+				s.annotate(&annotated[i])
 			}
 			entries = uniq(append(append([]Entry(nil), entries...), annotated...))
 		}
@@ -302,7 +317,7 @@ func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 // indexHTML is a bare search page for trying the server from a browser; the
-// app's own page is frontend/src/pages/onnxSearch.tsx.
+// app's own page is frontend/src/pages/onnxSearch.tsx (parts in components/onnx/search).
 const indexHTML = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>ONNX model catalog</title>
 <style>body{font:14px system-ui;margin:16px auto;max-width:1000px;padding:0 16px}input,select{font:inherit;padding:4px;margin:0 4px 8px 0}

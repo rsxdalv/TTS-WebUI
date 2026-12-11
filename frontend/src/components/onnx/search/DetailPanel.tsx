@@ -1,0 +1,21 @@
+import type { Detail } from "./detail";
+import { button, panel } from "./styles";
+
+/** The pin snippet or the file list of one entry. */
+export const DetailPanel = ({ detail, onClose }: { detail: Detail | null; onClose: () => void }) => {
+  if (!detail) return null;
+  return (
+    <div className={panel}>
+      <div className="flex gap-2 items-center">
+        <b className="break-all">{detail.name}</b>
+        <button className={button} onClick={() => navigator.clipboard?.writeText(detail.text)}>
+          Copy
+        </button>
+        <button className={button} onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <pre className="text-xs overflow-auto max-h-96">{detail.text}</pre>
+    </div>
+  );
+};

@@ -24,7 +24,17 @@ export const languageChoices = (counts: Record<string, number> | undefined) => {
 };
 
 /** The language filter. `value` is what the catalog is asked for (lang=: a code, en_US, or a name). `facets.languages` counts the choices. */
-export const LanguageFilter = ({ value, onChange, facets }: { value: string; onChange: (v: string) => void; facets: Facets | null }) => {
+export const LanguageFilter = ({
+  value,
+  onChange,
+  facets,
+  showCounts = true,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  facets: Facets | null;
+  showCounts?: boolean;
+}) => {
   const list = React.useId();
   return (
     <span className="relative inline-flex items-center">
@@ -45,7 +55,7 @@ export const LanguageFilter = ({ value, onChange, facets }: { value: string; onC
       <datalist id={list}>
         {languageChoices(facets?.languages).map((c) => (
           <option key={c.code} value={c.code}>
-            {c.label}
+            {showCounts ? c.label : c.label.replace(/ \(\d+\)$/, "")}
           </option>
         ))}
       </datalist>

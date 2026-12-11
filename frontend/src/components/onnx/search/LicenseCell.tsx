@@ -23,7 +23,7 @@ export const LicenseCell = ({ entry }: { entry: Entry }) => {
       ? "The model card names no license. Check it before using the model."
       : "The sherpa-onnx releases do not state a license. Check the model's original project before using it.";
   return (
-    <td className="pr-3">
+    <td className="pr-3 whitespace-nowrap">
       <Popover>
         <PopoverTrigger asChild>
           <button

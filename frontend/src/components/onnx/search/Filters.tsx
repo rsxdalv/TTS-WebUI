@@ -6,13 +6,15 @@ import { SizeFilter } from "./SizeFilter";
 import { button, checkbox, checkboxLabel, field, muted } from "./styles";
 import type { Facets, Filters as FilterValues } from "./types";
 
-const options = (counts: Record<string, number> | undefined, label?: Record<string, string>) =>
+// The catalog counts every model it lists. With Runnable on most of them are hidden, so the counts are left out.
+const options = (counts: Record<string, number> | undefined, showCounts: boolean, label?: Record<string, string>) =>
   Object.entries(counts ?? {})
     .filter(([name]) => name)
     .sort()
     .map(([name, n]) => (
       <option key={name} value={name}>
-        {label?.[name] ? `${name}: ${label[name]}` : name} ({n})
+        {label?.[name] ? `${name}: ${label[name]}` : name}
+        {showCounts ? ` (${n})` : ""}
       </option>
     ));
 
@@ -41,18 +43,18 @@ export const Filters = ({
       />
       <select className={field} value={filters.task} onChange={(e) => update({ task: e.target.value })}>
         <option value="">any task</option>
-        {options(facets?.tasks, TASK_LABEL)}
+        {options(facets?.tasks, !filters.runnable, TASK_LABEL)}
       </select>
       <select className={field} value={filters.origin} onChange={(e) => update({ origin: e.target.value })}>
         <option value="">any source</option>
-        {options(facets?.origins)}
+        {options(facets?.origins, !filters.runnable)}
       </select>
       <select className={`${field} max-w-48`} value={filters.family} onChange={(e) => update({ family: e.target.value })}>
         <option value="">any family</option>
-        {options(facets?.families)}
+        {options(facets?.families, !filters.runnable)}
       </select>
-      <LanguageFilter value={filters.lang} onChange={(lang) => update({ lang })} facets={facets} />
-      <LicenseFilter value={filters.license} onChange={(license) => update({ license })} facets={facets} />
+      <LanguageFilter value={filters.lang} onChange={(lang) => update({ lang })} facets={facets} showCounts={!filters.runnable} />
+      <LicenseFilter value={filters.license} onChange={(license) => update({ license })} facets={facets} showCounts={!filters.runnable} />
     </div>
 
     <SizeFilter min={filters.minMb} max={filters.maxMb} onChange={(minMb, maxMb) => update({ minMb, maxMb })} />

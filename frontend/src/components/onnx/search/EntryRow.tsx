@@ -27,7 +27,7 @@ export const EntryRow = ({
     <LicenseCell entry={e} />
     <SizeCell entry={e} />
     <td className="pr-3 text-right tabular-nums">{e.downloads}</td>
-    <td className="pr-3" title={e.run_note ?? ""}>
+    <td className="pr-3 whitespace-nowrap" title={e.run_note ?? ""}>
       {e.engine ?? <span className={muted}>not yet</span>}
     </td>
     <RowActions entry={e} ctx={ctx} />

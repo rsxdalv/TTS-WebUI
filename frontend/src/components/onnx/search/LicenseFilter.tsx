@@ -12,7 +12,17 @@ export const licenseChoices = (counts: Record<string, number> | undefined) =>
     .map(([id, n]) => ({ id, label: `${licenseName(id)} (${n})` }));
 
 /** The license filter. `value` is what the catalog is asked for (license=, a part of the id). `facets.licenses` counts the choices. */
-export const LicenseFilter = ({ value, onChange, facets }: { value: string; onChange: (v: string) => void; facets: Facets | null }) => {
+export const LicenseFilter = ({
+  value,
+  onChange,
+  facets,
+  showCounts = true,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  facets: Facets | null;
+  showCounts?: boolean;
+}) => {
   const list = React.useId();
   return (
     <span className="relative inline-flex items-center">
@@ -33,7 +43,7 @@ export const LicenseFilter = ({ value, onChange, facets }: { value: string; onCh
       <datalist id={list}>
         {licenseChoices(facets?.licenses).map((c) => (
           <option key={c.id} value={c.id}>
-            {c.label}
+            {showCounts ? c.label : c.label.replace(/ \(\d+\)$/, "")}
           </option>
         ))}
       </datalist>

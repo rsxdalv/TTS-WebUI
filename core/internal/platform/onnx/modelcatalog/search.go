@@ -2,7 +2,6 @@ package modelcatalog
 
 import (
 	"fmt"
-	"sort"
 	"strings"
 )
 
@@ -16,15 +15,18 @@ type Query struct {
 	License   string // substring of the license, e.g. apache
 	Language  string // en matches en_US and en_GB; en_US matches only en_US
 	Precision string // "default" matches entries whose name says none
+	Streaming string // "streaming" or "offline" (streaming.go)
 	Quality   string
 	MaxMB     float64 // 0 = no limit; either bound leaves out an entry of unknown size (sizefilter.go)
 	MinMB     float64
 	Pinned    *bool
-	Runnable  bool   // only what this app can run (runnable.go)
-	Stack     bool   // builds of one model as one item (stack.go)
-	Sort      string // name (default), size, -size, downloads, likes, updated
-	Limit     int    // 0 = 50
-	Offset    int
+	Runnable  bool // only what this app can run (runnable.go)
+	// LicenseKnown leaves out the entries that list no license (license.go).
+	LicenseKnown bool
+	Stack        bool   // builds of one model as one item (stack.go)
+	Sort         string // name (default), size, -size, downloads, likes, updated
+	Limit        int    // 0 = 50
+	Offset       int
 }
 
 // languageNames lets people search "german" for de-*, since asset names carry
@@ -56,14 +58,8 @@ func (q Query) match(e Entry) bool {
 	if !matchLicense(e, q.License) || !matchLanguage(e, q.Language) {
 		return false
 	}
-	if q.Precision != "" {
-		p := strings.ToLower(q.Precision)
-		if p == "default" {
-			p = ""
-		}
-		if e.Precision != p {
-			return false
-		}
+	if !matchPrecision(e, q.Precision) || !matchStreaming(e, q.Streaming) || !matchLicenseKnown(e, q.LicenseKnown) {
+		return false
 	}
 	if q.Quality != "" && !strings.EqualFold(e.Quality, q.Quality) {
 		return false
@@ -79,7 +75,7 @@ func (q Query) match(e Entry) bool {
 		if strings.Contains(hay, w) {
 			continue
 		}
-		if code, ok := languageNames[w]; ok && e.LangBase() == code {
+		if code, ok := languageNames[w]; ok && matchLanguageWord(e, code) {
 			continue
 		}
 		return false
@@ -89,11 +85,13 @@ func (q Query) match(e Entry) bool {
 
 // Result is a page of a search.
 type Result struct {
-	Total       int     `json:"total"`        // items before the page was cut: stacks with Query.Stack, models otherwise
-	TotalModels int     `json:"total_models"` // matching models before stacking
-	Offset      int     `json:"offset"`
-	Limit       int     `json:"limit"`
-	Items       []Entry `json:"items"`
+	Total       int `json:"total"`        // items before the page was cut: stacks with Query.Stack, models otherwise
+	TotalModels int `json:"total_models"` // matching models before stacking
+	Offset      int `json:"offset"`
+	Limit       int `json:"limit"`
+	// Engines counts all the matches (not only this page) by engine (engines.go).
+	Engines map[string]int `json:"engines,omitempty"`
+	Items   []Entry        `json:"items"`
 }
 
 // Search filters, sorts and pages the entries.
@@ -104,47 +102,10 @@ func Search(entries []Entry, q Query) Result {
 			hit = append(hit, e)
 		}
 	}
-	// an unknown size sorts after every known one, both ways
-	bySize := func(desc bool) func(a, b Entry) bool {
-		return func(a, b Entry) bool {
-			if a.Size == 0 || b.Size == 0 {
-				return a.Size != 0 && b.Size == 0
-			}
-			if desc {
-				return a.Size > b.Size
-			}
-			return a.Size < b.Size
-		}
-	}
-	// by name is by what the page shows: the title where there is one, the file or repo name between equal titles
-	byName := func(a, b Entry) bool {
-		x, y := lower(a.Title), lower(b.Title)
-		if x == "" {
-			x = lower(a.Name)
-		}
-		if y == "" {
-			y = lower(b.Name)
-		}
-		if x != y {
-			return x < y
-		}
-		return a.Name < b.Name
-	}
-	less := map[string]func(a, b Entry) bool{
-		"name":      byName,
-		"size":      bySize(false),
-		"-size":     bySize(true),
-		"downloads": func(a, b Entry) bool { return a.Downloads > b.Downloads },
-		"likes":     func(a, b Entry) bool { return a.Likes > b.Likes },
-		"updated":   func(a, b Entry) bool { return a.Updated.After(b.Updated) },
-	}[q.Sort]
-	if less == nil {
-		less = byName
-	}
-	sort.SliceStable(hit, func(i, j int) bool { return less(hit[i], hit[j]) })
+	sortEntries(hit, q.Sort)
 
 	// stacked before paging, so a page counts stacks
-	models := len(hit)
+	models, engines := len(hit), countEngines(hit)
 	if q.Stack {
 		hit = stackEntries(hit)
 	}
@@ -164,41 +125,7 @@ func Search(entries []Entry, q Query) Result {
 		}
 	}
 	end := min(off+limit, len(hit))
-	return Result{Total: len(hit), TotalModels: models, Offset: off, Limit: limit, Items: append([]Entry{}, hit[off:end]...)}
-}
-
-// Facet counts, for the filters of a page.
-type Facets struct {
-	Tasks     map[string]int `json:"tasks"`
-	Origins   map[string]int `json:"origins"`
-	Families  map[string]int `json:"families"`
-	Kinds     map[string]int `json:"kinds"`
-	Languages map[string]int `json:"languages"` // by language without region
-	Precision map[string]int `json:"precisions"`
-	Licenses  map[string]int `json:"licenses"` // license.go
-}
-
-// CountFacets counts the entries by family, kind, language and precision.
-func CountFacets(entries []Entry) Facets {
-	f := Facets{
-		Tasks: map[string]int{}, Origins: map[string]int{}, Families: map[string]int{}, Kinds: map[string]int{},
-		Languages: map[string]int{}, Precision: map[string]int{}, Licenses: countLicenses(entries),
-	}
-	for _, e := range entries {
-		f.Tasks[e.Task]++
-		f.Origins[e.Origin]++
-		f.Families[e.Family]++
-		f.Kinds[e.Kind]++
-		if l := e.LangBase(); l != "" {
-			f.Languages[l]++
-		}
-		p := e.Precision
-		if p == "" {
-			p = "default"
-		}
-		f.Precision[p]++
-	}
-	return f
+	return Result{Total: len(hit), TotalModels: models, Engines: engines, Offset: off, Limit: limit, Items: append([]Entry{}, hit[off:end]...)}
 }
 
 // PinSnippet is the start of a pin.go entry for e: the URL, checksum and size

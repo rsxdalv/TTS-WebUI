@@ -56,6 +56,14 @@ type Entry struct {
 	Title        string `json:"title"`
 	StackKey     string `json:"stack_key"`
 	VariantLabel string `json:"variant_label,omitempty"`
+	// What a person picks a speech model by, and what the page's detail view
+	// shows. Each is set by the file named; "" / false / 0 = not known.
+	Languages     []string `json:"languages,omitempty"`      // normalized codes, every one the model speaks (language.go)
+	Multilingual  bool     `json:"multilingual,omitempty"`   // more than one language, listed or not (language.go)
+	Streaming     bool     `json:"streaming,omitempty"`      // streaming.go
+	LicenseSource string   `json:"license_source,omitempty"` // where a License the source did not list came from (the app's licenses.go)
+	SampleURL     string   `json:"sample_url,omitempty"`     // audio of the model speaking (sample.go)
+	SampleRate    int      `json:"sample_rate,omitempty"`    // Hz (samplerate.go)
 	// Variants is set by stackEntries (stack.go) on the entry that stands for a
 	// stack of two or more: all its builds, itself included.
 	Variants []Entry `json:"variants,omitempty"`

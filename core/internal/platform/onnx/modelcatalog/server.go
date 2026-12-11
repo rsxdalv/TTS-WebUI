@@ -43,11 +43,11 @@ func (s *Server) liveCache() *liveCache {
 // Handler routes (names go in the query, because a Hugging Face id has a slash):
 //
 //	GET  /                      a small search page
-//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&precision=&quality=&max_mb=&min_mb=&pinned=&runnable=&stack=&sort=&limit=&offset=
+//	GET  /models?live=true&q=&task=&origin=&family=&kind=&lang=&license=&license_known=&precision=&streaming=&quality=&max_mb=&min_mb=&pinned=&runnable=&stack=&sort=&limit=&offset=
 //	GET  /model?name=           one entry
 //	GET  /pin?name=             the start of a pin.go entry (text/plain; sherpa-onnx files only)
 //	GET  /files?name=           a Hugging Face repo's files with sizes and sha256
-//	GET  /facets                counts by task, origin, family, kind, language, precision, license
+//	GET  /facets?...            counts by task, origin, family, kind, language, precision, license, streaming (takes the filters of /models)
 //	POST /refresh               ask the sources now, ignoring the ttl
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -132,12 +132,19 @@ func (s *Server) snapshot(ctx context.Context, force bool) (merged, error) {
 }
 
 // annotate adds what a source does not say about an entry: what the app knows
-// (Annotate), then the name split for people (names.go).
+// (Annotate), then what the catalog reads out of it. The order matters: the name
+// is split (names.go) and grouped (grouping.go) after the fields they may read.
 func (s *Server) annotate(e *Entry) {
 	if s.Annotate != nil {
 		s.Annotate(e)
 	}
+	markPrecision(e)
+	markLanguages(e)
+	markStreaming(e)
 	describeName(e)
+	groupName(e)
+	markSample(e)
+	markSampleRate(e)
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -159,47 +166,10 @@ func (s *Server) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := r.URL.Query()
-	q := Query{
-		Text: v.Get("q"), Task: v.Get("task"), Origin: v.Get("origin"), Family: v.Get("family"), Kind: v.Get("kind"),
-		Language: v.Get("lang"), License: v.Get("license"), Precision: v.Get("precision"), Quality: v.Get("quality"), Sort: v.Get("sort"),
-	}
-	for name, dst := range map[string]*float64{"max_mb": &q.MaxMB, "min_mb": &q.MinMB} {
-		if x := v.Get(name); x != "" {
-			f, err := strconv.ParseFloat(x, 64)
-			if err != nil || f < 0 {
-				fail(w, http.StatusBadRequest, name+" must be a number of megabytes")
-				return
-			}
-			*dst = f
-		}
-	}
-	for name, dst := range map[string]*int{"limit": &q.Limit, "offset": &q.Offset} {
-		if x := v.Get(name); x != "" {
-			n, err := strconv.Atoi(x)
-			if err != nil || n < 0 {
-				fail(w, http.StatusBadRequest, name+" must be a non-negative integer")
-				return
-			}
-			*dst = n
-		}
-	}
-	if x := v.Get("pinned"); x != "" {
-		b, err := strconv.ParseBool(x)
-		if err != nil {
-			fail(w, http.StatusBadRequest, "pinned must be true or false")
-			return
-		}
-		q.Pinned = &b
-	}
-	for name, dst := range map[string]*bool{"runnable": &q.Runnable, "stack": &q.Stack} {
-		if x := v.Get(name); x != "" {
-			b, err := strconv.ParseBool(x)
-			if err != nil {
-				fail(w, http.StatusBadRequest, name+" must be true or false")
-				return
-			}
-			*dst = b
-		}
+	q, err := parseQuery(v)
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
 	}
 	entries, sources := m.Entries, m.Sources
 	if x := v.Get("live"); x != "" {
@@ -291,7 +261,13 @@ func (s *Server) files(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"name": e.Name, "total_bytes": total, "total_mb": float64(total) / (1 << 20), "files": files})
 }
 
+// facets counts for the filters in the query (the same as /models takes).
 func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
+	q, err := parseQuery(r.URL.Query())
+	if err != nil {
+		fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	m, err := s.snapshot(r.Context(), false)
 	if err != nil {
 		fail(w, http.StatusBadGateway, err.Error())
@@ -301,7 +277,7 @@ func (s *Server) facets(w http.ResponseWriter, r *http.Request) {
 		Sources []SourceStatus `json:"sources"`
 		Total   int            `json:"total"`
 		Facets
-	}{m.Sources, len(m.Entries), CountFacets(m.Entries)})
+	}{m.Sources, len(m.Entries), filteredFacets(m.Entries, q)})
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request) {

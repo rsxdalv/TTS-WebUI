@@ -54,8 +54,9 @@ func PackageFor(asset string) string { return ModelPrefix + baseName(asset) }
 // its shape, the engine it needs, and whether and why it cannot run. For
 // modelcatalog.Server.Annotate.
 func Annotate(e *modelcatalog.Entry) {
+	fillLicense(e)
 	if e.Origin != "sherpa-onnx" {
-		e.RunNote = "a Hugging Face repo needs its own engine, which is not built yet"
+		e.RunNote = hfRunNote(e)
 		return
 	}
 	q := *e

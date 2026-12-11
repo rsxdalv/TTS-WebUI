@@ -69,3 +69,21 @@ func matchLanguage(e Entry, want string) bool {
 	}
 	return slices.Contains(askedLanguages(want), shortCode(lang))
 }
+
+// markLanguages sets Entry.Languages and Entry.Multilingual. Stub.
+func markLanguages(_ *Entry) {}
+
+// matchLanguageWord is whether a language name typed into the text search
+// ("german" -> de) is one of the entry's.
+func matchLanguageWord(e Entry, code string) bool { return e.LangBase() == code }
+
+// countLanguages counts the entries by language without region.
+func countLanguages(entries []Entry) map[string]int {
+	n := map[string]int{}
+	for _, e := range entries {
+		if l := e.LangBase(); l != "" {
+			n[l]++
+		}
+	}
+	return n
+}

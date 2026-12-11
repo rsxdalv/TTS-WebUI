@@ -6,26 +6,23 @@ import (
 )
 
 // describeName splits an entry's name into what the page shows: Title (the name
-// for people), StackKey (shared by the builds of one model, which stack.go puts
-// in one item) and VariantLabel (what tells this build from the others of its
-// stack). It runs after the app's Annotate, so every field of e is set.
+// for people) and VariantLabel (what tells this build from the others of its
+// stack; groupName in grouping.go says which entries stack). It runs after the
+// app's Annotate, so every field of e is set.
 //
 // A build differs from another of the same model by size, quality, version,
 // precision, chunk length or date: those go to VariantLabel ("nano v0.8, int8").
 // What is left is the Title ("Kitten", "Piper amy"). The language is left out of
-// the Title when the Language field already says it. StackKey is the Title with
-// the task, the language and (on Hugging Face) the author, so other voices,
-// languages and authors never stack.
+// the Title when the Language field already says it.
 //
 // VariantLabel is "" for the plain build, one whose name has none of these marks.
 func describeName(e *Entry) {
 	var n modelName
-	owner := ""
 	switch {
 	case e.Origin == "huggingface":
 		repo := e.Name
-		if o, r, ok := strings.Cut(e.Name, "/"); ok {
-			owner, repo = o, r
+		if _, r, ok := strings.Cut(e.Name, "/"); ok {
+			repo = r
 		}
 		n = readName(repo, "", true)
 		if len(n.words) == 0 { // a repo called only "tiny" or "base-onnx"
@@ -48,7 +45,6 @@ func describeName(e *Entry) {
 		e.Title = e.Name
 	}
 	e.VariantLabel = n.label()
-	e.StackKey = strings.ToLower(strings.Join([]string{e.Origin, owner, e.Title, e.Task, e.Language}, "/"))
 }
 
 // modelName is a name taken apart.

@@ -41,3 +41,7 @@ func countLicenses(entries []Entry) map[string]int {
 	}
 	return n
 }
+
+// matchLicenseKnown is the "known license only" filter (license_known=true).
+// Stub: matches all.
+func matchLicenseKnown(_ Entry, _ bool) bool { return true }

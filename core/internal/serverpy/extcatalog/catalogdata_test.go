@@ -23,8 +23,9 @@ func TestEmbeddedCatalogStandsInForTheClone(t *testing.T) {
 			t.Errorf("interface list lacks %s", want)
 		}
 	}
-	if d := s.Decorators(); len(d) == 0 {
-		t.Error("no decorators from the embedded catalog")
+	// Decorator extensions are retired: the catalog lists none, the list stays for old user files.
+	if d := s.Decorators(); len(d) != 0 {
+		t.Errorf("the embedded catalog lists %d decorators", len(d))
 	}
 	doc := s.Catalog(t.Context())
 	if doc.Source != SourceEmbedded {
@@ -116,11 +117,8 @@ func TestCatalogEndpoint(t *testing.T) {
 	if err := json.Unmarshal([]byte(b), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Source != "embedded" || len(got.TabsInGroups["text-to-speech"]) == 0 || len(got.Decorators) == 0 || len(got.Broken) == 0 {
+	if got.Source != "embedded" || len(got.TabsInGroups["text-to-speech"]) == 0 || len(got.Decorators) != 0 || len(got.Broken) == 0 {
 		t.Errorf("document: source %q, %d tts, %d decorators, %d broken", got.Source, len(got.TabsInGroups["text-to-speech"]), len(got.Decorators), len(got.Broken))
-	}
-	if _, ok := got.Decorators[0]["installed"]; !ok {
-		t.Error("an entry has no installed")
 	}
 }
 

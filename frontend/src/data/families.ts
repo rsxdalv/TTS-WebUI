@@ -64,6 +64,7 @@ type LibraryRow = [id: string, title: string, group: ModelGroupId, packages: str
 const ABOUT_ALSO: Record<string, string[]> = { musicgen: ["audiogen"] };
 
 const LIBRARY_FAMILIES: LibraryRow[] = [
+  ["bluetts", "BlueTTS", "text-to-speech", []],
   ["tortoise", "Tortoise", "text-to-speech", ["tortoise_tts"]],
   ["maha", "Maha TTS", "text-to-speech", ["maha_tts"]],
   ["mms", "MMS", "text-to-speech", ["mms"]],

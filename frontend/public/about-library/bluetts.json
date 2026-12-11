@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "family": "bluetts",
+  "tagline": "Multilingual zero-shot text-to-speech that runs on ONNX Runtime, on a CPU, with no GPU needed.",
+  "summary": "BlueTTS is a text-to-speech model by Maxim Melichov. It speaks Hebrew, English, Spanish, Italian, German, Russian and Yiddish, and it clones a voice from a reference clip of about 10 seconds of clean speech, with no transcript needed. It is a flow-matching text-to-latent model with a duration predictor and an audio autoencoder, and it outputs 44.1 kHz audio. The release bundle (BlueV3, version 3.0.1) is published as ONNX graphs on Hugging Face, so it runs on ONNX Runtime without PyTorch, including for voice cloning. Hebrew text is turned into sounds by RenikudPlus; the other languages use polyg2p. The author reports speeds of about 15 times real time on a Ryzen 9 desktop and about 22 times on an Apple M5 laptop, with the default settings.",
+  "facts": [
+    "7 languages: he, en, es, it, de, ru, yi",
+    "Zero-shot voice cloning from about 10 s",
+    "ONNX Runtime, CPU friendly",
+    "Flow-matching, 44.1 kHz",
+    "15 voices in the bundle",
+    "Streaming output",
+    "MIT, with exceptions (see the caution)",
+    "Version 3.0.1 (checkpoint 702000)"
+  ],
+  "links": [
+    {
+      "kind": "demo",
+      "label": "BlueV3 on Hugging Face Spaces",
+      "href": "https://huggingface.co/spaces/notmax123/BlueV3",
+      "note": "The author's live demo, in the browser."
+    },
+    {
+      "kind": "demo",
+      "label": "bluetts.com",
+      "href": "https://bluetts.com/",
+      "note": "The project's website; it also runs in the browser with WebGPU."
+    },
+    {
+      "kind": "code",
+      "label": "BlueTTS on GitHub",
+      "href": "https://github.com/maxmelichov/BlueTTS",
+      "note": "The code: the blue_onnx package, examples, voice cloning, streaming and an OpenAI-compatible server."
+    },
+    {
+      "kind": "weights",
+      "label": "BlueV3 ONNX bundle",
+      "href": "https://huggingface.co/notmax123/BlueV3-onnx",
+      "note": "The ONNX graphs, 15 voices and the text front ends. A voice JSON works only with the bundle it was made from."
+    },
+    {
+      "kind": "weights",
+      "label": "BlueV3 PyTorch weights",
+      "href": "https://huggingface.co/notmax123/BlueV3",
+      "note": "The checkpoint the ONNX bundle is exported from."
+    },
+    {
+      "kind": "weights",
+      "label": "blue-codec",
+      "href": "https://huggingface.co/notmax123/blue-codec",
+      "note": "The audio codec the model uses: model.safetensors."
+    },
+    {
+      "kind": "library",
+      "label": "RenikudPlus",
+      "href": "https://github.com/maxmelichov/RenikudPlus",
+      "note": "The Hebrew grapheme-to-phoneme model. Its weights ship in the bundle."
+    },
+    {
+      "kind": "paper",
+      "label": "FlowTTS-GRPO (arXiv 2606.23190)",
+      "href": "https://arxiv.org/abs/2606.23190",
+      "note": "The reinforcement-learning method the v3 release is trained with."
+    }
+  ],
+  "caution": "A voice JSON works only with the BlueTTS release it was made from: voices of the v2 line and of v3.0.0 do not load with BlueV3 3.0.1. The code and the bundle's graphs are MIT, but the audio decoder is an OpenRAIL-M derivative, and some data files (German and Italian lexicons, G2P data) have their own licences. Read LICENSES.md in the bundle before you use the output commercially."
+}

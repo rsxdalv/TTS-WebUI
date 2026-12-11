@@ -145,6 +145,8 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/pipeline", text: "Pipeline" },
       { href: "/chains", text: "Chains" },
+      // The About pages of the models: what each one is, where it comes from, with links to read more.
+      { href: "/about", text: "About models" },
       // Lightweight multitrack editor: edit, record, mix, save to History.
       { href: "/tools/daw", text: "DAW" },
       // SoundFont instruments and a Tone.js synth: notes or MIDI in, audio out.

@@ -70,6 +70,7 @@ export const Section = ({
   actions,
   bodyClassName,
   className,
+  onHeaderClick,
   children,
   ...rest
 }: Omit<React.HTMLAttributes<HTMLElement>, "title"> & {
@@ -78,9 +79,14 @@ export const Section = ({
   description?: React.ReactNode;
   actions?: React.ReactNode;
   bodyClassName?: string;
+  /** Makes the whole title bar a click target (a button or link inside it keeps its own click). */
+  onHeaderClick?: () => void;
 }) => (
   <section className={cn("rounded-xl shadow-sm", edge, className)} {...rest}>
-    <div className={cn("flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-gray-300 px-4 py-2.5 dark:border-gray-700", surface)}>
+    <div
+      className={cn("flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-gray-300 px-4 py-2.5 dark:border-gray-700", surface, onHeaderClick && "cursor-pointer select-none")}
+      onClick={onHeaderClick && ((e) => !(e.target as HTMLElement).closest("button, a, input, select, label") && onHeaderClick())}
+    >
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2 className={cn("flex flex-wrap items-center gap-2 text-base font-semibold", kit.ink)}>
           {title}

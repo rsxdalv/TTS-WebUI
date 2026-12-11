@@ -227,6 +227,7 @@ function Catalog({ onAddJson, catalogEntries }: { onAddJson: (item: CatalogItem)
               data-testid={`catalog-${c.id}`}
               title={c.label}
               count={list.length}
+              onHeaderClick={() => fold(c.id)}
               actions={
                 <>
                   {!isFolded && list.length > cards.length && <Button onClick={() => set({ category: c.id })}>Show all {list.length}</Button>}

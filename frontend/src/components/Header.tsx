@@ -127,6 +127,9 @@ export const routes: Route[] = [
       },
       // Install / update / uninstall extensions by platform, and the add-ons (control port only for installing).
       { href: "/tools/installed", text: "Installed" },
+      // The same extensions, narrowed to what is on this computer; and widened, to find something new.
+      { href: "/tools/only-installed", text: "Only Installed" },
+      { href: "/tools/merged-catalog", text: "Merged Catalog" },
       // What they run on: the platforms, the system checks and their disk (control port only).
       { href: "/tools/platforms", text: "Platforms" },
       // The online catalog, and Add from JSON (a section of the same page).

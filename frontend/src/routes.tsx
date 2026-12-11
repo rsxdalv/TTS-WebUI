@@ -42,6 +42,8 @@ const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
 const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
+const ToolsOnlyInstalled = lazy(() => import("./pages/tools/only-installed"));
+const ToolsMergedCatalog = lazy(() => import("./pages/tools/merged-catalog"));
 const Launcher = lazy(() => import("./pages/launcher"));
 const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
@@ -172,6 +174,8 @@ export const AppRoutes = () => (
       <Route path="/python/:slug" element={<EnginePage />} />
       <Route path="/tools/installed" element={<ToolsInstalled />} />
       <Route path="/tools/platforms" element={<ToolsPlatforms />} />
+      <Route path="/tools/only-installed" element={<ToolsOnlyInstalled />} />
+      <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />

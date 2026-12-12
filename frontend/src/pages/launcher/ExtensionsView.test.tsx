@@ -39,7 +39,7 @@ const render = (canManage: boolean, scope: ExtensionsScope = "extensions") => {
     entries,
     audioCpp: null,
     canManage,
-    manageUrl: canManage ? "" : "http://127.0.0.1:7999/tools/installed",
+    manageUrl: canManage ? "" : "http://127.0.0.1:7999/extensions/catalog",
     busy: null,
     reload: () => {},
     installsAudio: () => false,

@@ -1,6 +1,5 @@
 import React, { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { MovedTo, ToIntoCatalog } from "./pages/tools/ToIntoCatalog";
 import { SettingsRedirect } from "./components/settings/SettingsRedirect";
 import { RegisteredPage } from "./ext-host/RegisteredPage";
 import { LEGACY_MODEL_PAGES } from "./functions/legacyModelPages";
@@ -173,19 +172,11 @@ export const AppRoutes = () => (
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/react" element={<Navigate to="/python" replace />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/tools/installed" element={<ToIntoCatalog installed />} />
       <Route path="/extensions/platforms" element={<ToolsPlatforms />} />
-      <Route path="/tools/only-installed" element={<ToIntoCatalog installed />} />
       <Route path="/extensions/catalog" element={<ToolsMergedCatalog />} />
-      <Route path="/tools/merged-catalog" element={<ToIntoCatalog />} />
-      <Route path="/engines" element={<MovedTo to="/extensions/engines" />} />
-      <Route path="/tools/platforms" element={<MovedTo to="/extensions/platforms" />} />
-      <Route path="/onnx-search" element={<MovedTo to="/extensions/onnx-search" />} />
-      <Route path="/audiocpp-search" element={<MovedTo to="/extensions/audiocpp-search" />} />
       <Route path="/launcher" element={<Launcher />} />
       <Route path="/tools/add-ons" element={<Navigate to="/add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
-      <Route path="/tools/extension-catalog" element={<ToIntoCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/daw" element={<ToolsDaw />} />

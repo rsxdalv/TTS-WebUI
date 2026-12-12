@@ -87,7 +87,8 @@ const stubConfig = `{
   {"id": 2, "api_name": "get_gpu_info", "inputs": [], "outputs": [4]},
   {"id": 3, "api_name": "generate_tortoise", "inputs": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "outputs": [3, 5, 4], "types": {"generator": true}},
   {"id": 4, "api_name": "rvc_model_reload", "inputs": [], "outputs": [7], "queue": false},
-  {"id": 5, "api_name": "vocos_wav", "inputs": [8], "outputs": [4]}
+  {"id": 5, "api_name": "vocos_wav", "inputs": [8], "outputs": [4]},
+  {"id": 6, "api_name": "ace_music_flash_generate", "inputs": [1, 1, 6, 6, 1, 1, 6, 1, 6, 1], "outputs": [3, 5]}
  ]
 }`
 
@@ -99,7 +100,19 @@ const stubInfo = `{"named_endpoints": {
  "/get_gpu_info": {"parameters": [], "returns": []},
  "/generate_tortoise": {"parameters": [{"parameter_name": "text", "parameter_has_default": false, "component": "Textbox"}], "returns": []},
  "/rvc_model_reload": {"parameters": [], "returns": []},
- "/vocos_wav": {"parameters": [{"parameter_name": "audio", "parameter_has_default": false, "component": "File"}], "returns": []}
+ "/vocos_wav": {"parameters": [{"parameter_name": "audio", "parameter_has_default": false, "component": "File"}], "returns": []},
+ "/ace_music_flash_generate": {"parameters": [
+   {"parameter_name": "caption", "parameter_has_default": false, "component": "Textbox"},
+   {"parameter_name": "lyrics", "parameter_has_default": false, "component": "Textbox"},
+   {"parameter_name": "audio_duration", "parameter_has_default": false, "component": "Number"},
+   {"parameter_name": "seed", "parameter_has_default": false, "component": "Number"},
+   {"parameter_name": "use_random_seed", "parameter_has_default": false, "component": "Checkbox"},
+   {"parameter_name": "abc", "parameter_has_default": false, "component": "Checkbox"},
+   {"parameter_name": "bpm", "parameter_has_default": false, "component": "Number"},
+   {"parameter_name": "keyscale", "parameter_has_default": false, "component": "Textbox"},
+   {"parameter_name": "timesignature", "parameter_has_default": false, "component": "Number"},
+   {"parameter_name": "audio_format", "parameter_has_default": false, "component": "Radio"}
+ ], "returns": []}
 }, "unnamed_endpoints": {}}`
 
 func newStubGradio(t *testing.T) *stubGradio {

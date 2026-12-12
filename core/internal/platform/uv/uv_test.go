@@ -521,3 +521,168 @@ func TestPythonExeSkipsUvWarnings(t *testing.T) {
 		t.Fatalf("pythonExe = %q, not the path of a file", got)
 	}
 }
+
+// The torch row of a GPU choice that an entry lists: "torch_by_gpu" names the row for that choice only; every other choice
+// gets its default row, and an explicit "torch" wins over the list.
+func TestTorchByGPUGivesTheListedChoiceItsRowAndTheOthersTheirDefault(t *testing.T) {
+	byGPU := map[string]string{string(gpu.NVIDIA): "cu130"}
+	cases := []struct {
+		goos string
+		g    gpu.Label
+		e    platform.Entry
+		want string
+	}{
+		{"linux", gpu.NVIDIA, platform.Entry{TorchByGPU: byGPU}, "cu130"},
+		{"windows", gpu.NVIDIA, platform.Entry{TorchByGPU: byGPU}, "cu130"},
+		{"linux", gpu.NVIDIALegacy, platform.Entry{TorchByGPU: byGPU}, "cu126"}, // older than Turing: CUDA 13 has no kernels
+		{"linux", gpu.AMD, platform.Entry{TorchByGPU: byGPU}, "rocm7.2"},
+		{"linux", gpu.CPU, platform.Entry{TorchByGPU: byGPU}, "cpu"},
+		{"darwin", gpu.Apple, platform.Entry{TorchByGPU: byGPU}, "pypi"}, // a Mac keeps the stock row (mps, MLX)
+		// the CPU choice takes the opt-in cpu214 row when the entry lists it: torch 2.14.0+cpu, about 200 MB, not PyPI's CUDA build
+		{"linux", gpu.CPU, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "cpu214"},
+		{"windows", gpu.CPU, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "cpu214"},
+		{"linux", gpu.AMD, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "rocm7.2"},
+		{"linux", gpu.NVIDIA, platform.Entry{TorchRow: "cu128", TorchByGPU: byGPU}, "cu128"},
+		{"linux", gpu.NVIDIA, platform.Entry{}, "cu128"},
+	}
+	for _, c := range cases {
+		p := &Platform{goos: c.goos}
+		row, err := p.rowFor(c.e, c.g)
+		if err != nil || row.Name != c.want {
+			t.Errorf("%s %s %+v: row %q, %v; want %s", c.goos, c.g, c.e.TorchByGPU, row.Name, err, c.want)
+		}
+	}
+	// A row that does not exist on the OS is an error that says so; nothing falls back.
+	p := &Platform{goos: "darwin"}
+	if _, err := p.rowFor(platform.Entry{TorchByGPU: byGPU}, gpu.NVIDIA); err == nil || !strings.Contains(err.Error(), "cu130") {
+		t.Errorf("cu130 on macOS: %v", err)
+	}
+}
+
+// ACE Music Flash's venv: Python 3.13 (not the platform's 3.10.11) and the cu130 row, torch 2.14.0, with no xformers.
+func TestCreateWithPython313AndTheCU130Row(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("the NVIDIA rows do not exist on macOS")
+	}
+	f := installed(t, gpu.NVIDIA)
+	e := platform.Entry{Package: "tts_webui_extension.ace_music_flash", Own: true, Python: "3.13",
+		TorchByGPU: map[string]string{string(gpu.NVIDIA): "cu130"}, Requirements: []string{"tts_webui_extension.ace_music_flash"}}
+	if !f.p.Create(context.Background(), e, f.emit) {
+		t.Fatalf("create failed:\n%s", strings.Join(*f.out, "\n"))
+	}
+	calls := f.calls()
+	venv := filepath.Join(f.root.Dir(), ".venvs", e.Package)
+	if !containsCall(calls, "python install 3.13 ") {
+		t.Errorf("Python 3.13 is not fetched:\n%s", strings.Join(calls, "\n"))
+	}
+	if !containsCall(calls, "venv "+venv+" --python 3.13 --managed-python --no-python-downloads --allow-existing") {
+		t.Errorf("the venv is not made with 3.13:\n%s", strings.Join(calls, "\n"))
+	}
+	if !containsCall(calls, "torch==2.14.0+cu130 torchvision==0.29.0 torchaudio==2.11.0 --index-url https://download.pytorch.org/whl/cu130") {
+		t.Errorf("torch 2.14.0 is not installed:\n%s", strings.Join(calls, "\n"))
+	}
+	if containsCall(calls, "xformers") {
+		t.Errorf("the cu130 row has no xformers:\n%s", strings.Join(calls, "\n"))
+	}
+	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu130" || s.Python != "3.13" {
+		t.Errorf("entry.json = %+v", s)
+	}
+}
+
+func containsCall(calls []string, sub string) bool {
+	for _, c := range calls {
+		if strings.Contains(c, sub) {
+			return true
+		}
+	}
+	return false
+}
+
+func TestCheckVersionAcceptsThirteenAndTheMessageSaysWhatIsAllowed(t *testing.T) {
+	for _, v := range []string{"3.10.11", "3.11", "3.13", "3.13.5"} {
+		if err := checkVersion(v); err != nil {
+			t.Errorf("%s: %v", v, err)
+		}
+	}
+	err := checkVersion("python3.13")
+	if err == nil || strings.Contains(err.Error(), "use 3.10.11 or 3.11") || !strings.Contains(err.Error(), "3.13") {
+		t.Errorf("message: %v", err)
+	}
+}
+
+// requirements_by_gpu: the tokens of a GPU choice's label, then those of its label and OS; a choice the entry does not list
+// gets the entry's requirements alone, and the entry's own requirements stay first.
+func TestRequirementsForAppendsTheListsOfTheGPUChoiceOnly(t *testing.T) {
+	const acemusic = "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic"
+	by := map[string][]string{
+		string(gpu.NVIDIA) + "|linux":   {acemusic + "[pytorch,vllm]", "vllm==0.34.0"},
+		string(gpu.NVIDIA) + "|windows": {acemusic + "[pytorch]", "triton-windows==3.8.0.post29"},
+		string(gpu.Apple):               {acemusic + "[mlx]"},
+		string(gpu.NVIDIA):              {"loguru"}, // a list for the label alone goes to every OS, before the OS's own
+	}
+	e := platform.Entry{Requirements: []string{"ext"}, RequirementsByGPU: by}
+	cases := []struct {
+		goos string
+		g    gpu.Label
+		want []string
+	}{
+		{"linux", gpu.NVIDIA, []string{"ext", "loguru", acemusic + "[pytorch,vllm]", "vllm==0.34.0"}},
+		{"windows", gpu.NVIDIA, []string{"ext", "loguru", acemusic + "[pytorch]", "triton-windows==3.8.0.post29"}},
+		{"darwin", gpu.Apple, []string{"ext", acemusic + "[mlx]"}},
+		{"linux", gpu.AMD, []string{"ext"}},
+		{"linux", gpu.NVIDIALegacy, []string{"ext"}}, // a label that merely starts like "NVIDIA GPU" is another choice
+		{"linux", gpu.NVIDIAKepler, []string{"ext"}},
+		{"linux", gpu.CPU, []string{"ext"}},
+		{"linux", gpu.Intel, []string{"ext"}},
+		{"linux", gpu.Custom, []string{"ext"}},
+		{"linux", gpu.Label(""), []string{"ext"}},
+		{"darwin", gpu.NVIDIA, []string{"ext", "loguru"}}, // no OS list for this OS: only the label's own
+	}
+	for _, c := range cases {
+		p := &Platform{goos: c.goos}
+		got, n := p.requirementsFor(e, c.g)
+		if strings.Join(got, "\n") != strings.Join(c.want, "\n") || n != len(c.want)-1 {
+			t.Errorf("%s %s: %v (%d added), want %v", c.goos, c.g, got, n, c.want)
+		}
+	}
+	// An entry without the field, and the entry itself, are left as they were.
+	p := &Platform{goos: "linux"}
+	if got, n := p.requirementsFor(platform.Entry{Requirements: []string{"a", "b"}}, gpu.NVIDIA); len(got) != 2 || n != 0 {
+		t.Errorf("no field: %v %d", got, n)
+	}
+	if len(e.Requirements) != 1 {
+		t.Errorf("the entry's requirements were changed: %v", e.Requirements)
+	}
+}
+
+// What reaches uv: the NVIDIA venv installs the heavy packages, the AMD venv of the same entry does not.
+func TestCreateInstallsRequirementsByGPUForTheChosenGPUOnly(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the keys of this test name Linux")
+	}
+	by := map[string][]string{string(gpu.NVIDIA) + "|linux": {"vllm==0.34.0", "https://example.com/pkg-1.0-py3-none-any.whl"}}
+	for _, c := range []struct {
+		g    gpu.Label
+		want bool
+	}{{gpu.NVIDIA, true}, {gpu.AMD, false}, {gpu.CPU, false}, {gpu.NVIDIALegacy, false}} {
+		f := installed(t, c.g)
+		e := platform.Entry{Package: "tts_webui_extension.ace_music_flash", Own: true, Python: "3.13",
+			TorchByGPU:   map[string]string{string(gpu.NVIDIA): "cu130"},
+			Requirements: []string{"tts_webui_extension.ace_music_flash"}, RequirementsByGPU: by}
+		if !f.p.Create(context.Background(), e, f.emit) {
+			t.Fatalf("%s: create failed:\n%s", c.g, strings.Join(*f.out, "\n"))
+		}
+		calls := f.calls()
+		if got := containsCall(calls, "vllm==0.34.0 https://example.com/pkg-1.0-py3-none-any.whl"); got != c.want {
+			t.Errorf("%s: heavy requirements installed = %v, want %v:\n%s", c.g, got, c.want, strings.Join(calls, "\n"))
+		}
+		// the entry's own requirement is always there, ahead of the extra ones
+		if !containsCall(calls, "tts_webui_extension.ace_music_flash") {
+			t.Errorf("%s: the entry's own requirement is missing:\n%s", c.g, strings.Join(calls, "\n"))
+		}
+		said := strings.Contains(strings.Join(*f.out, "\n"), "more requirement(s) for this GPU choice")
+		if said != c.want {
+			t.Errorf("%s: the stream says so = %v, want %v", c.g, said, c.want)
+		}
+	}
+}

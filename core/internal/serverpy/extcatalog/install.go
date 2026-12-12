@@ -289,8 +289,83 @@ func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	return platform.Entry{
 		Package: pkg, Name: name, Own: entry.Str("proxy") == "native", Requirements: toks,
 		Python: entry.Str("python"), TorchRow: entry.Str("torch"), TorchCap: entry.Str("torch_cap"),
-		Overrides: entryOverrides(entry),
+		Overrides: entryOverrides(entry), TorchByGPU: entryTorchByGPU(entry),
+		RequirementsByGPU: lenientRequirementsByGPU(entry),
 	}
+}
+
+// lenientRequirementsByGPU is entryRequirementsByGPU for a caller that has no way to refuse: an entry whose lists do not
+// pass gets none. The install path (venvSetupTokens) checks the lists first and refuses the install, so this never decides
+// what is installed.
+func lenientRequirementsByGPU(entry *Obj) map[string][]string {
+	m, err := entryRequirementsByGPU(entry)
+	if err != nil {
+		return nil
+	}
+	return m
+}
+
+// entryRequirementsByGPU is the "requirements_by_gpu" of an entry: an object from a GPU choice's label (or "label|os", for
+// example "NVIDIA GPU|windows") to a list of requirement strings, appended to the entry's requirements for that choice.
+// Each string is one requirement token and goes through the same whitelist as the entry's own requirements
+// (checkRequirement): a plain package name with specifiers, or an https / git+https URL. Environment markers, "name @ url",
+// options and paths are refused, which is why the OS is part of the key. An entry without the key has none; a value of
+// another shape, or a refused token, is an error (the install is refused rather than run without the packages).
+func entryRequirementsByGPU(entry *Obj) (map[string][]string, error) {
+	raw, ok := entry.Get("requirements_by_gpu")
+	if !ok {
+		return nil, nil
+	}
+	o, ok := raw.(*Obj)
+	if !ok {
+		return nil, fmt.Errorf("requirements_by_gpu refused: not an object")
+	}
+	out := map[string][]string{}
+	for _, k := range o.Keys {
+		list, ok := o.Vals[k].([]any)
+		if !ok {
+			return nil, fmt.Errorf("requirements_by_gpu refused: %q is not a list", k)
+		}
+		for _, v := range list {
+			s, ok := v.(string)
+			if !ok {
+				return nil, fmt.Errorf("requirements_by_gpu refused: %q has a value that is not a string", k)
+			}
+			if err := checkRequirement(strings.TrimSpace(s)); err != nil {
+				return nil, fmt.Errorf("requirements_by_gpu %q: %v", k, err)
+			}
+			out[k] = append(out[k], strings.TrimSpace(s))
+		}
+	}
+	if len(out) == 0 {
+		return nil, nil
+	}
+	return out, nil
+}
+
+// entryTorchByGPU is the "torch_by_gpu" of an entry: an object from a GPU choice's label to a torch row name. A value that
+// is not an object of non-empty strings is ignored (the install then runs on the default row, as an entry without the key).
+func entryTorchByGPU(entry *Obj) map[string]string {
+	raw, ok := entry.Get("torch_by_gpu")
+	if !ok {
+		return nil
+	}
+	o, ok := raw.(*Obj)
+	if !ok {
+		return nil
+	}
+	out := map[string]string{}
+	for _, k := range o.Keys {
+		s, ok := o.Vals[k].(string)
+		if !ok || strings.TrimSpace(s) == "" {
+			return nil
+		}
+		out[k] = strings.TrimSpace(s)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
 }
 
 // entryOverrides is the "overrides" of an entry: requirement lines (one per string) for uv's --override. A value that is
@@ -405,6 +480,10 @@ func (s *Store) venvSetup(ctx context.Context, entry *Obj, emit func(string)) bo
 func (s *Store) venvSetupTokens(ctx context.Context, entry *Obj, reqToks []string, emit func(string)) bool {
 	var log []string
 	rec := func(l string) { log = append(log, l); emit(l) }
+	if _, err := entryRequirementsByGPU(entry); err != nil {
+		rec(fmt.Sprintf("Failed to install %s dependencies: %v", entry.Str("name"), err))
+		return false
+	}
 	e := s.platformEntry(entry, reqToks)
 	e.Own = true
 	if s.opts.UV == nil {

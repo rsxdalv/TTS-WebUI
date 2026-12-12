@@ -59,6 +59,9 @@ func (s *Store) proposeGPU(ctx context.Context) (gpu.Label, string) {
 		}
 	}
 	d := torchrows.DetectHere(ctx)
+	if d.Label.MLX() && s.hasMLX() {
+		return d.Label, d.Reason + " (MLX available)"
+	}
 	return d.Label, d.Reason
 }
 

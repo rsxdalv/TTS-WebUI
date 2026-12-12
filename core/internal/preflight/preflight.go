@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/gpu"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 )
 
@@ -94,7 +95,21 @@ func Run(ctx context.Context, root paths.Root, runner Runner) ([]Check, error) {
 		checks = append(checks, c)
 	}
 
+	if c, ok := checkMLX(runtime.GOOS, runtime.GOARCH); ok {
+		checks = append(checks, c)
+	}
+
 	return checks, nil
+}
+
+// checkMLX reports Apple's MLX where it runs (macOS on Apple silicon): informational,
+// always a pass, so an extension that requires "mlx" is known to be installable. Other
+// machines get no line: a missing MLX is not a problem of theirs.
+func checkMLX(goos, goarch string) (Check, bool) {
+	if !gpu.MLXAvailable(goos, goarch) {
+		return Check{}, false
+	}
+	return Check{ID: "MLX", Status: StatusPass, Message: "Apple silicon: MLX engines (the \"mlx\" requirement) can run here"}, true
 }
 
 // AllPassed returns true when no check carries StatusFail.

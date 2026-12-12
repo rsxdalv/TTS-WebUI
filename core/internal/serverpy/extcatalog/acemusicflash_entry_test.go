@@ -30,13 +30,13 @@ func TestAceMusicFlashEntryAsksForPython313AndCU130OnlyForNVIDIA(t *testing.T) {
 		t.Errorf("proxy %q, python %q, torch %q", e.Str("proxy"), e.Str("python"), e.Str("torch"))
 	}
 	pe := s.platformEntry(e, []string{"x"})
-	if !pe.Own || pe.Python != "3.13" || len(pe.TorchByGPU) != 1 || pe.TorchByGPU["NVIDIA GPU"] != "cu130" {
+	if !pe.Own || pe.Python != "3.13" || len(pe.TorchByGPU) != 2 || pe.TorchByGPU["NVIDIA GPU"] != "cu130" || pe.TorchByGPU["CPU"] != "cpu214" {
 		t.Errorf("platform entry: %+v", pe)
 	}
-	// Only an NVIDIA card (per OS) and an Apple chip get the heavy packages; the listing is exactly these three keys, so an
-	// AMD, Intel, CPU, legacy NVIDIA or Moore Threads machine gets none.
+	// Only an NVIDIA card (per OS), an Apple chip and a machine with no GPU (CPU: acemusic[pytorch] on the cpu214 row, no
+	// vLLM) get packages; the listing is exactly these keys, so an AMD, Intel, legacy NVIDIA or Moore Threads machine gets none.
 	rg := pe.RequirementsByGPU
-	if len(rg) != 3 || len(rg["NVIDIA GPU|linux"]) != 2 || len(rg["NVIDIA GPU|windows"]) != 3 || len(rg["Apple M Series Chip"]) != 1 {
+	if len(rg) != 4 || len(rg["NVIDIA GPU|linux"]) != 2 || len(rg["NVIDIA GPU|windows"]) != 3 || len(rg["Apple M Series Chip"]) != 1 || len(rg["CPU"]) != 1 {
 		t.Fatalf("requirements_by_gpu: %v", rg)
 	}
 	for key, toks := range rg {
@@ -46,7 +46,8 @@ func TestAceMusicFlashEntryAsksForPython313AndCU130OnlyForNVIDIA(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(rg["NVIDIA GPU|linux"][0], "#egg=acemusic[pytorch,vllm]") || !strings.Contains(rg["Apple M Series Chip"][0], "#egg=acemusic[mlx]") {
+	if !strings.Contains(rg["NVIDIA GPU|linux"][0], "#egg=acemusic[pytorch,vllm]") || !strings.Contains(rg["Apple M Series Chip"][0], "#egg=acemusic[mlx]") ||
+		!strings.HasSuffix(rg["CPU"][0], "#egg=acemusic[pytorch]") {
 		t.Errorf("extras: %v", rg)
 	}
 }

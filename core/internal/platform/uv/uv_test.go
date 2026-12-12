@@ -538,6 +538,10 @@ func TestTorchByGPUGivesTheListedChoiceItsRowAndTheOthersTheirDefault(t *testing
 		{"linux", gpu.AMD, platform.Entry{TorchByGPU: byGPU}, "rocm7.2"},
 		{"linux", gpu.CPU, platform.Entry{TorchByGPU: byGPU}, "cpu"},
 		{"darwin", gpu.Apple, platform.Entry{TorchByGPU: byGPU}, "pypi"}, // a Mac keeps the stock row (mps, MLX)
+		// the CPU choice takes the opt-in cpu214 row when the entry lists it: torch 2.14.0+cpu, about 200 MB, not PyPI's CUDA build
+		{"linux", gpu.CPU, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "cpu214"},
+		{"windows", gpu.CPU, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "cpu214"},
+		{"linux", gpu.AMD, platform.Entry{TorchByGPU: map[string]string{"NVIDIA GPU": "cu130", "CPU": "cpu214"}}, "rocm7.2"},
 		{"linux", gpu.NVIDIA, platform.Entry{TorchRow: "cu128", TorchByGPU: byGPU}, "cu128"},
 		{"linux", gpu.NVIDIA, platform.Entry{}, "cu128"},
 	}

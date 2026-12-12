@@ -52,15 +52,14 @@ A catalog entry that runs the Python package in its own venv on NVIDIA then read
 - AMD Linux and the Windows vLLM wheel (a third-party GitHub release URL, one cp313 wheel) were not installed.
 - **Better route for AMD, MUSA and anything unusual:** do not use a torch row at all. Flash's own `acemusic setup` builds its uv environment (it knows the ROCm wheel and the index). The extension can install the prebuilt `acemusic` program and run `acemusic setup`, and let the core only supervise the service. The torch row is for the "run the Python package in an own venv" route.
 
-## The install plan helper
+## The install plan helper (dropped)
 
-`extension-sources/_shared/acemusic_install_plan.py` (stdlib only; tests in `_shared/tests`, 17 pass):
-
-- `detect_facts() -> dict`: `platform, machine, gpu (nvidia|amd|apple|musa|none), gpu_name, vram_gb, compute_cap`. NVIDIA from `nvidia-smi`, AMD from `/sys/class/drm/card*/device` (`vendor` 0x1002, `mem_info_vram_total`), Moore Threads from `/dev/mtgpu*`, Apple from `hw.memsize`, Windows AMD by video-controller name.
-- `plan(facts) -> dict`: a pure function. Fields: `supported, reason, manual, backend, lm_backend, extras, python, pre_install, extra_index_url, precision_dir, bits, flags, env, torch_row, models, notes`.
-- `service_args(plan)` gives the `--backend/--lm-backend/--bits/--staged` part of `acemusic service start`.
-
-Memory classes (GiB, with half a GiB of slack): `>=11.5` defaults, `>=9.5` INT8 + `ACEMUSIC_LOW_VRAM=1`, `>=7.5` INT4 + `--staged`, below that the same with a warning (the release states 8 GB as the minimum). An unknown VRAM is not guessed. A card below compute capability 7.5 is `supported: false` for the CUDA 13 build.
+A stdlib helper (`detect_facts()`, `plan(facts)`, `service_args(plan)`) was written first, with 17 tests, to turn GPU and VRAM
+facts into the install plan. It was removed when the extension moved to its own repository
+(`rsxdalv/tts_webui_extension.ace_music_flash`): the extension keeps its own `platform_plan.py`, so nothing used the helper.
+Its rules live on in that file. Memory classes (GiB, with half a GiB of slack): `>=11.5` defaults, `>=9.5` INT8 +
+`ACEMUSIC_LOW_VRAM=1`, `>=7.5` INT4 + `--staged`, below that the same with a warning (the release states 8 GB as the minimum).
+A card below compute capability 7.5 is refused for the CUDA 13 build.
 
 ## Option 3: the row per GPU choice (`torch_by_gpu`) and Python 3.13
 

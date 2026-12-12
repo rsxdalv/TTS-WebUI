@@ -383,3 +383,33 @@ func TestNewTorchRowHasNoCappedSibling(t *testing.T) {
 		t.Error("torch_cap 2.9 on the cu130 row must be an error")
 	}
 }
+
+// The CPU twin of the cu130 row is opt-in and names the +cpu build of every package: torch==2.14.0 alone would
+// install PyPI's CUDA wheel.
+func TestNewTorchCPURowIsOptInAndNamesTheCPUBuild(t *testing.T) {
+	for _, goos := range []string{"linux", "windows"} {
+		r, err := ByName(NewTorchCPUTag, goos)
+		if err != nil {
+			t.Fatalf("%s: %v", goos, err)
+		}
+		want := "torch==2.14.0+cpu torchvision==0.29.0+cpu torchaudio==2.11.0+cpu --index-url https://download.pytorch.org/whl/cpu"
+		if got := strings.Join(r.InstallArgs(), " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", goos, got, want)
+		}
+		if r.Xformers != "" || r.Cap != "" {
+			t.Errorf("%s: xformers %q cap %q", goos, r.Xformers, r.Cap)
+		}
+		for _, l := range Choices(goos) {
+			if d, err := Default(l, goos); err == nil && d.Name == NewTorchCPUTag {
+				t.Errorf("%s: %s defaults to %s", goos, l, d.Name)
+			}
+		}
+	}
+	if _, err := ByName(NewTorchCPUTag, "darwin"); err == nil {
+		t.Error("no cpu214 build on macOS")
+	}
+	r, _ := ByName(NewTorchCPUTag, "linux")
+	if _, err := Capped(r, Cap29, "linux"); err == nil {
+		t.Error("torch_cap 2.9 on the cpu214 row must be an error")
+	}
+}

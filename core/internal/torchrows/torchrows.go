@@ -38,6 +38,11 @@ const (
 	NewTorchVersion = "2.14.0"
 	NewTorchvision  = "0.29.0"
 	NewTorchaudio   = "2.11.0" // torchaudio has no 2.14: 2.11.0 is what the ACE pyproject pins with it
+	// NewTorchCPUTag is the CPU build of the same torch 2.14.0: for an engine that needs torch>=2.14 on a machine
+	// with no GPU (ACE Music Flash's portable Transformers baseline). The local version +cpu has to be named:
+	// "torch==2.14.0" alone is satisfied by PyPI's CUDA build, which drags in about 4.5 GB of nvidia-* wheels
+	// (checked 2026-12-12 with uv pip install into a fresh venv).
+	NewTorchCPUTag = "cpu214"
 
 	// TorchcodecIndex is where torchcodec comes from on every row.
 	TorchcodecIndex = "https://download.pytorch.org/whl/cpu"
@@ -145,6 +150,17 @@ var rows = []Row{
 		IndexURL: "https://download.pytorch.org/whl/" + NewTorchCUDATag,
 		OS:       []string{"windows", "linux"},
 		ApproxMB: 4500,
+	},
+	{
+		// CPU build of torch 2.14.0, opt-in by "torch": "cpu214" (or "torch_by_gpu": {"CPU": "cpu214"}); never a
+		// default. About 200 MB of wheels instead of the CUDA build's 4.5 GB. Windows and Linux only: macOS has no
+		// CPU index and Apple silicon runs MLX.
+		Name: NewTorchCPUTag, Torch: NewTorchVersion,
+		Packages: []string{"torch==" + NewTorchVersion + "+cpu", "torchvision==" + NewTorchvision + "+cpu",
+			"torchaudio==" + NewTorchaudio + "+cpu"},
+		IndexURL: "https://download.pytorch.org/whl/cpu",
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 400,
 	},
 	{
 		// The cu128 row with torch 2.9.1, for a package that needs torch<2.10. The CUDA build matters on Windows:

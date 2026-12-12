@@ -80,3 +80,41 @@ the venv's torch there. Its fallback is the upstream `acemusic setup` route (its
 
 Open: the cu130 row installs `torchcodec` unpinned from the CPU index, like every default row; whether the newest torchcodec
 loads against torch 2.14 is unverified (the row has no `Torchcodec` pin). Nothing was downloaded or installed for this.
+
+## `requirements_by_gpu`: heavy packages for the GPU choices that can run them
+
+`torch_by_gpu` picks the torch row per GPU choice, but the packages on top of the row came from one list, so every
+Linux or Windows venv of the ACE entry got `acemusic[pytorch,vllm]`: on an AMD card uv would replace the ROCm torch with
+a CUDA one for a vLLM it cannot drive. A dependency marker in the extension's `pyproject.toml` cannot help: it sees the OS,
+not the GPU vendor. So the extension now depends on `gradio` only, and the entry carries:
+
+```json
+"requirements_by_gpu": {
+  "NVIDIA GPU|linux":   ["git+https://github.com/ACE-Music/ACE-Music-V1-Flash@<sha>#egg=acemusic[pytorch,vllm]", "vllm==0.34.0"],
+  "NVIDIA GPU|windows": ["git+...@<sha>#egg=acemusic[pytorch]", "https://github.com/aivrar/vllm-windows-build/.../vllm-0.33.0-cp313-cp313-win_amd64.whl", "triton-windows==3.8.0.post29"],
+  "Apple M Series Chip": ["git+...@<sha>#egg=acemusic[mlx]"]
+}
+```
+
+- **Semantics.** The key is a GPU choice's label (`gpu.Label`), optionally followed by `|linux`, `|windows` or `|darwin`.
+  The uv platform appends, to the entry's own requirements, first the tokens of the label, then those of label and OS
+  (`Platform.requirementsFor`, `platform/uv/entry.go`). A choice that is not listed gets the entry's requirements alone:
+  AMD, Intel, CPU, NVIDIA older than Turing (Pascal, Volta), Kepler, Custom, Moore Threads. Those venvs hold only the
+  extension, and the extension runs its fallback (`acemusic setup`, `python_mode() == "setup"` in `installer.py`). The
+  stream says `N more requirement(s) for this GPU choice` when anything was appended. The OS is in the key because the
+  tokens may not carry environment markers.
+- **Same whitelist as the entry's own requirements.** `entryRequirementsByGPU` (`extcatalog/install.go`) puts every token
+  through `checkRequirement`: a plain name with extras and specifiers, or an `https` / `git+https` URL; no markers, no
+  `name @ url`, no options, no paths. Nothing was relaxed, and `SECURITY-NOTES.md` needs no change. A list of another shape or a
+  refused token is an error and `venvSetupTokens` refuses the install (it does not run without the packages). The
+  field is an app-owned key (`appfields.go`), so a catalog layer cannot drop or replace it.
+- **Extras without `name @ url`.** `git+https://...@<sha>#egg=acemusic[pytorch,vllm]` passes the whitelist, and uv keeps the
+  extras of the fragment: `uv pip compile` (uv 0.11.32, metadata only, nothing installed, outputs in the session scratch
+  folder `resolve2/`) resolved it to `acemusic @ git+...#egg=acemusic` plus vllm 0.34.0 and torch 2.14.0+cu130 on Linux
+  (3.13, `--extra-index-url .../cu130`, the row's three pins as constraints), torch 2.14.0+cu130, the cp313 vLLM 0.33.0 wheel,
+  triton-windows 3.8.0.post29 and apache-tvm-ffi 0.1.16 on Windows, and mlx 0.32.5, mlx-lm 0.32.2, mlx-dspark 0.21.3 on
+  a Mac (`--universal`). The same token without the `#egg=` fragment brings no mlx, vllm or torch: the fragment is what
+  carries the extras.
+- **Not verified.** Nothing was installed, so a real venv build, a real vLLM load and the install on Windows and a Mac are still
+  open. The fallback on AMD (`acemusic setup` on a Radeon) is as untested as before. `acemusic`'s own `vllm==0.33.0` on
+  Windows is met by the direct-URL wheel (the earlier compile showed that).

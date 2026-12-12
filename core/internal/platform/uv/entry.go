@@ -83,6 +83,8 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	if len(e.Requirements) == 0 {
 		return fail("Failed: bad requirements for %s", e.Label())
 	}
+	// What the entry lists for this GPU choice joins its requirements (see Entry.RequirementsByGPU).
+	reqs, extra := p.requirementsFor(e, p.GPU())
 	st, ok := p.Info()
 	if !ok {
 		return fail("Failed: the uv platform is not installed")
@@ -100,7 +102,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	}
 	// Before the tools are fetched: a machine with no git says so now, not after
 	// ffmpeg (70 MB) has been downloaded.
-	if err := p.CheckGit(e.Label(), e.Requirements); err != nil {
+	if err := p.CheckGit(e.Label(), reqs); err != nil {
 		return fail("Failed: %v", err)
 	}
 	if err := p.installTools(ctx, emit); err != nil {
@@ -132,6 +134,9 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		return fail("Failed: %v", err)
 	}
 	emit(fmt.Sprintf("Python %s, torch row %s (about %d MB, shared with every other venv on this row)", py, row.Name, row.ApproxMB))
+	if extra > 0 {
+		emit(fmt.Sprintf("%d more requirement(s) for this GPU choice (%s)", extra, p.GPU()))
+	}
 	pyExe := platform.VenvPython(p.root.Dir(), e.Package)
 	cache := []string{"--cache-dir", p.CacheDir(), "--no-config"}
 	pip := append([]string{"pip", "install", "--python", pyExe}, cache...)
@@ -162,7 +167,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 		}
 		reqArgs = append(reqArgs, "--override", path)
 	}
-	steps = append(steps, uvStep{"requirements", append(append(reqArgs, e.Requirements...), strings.Fields(compatibility)...)})
+	steps = append(steps, uvStep{"requirements", append(append(reqArgs, reqs...), strings.Fields(compatibility)...)})
 
 	id := func(group string) string { return e.Package + ":" + group }
 	// The plan is the caller's; a caller that made none is shown the steps as
@@ -205,7 +210,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 				pctx, cancel := context.WithCancel(ctx)
 				stopPrefetch = cancel
 				prefetched = make(chan struct{})
-				toks := append(append([]string{}, e.Requirements...), strings.Fields(compatibility)...)
+				toks := append(append([]string{}, reqs...), strings.Fields(compatibility)...)
 				go func(done chan struct{}) {
 					defer close(done)
 					p.prefetchWheels(pctx, wheels, e.Package, toks, pyExe, emit)
@@ -279,6 +284,20 @@ func (p *Platform) rowFor(e platform.Entry, g gpu.Label) (torchrows.Row, error) 
 	// An entry that needs an older torch gets the sibling of its row: the requirements must not be left to
 	// replace the row's torch, which would swap a CUDA build for the PyPI one (CPU-only on Windows).
 	return torchrows.Capped(row, e.TorchCap, p.goos)
+}
+
+// requirementsFor is the entry's requirements for a GPU choice: Requirements, then the tokens RequirementsByGPU lists for
+// the choice's label, then those for its label and this platform's OS ("NVIDIA GPU|windows"). The second result is how many
+// were added. A choice the entry does not list gets Requirements alone.
+func (p *Platform) requirementsFor(e platform.Entry, g gpu.Label) ([]string, int) {
+	out := append([]string{}, e.Requirements...)
+	n := 0
+	for _, key := range []string{string(g), string(g) + "|" + p.goos} {
+		extra := e.RequirementsByGPU[key]
+		out = append(out, extra...)
+		n += len(extra)
+	}
+	return out, n
 }
 
 var versionRe = regexp.MustCompile(`^3\.\d{1,2}(\.\d{1,2})?$`)

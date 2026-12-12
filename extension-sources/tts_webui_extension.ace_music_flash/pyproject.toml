@@ -13,25 +13,19 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
 ]
-# This venv is the inference environment (see README "How it installs"). The core builds it on the
-# torch row `cu130` (torch 2.14.0+cu130, torchvision 0.29.0, torchaudio 2.11.0, Python 3.13) for NVIDIA,
-# and on the default row on Apple silicon; these requirements are installed on top of that row and
-# must not replace its torch (checked with `uv pip compile`, see README).
-#
-# - Linux and Windows: acemusic with the PyTorch and vLLM extras. On Windows, PyPI has no vLLM wheel:
-#   upstream's [tool.uv.sources] (which only applies to its own checkout) takes the community cp313 build,
-#   so it is named here as a direct URL; acemusic's own `vllm==0.33.0` is then met by it.
-# - Apple silicon: acemusic with the MLX extra (no torch).
-# - `python_version >= '3.12'` (upstream's floor) keeps the package installable on an older Python,
-#   where the extension runs in fallback mode (`acemusic setup`, see installer.py).
-# The git ref is a commit, not a branch, and vLLM is pinned on Linux to upstream's locked 0.34.0 (it asks only
-# for >=0.34; unconstrained uv picks 0.35.0). vLLM >=0.34 pins torch==2.14.0 exactly, so torch 2.14.1 is out.
+# This venv is the inference environment (see README "How it installs"). The core builds it on Python 3.13
+# and, for a modern NVIDIA card, the torch row `cu130` (torch 2.14.0+cu130, torchvision 0.29.0, torchaudio 2.11.0).
+# The heavy packages are NOT listed here: a dependency marker can see the OS but not the GPU vendor, so an AMD
+# Linux venv would get vLLM and a CUDA torch swapped in over its ROCm one. They are the catalog entry's
+# `requirements_by_gpu` (extensions.json), appended for the GPU choices that can run them:
+#   NVIDIA GPU        acemusic[pytorch,vllm] at a pinned upstream commit + vllm==0.34.0 (Linux), or
+#                     acemusic[pytorch] + the community cp313 vLLM 0.33.0 wheel + triton-windows (Windows)
+#   Apple M Series    acemusic[mlx] (no torch)
+#   any other choice  nothing: the venv holds only this package and `acemusic setup` builds upstream's own
+#                     environment (fallback mode, see installer.py)
+# tests/test_catalog_entry.py keeps those lists and the README in step.
 dependencies = [
     "gradio",
-    "acemusic[pytorch,vllm] @ git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e ; (sys_platform == 'linux' or sys_platform == 'win32') and python_version >= '3.12'",
-    "vllm==0.34.0 ; sys_platform == 'linux' and python_version >= '3.12'",
-    "vllm @ https://github.com/aivrar/vllm-windows-build/releases/download/v0.33.0-win-cu130/vllm-0.33.0-cp313-cp313-win_amd64.whl ; sys_platform == 'win32' and python_version == '3.13'",
-    "acemusic[mlx] @ git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e ; sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.12'",
 ]
 
 [project.optional-dependencies]

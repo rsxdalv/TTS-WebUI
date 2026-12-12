@@ -1,8 +1,10 @@
 package extcatalog
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -30,6 +32,22 @@ func TestAceMusicFlashEntryAsksForPython313AndCU130OnlyForNVIDIA(t *testing.T) {
 	pe := s.platformEntry(e, []string{"x"})
 	if !pe.Own || pe.Python != "3.13" || len(pe.TorchByGPU) != 1 || pe.TorchByGPU["NVIDIA GPU"] != "cu130" {
 		t.Errorf("platform entry: %+v", pe)
+	}
+	// Only an NVIDIA card (per OS) and an Apple chip get the heavy packages; the listing is exactly these three keys, so an
+	// AMD, Intel, CPU, legacy NVIDIA or Moore Threads machine gets none.
+	rg := pe.RequirementsByGPU
+	if len(rg) != 3 || len(rg["NVIDIA GPU|linux"]) != 2 || len(rg["NVIDIA GPU|windows"]) != 3 || len(rg["Apple M Series Chip"]) != 1 {
+		t.Fatalf("requirements_by_gpu: %v", rg)
+	}
+	for key, toks := range rg {
+		for _, tok := range toks {
+			if err := checkRequirement(tok); err != nil {
+				t.Errorf("%s: %v", key, err)
+			}
+		}
+	}
+	if !strings.Contains(rg["NVIDIA GPU|linux"][0], "#egg=acemusic[pytorch,vllm]") || !strings.Contains(rg["Apple M Series Chip"][0], "#egg=acemusic[mlx]") {
+		t.Errorf("extras: %v", rg)
 	}
 }
 
@@ -70,5 +88,74 @@ func TestEntryTorchByGPUReadsOnlyAnObjectOfRowNames(t *testing.T) {
 	}
 	if got := entryTorchByGPU(entryOf(t, `{"torch_by_gpu":{"NVIDIA GPU":" cu130 "}}`)); got["NVIDIA GPU"] != "cu130" {
 		t.Errorf("not trimmed: %v", got)
+	}
+}
+
+func TestEntryRequirementsByGPUReadsListsOfAcceptedRequirements(t *testing.T) {
+	const git = "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch,vllm]"
+	got, err := entryRequirementsByGPU(entryOf(t, `{"requirements_by_gpu":{"NVIDIA GPU|linux":["`+git+`"," vllm==0.34.0 "],"Apple M Series Chip":["`+git+`"]}}`))
+	if err != nil || len(got) != 2 || len(got["NVIDIA GPU|linux"]) != 2 || got["NVIDIA GPU|linux"][1] != "vllm==0.34.0" {
+		t.Fatalf("%v %v", got, err)
+	}
+	// no key, or an empty one: none, and no error
+	for _, js := range []string{`{}`, `{"requirements_by_gpu":{}}`} {
+		if got, err := entryRequirementsByGPU(entryOf(t, js)); got != nil || err != nil {
+			t.Errorf("%s: %v %v", js, got, err)
+		}
+	}
+	// everything the entry's own requirements refuse is refused here too; a wrong shape is an error, not "none"
+	for _, js := range []string{
+		`{"requirements_by_gpu":"vllm"}`,
+		`{"requirements_by_gpu":["vllm"]}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":"vllm"}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":[1]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["vllm ; sys_platform == 'linux'"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["acemusic @ https://example.com/a.whl"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["--index-url=https://example.com"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["git+ssh://github.com/a/b"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["./local"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":["pkg;rm -rf"]}}`,
+		`{"requirements_by_gpu":{"NVIDIA GPU":[""]}}`,
+	} {
+		if got, err := entryRequirementsByGPU(entryOf(t, js)); err == nil || got != nil {
+			t.Errorf("%s: accepted %v", js, got)
+		}
+		if got := lenientRequirementsByGPU(entryOf(t, js)); got != nil {
+			t.Errorf("%s: the lenient reader kept %v", js, got)
+		}
+	}
+}
+
+// A bad list refuses the install: the venv is not built without the packages the entry meant to add.
+func TestAnInstallWithABadRequirementsByGPURunsNothing(t *testing.T) {
+	s, root := newStore(t)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng.ace", "Ace", `"proxy":"native"`,
+		`"requirements_by_gpu":{"NVIDIA GPU":["vllm ; sys_platform == 'linux'"]}`)+`]}`)
+	e, err := s.find("eng.ace")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lines []string
+	if s.venvSetupTokens(context.Background(), e, []string{"x"}, func(l string) { lines = append(lines, l) }) {
+		t.Fatal("the install went ahead")
+	}
+	if len(lines) != 1 || !strings.Contains(lines[0], "requirements_by_gpu") {
+		t.Fatalf("lines: %v", lines)
+	}
+}
+
+// The catalog layers do not know the field either: the app's list decides.
+func TestRequirementsByGPUComesFromTheAppsListWhateverTheCatalogLayerSays(t *testing.T) {
+	s, root := newStore(t)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("eng.ace", "Ace", `"proxy":"native"`,
+		`"requirements_by_gpu":{"NVIDIA GPU|linux":["vllm==0.34.0"]}`)+`]}`)
+	writeFile(t, root, "data/extensions-catalog/lib/extensions.json", `{"tabsInGroups":{"audio-music-generation":[`+
+		entry("eng.ace", "Ace", `"proxy":"native"`)+`]}}`)
+	e, err := s.find("eng.ace")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := s.platformEntry(e, []string{"x"}).RequirementsByGPU; len(m["NVIDIA GPU|linux"]) != 1 {
+		t.Errorf("requirements_by_gpu = %v", m)
 	}
 }

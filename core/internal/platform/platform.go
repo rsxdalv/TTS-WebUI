@@ -69,6 +69,13 @@ type Entry struct {
 	// engine that needs a newer torch than the app's (ACE Music Flash: cu130, torch 2.14) asks for it only where that row
 	// has kernels and a build, and leaves a Mac, an AMD card or a card older than Turing on its own row.
 	TorchByGPU map[string]string
+	// RequirementsByGPU lists extra requirement tokens (already validated, like Requirements) that are appended to
+	// Requirements for the GPU choices it lists. The key is the choice's label ("NVIDIA GPU"), or the label and an OS
+	// after a bar ("NVIDIA GPU|windows"): a choice gets the tokens of its label, then those of its label and OS. A choice it
+	// does not list gets Requirements alone. It is how an engine whose heavy packages only make sense on some GPUs (ACE
+	// Music Flash: vLLM on NVIDIA, MLX on a Mac) keeps them out of the venv of an AMD card, where the row's torch would be
+	// replaced by a CUDA one.
+	RequirementsByGPU map[string][]string
 }
 
 // Label is the name shown in messages.

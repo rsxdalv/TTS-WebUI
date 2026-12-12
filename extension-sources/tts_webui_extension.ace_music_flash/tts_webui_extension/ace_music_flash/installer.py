@@ -126,7 +126,8 @@ def python_mode(settings: Settings, plan: Optional[Plan] = None) -> str:
     if settings.python:
         return "setting"
     if venv_has_acemusic():
-        # The requirements put the CUDA vLLM build into the venv; a card it cannot drive uses `acemusic setup`.
+        # The catalog entry's requirements_by_gpu put acemusic into the venv only for NVIDIA and Apple; the check below is a
+        # second guard for a venv that has it anyway (a developer's, or one made before) on a card vLLM cannot drive.
         if plan is None or (plan.runtime in ("vllm", "mlx", "transformers") and not (plan.gpu and plan.gpu.vendor == "amd")):
             return "venv"
     return "setup"

@@ -466,6 +466,20 @@
                 "torch_by_gpu": {
                     "NVIDIA GPU": "cu130"
                 },
+                "requirements_by_gpu": {
+                    "NVIDIA GPU|linux": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch,vllm]",
+                        "vllm==0.34.0"
+                    ],
+                    "NVIDIA GPU|windows": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch]",
+                        "https://github.com/aivrar/vllm-windows-build/releases/download/v0.33.0-win-cu130/vllm-0.33.0-cp313-cp313-win_amd64.whl",
+                        "triton-windows==3.8.0.post29"
+                    ],
+                    "Apple M Series Chip": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[mlx]"
+                    ]
+                },
                 "validation": "unvalidated"
             },
             {

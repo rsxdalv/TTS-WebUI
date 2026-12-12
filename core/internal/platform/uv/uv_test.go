@@ -605,3 +605,80 @@ func TestCheckVersionAcceptsThirteenAndTheMessageSaysWhatIsAllowed(t *testing.T)
 		t.Errorf("message: %v", err)
 	}
 }
+
+// requirements_by_gpu: the tokens of a GPU choice's label, then those of its label and OS; a choice the entry does not list
+// gets the entry's requirements alone, and the entry's own requirements stay first.
+func TestRequirementsForAppendsTheListsOfTheGPUChoiceOnly(t *testing.T) {
+	const acemusic = "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic"
+	by := map[string][]string{
+		string(gpu.NVIDIA) + "|linux":   {acemusic + "[pytorch,vllm]", "vllm==0.34.0"},
+		string(gpu.NVIDIA) + "|windows": {acemusic + "[pytorch]", "triton-windows==3.8.0.post29"},
+		string(gpu.Apple):               {acemusic + "[mlx]"},
+		string(gpu.NVIDIA):              {"loguru"}, // a list for the label alone goes to every OS, before the OS's own
+	}
+	e := platform.Entry{Requirements: []string{"ext"}, RequirementsByGPU: by}
+	cases := []struct {
+		goos string
+		g    gpu.Label
+		want []string
+	}{
+		{"linux", gpu.NVIDIA, []string{"ext", "loguru", acemusic + "[pytorch,vllm]", "vllm==0.34.0"}},
+		{"windows", gpu.NVIDIA, []string{"ext", "loguru", acemusic + "[pytorch]", "triton-windows==3.8.0.post29"}},
+		{"darwin", gpu.Apple, []string{"ext", acemusic + "[mlx]"}},
+		{"linux", gpu.AMD, []string{"ext"}},
+		{"linux", gpu.NVIDIALegacy, []string{"ext"}}, // a label that merely starts like "NVIDIA GPU" is another choice
+		{"linux", gpu.NVIDIAKepler, []string{"ext"}},
+		{"linux", gpu.CPU, []string{"ext"}},
+		{"linux", gpu.Intel, []string{"ext"}},
+		{"linux", gpu.Custom, []string{"ext"}},
+		{"linux", gpu.Label(""), []string{"ext"}},
+		{"darwin", gpu.NVIDIA, []string{"ext", "loguru"}}, // no OS list for this OS: only the label's own
+	}
+	for _, c := range cases {
+		p := &Platform{goos: c.goos}
+		got, n := p.requirementsFor(e, c.g)
+		if strings.Join(got, "\n") != strings.Join(c.want, "\n") || n != len(c.want)-1 {
+			t.Errorf("%s %s: %v (%d added), want %v", c.goos, c.g, got, n, c.want)
+		}
+	}
+	// An entry without the field, and the entry itself, are left as they were.
+	p := &Platform{goos: "linux"}
+	if got, n := p.requirementsFor(platform.Entry{Requirements: []string{"a", "b"}}, gpu.NVIDIA); len(got) != 2 || n != 0 {
+		t.Errorf("no field: %v %d", got, n)
+	}
+	if len(e.Requirements) != 1 {
+		t.Errorf("the entry's requirements were changed: %v", e.Requirements)
+	}
+}
+
+// What reaches uv: the NVIDIA venv installs the heavy packages, the AMD venv of the same entry does not.
+func TestCreateInstallsRequirementsByGPUForTheChosenGPUOnly(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("the keys of this test name Linux")
+	}
+	by := map[string][]string{string(gpu.NVIDIA) + "|linux": {"vllm==0.34.0", "https://example.com/pkg-1.0-py3-none-any.whl"}}
+	for _, c := range []struct {
+		g    gpu.Label
+		want bool
+	}{{gpu.NVIDIA, true}, {gpu.AMD, false}, {gpu.CPU, false}, {gpu.NVIDIALegacy, false}} {
+		f := installed(t, c.g)
+		e := platform.Entry{Package: "tts_webui_extension.ace_music_flash", Own: true, Python: "3.13",
+			TorchByGPU:   map[string]string{string(gpu.NVIDIA): "cu130"},
+			Requirements: []string{"tts_webui_extension.ace_music_flash"}, RequirementsByGPU: by}
+		if !f.p.Create(context.Background(), e, f.emit) {
+			t.Fatalf("%s: create failed:\n%s", c.g, strings.Join(*f.out, "\n"))
+		}
+		calls := f.calls()
+		if got := containsCall(calls, "vllm==0.34.0 https://example.com/pkg-1.0-py3-none-any.whl"); got != c.want {
+			t.Errorf("%s: heavy requirements installed = %v, want %v:\n%s", c.g, got, c.want, strings.Join(calls, "\n"))
+		}
+		// the entry's own requirement is always there, ahead of the extra ones
+		if !containsCall(calls, "tts_webui_extension.ace_music_flash") {
+			t.Errorf("%s: the entry's own requirement is missing:\n%s", c.g, strings.Join(calls, "\n"))
+		}
+		said := strings.Contains(strings.Join(*f.out, "\n"), "more requirement(s) for this GPU choice")
+		if said != c.want {
+			t.Errorf("%s: the stream says so = %v, want %v", c.g, said, c.want)
+		}
+	}
+}

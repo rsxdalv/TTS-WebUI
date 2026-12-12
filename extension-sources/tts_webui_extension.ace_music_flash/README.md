@@ -21,23 +21,31 @@ re-package inference**. It manages that program:
 
 ### How it installs
 
-The core builds the extension's venv with uv, and that venv is the inference environment:
+The core builds the extension's venv with uv, and that venv is the inference environment. Which packages go
+into it depends on the **GPU choice** the app was installed with, through the catalog entry's
+`requirements_by_gpu` (in `extensions.json`; a key is a GPU choice's label, or `label|os`). The extension's own
+`pyproject.toml` lists only `gradio`: a dependency marker can see the OS but not the GPU vendor, so heavy
+dependencies there would put vLLM and a CUDA torch into the venv of an AMD card.
 
-| Machine | Row and Python | What `pyproject.toml` adds on top of the row |
+| GPU choice | Row and Python | Appended to the entry's requirements |
 | --- | --- | --- |
-| NVIDIA, Linux | torch row `cu130` (torch 2.14.0+cu130, torchvision 0.29.0, torchaudio 2.11.0), Python 3.13 | `acemusic[pytorch,vllm]` from a pinned upstream commit, `vllm==0.34.0` |
-| NVIDIA, Windows | the same row, Python 3.13 | `acemusic[pytorch,vllm]`; PyPI has no vLLM wheel, so the community cp313 build (`vllm-0.33.0`, CUDA 13) is a direct URL (upstream's `[tool.uv.sources]` only applies to its own checkout); `triton-windows` and `tornado` come from upstream's `vllm` extra |
-| Apple silicon | the default row, Python 3.12 or newer | `acemusic[mlx]` (MLX, mlx-lm, mlx-dspark, no torch) |
-| AMD, Moore Threads, Python older than 3.12 | any | nothing of `acemusic` (the markers skip it): the fallback, `acemusic setup`, with a note in the status text |
+| NVIDIA GPU, Linux | torch row `cu130` (torch 2.14.0+cu130, torchvision 0.29.0, torchaudio 2.11.0), Python 3.13 | `acemusic[pytorch,vllm]` from a pinned upstream commit (`git+https://...@<sha>#egg=acemusic[pytorch,vllm]`), `vllm==0.34.0` |
+| NVIDIA GPU, Windows | the same row, Python 3.13 | `acemusic[pytorch]`; PyPI has no vLLM wheel, so the community cp313 build (`vllm-0.33.0`, CUDA 13) is a direct URL, plus `triton-windows==3.8.0.post29` |
+| Apple M Series Chip | the default row, Python 3.13 | `acemusic[mlx]` (MLX, mlx-lm, mlx-dspark, no torch) |
+| AMD, Intel, CPU, NVIDIA older than Turing or Kepler, Moore Threads, Custom | the choice's own default row | nothing: the venv holds only this package and the fallback runs, `acemusic setup` builds upstream's own environment (status text says so) |
 
-The requirements are installed on top of the row and must not replace its torch. Checked with
-`uv pip compile --python-version 3.13` for `x86_64-manylinux_2_28` and `windows` with the row's three pins as
-constraints and `--extra-index-url https://download.pytorch.org/whl/cu130`: Linux resolves to torch
-2.14.0+cu130, vllm 0.34.0; Windows to torch 2.14.0+cu130 and the vLLM 0.33.0 wheel. Apple silicon was
-resolved with `--universal` (mlx 0.32.5, mlx-lm 0.32.2, mlx-dspark 0.21.3; uv's per-platform mode targets
-macOS 13 and the MLX wheels start at macOS 14). Nothing was installed. vLLM 0.34 and newer pin
-`torch==2.14.0`, so torch 2.14.1 is not an option on Linux. The *Install & service* tab shows which mode is
-in use (`Note: Python environment: ...`).
+The `#egg=acemusic[extras]` form is how a requirement token carries extras: the core accepts plain names and
+https / git+https URLs only (no markers, no `name @ url`), and uv keeps the extras of the fragment. Without it,
+no MLX or torch package is installed (checked below). The requirements are installed on top of the row and must
+not replace its torch. Checked with `uv pip compile --python-version 3.13` (uv 0.11.32, metadata only) for
+`x86_64-manylinux_2_28` and `windows` with the row's three pins as constraints and
+`--extra-index-url https://download.pytorch.org/whl/cu130`: Linux resolves to torch 2.14.0+cu130 and
+vllm 0.34.0; Windows to torch 2.14.0+cu130 and the vLLM 0.33.0 wheel. Apple silicon was resolved with
+`--universal` (mlx 0.32.5, mlx-lm 0.32.2, mlx-dspark 0.21.3; uv's per-platform mode targets macOS 13 and the MLX
+wheels start at macOS 14). Nothing was installed. vLLM 0.34 and newer pin `torch==2.14.0`, so torch 2.14.1 is
+not an option on Linux. `tests/test_catalog_entry.py` keeps the entry's lists, the pinned commit and this
+extension's dependencies in step. The *Install & service* tab shows which mode is in use
+(`Note: Python environment: ...`).
 
 ### Backends by machine
 

@@ -32,6 +32,11 @@ import (
 // in their own venvs on the uv platform.
 const MainPython = "main-python"
 
+// MLX is the accelerator name an entry requires to say it runs on Apple's MLX
+// (macOS on Apple silicon). Unlike a platform it cannot be installed: the caller
+// provides it when the machine has it.
+const MLX = "mlx"
+
 // reserved are the names no catalog entry may take: platforms, and the main env.
 // The text is why a requirement that is not there cannot be satisfied.
 var reserved = map[string]string{
@@ -40,6 +45,7 @@ var reserved = map[string]string{
 	"audiocpp": "the audiocpp platform is not available here (this version pins only Windows x64 builds)",
 	"onnx":     "the onnx platform is not available here (this version pins only Windows x64 builds)",
 	"system":   "system is the Python on PATH (--system-python): it is not installed by this app",
+	MLX:        "mlx needs a Mac with Apple silicon (macOS, arm64); this machine has none",
 	MainPython: "this install has no main Python env (entries that run in-process need --system-python)",
 }
 

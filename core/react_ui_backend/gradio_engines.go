@@ -60,6 +60,8 @@ var engineOwners = map[string]string{
 
 	"ace_step_infer": "tts_webui_extension.ace_step",
 
+	"ace_music_flash_generate": "tts_webui_extension.ace_music_flash",
+
 	"bark":                           "tts_webui_extension.bark",
 	"bark_voice_tokenizer_load":      "tts_webui_extension.bark",
 	"bark_voice_generate":            "tts_webui_extension.bark",

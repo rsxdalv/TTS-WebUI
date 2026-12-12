@@ -327,3 +327,14 @@ func TestRunReturnsPlatformChecks(t *testing.T) {
 	}
 	_ = fmt.Sprintf("%v", checks) // compile smoke
 }
+
+func TestCheckMLX(t *testing.T) {
+	if c, ok := checkMLX("darwin", "arm64"); !ok || c.ID != "MLX" || c.Status != StatusPass {
+		t.Errorf("apple silicon: %+v %v", c, ok)
+	}
+	for _, o := range [][2]string{{"darwin", "amd64"}, {"linux", "amd64"}, {"windows", "amd64"}} {
+		if _, ok := checkMLX(o[0], o[1]); ok {
+			t.Errorf("%v has no MLX line", o)
+		}
+	}
+}

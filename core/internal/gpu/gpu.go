@@ -123,3 +123,19 @@ func NameIsOtherKepler(name string) bool {
 	}
 	return false
 }
+
+// MLXName is the name of the MLX accelerator: the requirement name an entry puts in
+// its "requires" ("requires": ["uv", "mlx"]) and the name /requires reports it under.
+const MLXName = "mlx"
+
+// MLXAvailable reports whether Apple's MLX runs on this OS and CPU: macOS on Apple
+// silicon (arm64). MLX is the Metal array framework the Python wheels `mlx` and
+// `mlx-lm` drive; it is not PyTorch's mps backend (that stays the Apple label's
+// torch row), and the wheels have no build for an Intel Mac. Nothing is probed: the
+// platform decides it, and an engine's own venv installs the wheels.
+func MLXAvailable(goos, goarch string) bool {
+	return goos == "darwin" && goarch == "arm64"
+}
+
+// MLX reports whether a GPU choice runs MLX: only the Apple one does.
+func (l Label) MLX() bool { return l == Apple }

@@ -108,6 +108,8 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/musicgen": true,
 	// ACE-Step: the one-call route the built-in page uses.
 	"POST /api/gradio/ace_step_infer": true,
+	// ACE Music v1 Flash: generate (a song from a caption and lyrics, through the upstream acemusic service).
+	"POST /api/gradio/ace_music_flash_generate": true,
 	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
 	"POST /api/gradio/demucs_stems": true,
 	// Vocos (one page, two tabs): the wav restore, the NPZ restore, and the Encodec decode of the NPZ tab.

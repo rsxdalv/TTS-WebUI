@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/requires"
 )
 
 // The extensions.json of the repository: every entry gets a requires, derived
@@ -44,9 +45,9 @@ func TestRealCatalogRequires(t *testing.T) {
 		}
 	}
 	// P6 moves one engine at a time: 20 at the start, +1 for each converted
-	// engine (Kokoro 21st, MMS and Vall-E-X 22nd and 23rd, Chatterbox and StyleTTS2 24th and 25th; ACE-Step, Demucs and Vocos 26th to 28th, RVC, Audio Separator and Resemble Enhance 29th to 31st, AP-BWE, PyRNNoise and Seamless M4T 32nd to 34th, CosyVoice, XTTS and Higgs V2 35th to 37th, VibeVoice, Kimi Audio and MiMo-Audio 38th to 40th; Model Downloader 41st, a built-in entry that ran in its own venv and was retired again once its page downloaded in Go, which makes 40; Whisper 41st, the builtin that ran in the Gradio host, now tts_webui_extension.whisper in its own venv; F5-TTS 42nd: its extension pins F5-TTS 1.1.10, the last release that accepts gradio 5, see LAB-49 and LAB-65.29; Kitten-ASR 46th, tts_webui_extension.kitten_asr in its own venv, and the second onnx entry, the pinned Kitten-ASR Small Enhanced model; Magenta RealTime 3 47th, tts_webui_extension.magenta_rt3 in its own venv, installed from this repository's engine-repos/ folder; Kyutai TTS 48th, tts_webui_extension.kyutai_tts in its own venv, with uv told to override moshi's torch<2.10; KaraFan 49th, tts_webui_extension.karafan in its own venv; PlayDiffusion 50th, tts_webui_extension.playdiffusion in its own venv).
+	// engine (Kokoro 21st, MMS and Vall-E-X 22nd and 23rd, Chatterbox and StyleTTS2 24th and 25th; ACE-Step, Demucs and Vocos 26th to 28th, RVC, Audio Separator and Resemble Enhance 29th to 31st, AP-BWE, PyRNNoise and Seamless M4T 32nd to 34th, CosyVoice, XTTS and Higgs V2 35th to 37th, VibeVoice, Kimi Audio and MiMo-Audio 38th to 40th; Model Downloader 41st, a built-in entry that ran in its own venv and was retired again once its page downloaded in Go, which makes 40; Whisper 41st, the builtin that ran in the Gradio host, now tts_webui_extension.whisper in its own venv; F5-TTS 42nd: its extension pins F5-TTS 1.1.10, the last release that accepts gradio 5, see LAB-49 and LAB-65.29; Kitten-ASR 46th, tts_webui_extension.kitten_asr in its own venv, and the second onnx entry, the pinned Kitten-ASR Small Enhanced model; Magenta RealTime 3 47th, tts_webui_extension.magenta_rt3 in its own venv, installed from this repository's engine-repos/ folder; Kyutai TTS 48th, tts_webui_extension.kyutai_tts in its own venv, with uv told to override moshi's torch<2.10; KaraFan 49th, tts_webui_extension.karafan in its own venv; PlayDiffusion 50th, tts_webui_extension.playdiffusion in its own venv; ACE Music v1 Flash 51st, tts_webui_extension.ace_music_flash in its own venv, which installs and drives the upstream acemusic service).
 	// The floor was 66 until the Gradio-only list, installer and MiniMax entries were retired (their pages live in the React UI now), then 62 until the four not-yet-available placeholders and CUDA Toolkit moved to the "planned" list of extensions.json, then 57 until the six built-in Gradio tabs that are React pages now (Extension Catalog, Gradio Settings, GPU Info, Installed Packages, Model Location, Log Viewer) were deleted, then 49 until the two Gradio History tabs (History, Gallery History), which are React pages now (/outputs/outputs, favorites, collections, gallery), were deleted, then 48 once the native Model Downloader entry was retired.
-	if uv != 50 || audio != handWrittenAudioModels() || onnx != 2 || host+uv+own+audio+onnx != len(g.Entries) || len(g.Entries) < 48 {
+	if uv != 51 || audio != handWrittenAudioModels() || onnx != 2 || host+uv+own+audio+onnx != len(g.Entries) || len(g.Entries) < 48 {
 		t.Errorf("uv=%d host=%d audio=%d of %d", uv, host, audio, len(g.Entries))
 	}
 }
@@ -141,4 +142,50 @@ func handWrittenAudioModels() int {
 		}
 	}
 	return n
+}
+
+// "mlx" is an accelerator, not an installable platform: provided on Apple silicon,
+// otherwise an entry that requires it is refused with the reason, and mps's Apple
+// choice is unchanged.
+func TestMLXRequirementFollowsTheMachine(t *testing.T) {
+	for _, have := range []bool{true, false} {
+		s, root, _ := installStore(t)
+		s.opts.MLX = func() bool { return have }
+		writeFile(t, root, "extensions.json", `{"tabs":[`+entry("music", "Music", `"requires":["main-python","mlx"]`)+`]}`)
+		g, err := s.RequiresGraph(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := g.Check("music"); err != nil {
+			t.Fatal(err)
+		}
+		_, provided := g.Provided["mlx"]
+		if provided != have {
+			t.Fatalf("have=%v: provided=%v", have, provided)
+		}
+		var mlx requires.Req
+		for _, r := range g.State("music") {
+			if r.Name == "mlx" {
+				mlx = r
+			}
+		}
+		if have && mlx.State != "ready" || !have && (mlx.State != "missing" || mlx.Installable || !strings.Contains(mlx.Would, "Apple silicon")) {
+			t.Errorf("have=%v: %+v", have, mlx)
+		}
+		p, err := g.Resolve("music")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if blocked := len(p.Blocked) > 0; blocked == have {
+			t.Errorf("have=%v: blocked=%v", have, p.Blocked)
+		}
+	}
+}
+
+func TestMLXIsAReservedName(t *testing.T) {
+	s, root, _ := installStore(t)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+entry("mlx", "Fake MLX")+`]}`)
+	if _, err := s.RequiresGraph(context.Background()); err == nil || !strings.Contains(err.Error(), "reserved") {
+		t.Fatalf("got %v", err)
+	}
 }

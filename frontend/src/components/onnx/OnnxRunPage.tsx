@@ -68,11 +68,11 @@ const NoModel = ({ shape, others }: { shape: OnnxRunShape; others: OnnxEngine[] 
       Find one in the ONNX searcher (task: {SEARCH_FOR[shape]}), install it, and come back to this page.
     </p>
     <div className="flex flex-wrap gap-2">
-      <Link className={buttonClass("primary", "md")} to="/onnx-search">
+      <Link className={buttonClass("primary", "md")} to="/extensions/onnx-search">
         Find a model in the ONNX searcher
       </Link>
       {others.length > 0 && (
-        <Link className={buttonClass("secondary", "md")} to="/tools/installed">
+        <Link className={buttonClass("secondary", "md")} to="/extensions/catalog?installed=1">
           Install {others.length === 1 ? others[0].name : `one of ${others.length} listed models`}
         </Link>
       )}
@@ -152,7 +152,7 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
         title={title}
         description={blurb}
         actions={
-          <Link className={buttonClass("secondary")} to="/onnx-search">
+          <Link className={buttonClass("secondary")} to="/extensions/onnx-search">
             Get more models
           </Link>
         }

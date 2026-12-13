@@ -65,7 +65,7 @@ const OnnxEnginePage = ({ pkg }: { pkg: string }) => {
           <p className={kit.prose}>
             Speech models run by a native ONNX runtime on the CPU, with no
             Python. The pinned model is installed on the {launcher}; any other from the sherpa-onnx
-            catalog on the <Link className={kit.link} to="/onnx-search">Onnx searcher</Link>.
+            catalog on the <Link className={kit.link} to="/extensions/onnx-search">Onnx searcher</Link>.
           </p>
         </header>
         {error && <div className="text-red-600">{error}</div>}

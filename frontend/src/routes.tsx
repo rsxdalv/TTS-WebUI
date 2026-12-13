@@ -40,12 +40,9 @@ const Tools = lazy(() => import("./pages/tools"));
 const ToolsGpuInfo = lazy(() => import("./pages/tools/gpu_info"));
 const FrameDemo = lazy(() => import("./pages/tools/frame-demo"));
 const AudioPlayerDemo = lazy(() => import("./pages/tools/audio-player-demo"));
-const ToolsInstalled = lazy(() => import("./pages/tools/installed"));
 const ToolsPlatforms = lazy(() => import("./pages/tools/platforms"));
-const ToolsOnlyInstalled = lazy(() => import("./pages/tools/only-installed"));
 const ToolsMergedCatalog = lazy(() => import("./pages/tools/merged-catalog"));
 const Launcher = lazy(() => import("./pages/launcher"));
-const ToolsExtensionCatalog = lazy(() => import("./pages/tools/extension_catalog"));
 const ToolsModelDownloader = lazy(() => import("./pages/tools/model_downloader"));
 const ToolsYouTube = lazy(() => import("./pages/tools/youtube_tutorials"));
 /** The DAW: kept out of the main bundle (the audio libraries are about 250 KB gzipped). */
@@ -54,6 +51,7 @@ const ToolsSynth = lazy(() => import("./pages/tools/synth"));
 const OpenAIEndpoints = lazy(() => import("./pages/openai"));
 const AudioCppPage = lazy(() => import("./pages/audiocpp"));
 const OnnxEngines = lazy(() => import("./pages/onnx"));
+const AddOns = lazy(() => import("./pages/addons"));
 const OnnxSearch = lazy(() => import("./pages/onnxSearch"));
 const OnnxTranscribe = lazy(() => import("./pages/onnxTranscribe"));
 const OnnxProcess = lazy(() => import("./pages/onnxProcess"));
@@ -68,7 +66,6 @@ const SchemaPage = lazy(() => import("./schema-ui/SchemaPage"));
 const ExtPage = lazy(() => import("./ext-pages/ExtPage"));
 const SpacePage = lazy(() => import("./pages/spaces/space"));
 const ModelAbout = lazy(() => import("./pages/about"));
-const AboutIndex = lazy(() => import("./pages/aboutIndex"));
 const EnginesIndex = lazy(() => import("./pages/engines"));
 const EnginesOverview = lazy(() => import("./pages/engines/overview"));
 const EnginePage = lazy(() => import("./pages/engines/engine"));
@@ -151,37 +148,35 @@ export const AppRoutes = () => (
       <Route path="/tools/gpu_info" element={<ToolsGpuInfo />} />
       <Route path="/tools/frame-demo" element={<FrameDemo />} />
       <Route path="/tools/audio-player" element={<AudioPlayerDemo />} />
+      <Route path="/add-ons" element={<AddOns />} />
       <Route path="/openai" element={<OpenAIEndpoints />} />
       <Route path="/minimax" element={<MinimaxTts />} />
       <Route path="/audiocpp" element={<AudioCppPage />} />
       <Route path="/audiocpp/:model" element={<AudioCppPage />} />
       <Route path="/onnx" element={<OnnxEngines />} />
       <Route path="/onnx/:pkg" element={<OnnxEngines />} />
-      <Route path="/onnx-search" element={<OnnxSearch />} />
+      <Route path="/extensions/onnx-search" element={<OnnxSearch />} />
       <Route path="/onnx-transcribe" element={<OnnxTranscribe />} />
       <Route path="/onnx-process" element={<OnnxProcess />} />
       <Route path="/onnx-analyze" element={<OnnxAnalyze />} />
       <Route path="/onnx-punctuate" element={<OnnxPunctuate />} />
-      <Route path="/audiocpp-search" element={<AudioCppSearch />} />
+      <Route path="/extensions/audiocpp-search" element={<AudioCppSearch />} />
       <Route path="/audiocpp-process" element={<AudioCppProcess />} />
       <Route path="/audiocpp-ui" element={<AudioCppStudios />} />
       <Route path="/audiocpp-ui/:family" element={<AudioCppStudio />} />
       <Route path="/react/schema/:id" element={<SchemaPage />} />
       <Route path="/spaces/:owner/:name" element={<SpacePage />} />
-      <Route path="/about" element={<AboutIndex />} />
+      <Route path="/about" element={<Navigate to="/extensions/catalog" replace />} />
       <Route path="/about/:family" element={<ModelAbout />} />
-      <Route path="/engines" element={<EnginesOverview />} />
+      <Route path="/extensions/engines" element={<EnginesOverview />} />
       <Route path="/python" element={<EnginesIndex />} />
       <Route path="/react" element={<Navigate to="/python" replace />} />
       <Route path="/python/:slug" element={<EnginePage />} />
-      <Route path="/tools/installed" element={<ToolsInstalled />} />
-      <Route path="/tools/platforms" element={<ToolsPlatforms />} />
-      <Route path="/tools/only-installed" element={<ToolsOnlyInstalled />} />
-      <Route path="/tools/merged-catalog" element={<ToolsMergedCatalog />} />
+      <Route path="/extensions/platforms" element={<ToolsPlatforms />} />
+      <Route path="/extensions/catalog" element={<ToolsMergedCatalog />} />
       <Route path="/launcher" element={<Launcher />} />
-      <Route path="/tools/add-ons" element={<Navigate to="/tools/installed#add-ons" replace />} />
+      <Route path="/tools/add-ons" element={<Navigate to="/add-ons" replace />} />
       <Route path="/react/ext-page/:id" element={<ExtPage />} />
-      <Route path="/tools/extension-catalog" element={<ToolsExtensionCatalog />} />
       <Route path="/tools/model-downloader" element={<ToolsModelDownloader />} />
       <Route path="/tools/youtube_tutorials" element={<ToolsYouTube />} />
       <Route path="/tools/daw" element={<ToolsDaw />} />

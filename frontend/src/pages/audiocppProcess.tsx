@@ -97,7 +97,7 @@ const AudioCppProcessPage = () => {
         {status?.ready && models.length === 0 && (
           <div className={notice}>
             No voice conversion or separation model is installed. Find one with the{" "}
-            <Link className="underline" to="/audiocpp-search">
+            <Link className="underline" to="/extensions/audiocpp-search">
               audio.cpp searcher
             </Link>{" "}
             (filter by the tasks vc or sep) and install it on {extensions("the Extensions page")}.

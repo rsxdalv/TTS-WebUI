@@ -42,7 +42,7 @@ const AudioCppOverview = () => {
             Speech models run from GGUF files by the audio.cpp server, with no Python. The platform and its models are
             installed through the Extensions pages (the <LauncherExtensionsLink text="launcher's Extensions page" />, or
             find a model with the{" "}
-            <Link className="underline" to="/audiocpp-search">
+            <Link className="underline" to="/extensions/audiocpp-search">
               audio.cpp searcher
             </Link>
             ). Open an installed model to generate speech with it, or browse the{" "}

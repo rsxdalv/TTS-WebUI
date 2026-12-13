@@ -15,7 +15,7 @@ export type LauncherInfo = { launcherPort?: number };
 export const launcherUrl = (info?: LauncherInfo, page: "extensions" | "setup" = "extensions"): string =>
   info?.launcherPort
     ? `${window.location.protocol}//${window.location.hostname}:${info.launcherPort}${
-        page === "setup" ? "/launcher" : "/tools/installed"
+        page === "setup" ? "/launcher" : "/extensions/catalog"
       }`
     : "";
 

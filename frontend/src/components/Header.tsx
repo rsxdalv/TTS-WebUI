@@ -109,34 +109,31 @@ export const routes: Route[] = [
   {
     // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
     // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
-    href: "/engines",
+    href: "/extensions/engines",
     text: "Extensions",
     subroutes: [
       // the engines by what runs the models: Python (the extensions in their own venv: open one to start, stop or
       // manage it) and the ones with no Python, which the OpenAI-style endpoints, ONNX and audio.cpp platforms have
       // (their models open from there)
       {
-        href: "/engines",
+        href: "/extensions/engines",
         text: "Engines",
         subroutes: [
           { href: "/python", text: "Python" },
           { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },
+          { href: "/add-ons", text: "Add-ons" },
         ],
       },
-      // Install / update / uninstall extensions by platform, and the add-ons (control port only for installing).
-      { href: "/tools/installed", text: "Installed" },
-      // The same extensions, narrowed to what is on this computer; and widened, to find something new.
-      { href: "/tools/only-installed", text: "Only Installed" },
-      { href: "/tools/merged-catalog", text: "Merged Catalog" },
+      // The one catalog: find, install and manage extensions, models and add-ons (Installed is a filter on it), and
+      // add from JSON.
+      { href: "/extensions/catalog", text: "Catalog" },
       // What they run on: the platforms, the system checks and their disk (control port only).
-      { href: "/tools/platforms", text: "Platforms" },
-      // The online catalog, and Add from JSON (a section of the same page).
-      { href: "/tools/extension-catalog", text: "Catalog" },
+      { href: "/extensions/platforms", text: "Platforms" },
       // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
-      { href: "/onnx-search", text: "Onnx searcher" },
-      { href: "/audiocpp-search", text: "audio.cpp searcher" },
+      { href: "/extensions/onnx-search", text: "Onnx searcher" },
+      { href: "/extensions/audiocpp-search", text: "audio.cpp searcher" },
     ],
   },
   {
@@ -145,8 +142,6 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/pipeline", text: "Pipeline" },
       { href: "/chains", text: "Chains" },
-      // The About pages of the models: what each one is, where it comes from, with links to read more.
-      { href: "/about", text: "About models" },
       // Lightweight multitrack editor: edit, record, mix, save to History.
       { href: "/tools/daw", text: "DAW" },
       // SoundFont instruments and a Tone.js synth: notes or MIDI in, audio out.

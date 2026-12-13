@@ -3,10 +3,8 @@ import { kit } from "../../components/kit";
 import { cn } from "../../lib/utils";
 
 const PAGES = [
-  { to: "/tools/installed", label: "Installed" },
-  { to: "/tools/only-installed", label: "Only Installed" },
-  { to: "/tools/merged-catalog", label: "Merged Catalog" },
-  { to: "/tools/platforms", label: "Platforms" },
+  { to: "/extensions/catalog", label: "Catalog" },
+  { to: "/extensions/platforms", label: "Platforms" },
 ] as const;
 
 /** The pages that list extensions, as tabs: the current one is filled. */

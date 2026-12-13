@@ -40,7 +40,7 @@ const OnnxPages = ({ group }: { group: ModelGroupId }) => {
             </div>
             <div className="flex flex-wrap gap-2">
               {count === 0 && (
-                <Link className={buttonClass("secondary")} to="/onnx-search">
+                <Link className={buttonClass("secondary")} to="/extensions/onnx-search">
                   Find a model
                 </Link>
               )}
@@ -68,7 +68,7 @@ const MergedGroupPage = ({ group }: { group: ModelGroupId }) => {
       <Page
         title={title}
         actions={
-          <Link className={buttonClass("secondary")} to="/tools/merged-catalog">
+          <Link className={buttonClass("secondary")} to="/extensions/catalog">
             Discover more
           </Link>
         }

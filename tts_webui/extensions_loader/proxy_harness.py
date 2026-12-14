@@ -25,4 +25,11 @@ if __name__ == "__main__":
     ) as extension_blocks:
         main_tab()
 
-    extension_blocks.launch(share=False, inbrowser=False)
+    app, _, _ = extension_blocks.launch(
+        share=False, inbrowser=False, prevent_thread_lock=True
+    )
+
+    from tts_webui.generation import models
+
+    models.register(app)  # GET /models, POST /models/unload
+    extension_blocks.block_thread()

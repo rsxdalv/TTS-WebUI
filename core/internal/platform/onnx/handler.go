@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -33,7 +34,8 @@ const Prefix = "/api/onnx/"
 //	POST /api/onnx/analyze     audio to segments and labels: the same body
 //	POST /api/onnx/punctuate   text to text: {package, input}
 //	POST /api/onnx/install     install a catalog model on demand: {name}; streams progress
-//	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
+//	POST /api/onnx/uninstall   remove a model's files (pinned or installed from the catalog): {package}
+//	POST /api/onnx/install-pinned  install a removed pinned model again: {package}; streams progress
 //	POST /api/onnx/uninstall-runtime  remove the runtime (every engine), keep the models
 //	POST /api/onnx/restore-runtime    install the removed runtime again (its engines, and the ones the models need); streams progress
 //	GET  /api/onnx/catalog/... the live model catalog (CatalogServer): models, model, pin, files, facets, and POST refresh
@@ -225,6 +227,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.uninstall(w, r)
+	case "install-pinned":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.installPinned(w, r)
 	case "uninstall-runtime":
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
@@ -327,9 +336,8 @@ func (h *Handler) install(w http.ResponseWriter, r *http.Request) {
 	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
 }
 
-// uninstall removes a model installed from the catalog; its engine stays. A
-// pinned model is refused with a 400 (it is removed on the Extensions page), an
-// unknown one with a 404.
+// uninstall removes one model's files, a pinned one or one installed from the catalog; the runtime
+// and the other engines stay. An unknown package is a 404.
 func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Package string `json:"package"`
@@ -340,10 +348,6 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 	m, ok := h.p.model(in.Package)
 	if !ok {
 		writeErr(w, http.StatusNotFound, in.Package+" is not installed")
-		return
-	}
-	if !m.User {
-		writeErr(w, http.StatusBadRequest, m.Title+" is a pinned model: remove it on the Extensions page")
 		return
 	}
 	if !h.busy.TryLock() {
@@ -357,6 +361,52 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"package": m.Package, "removed": "true"})
+}
+
+// installPinned installs a pinned model's files again after its folder was removed: {package}. It
+// streams like install. It needs the runtime installed, and refuses a model that is already on disk
+// or one that is not pinned (409 and 400).
+func (h *Handler) installPinned(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Package string `json:"package"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	m, ok := h.p.model(in.Package)
+	if !ok || m.User {
+		writeErr(w, http.StatusBadRequest, in.Package+" is not a pinned model")
+		return
+	}
+	if _, err := os.Stat(h.p.ModelDir(m)); err == nil {
+		writeErr(w, http.StatusConflict, m.Title+" is already installed")
+		return
+	}
+	if !h.p.Status(r.Context()).Ready {
+		writeErr(w, http.StatusConflict, "the onnx runtime is not installed: install it on the Extensions page first")
+		return
+	}
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "another model or the runtime is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	ok = h.p.Create(r.Context(), platform.Entry{Package: m.Package, Name: m.Title}, func(line string) {
+		h.logf("onnx install pinned %s: %s", m.Package, line)
+		send(map[string]string{"line": line})
+	})
+	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
 }
 
 // uninstallRuntime removes the runtime and keeps the models (they cannot generate until it is installed again).

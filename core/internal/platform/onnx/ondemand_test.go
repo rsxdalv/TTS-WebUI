@@ -330,10 +330,31 @@ func TestHandlerInstallStreamsAndUninstall(t *testing.T) {
 	}
 }
 
-func TestHandlerRefusesToRemovePinned(t *testing.T) {
-	_, h := setup(t)
-	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.fake"}`, "tok"); w.Code != 400 {
-		t.Fatalf("a pinned model is managed on the Extensions page: %d %s", w.Code, w.Body)
+// A pinned model's files can be removed alone (the runtime and the other engines stay), and installed
+// again; an unknown package is a 404, and a model already on disk is not installed twice.
+func TestHandlerRemovesAndReinstallsPinned(t *testing.T) {
+	f, h := setup(t)
+	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.nope"}`, "tok"); w.Code != 404 {
+		t.Fatalf("an unknown package: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.fake"}`, "tok"); w.Code != 409 {
+		t.Fatalf("installing a pinned model that is on disk: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.fake"}`, "tok"); w.Code != 200 {
+		t.Fatalf("removing a pinned model: %d %s", w.Code, w.Body)
+	}
+	m, _ := f.p.model("tts.fake")
+	if _, err := os.Stat(f.p.ModelDir(m)); err == nil {
+		t.Fatal("the pinned model's folder is still there")
+	}
+	if !f.p.Status(context.Background()).Ready {
+		t.Fatal("the runtime must stay")
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.fake"}`, "tok"); w.Code != 200 || !strings.Contains(w.Body.String(), `"ok":true`) {
+		t.Fatalf("reinstalling the pinned model: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.nope"}`, "tok"); w.Code != 400 {
+		t.Fatalf("an unknown package is not pinned: %d %s", w.Code, w.Body)
 	}
 }
 

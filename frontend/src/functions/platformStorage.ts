@@ -25,6 +25,9 @@ export type RestoreView = { label: string; bytes: number; removedAt: string };
 /** How a model is deleted: which platform's uninstall route, and the id it takes (audio.cpp: `id`, ONNX: `package`). */
 export type RemoveSpec = { platform: "audiocpp" | "onnx"; id: string };
 
+/** How a model is installed again from here: only a pinned ONNX model has one (the others come from the searcher or the Extensions pages). */
+export type InstallSpec = { platform: "onnx"; id: string };
+
 /** A model a platform lists: the folder it is in, and what to show about it. `remove` is absent for one that cannot be deleted here, and `note` says why. */
 export type KnownModel = {
   dir: string;
@@ -33,6 +36,7 @@ export type KnownModel = {
   installed: boolean;
   facts: string;
   remove?: RemoveSpec;
+  install?: InstallSpec;
   note?: string;
 };
 
@@ -43,14 +47,24 @@ export type StoredModel = {
   bytes: number;
   facts: string;
   remove?: RemoveSpec;
+  install?: InstallSpec;
   note?: string;
 };
+
+/** A listed model that is not on disk (a pinned one after its delete): it can be installed again from the page. */
+export type MissingModel = { dir: string; name: string; href?: string; facts: string; install: InstallSpec };
 
 /** The body of the uninstall request for a model. */
 export const removeRequest = (r: RemoveSpec): { path: string; body: Record<string, string> } =>
   r.platform === "audiocpp"
     ? { path: "/api/go-data/audiocpp/uninstall", body: { id: r.id } }
     : { path: "/api/go-data/onnx/uninstall", body: { package: r.id } };
+
+/** The route that installs a pinned model again: it streams like the searcher's install (control port only: it writes files). */
+export const installRequest = (i: InstallSpec): { path: string; body: Record<string, string> } => ({
+  path: "/api/go-data/onnx/install-pinned",
+  body: { package: i.id },
+});
 
 /** The platform's runtime: the program that does the work, with the files it needs, as installed. */
 export type RuntimeView = {
@@ -72,6 +86,8 @@ export type PlatformView = {
   parts: { name: string; bytes: number }[];
   /** The installed models on disk, largest first. */
   models: StoredModel[];
+  /** The models the platform lists as installable from here but that are not on disk (a deleted pinned model). */
+  missing: MissingModel[];
   /** The model folders on disk the platform does not list as installed (a leftover, or a model of another version). */
   unlisted: { dir: string; bytes: number }[];
   /** The runtime, for a platform that has one (audio.cpp, ONNX); its parts are not in `others`. */
@@ -124,9 +140,14 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
     const unlisted: { dir: string; bytes: number }[] = [];
     for (const m of p.models) {
       const k = list.find((x) => x.dir === m.dir && x.installed);
-      if (k) models.push({ dir: m.dir, name: k.name, href: k.href, bytes: m.bytes, facts: k.facts, remove: k.remove, note: k.note });
+      if (k) models.push({ dir: m.dir, name: k.name, href: k.href, bytes: m.bytes, facts: k.facts, remove: k.remove, install: k.install, note: k.note });
       else unlisted.push({ dir: m.dir, bytes: m.bytes });
     }
+    // a listed model with an install route that is not on disk (its folder is absent, not just unlisted)
+    const onDisk = new Set(p.models.map((m) => m.dir));
+    const missing: MissingModel[] = list.flatMap((k) =>
+      k.install && !k.installed && !onDisk.has(k.dir) ? [{ dir: k.dir, name: k.name, href: k.href, facts: k.facts, install: k.install }] : []
+    );
     const named = PLATFORM_TITLES[p.name];
     const runtime = runtimeOf(p, named?.title ?? p.name);
     const spec = PLATFORM_RUNTIMES[p.name];
@@ -138,6 +159,7 @@ export const platformViews = (platforms: DiskPlatform[], known: Record<string, K
       partial: !!p.partial,
       parts: p.parts,
       models: models.sort((a, b) => b.bytes - a.bytes),
+      missing,
       unlisted,
       ...(runtime ? { runtime } : {}),
       others: runtime ? p.parts.filter((x) => !spec.parts.includes(x.name)) : p.parts.filter((x) => !spec?.parts.includes(x.name)),

@@ -23,6 +23,7 @@ func init() {
 			"POST /api/go-data/onnx/punctuate",
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
+			"POST /api/go-data/onnx/install-pinned",
 			"POST /api/go-data/onnx/uninstall-runtime",
 			"POST /api/go-data/onnx/restore-runtime",
 			// the live model catalog of the onnx platform (models, model, pin, files, facets)
@@ -32,7 +33,7 @@ func init() {
 		// An install can put a program on the machine (the engine it needs), so it is
 		// done on the control port only; removing a model deletes files of this app's
 		// own folder, like the other local-only actions.
-		Privileged: []string{"POST /api/go-data/onnx/install", "POST /api/go-data/onnx/restore-runtime"},
+		Privileged: []string{"POST /api/go-data/onnx/install", "POST /api/go-data/onnx/install-pinned", "POST /api/go-data/onnx/restore-runtime"},
 		// The catalog's reads are public data; its refresh makes the server ask GitHub and
 		// Hugging Face again, so it is for this computer only.
 		LocalOnly: []string{"POST /api/go-data/onnx/uninstall", "POST /api/go-data/onnx/uninstall-runtime", "POST /api/go-data/onnx/catalog/refresh"},
@@ -51,6 +52,8 @@ var onnxPaths = map[string]string{
 	"POST /api/go-data/onnx/process":    "/api/onnx/process",
 	"POST /api/go-data/onnx/analyze":    "/api/onnx/analyze",
 	"POST /api/go-data/onnx/punctuate":  "/api/onnx/punctuate",
+	// downloads a removed pinned model again (streams progress, one JSON object per line)
+	"POST /api/go-data/onnx/install-pinned": "/api/onnx/install-pinned",
 	// removes the runtime and keeps the models (Settings > Storage)
 	"POST /api/go-data/onnx/uninstall-runtime": "/api/onnx/uninstall-runtime",
 	// downloads the removed runtime again (streams progress, one JSON object per line)

@@ -1,14 +1,27 @@
 import React from "react";
+import { ExternalLinkIcon, RefreshCwIcon, Trash2Icon } from "lucide-react";
 import { Button } from "./ui/button";
-import { TrashIcon } from "lucide-react";
 import { errorText, goGetJson, goSendJson } from "../functions/goData";
+import { formatBytes } from "../functions/formatBytes";
+
+/** One cached revision, as the Go scan lists it (core/internal/hfcache/rows.go). */
+type CacheRow = {
+  repo_id: string;
+  repo_type: string;
+  commit_hash: string;
+  revision_size_on_disk: number;
+  refs: string;
+  last_accessed: number;
+  last_accessed_str: string;
+  last_modified_str: string;
+};
 
 type HuggingFaceCache = {
-  headers: string[];
-  rows: Object[];
+  rows: CacheRow[];
   warnings?: string[];
   cache_dir?: string;
   exists?: boolean;
+  size_on_disk_str?: string;
 };
 
 type DeleteAnswer = {
@@ -17,59 +30,81 @@ type DeleteAnswer = {
   errors: string[];
 };
 
-export const ExtensionHuggingFaceCacheManager = ({}) => {
-  const [huggingFaceCache, setHuggingFaceCache] =
-    React.useState<HuggingFaceCache>({
-      headers: [],
-      rows: [],
-    });
-  const [loading, setLoading] = React.useState<boolean>(false);
-  const [sortKey, setSortKey] = React.useState<string>("repo_id");
-  const [sortDirection, setSortDirection] = React.useState<string>("asc");
-  const [error, setError] = React.useState<string>("");
+type SortKey = "name" | "size" | "used";
+
+const SORTS: { id: SortKey; label: string }[] = [
+  { id: "name", label: "Name" },
+  { id: "size", label: "Size" },
+  { id: "used", label: "Last used" },
+];
+
+const Bar = ({ fraction }: { fraction: number }) => (
+  <div
+    className="h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+    role="presentation"
+  >
+    <div
+      className="h-full rounded-full bg-blue-500"
+      style={{ width: `${Math.max(0, Math.min(1, fraction)) * 100}%` }}
+    />
+  </div>
+);
+
+/** Descending for size and last use (the biggest, the latest first); ascending for the name. */
+const compareRows = (sort: SortKey, a: CacheRow, b: CacheRow) => {
+  if (sort === "name")
+    return (
+      a.repo_id.localeCompare(b.repo_id) ||
+      a.commit_hash.localeCompare(b.commit_hash)
+    );
+  if (sort === "size") return b.revision_size_on_disk - a.revision_size_on_disk;
+  return b.last_accessed - a.last_accessed;
+};
+
+/**
+ * The revisions in the Hugging Face cache, one row each, with the size on disk and a delete button. Same layout as the
+ * platform models under Settings > Storage. Files that another revision still uses stay until the last one is deleted.
+ */
+export const ExtensionHuggingFaceCacheManager = () => {
+  const [cache, setCache] = React.useState<HuggingFaceCache>({ rows: [] });
+  const [loading, setLoading] = React.useState(false);
+  const [sort, setSort] = React.useState<SortKey>("size");
+  const [busy, setBusy] = React.useState("");
+  const [error, setError] = React.useState("");
 
   // The Go core scans the cache itself (no Gradio host needed).
-  const fetchHuggingFaceCache = async () => {
+  const fetchCache = React.useCallback(async () => {
     setLoading(true);
     try {
-      const result = await goGetJson<HuggingFaceCache>(
-        "/api/go-data/hf-cache/scan"
-      );
-      setHuggingFaceCache(result);
+      setCache(await goGetJson<HuggingFaceCache>("/api/go-data/hf-cache/scan"));
     } catch (e) {
       setError(errorText(e));
     }
     setLoading(false);
-  };
-
-  React.useEffect(() => {
-    fetchHuggingFaceCache();
   }, []);
 
-  if (loading && !huggingFaceCache.headers.length) {
-    return <div>Loading HuggingFace Cache...</div>;
-  }
+  React.useEffect(() => {
+    fetchCache();
+  }, [fetchCache]);
 
-  const { rows } = huggingFaceCache;
+  const rows = React.useMemo(
+    () => [...cache.rows].sort((a, b) => compareRows(sort, a, b)),
+    [cache.rows, sort],
+  );
+  const largest = Math.max(
+    1,
+    ...cache.rows.map((r) => r.revision_size_on_disk),
+  );
 
-  const finalHeaderSelection = [
-    "repo_id",
-    "repo_type",
-    "refs",
-    "size_on_disk_str",
-    "commit_hash",
-    // "repo_size_on_disk",
-    // "revision_size_on_disk",
-    // "nb_files",
-    "last_accessed_str",
-    "last_modified_str",
-    // "last_modified",
-    // "snapshot_path",
-
-    "delete",
-  ];
-
-  const deleteRevision = async (row: any) => {
+  const deleteRevision = async (row: CacheRow) => {
+    const label = `${row.repo_id} (${row.commit_hash.slice(0, 8)})`;
+    if (
+      !window.confirm(
+        `Delete ${label}?\n\nThis removes the files it uses (${formatBytes(row.revision_size_on_disk)}) from this computer unless another cached revision still uses them. It cannot be undone.`,
+      )
+    )
+      return;
+    setBusy(row.commit_hash);
     setError("");
     try {
       const answer = await goSendJson<DeleteAnswer>(
@@ -78,172 +113,159 @@ export const ExtensionHuggingFaceCacheManager = ({}) => {
         {
           revisions: [
             {
-              commit_hash: row["commit_hash"],
-              repo_id: row["repo_id"],
-              repo_type: row["repo_type"],
+              commit_hash: row.commit_hash,
+              repo_id: row.repo_id,
+              repo_type: row.repo_type,
             },
           ],
-        }
+        },
       );
       if (answer.errors?.length) setError(answer.errors.join("\n"));
     } catch (e) {
       setError(errorText(e));
     }
-    fetchHuggingFaceCache();
-  };
-
-  const cellRenderer = (header: string, row: any) => {
-    const cell = row[header];
-    if (header === "commit_hash") {
-      return <span title={cell}>{cell.substring(0, 8) + "..."}</span>;
-    }
-    if (header === "repo_id") {
-      return (
-        <a
-          href={`https://huggingface.co/${cell}`}
-          target="_blank"
-          rel="noreferrer"
-          className="hover:underline"
-        >
-          {cell}
-        </a>
-      );
-    }
-    if (header === "delete") {
-      return (
-        <Button variant="destructive" onClick={() => deleteRevision(row)}>
-          Delete
-          <TrashIcon className="ml-2 h-5 w-5 shrink-0" />
-        </Button>
-      );
-    }
-    return cell;
-  };
-
-  const sortRows = (header: string, rows: any[], sortDirection: string) => {
-    if (header === "delete") {
-      return rows;
-    }
-    const getValue = (row: any) => {
-      if (header === "size_on_disk_str") {
-        return row["revision_size_on_disk"];
-      }
-      if (header === "last_accessed_str") {
-        return row["last_accessed"];
-      }
-      if (header === "last_modified_str") {
-        return row["last_modified"];
-      }
-      if (typeof row[header] === "string") {
-        return row[header].toLowerCase();
-      }
-      return row[header];
-    };
-    return rows.sort((a, b) => {
-      const aValue = getValue(a);
-      const bValue = getValue(b);
-      if (sortDirection === "asc") {
-        if (aValue < bValue) {
-          return -1;
-        }
-        if (aValue > bValue) {
-          return 1;
-        }
-        return 0;
-      } else {
-        if (aValue > bValue) {
-          return -1;
-        }
-        if (aValue < bValue) {
-          return 1;
-        }
-        return 0;
-      }
-    });
+    setBusy("");
+    fetchCache();
   };
 
   return (
-    <div className="flex flex-col gap-2 w-full justify-center">
-      <h1 className="text-xl text-gray-900 dark:text-gray-100">HuggingFace Cache</h1>
-      <p>
-        The following table shows all of the 'revisions' that have been cached
-        by HuggingFace for all of the projects that you have used in the past.
-        You can delete any of these revisions by clicking the 'Delete' button.
+    <section
+      className="flex w-full flex-col gap-2"
+      aria-label="Hugging Face cache"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-base font-semibold">
+          Hugging Face cache
+          {cache.size_on_disk_str && (
+            <span className="ml-2 text-sm font-normal tabular-nums">
+              {cache.size_on_disk_str}
+            </span>
+          )}
+        </h3>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 gap-1 px-2 text-xs"
+          disabled={loading || !!busy}
+          onClick={fetchCache}
+          aria-label="Rescan the Hugging Face cache"
+        >
+          <RefreshCwIcon
+            className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+          />
+          Rescan
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Revisions cached by Hugging Face. Shared files stay until the last
+        revision using them is deleted.
       </p>
 
-      <p>
-        Note that if the files are still being used by another revision, they
-        will not be deleted. <br />
-        Files will only be deleted once no revision is using them. <br />
-        (For example, when all of the 'facebook/musicgen-small' revisions are
-        deleted, the files will be deleted.)
-      </p>
       {error && (
-        <pre className="text-red-600 whitespace-pre-wrap" role="alert">
+        <pre className="whitespace-pre-wrap text-sm text-red-600" role="alert">
           {error}
         </pre>
       )}
-      {huggingFaceCache.exists === false && (
-        <p>No cache folder yet: {huggingFaceCache.cache_dir}</p>
+      {cache.exists === false && (
+        <p className="text-sm text-muted-foreground">
+          No cache folder yet: {cache.cache_dir}
+        </p>
       )}
-      {!!huggingFaceCache.warnings?.length && huggingFaceCache.exists && (
-        <details>
-          <summary>
-            {huggingFaceCache.warnings.length} warning(s) while scanning
+      {!!cache.warnings?.length && cache.exists && (
+        <details className="text-xs">
+          <summary className="cursor-pointer text-muted-foreground">
+            {cache.warnings.length} warning(s) while scanning
           </summary>
-          <pre className="whitespace-pre-wrap text-xs">
-            {huggingFaceCache.warnings.join("\n")}
+          <pre className="mt-1 whitespace-pre-wrap">
+            {cache.warnings.join("\n")}
           </pre>
         </details>
       )}
-      <div className="overflow-x-scroll w-full">
-        <div className="align-middle inline-block w-full shadow-sm overflow-hidden sm:rounded-lg border-b border-gray-200">
-          <table className="w-full">
-            <thead>
-              <tr>
-                {finalHeaderSelection.map((header) => (
-                  <th
-                    key={header}
-                    className="px-2 py-3 border-b border-gray-200 text-xs font-medium text-gray-500 cursor-pointer"
-                    onClick={() => {
-                      setSortKey(header);
-                      const newSortDirection =
-                        header === sortKey
-                          ? sortDirection === "asc"
-                            ? "desc"
-                            : "asc"
-                          : "asc";
-                      setSortDirection(newSortDirection);
-                      setHuggingFaceCache({
-                        ...huggingFaceCache,
-                        rows: sortRows(header, rows, newSortDirection),
-                      });
-                    }}
-                  >
-                    {header.replace(/_/g, " ").replace("str", "")}
-                    {header === sortKey && sortDirection === "asc" && " ↓"}
-                    {header === sortKey && sortDirection === "desc" && " ↑"}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200">
-              {rows.map((row) => (
-                <tr key={row["commit_hash"]}>
-                  {finalHeaderSelection.map((header, index) => (
-                    <td
-                      key={index}
-                      className="px-6 py-4 whitespace-no-wrap text-sm leading-5 font-medium text-gray-900 dark:text-gray-100"
-                    >
-                      {cellRenderer(header, row)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+
+      {cache.rows.length > 0 && (
+        <div
+          className="flex items-center gap-1 text-xs"
+          role="group"
+          aria-label="Sort revisions"
+        >
+          <span className="mr-1 text-muted-foreground">Sort by</span>
+          {SORTS.map((s) => (
+            <Button
+              key={s.id}
+              type="button"
+              variant={sort === s.id ? "secondary" : "ghost"}
+              size="sm"
+              className="h-6 px-2 text-xs"
+              aria-pressed={sort === s.id}
+              onClick={() => setSort(s.id)}
+            >
+              {s.label}
+            </Button>
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+
+      {rows.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {rows.map((row) => {
+            const key = `${row.repo_type}/${row.repo_id}/${row.commit_hash}`;
+            const facts = [
+              row.repo_type,
+              row.refs && `refs ${row.refs}`,
+              row.last_accessed_str && `used ${row.last_accessed_str}`,
+              row.last_modified_str && `modified ${row.last_modified_str}`,
+              row.commit_hash && row.commit_hash.slice(0, 8),
+            ]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li key={key} className="flex flex-col gap-0.5">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <a
+                    href={`https://huggingface.co/${row.repo_id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-w-0 items-center gap-1 truncate underline-offset-2 hover:underline"
+                    title={row.repo_id}
+                  >
+                    <span className="truncate">{row.repo_id}</span>
+                    <ExternalLinkIcon className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  </a>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="tabular-nums">
+                      {formatBytes(row.revision_size_on_disk)}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 px-2 text-xs text-red-700 hover:text-red-700 dark:text-red-400"
+                      disabled={!!busy}
+                      onClick={() => deleteRevision(row)}
+                      aria-label={`Delete ${row.repo_id}`}
+                    >
+                      <Trash2Icon className="h-3.5 w-3.5" />
+                      {busy === row.commit_hash ? "Deleting…" : "Delete"}
+                    </Button>
+                  </span>
+                </div>
+                <Bar fraction={row.revision_size_on_disk / largest} />
+                <span className="text-xs text-muted-foreground">{facts}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {cache.rows.length === 0 && !loading && cache.exists !== false && (
+        <p className="text-sm text-muted-foreground">
+          No Hugging Face revision is cached.
+        </p>
+      )}
+      {loading && cache.rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">Counting the cache…</p>
+      )}
+    </section>
   );
 };

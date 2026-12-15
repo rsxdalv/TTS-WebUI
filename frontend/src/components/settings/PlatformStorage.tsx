@@ -1,12 +1,13 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { DownloadIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { formatBytes } from "../../functions/formatBytes";
 import { audioCppModelHref, refreshAudioCppModels } from "../../functions/audioCppModels";
 import { onnxEngineHref, refreshOnnxEngines } from "../../functions/onnxEngines";
 import {
+  installRequest,
   platformViews,
   removeRequest,
   removeRuntimeRequest,
@@ -15,6 +16,7 @@ import {
   runtimeWarning,
   type DiskPlatform,
   type KnownModel,
+  type MissingModel,
   type PlatformView,
   type StoredModel,
 } from "../../functions/platformStorage";
@@ -44,7 +46,7 @@ type OnnxModel = {
   license?: string;
   /** False while the runtime is missing: the model is then reported not installed, but its files are there. */
   platform_ready?: boolean;
-  /** A model installed from the catalog can be deleted here; the pinned one is removed on the Extensions page. */
+  /** A model installed from the catalog; a pinned one (not user) ships with the app and can be deleted and installed again here. */
   user?: boolean;
 };
 
@@ -81,9 +83,9 @@ const onnxKnown = (list: OnnxModel[]): KnownModel[] =>
             facts: [m.voices > 0 ? plural(m.voices, "voice") : "", m.precision, m.license && `license ${m.license}`]
               .filter(Boolean)
               .join(" · "),
-            ...(m.user
-              ? { remove: { platform: "onnx" as const, id: m.package } }
-              : { note: "Pinned model: remove it on the Extensions page." }),
+            remove: { platform: "onnx" as const, id: m.package },
+            // a pinned model is installed again from this page (the runtime must be installed)
+            ...(m.user ? {} : { install: { platform: "onnx" as const, id: m.package } }),
           },
         ]
       : []
@@ -236,11 +238,16 @@ const ModelList = ({
   largest,
   busy,
   onRemove,
+  onInstall,
+  installAllowed,
 }: {
   v: PlatformView;
   largest: number;
   busy: string;
   onRemove: (m: StoredModel) => void;
+  onInstall: (m: MissingModel) => void;
+  /** False on the page where installing is not possible (the control port); the button says so. */
+  installAllowed: boolean;
 }) => (
   <>
     <h4 className="text-sm font-medium">
@@ -285,12 +292,55 @@ const ModelList = ({
         ))}
       </ul>
     )}
+    {v.missing.length > 0 && (
+      <>
+        <h4 className="text-sm font-medium">
+          Not installed <span className="font-normal text-muted-foreground">· {plural(v.missing.length, "model")}</span>
+        </h4>
+        <ul className="flex flex-col gap-2">
+          {v.missing.map((m) => {
+            const blocked = v.runtimeMissing ? "Install the runtime first" : !installAllowed ? "Installing is done on the control port" : "";
+            return (
+              <li key={m.dir} className="flex flex-col gap-0.5">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="min-w-0 truncate" title={m.name}>
+                    {m.href ? (
+                      <Link className="underline-offset-2 hover:underline" to={m.href}>
+                        {m.name}
+                      </Link>
+                    ) : (
+                      m.name
+                    )}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 px-2 text-xs"
+                    disabled={!!busy || !!blocked}
+                    title={blocked}
+                    onClick={() => onInstall(m)}
+                    aria-label={`Install ${m.name}`}
+                  >
+                    <DownloadIcon className="h-3.5 w-3.5" />
+                    {busy === m.dir ? "Installing…" : "Install"}
+                  </Button>
+                </div>
+                {m.facts && <span className="text-xs text-muted-foreground">{m.facts}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </>
+    )}
     {v.unlisted.length > 0 && (
       <p className="text-xs text-muted-foreground" title="Folders under models/ that the platform does not list as installed">
         Other model folders: {v.unlisted.map((u) => `${u.dir} ${formatBytes(u.bytes)}`).join(" · ")}
       </p>
     )}
-    {v.models.length === 0 && v.unlisted.length === 0 && <p className="text-xs text-muted-foreground">No model is installed.</p>}
+    {v.models.length === 0 && v.missing.length === 0 && v.unlisted.length === 0 && (
+      <p className="text-xs text-muted-foreground">No model is installed.</p>
+    )}
   </>
 );
 
@@ -307,7 +357,8 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
 
   const remove = async (m: StoredModel) => {
     if (!m.remove) return;
-    if (!window.confirm(`Delete ${m.name}?\n\nThis removes its files (${formatBytes(m.bytes)}) from this computer and cannot be undone. Install it again from the Extensions pages to use it later.`)) return;
+    const again = m.install ? "Install it again from this list to use it later (the runtime stays)." : "Install it again from the Extensions pages to use it later.";
+    if (!window.confirm(`Delete ${m.name}?\n\nThis removes its files (${formatBytes(m.bytes)}) from this computer and cannot be undone. ${again}`)) return;
     setBusy(m.dir);
     setError("");
     try {
@@ -325,6 +376,29 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
   };
 
   const privileges = usePrivileges();
+  const installAllowed = privileges === null || privileges.allowed;
+  const [installLines, setInstallLines] = React.useState<string[]>([]);
+  const [installFailed, setInstallFailed] = React.useState(false);
+  // A pinned model is downloaded again from its archive; the progress lines stay under the list until the next install.
+  const install = async (m: MissingModel) => {
+    setBusy(m.dir);
+    setInstallFailed(false);
+    setInstallLines([]);
+    setError("");
+    let ok = false;
+    try {
+      const req = installRequest(m.install);
+      ok = await postStream(req.path, req.body, (l) => setInstallLines((cur) => [...cur, l]));
+    } catch (e) {
+      setInstallLines((cur) => [...cur, errorText(e)]);
+    }
+    setInstallFailed(!ok);
+    setBusy("");
+    refreshAudioCppModels();
+    refreshOnnxEngines();
+    reload(true);
+  };
+
   const [restoreLines, setRestoreLines] = React.useState<string[]>([]);
   const [restoring, setRestoring] = React.useState(false);
   const [restoreFailed, setRestoreFailed] = React.useState(false);
@@ -391,7 +465,10 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
               )}
             </p>
           </div>
-          <PrivilegeNotice privileges={v.runtimeMissing && v.restore ? privileges : null} what="Restoring the runtime" />
+          <PrivilegeNotice
+            privileges={v.missing.length > 0 || (v.runtimeMissing && v.restore) ? privileges : null}
+            what={v.missing.length > 0 ? "Installing a model" : "Restoring the runtime"}
+          />
           <RuntimeBlock
             v={v}
             busy={busy === "runtime"}
@@ -404,7 +481,15 @@ export const PlatformModels = ({ platform }: { platform: string }) => {
               allowed: privileges === null || privileges.allowed,
             }}
           />
-          <ModelList v={v} largest={largest} busy={busy} onRemove={remove} />
+          <ModelList v={v} largest={largest} busy={busy} onRemove={remove} onInstall={install} installAllowed={installAllowed} />
+          {installLines.length > 0 && (
+            <pre
+              className={`max-h-28 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 text-xs ${installFailed ? "text-red-600" : ""}`}
+              aria-live="polite"
+            >
+              {installLines.slice(-8).join("\n")}
+            </pre>
+          )}
         </>
       )}
       {error && (

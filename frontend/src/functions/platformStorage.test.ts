@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformViews, removeRequest, removeRuntimeRequest, restoreNote, restoreRuntimeRequest, runtimeWarning, type DiskPlatform, type KnownModel } from "./platformStorage";
+import { installRequest, platformViews, removeRequest, removeRuntimeRequest, restoreNote, restoreRuntimeRequest, runtimeWarning, type DiskPlatform, type KnownModel } from "./platformStorage";
 
 const disk: DiskPlatform[] = [
   {
@@ -83,6 +83,47 @@ describe("removeRequest", () => {
     expect(removeRequest({ platform: "onnx", id: "onnx:kitten-mini-en-v0_8" })).toEqual({
       path: "/api/go-data/onnx/uninstall",
       body: { package: "onnx:kitten-mini-en-v0_8" },
+    });
+  });
+});
+
+describe("a pinned model that was deleted", () => {
+  const onnxDisk: DiskPlatform[] = [
+    { name: "onnx", path: "p/onnx", bytes: 60, parts: [{ name: "runtime", bytes: 60 }], models: [{ dir: "kitten-mini", bytes: 5 }] },
+  ];
+  const onnxKnown: Record<string, KnownModel[]> = {
+    onnx: [
+      // on disk: a catalog model, a pinned one that is not (its folder is gone)
+      { dir: "kitten-mini", name: "Kitten mini", href: "/onnx/m", installed: true, facts: "8 voices", remove: { platform: "onnx", id: "onnx:kitten-mini" } },
+      {
+        dir: "kitten-nano",
+        name: "Kitten TTS nano 0.8 (ONNX)",
+        href: "/onnx/n",
+        installed: false,
+        facts: "8 voices",
+        remove: { platform: "onnx", id: "tts_webui_onnx.kitten_nano" },
+        install: { platform: "onnx", id: "tts_webui_onnx.kitten_nano" },
+      },
+    ],
+  };
+
+  it("lists it under Not installed, with its install route, and no bytes", () => {
+    const [onnx] = platformViews(onnxDisk, onnxKnown);
+    expect(onnx.missing).toEqual([
+      { dir: "kitten-nano", name: "Kitten TTS nano 0.8 (ONNX)", href: "/onnx/n", facts: "8 voices", install: { platform: "onnx", id: "tts_webui_onnx.kitten_nano" } },
+    ]);
+    expect(onnx.models.map((m) => m.name)).toEqual(["Kitten mini"]);
+  });
+
+  it("does not list a model that has no install route here as missing", () => {
+    const [ac] = platformViews(disk, known);
+    expect(ac.missing).toEqual([]);
+  });
+
+  it("asks for the install with the package it is listed by", () => {
+    expect(installRequest({ platform: "onnx", id: "tts_webui_onnx.kitten_nano" })).toEqual({
+      path: "/api/go-data/onnx/install-pinned",
+      body: { package: "tts_webui_onnx.kitten_nano" },
     });
   });
 });

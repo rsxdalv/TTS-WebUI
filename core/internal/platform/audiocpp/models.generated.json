@@ -1464,6 +1464,28 @@
           ],
           "size_mb": 164,
           "offer": true
+        },
+        {
+          "id": "bs_roformer_sw_q8_0",
+          "name": "BS-RoFormer SW six-stem Q8_0 GGUF",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": false,
+          "task": "sep",
+          "gguf": "bs-roformer-sw-q8_0.gguf",
+          "repo": "audio-cpp/audio.cpp-gguf",
+          "revision": "b675fd209dec9444ad9fa3cdc9e70d66c0090cd3",
+          "files": [
+            {
+              "rel": "bs-roformer-sw-q8_0.gguf",
+              "path": "BS-RoFormer-SW-GGUF/bs-roformer-sw-q8_0.gguf",
+              "sha256": "eaaa4319db0d486f228beb277849055f02fac20c51338b411d9f2aca97618c1c",
+              "size": 188281088
+            }
+          ],
+          "size_mb": 179,
+          "offer": false,
+          "why_not": "licence not stated for the SW checkpoint (audio.cpp GGUF repo README)"
         }
       ]
     },

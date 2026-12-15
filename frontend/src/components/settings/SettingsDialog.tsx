@@ -6,6 +6,8 @@ import {
   ChevronRightIcon,
   HardDriveIcon,
   InfoIcon,
+  Maximize2Icon,
+  Minimize2Icon,
   NetworkIcon,
   PaletteIcon,
   RocketIcon,
@@ -90,6 +92,8 @@ export const SettingsDialog = () => {
   const [sub, setSub] = React.useState<string | null>(null);
   const [dirty, setDirty] = React.useState(false);
   const [slot, setSlot] = React.useState<HTMLElement | null>(null);
+  // Normal is a floating window; maximized fills most of the screen (for the wide Storage tables and lists).
+  const [maximized, setMaximized] = React.useState(false);
 
   React.useEffect(() => {
     const show = (wanted?: Wanted) => {
@@ -147,9 +151,25 @@ export const SettingsDialog = () => {
         setOpen(next);
       }}
     >
-      <DialogContent className="flex h-[min(40rem,88vh)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
-        <div className="shrink-0 border-b px-5 py-3.5">
+      <DialogContent
+        className={cn(
+          "flex flex-col gap-0 overflow-hidden p-0 sm:rounded-xl",
+          maximized ? "h-[94vh] w-[96vw] max-w-[96vw]" : "h-[min(40rem,88vh)] max-w-4xl",
+        )}
+      >
+        {/* pr-14 keeps the title and the maximize button clear of the dialog's close button */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b py-3.5 pl-5 pr-14">
           <DialogTitle className="text-lg font-semibold">Settings</DialogTitle>
+          <button
+            type="button"
+            onClick={() => setMaximized((m) => !m)}
+            aria-pressed={maximized}
+            aria-label={maximized ? "Restore settings size" : "Maximize settings"}
+            title={maximized ? "Restore size" : "Maximize"}
+            className="rounded-md p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+          >
+            {maximized ? <Minimize2Icon className="h-4 w-4" /> : <Maximize2Icon className="h-4 w-4" />}
+          </button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <nav

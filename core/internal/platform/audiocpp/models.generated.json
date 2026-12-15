@@ -1485,7 +1485,7 @@
           ],
           "size_mb": 179,
           "offer": false,
-          "why_not": "licence not stated for the SW checkpoint (audio.cpp GGUF repo README)"
+          "why_not": "licence not stated for the SW checkpoint (audio.cpp GGUF repo README); audio.cpp v0.9.6 refuses it (bs_roformer native runtime supports only single-stem checkpoints)"
         }
       ]
     },

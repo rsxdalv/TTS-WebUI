@@ -413,3 +413,29 @@ func TestNewTorchCPURowIsOptInAndNamesTheCPUBuild(t *testing.T) {
 		t.Error("torch_cap 2.9 on the cpu214 row must be an error")
 	}
 }
+
+// The cu126 row with torch 2.14.0 is the build of the Pascal, Maxwell and Volta cards that cu130 has dropped. It is
+// opt-in by name, never a default, has no xformers and no torch cap, and names the cu126 build of every package.
+func TestNewCU126TorchRowIsOptInAndNamesItsBuild(t *testing.T) {
+	for _, goos := range []string{"linux", "windows"} {
+		r, err := ByName(NewTorchCU126Tag, goos)
+		if err != nil {
+			t.Fatalf("%s: %v", goos, err)
+		}
+		want := "torch==2.14.0+cu126 torchvision==0.29.0+cu126 torchaudio==2.11.0+cu126 --index-url https://download.pytorch.org/whl/cu126"
+		if got := strings.Join(r.InstallArgs(), " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", goos, got, want)
+		}
+		if r.Xformers != "" || r.Cap != "" || r.Torchcodec != "" {
+			t.Errorf("%s: xformers %q cap %q torchcodec %q", goos, r.Xformers, r.Cap, r.Torchcodec)
+		}
+		for _, l := range Choices(goos) {
+			if d, err := Default(l, goos); err == nil && d.Name == NewTorchCU126Tag {
+				t.Errorf("%s: %s defaults to %s", goos, l, d.Name)
+			}
+		}
+	}
+	if _, err := ByName(NewTorchCU126Tag, "darwin"); err == nil {
+		t.Error("no cu126-torch214 build on macOS")
+	}
+}

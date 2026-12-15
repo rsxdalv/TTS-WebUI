@@ -44,6 +44,11 @@ const (
 	// (checked 2026-12-12 with uv pip install into a fresh venv).
 	NewTorchCPUTag = "cpu214"
 
+	// NewTorchCU126Tag is the CUDA 12.6 build of torch 2.14.0, for the Pascal, Maxwell and Volta cards that the cu130
+	// row has dropped. Opt-in by "torch": "cu126-torch214" for an engine that needs torch 2.14 on such a card. Its
+	// index carries 2.14.0 (cudabuilds.go).
+	NewTorchCU126Tag = "cu126-torch214"
+
 	// TorchcodecIndex is where torchcodec comes from on every row.
 	TorchcodecIndex = "https://download.pytorch.org/whl/cpu"
 
@@ -200,6 +205,16 @@ var rows = []Row{
 		Packages: []string{"torch==" + Cap29Torch, "torchvision", "torchaudio==" + Cap29Torch},
 		OS:       []string{"windows", "linux", "darwin"},
 		ApproxMB: 900,
+	},
+	{
+		// The cu126 build with torch 2.14.0: the one an engine that needs torch 2.14 takes on a Pascal, Maxwell or Volta
+		// card, which the cu130 row cannot run. Opt-in, never a default. No xformers (its wheel is for cu128).
+		Name: NewTorchCU126Tag, Torch: NewTorchVersion,
+		Packages: []string{"torch==" + NewTorchVersion + "+" + LegacyCUDATag, "torchvision==" + NewTorchvision + "+" + LegacyCUDATag,
+			"torchaudio==" + NewTorchaudio + "+" + LegacyCUDATag},
+		IndexURL: "https://download.pytorch.org/whl/" + LegacyCUDATag,
+		OS:       []string{"windows", "linux"},
+		ApproxMB: 3000,
 	},
 }
 

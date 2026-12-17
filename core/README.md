@@ -95,6 +95,29 @@ its Settings page); the other ports (engines, control API, audio.cpp) are loopba
 are enabled, installed and set to autostart start with the app (`internal/launcher/autostart.go`). Python runs only inside
 an engine's venv, which the uv platform makes when the engine is installed.
 
+```mermaid
+flowchart LR
+  subgraph core["launcher: tts-webui launch (one Go process)"]
+    R["router :7770<br/>(server_port)"]
+    UI["React UI + API<br/>react_ui_backend"]
+    C["control port :7999<br/>(proxy.control_port)<br/>UI + launcher API"]
+    O["OpenAI-compatible API :7778<br/>(internal/openaiapi)"]
+  end
+  E["engine venvs<br/>.venvs/&lt;package&gt;<br/>(loopback, auto port)"]
+  A["audio.cpp<br/>audiocpp_server<br/>(loopback, auto port)"]
+  X["ONNX<br/>sherpa-onnx programs<br/>(one child process per run)"]
+
+  R -- "/" --> UI
+  R -- "/&lt;package&gt;" --> E
+  C --> UI
+  UI --> A
+  UI --> X
+  O -- "speech" --> E
+  O -- "speech to text" --> A
+  O -- "speech, speech to text" --> X
+  O -- "speech to text (Whisper engine)" --> E
+```
+
 ## Layout
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)

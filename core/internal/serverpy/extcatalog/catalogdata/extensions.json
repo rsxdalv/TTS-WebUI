@@ -433,7 +433,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "openai_model": "vibevoice"
             },
             {
                 "package_name": "tts_webui_extension.kitten_tts",

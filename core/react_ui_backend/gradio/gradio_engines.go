@@ -24,6 +24,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 // engineOwners maps a Vite api name to the package whose Gradio tab defines
@@ -244,8 +246,8 @@ func engineErrorMessage(err error, tail []string) string {
 		return ""
 	}
 	msg, _ := rejected.reason.(string)
-	if status, ok := rejected.reason.(*gradioObject); ok {
-		msg, _ = status.get("message").(string)
+	if status, ok := rejected.reason.(*jsjson.Object); ok {
+		msg, _ = status.Get("message").(string)
 	}
 	if msg == "" || msg == "An Unexpected Error Occurred!" {
 		msg = ""

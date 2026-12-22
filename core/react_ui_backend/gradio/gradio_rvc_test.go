@@ -19,12 +19,12 @@ func TestRvcAnswerSaysTheRequestsNamesToo(t *testing.T) {
 	want := map[string]any{"pitch_up_key": "3", "pitch_collection_method": "rmvpe", "index": "logs/v", "model": "v", "search_feature_ratio": 0.5,
 		"filter_radius_pitch": float64(3), "resample_sample_rate": float64(0), "voice_envelope_normalizaiton": 0.25, "protect_breath_sounds": 0.33, "use_half_precision_model": false}
 	for k, v := range want {
-		if m.get(k) != v {
-			t.Errorf("%s: %v, want %v", k, m.get(k), v)
+		if m.Get(k) != v {
+			t.Errorf("%s: %v, want %v", k, m.Get(k), v)
 		}
 	}
-	if m.get("f0up_key") != "3" || m.get("index_path") != "logs/v.index" || m.get("model_path") != "v.pth" {
-		t.Fatalf("the engine's own keys changed: %v", m.ownKeys())
+	if m.Get("f0up_key") != "3" || m.Get("index_path") != "logs/v.index" || m.Get("model_path") != "v.pth" {
+		t.Fatalf("the engine's own keys changed: %v", m.OwnKeys())
 	}
 	rvcAnswerStateNames("not an object") // no panic on another shape
 }

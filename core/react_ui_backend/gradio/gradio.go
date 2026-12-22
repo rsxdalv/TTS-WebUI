@@ -33,6 +33,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf16"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 // Deps is what the routes of this package need from the server.
@@ -173,7 +175,7 @@ func parseNextBody(r *http.Request) (any, *nextAPIError) {
 	switch mediaType {
 	case "application/json", "application/ld+json":
 		if text == "" {
-			return newObject(), nil
+			return jsjson.NewObject(), nil
 		}
 		v, err := parseJSON([]byte(text))
 		if err != nil {
@@ -187,8 +189,8 @@ func parseNextBody(r *http.Request) (any, *nextAPIError) {
 }
 
 // decodeQueryString is Node's querystring.decode.
-func decodeQueryString(s string) *gradioObject {
-	out := newObject()
+func decodeQueryString(s string) *jsjson.Object {
+	out := jsjson.NewObject()
 	if s == "" {
 		return out
 	}
@@ -201,13 +203,13 @@ func decodeQueryString(s string) *gradioObject {
 		}
 		k, v, _ := strings.Cut(pair, "=")
 		key, value := unescapeQuery(k), unescapeQuery(v)
-		switch existing := out.get(key).(type) {
-		case undefinedType:
-			out.set(key, value)
+		switch existing := out.Get(key).(type) {
+		case jsjson.UndefinedType:
+			out.Set(key, value)
 		case []any:
-			out.set(key, append(existing, value))
+			out.Set(key, append(existing, value))
 		default:
-			out.set(key, []any{existing, value})
+			out.Set(key, []any{existing, value})
 		}
 	}
 	return out
@@ -368,7 +370,7 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 	}
 	defer client.close()
 
-	var result *gradioObject
+	var result *jsjson.Object
 	dataReturned, statusComplete := false, false
 	var outcome error = errHang
 	_, err = client.submit(c.ctx, endpoint, data, func(e gradioEvent) bool {
@@ -447,8 +449,8 @@ func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, er
 	if err != nil {
 		return nil, err
 	}
-	out := view.clone()
-	data, ok := out.get("data").([]any)
+	out := view.Clone()
+	data, ok := out.Get("data").([]any)
 	if !ok {
 		return out, nil
 	}
@@ -458,7 +460,7 @@ func proxyGradioFilesInResult(result any, backend, engine, mode string) (any, er
 			return nil, err
 		}
 	}
-	out.set("data", mapped)
+	out.Set("data", mapped)
 	return out, nil
 }
 
@@ -469,7 +471,7 @@ func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 	switch d.(type) {
 	case nil:
 		return nil, nil
-	case *gradioObject, []any:
+	case *jsjson.Object, []any:
 	default:
 		return d, nil
 	}
@@ -482,10 +484,10 @@ func proxyGradioFile(d any, backend, engine, mode string) (any, error) {
 		return d, nil
 	}
 	copied, _ := objectView(d)
-	copied = copied.clone()
+	copied = copied.Clone()
 	// Proxy mode (and the others when they cannot apply): /api/gradio-file-proxy/...
 	// See gradio_file_modes.go.
-	copied.set("url", strings.Replace(s, backend, fileURLPrefix(mode, backend, engine), 1))
+	copied.Set("url", strings.Replace(s, backend, fileURLPrefix(mode, backend, engine), 1))
 	return copied, nil
 }
 
@@ -612,17 +614,17 @@ func field(params any, name string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return view.get(name), nil
+	return view.Get(name), nil
 }
 
 // rest is the ...params of a destructuring pattern.
-func rest(params any, exclude ...string) (*gradioObject, error) {
+func rest(params any, exclude ...string) (*jsjson.Object, error) {
 	view, err := objectView(params)
 	if err != nil {
 		return nil, err
 	}
-	out := newObject()
-	for _, k := range view.ownKeys() {
+	out := jsjson.NewObject()
+	for _, k := range view.OwnKeys() {
 		skip := false
 		for _, e := range exclude {
 			if k == e {
@@ -630,7 +632,7 @@ func rest(params any, exclude ...string) (*gradioObject, error) {
 			}
 		}
 		if !skip {
-			out.set(k, view.get(k))
+			out.Set(k, view.Get(k))
 		}
 	}
 	return out, nil
@@ -650,7 +652,7 @@ func destructure(v any, n int) ([]any, error) {
 		for i := 0; i < n && i < len(units); i++ {
 			out[i] = units[i]
 		}
-	case nil, undefinedType:
+	case nil, jsjson.UndefinedType:
 		return nil, typeError("%s is not iterable", jsTypeName(v))
 	default:
 		return nil, typeError("object is not iterable")
@@ -664,15 +666,15 @@ func resultData(result any) any { return optProp(result, "data") }
 // first is result?.data[0].
 func first(result any) (any, error) { return index(resultData(result), 0) }
 
-func (c *gradioCall) resolveFileParams(params any) (*gradioObject, error) {
+func (c *gradioCall) resolveFileParams(params any) (*jsjson.Object, error) {
 	view, err := objectView(params)
 	if err != nil {
 		return nil, err
 	}
-	out := newObject()
-	for _, k := range view.ownKeys() {
-		v := view.get(k)
-		if _, isObject := v.(*gradioObject); isObject || v == nil {
+	out := jsjson.NewObject()
+	for _, k := range view.OwnKeys() {
+		v := view.Get(k)
+		if _, isObject := v.(*jsjson.Object); isObject || v == nil {
 			typ, err := prop(v, "__type")
 			if err != nil {
 				return nil, err
@@ -684,7 +686,7 @@ func (c *gradioCall) resolveFileParams(params any) (*gradioObject, error) {
 				}
 			}
 		}
-		out.set(k, v)
+		out.Set(k, v)
 	}
 	return out, nil
 }
@@ -782,10 +784,10 @@ func resolvedPassThroughWithParamsLoopback(endpoint string, m mapFn) endpointFn 
 		}
 		out, err := objectView(mapped)
 		if err != nil {
-			out = newObject()
+			out = jsjson.NewObject()
 		}
-		out = out.clone()
-		out.set("metadata", params)
+		out = out.Clone()
+		out.Set("metadata", params)
 		return out, nil
 	}
 }
@@ -798,7 +800,7 @@ func fields(params any, names ...string) (map[string]any, error) {
 	}
 	out := map[string]any{}
 	for _, n := range names {
-		out[n] = view.get(n)
+		out[n] = view.Get(n)
 	}
 	return out, nil
 }
@@ -806,8 +808,8 @@ func fields(params any, names ...string) (map[string]any, error) {
 // musicgenMelody is the melody a request names: an extension page's audio input holds a local_cache_file ({__type, path}), the
 // built-in page sends the address itself.
 func musicgenMelody(melody any) any {
-	if o, ok := melody.(*gradioObject); ok && o.get("__type") == "local_cache_file" {
-		return o.get("path")
+	if o, ok := melody.(*jsjson.Object); ok && o.Get("__type") == "local_cache_file" {
+		return o.Get("path")
 	}
 	return melody
 }
@@ -815,9 +817,9 @@ func musicgenMelody(melody any) any {
 // musicgenAnswerModelName: the answer's metadata names the model `model`, the request `model_name`. Say both, so "use parameters"
 // (which copies the metadata into a page's settings) restores the model.
 func musicgenAnswerModelName(out any) {
-	if o, ok := out.(*gradioObject); ok {
-		if m, ok := o.get("metadata").(*gradioObject); ok && m.has("model") && !m.has("model_name") {
-			m.set("model_name", m.get("model"))
+	if o, ok := out.(*jsjson.Object); ok {
+		if m, ok := o.Get("metadata").(*jsjson.Object); ok && m.Has("model") && !m.Has("model_name") {
+			m.Set("model_name", m.Get("model"))
 		}
 	}
 }
@@ -953,9 +955,9 @@ func bark(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data := newObject()
+	data := jsjson.NewObject()
 	for _, n := range names {
-		data.set(n, f[n])
+		data.Set(n, f[n])
 	}
 	result, err := c.gradioPredict("/bark", data)
 	if err != nil {
@@ -965,16 +967,16 @@ func bark(c *gradioCall, params any) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	audio := newObject()
+	audio := jsjson.NewObject()
 	if parts[0] != nil && parts[0] != undefined {
 		view, _ := objectView(parts[0])
-		audio = view.clone()
+		audio = view.Clone()
 	}
 	audioURL, err := prop(parts[0], "url")
 	if err != nil {
 		return nil, err
 	}
-	audio.set("data", audioURL)
+	audio.Set("data", audioURL)
 	out := obj("audio", audio, "npz", parts[1], "metadata", parts[2], "folder_root", parts[3])
 	barkAnswerStateNames(out)
 	return out, nil
@@ -1151,13 +1153,13 @@ func getConfigBark(c *gradioCall, _ any) (any, error) {
 
 func objectOf(kv ...any) mapFn {
 	return func(result any) (any, error) {
-		out := newObject()
+		out := jsjson.NewObject()
 		for i := 0; i+1 < len(kv); i += 2 {
 			v, err := kv[i+1].(mapFn)(result)
 			if err != nil {
 				return nil, err
 			}
-			out.set(kv[i].(string), v)
+			out.Set(kv[i].(string), v)
 		}
 		return out, nil
 	}

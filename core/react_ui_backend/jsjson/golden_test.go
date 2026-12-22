@@ -1,4 +1,4 @@
-package react_ui_backend
+package jsjson
 
 import (
 	"math"
@@ -48,17 +48,17 @@ var jsonGoldenBad = []string{"", " ", "{", "[1,]", "{\"a\":}", "1 2", "{} []", "
 
 func TestJSONGolden(t *testing.T) {
 	for _, c := range jsonGolden {
-		v, err := parseJS([]byte(c.in))
+		v, err := Parse([]byte(c.in))
 		if err != nil {
 			t.Errorf("parse %q: %v", c.in, err)
 			continue
 		}
-		if got := stringifyJS(v); got != c.want {
+		if got := Stringify(v); got != c.want {
 			t.Errorf("%q: got %q, want %q", c.in, got, c.want)
 		}
 	}
 	for _, in := range jsonGoldenBad {
-		if _, err := parseJS([]byte(in)); err == nil {
+		if _, err := Parse([]byte(in)); err == nil {
 			t.Errorf("%q parsed", in)
 		}
 	}
@@ -66,16 +66,16 @@ func TestJSONGolden(t *testing.T) {
 
 // What Go code builds and hands to the writer, apart from parsed values.
 func TestJSONGoldenBuilt(t *testing.T) {
-	o := newJSObject()
-	o.set("b", nil)
-	o.set("2", 2)
-	o.set("a", []any{nil, "x\xffy"})
-	o.set("list", []*jsObject{newJSObject()})
+	o := NewObject()
+	o.Set("b", nil)
+	o.Set("2", 2)
+	o.Set("a", []any{nil, "x\xffy"})
+	o.Set("list", []*Object{NewObject()})
 	want := "{\"2\":2,\"b\":null,\"a\":[null,\"x\ufffdy\"],\"list\":[{}]}"
-	if got := stringifyJS(o); got != want {
+	if got := Stringify(o); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	if got := stringifyJS([]any{math.Inf(1), math.Inf(-1), math.NaN(), math.Copysign(0, -1)}); got != "[null,null,null,0]" {
+	if got := Stringify([]any{math.Inf(1), math.Inf(-1), math.NaN(), math.Copysign(0, -1)}); got != "[null,null,null,0]" {
 		t.Errorf("non-finite: got %q", got)
 	}
 }

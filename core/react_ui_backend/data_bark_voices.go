@@ -29,6 +29,8 @@ import (
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func init() {
@@ -47,7 +49,7 @@ func newDataBarkVoices(deps Deps) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_, _ = io.WriteString(w, stringifyJS(outputs))
+		_, _ = io.WriteString(w, jsjson.Stringify(outputs))
 	})
 }
 
@@ -63,10 +65,10 @@ func npzVoices(root string) ([]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		item := newJSObject()
+		item := jsjson.NewObject()
 		spreadInto(item, parseNpzMetadata(raw))
-		item.set("filename", "voices/"+name)
-		item.set("url", "api/webui-generations/voices/"+name)
+		item.Set("filename", "voices/"+name)
+		item.Set("url", "api/webui-generations/voices/"+name)
 		out = append(out, item)
 	}
 	return out, nil
@@ -74,19 +76,19 @@ func npzVoices(root string) ([]any, error) {
 
 // spreadInto is {...v}: an object copies its keys, an array its indexes, a
 // string its UTF-16 units; anything else adds nothing.
-func spreadInto(dst *jsObject, v any) {
+func spreadInto(dst *jsjson.Object, v any) {
 	switch t := v.(type) {
-	case *jsObject:
-		for _, k := range t.keys {
-			dst.set(k, t.vals[k])
+	case *jsjson.Object:
+		for _, k := range t.OwnKeys() {
+			dst.Set(k, t.Get(k))
 		}
 	case []any:
 		for i, e := range t {
-			dst.set(itoa(i), e)
+			dst.Set(itoa(i), e)
 		}
 	case string:
 		for i, u := range utf16.Encode([]rune(t)) {
-			dst.set(itoa(i), string(rune(u)))
+			dst.Set(itoa(i), string(rune(u)))
 		}
 	}
 }
@@ -131,7 +133,7 @@ func parseNpzMetadata(data []byte) any {
 		if err != nil {
 			return nil
 		}
-		v, err := parseJS([]byte(text))
+		v, err := jsjson.Parse([]byte(text))
 		if err != nil {
 			return nil
 		}
@@ -183,15 +185,15 @@ func npyToText(buf []byte) (string, error) {
 	header = strings.ReplaceAll(header, "'", `"`)
 	header = strings.Replace(header, "(", "[", 1)
 	header = npyParens.ReplaceAllString(header, "]")
-	parsed, err := parseJS([]byte(header))
+	parsed, err := jsjson.Parse([]byte(header))
 	if err != nil {
 		return "", err
 	}
-	obj, ok := parsed.(*jsObject)
+	obj, ok := parsed.(*jsjson.Object)
 	if !ok {
 		return "", errNpyBad
 	}
-	descr, _ := obj.get("descr")
+	descr, _ := obj.Lookup("descr")
 	size, known := npyElementSize[asString(descr)]
 	if !known {
 		return "", errNpyBad // Unknown dtype
@@ -218,7 +220,7 @@ func npyToText(buf []byte) (string, error) {
 			units++
 		}
 	}
-	shape, _ := obj.get("shape")
+	shape, _ := obj.Lookup("shape")
 	arr, isArr := shape.([]any)
 	if !isArr || len(arr) == 0 {
 		return "", errNpyText

@@ -103,6 +103,8 @@ var engineOwners = map[string]string{
 	"demucs":       "tts_webui_extension.demucs",
 	"demucs_stems": "tts_webui_extension.demucs",
 
+	"ultrasinger_generate": "tts_webui_extension.ultrasinger",
+
 	"vocos_wav": "tts_webui_extension.vocos",
 	"vocos_npz": "tts_webui_extension.vocos",
 }

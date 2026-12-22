@@ -1176,8 +1176,10 @@ var gradioEndpoints = map[string]endpointFn{
 	"maha_tts_unload_model":   passThrough("/maha_tts_unload_model"),
 	"demucs":                  resolvedPassThrough("/demucs", dataOf),
 	"demucs_stems":            resolvedPassThrough("/demucs", demucsStemsOf),
-	"musicgen":                musicgen,
-	"magnet":                  simpleEndpoint("/magnet"),
+
+	"ultrasinger_generate": ultrasingerGenerate,
+	"musicgen":             musicgen,
+	"magnet":               simpleEndpoint("/magnet"),
 
 	// The model lists, folders and unload buttons of the built-in MusicGen and MAGNet inputs.
 	"magnet_get_models":                resolvedPassThrough("/magnet_get_models", getChoiceValues),

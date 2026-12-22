@@ -20,7 +20,27 @@
                 "validation": "full",
                 "env": {
                     "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD": "1"
-                }
+                },
+                "default_models": [
+                    {
+                        "repo": "Plachta/VALL-E-X",
+                        "dir": "data/models/vall-e-x",
+                        "size": 1482302113,
+                        "files": [
+                            "vallex-checkpoint.pt"
+                        ]
+                    },
+                    {
+                        "repo": "charactr/vocos-encodec-24khz",
+                        "label": "Vocoder",
+                        "size": 40357211,
+                        "files": [
+                            "config.yaml",
+                            "pytorch_model.bin"
+                        ]
+                    }
+                ],
+                "default_models_note": "The EnCodec codec (and Whisper, for making voice prompts) come from other hosts and are still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.styletts2",
@@ -55,7 +75,25 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.seamless_m4t",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "facebook/seamless-m4t-v2-large",
+                        "size": 9252589740,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "preprocessor_config.json",
+                            "model-00001-of-00002.safetensors",
+                            "model-00002-of-00002.safetensors",
+                            "model.safetensors.index.json",
+                            "sentencepiece.bpe.model",
+                            "tokenizer_config.json",
+                            "special_tokens_map.json",
+                            "added_tokens.json"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.mms",
@@ -76,7 +114,22 @@
                 "proxy": "native",
                 "openai_model": "mms",
                 "ui_stage": "lite",
-                "validation": "full"
+                "validation": "full",
+                "default_models": [
+                    {
+                        "repo": "facebook/mms-tts-eng",
+                        "label": "English",
+                        "size": 145229900,
+                        "files": [
+                            "config.json",
+                            "model.safetensors",
+                            "vocab.json",
+                            "tokenizer_config.json",
+                            "special_tokens_map.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "Each other language is its own model, fetched when first used."
             },
             {
                 "package_name": "tts_webui_extension.f5_tts",
@@ -93,7 +146,44 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.f5_tts",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
-                "openai_model": "f5-tts"
+                "openai_model": "f5-tts",
+                "default_models": [
+                    {
+                        "repo": "SWivid/F5-TTS",
+                        "size": 1348435761,
+                        "files": [
+                            "F5TTS_v1_Base/model_1250000.safetensors"
+                        ]
+                    },
+                    {
+                        "repo": "charactr/vocos-mel-24khz",
+                        "label": "Vocoder",
+                        "size": 54366452,
+                        "files": [
+                            "config.yaml",
+                            "pytorch_model.bin"
+                        ]
+                    },
+                    {
+                        "repo": "openai/whisper-large-v3-turbo",
+                        "label": "Transcribes the reference clip when its text is left empty",
+                        "optional": true,
+                        "size": 1622443339,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json",
+                            "merges.txt",
+                            "normalizer.json",
+                            "added_tokens.json",
+                            "special_tokens_map.json"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.chatterbox",
@@ -111,7 +201,35 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "chatterbox",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "ResembleAI/chatterbox",
+                        "label": "English",
+                        "size": 3191966992,
+                        "files": [
+                            "ve.safetensors",
+                            "t3_cfg.safetensors",
+                            "s3gen.safetensors",
+                            "tokenizer.json",
+                            "conds.pt"
+                        ]
+                    },
+                    {
+                        "repo": "ResembleAI/chatterbox",
+                        "label": "Multilingual",
+                        "optional": true,
+                        "size": 3208951748,
+                        "files": [
+                            "ve.pt",
+                            "t3_mtl23ls_v2.safetensors",
+                            "s3gen.pt",
+                            "grapheme_mtl_merged_expanded_v1.json",
+                            "conds.pt",
+                            "Cangjie5_TC.json"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.kokoro",
@@ -130,7 +248,19 @@
                 "proxy": "native",
                 "openai_model": "kokoro",
                 "ui_stage": "lite",
-                "validation": "full"
+                "validation": "full",
+                "default_models": [
+                    {
+                        "repo": "rsxdalv/Kokoro-82M-safetensors",
+                        "size": 327667959,
+                        "files": [
+                            "config.json",
+                            "kokoro-v1_0.safetensors",
+                            "voices/af_heart.safetensors"
+                        ]
+                    }
+                ],
+                "default_models_note": "Other voices and the language dictionaries are fetched when first used."
             },
             {
                 "package_name": "tts_webui_extension.bark",
@@ -145,7 +275,44 @@
                 "website": "https://github.com/suno-ai/bark",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.bark",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "suno/bark",
+                        "label": "Small models (the default)",
+                        "xdg_dir": "suno/bark_v0",
+                        "size": 4675034191,
+                        "files": [
+                            "text.pt",
+                            "coarse.pt",
+                            "fine.pt"
+                        ]
+                    },
+                    {
+                        "repo": "bert-base-multilingual-cased",
+                        "label": "Text tokenizer",
+                        "size": 2958028,
+                        "files": [
+                            "vocab.txt",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "config.json"
+                        ]
+                    },
+                    {
+                        "repo": "suno/bark",
+                        "label": "Large models (when \"small\" is turned off)",
+                        "optional": true,
+                        "xdg_dir": "suno/bark_v0",
+                        "size": 13029533503,
+                        "files": [
+                            "text_2.pt",
+                            "coarse_2.pt",
+                            "fine_2.pt"
+                        ]
+                    }
+                ],
+                "default_models_note": "The EnCodec codec comes from another host and is still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.xtts_simple",
@@ -176,7 +343,24 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.parler_tts",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.parler_tts",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "parler-tts/parler-tts-mini-v1",
+                        "cache_dir": "data/models/parler_tts/cache",
+                        "size": 3514735219,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "special_tokens_map.json",
+                            "spiece.model"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.cosyvoice",
@@ -222,7 +406,18 @@
                 "website": "https://github.com/nari-labs/Dia",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.dia",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "nari-labs/Dia-1.6B",
+                        "size": 6444683789,
+                        "files": [
+                            "config.json",
+                            "model.safetensors"
+                        ]
+                    }
+                ],
+                "default_models_note": "The DAC codec comes from another host and is still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.gpt_sovits",
@@ -267,7 +462,26 @@
                 "website": "https://github.com/myshell-ai/OpenVoice",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.openvoice",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "camenduru/OpenVoice",
+                        "dir": "data/models/openvoice",
+                        "size": 452271969,
+                        "files": [
+                            "checkpoints/base_speakers/EN/config.json",
+                            "checkpoints/base_speakers/EN/checkpoint.pth",
+                            "checkpoints/base_speakers/EN/en_default_se.pth",
+                            "checkpoints/base_speakers/EN/en_style_se.pth",
+                            "checkpoints/base_speakers/ZH/config.json",
+                            "checkpoints/base_speakers/ZH/checkpoint.pth",
+                            "checkpoints/base_speakers/ZH/zh_default_se.pth",
+                            "checkpoints/converter/config.json",
+                            "checkpoints/converter/checkpoint.pth"
+                        ]
+                    }
+                ],
+                "default_models_note": "Voice cloning fetches further helper models on first use."
             },
             {
                 "package_name": "tts_webui_extension.openvoice_v2",
@@ -284,7 +498,48 @@
                 "website": "https://github.com/myshell-ai/OpenVoice",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.openvoice_v2",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "camenduru/OpenVoice",
+                        "label": "V1",
+                        "dir": "data/models/openvoice_v2",
+                        "size": 452271969,
+                        "files": [
+                            "checkpoints/base_speakers/EN/config.json",
+                            "checkpoints/base_speakers/EN/checkpoint.pth",
+                            "checkpoints/base_speakers/EN/en_default_se.pth",
+                            "checkpoints/base_speakers/EN/en_style_se.pth",
+                            "checkpoints/base_speakers/ZH/config.json",
+                            "checkpoints/base_speakers/ZH/checkpoint.pth",
+                            "checkpoints/base_speakers/ZH/zh_default_se.pth",
+                            "checkpoints/converter/config.json",
+                            "checkpoints/converter/checkpoint.pth"
+                        ]
+                    },
+                    {
+                        "repo": "myshell-ai/OpenVoiceV2",
+                        "label": "V2",
+                        "dir": "data/models/openvoice_v2_v2",
+                        "size": 131340067,
+                        "files": [
+                            "converter/config.json",
+                            "converter/checkpoint.pth",
+                            "base_speakers/ses/en-default.pth",
+                            "base_speakers/ses/en-us.pth",
+                            "base_speakers/ses/en-br.pth",
+                            "base_speakers/ses/en-au.pth",
+                            "base_speakers/ses/en-india.pth",
+                            "base_speakers/ses/en-newest.pth",
+                            "base_speakers/ses/es.pth",
+                            "base_speakers/ses/fr.pth",
+                            "base_speakers/ses/zh.pth",
+                            "base_speakers/ses/jp.pth",
+                            "base_speakers/ses/kr.pth"
+                        ]
+                    }
+                ],
+                "default_models_note": "MeloTTS and the voice cloning helpers fetch further models on first use."
             },
             {
                 "package_name": "tts_webui_extension.piper_tts",
@@ -335,7 +590,33 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "openai_model": "vibevoice",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "microsoft/VibeVoice-1.5B",
+                        "size": 5408328183,
+                        "files": [
+                            "config.json",
+                            "preprocessor_config.json",
+                            "model-00001-of-00003.safetensors",
+                            "model-00002-of-00003.safetensors",
+                            "model-00003-of-00003.safetensors",
+                            "model.safetensors.index.json"
+                        ]
+                    },
+                    {
+                        "repo": "Qwen/Qwen2.5-1.5B",
+                        "label": "Text tokenizer",
+                        "size": 11488229,
+                        "files": [
+                            "config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json",
+                            "merges.txt"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.kitten_tts",
@@ -350,7 +631,18 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.kitten_tts",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_tts",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "KittenML/kitten-tts-mini-0.1",
+                        "size": 166071029,
+                        "files": [
+                            "config.json",
+                            "kitten_tts_mini_v0_1.onnx",
+                            "voices.npz"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_onnx.kitten_nano",
@@ -382,7 +674,35 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.index_tts",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.index_tts",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "IndexTeam/IndexTTS-2",
+                        "dir": "data/models/index-tts",
+                        "size": 5895796506,
+                        "files": [
+                            "bpe.model",
+                            "gpt.pth",
+                            "config.yaml",
+                            "s2mel.pth",
+                            "wav2vec2bert_stats.pt",
+                            "feat1.pt",
+                            "feat2.pt",
+                            "qwen0.6bemo4-merge/Modelfile",
+                            "qwen0.6bemo4-merge/added_tokens.json",
+                            "qwen0.6bemo4-merge/chat_template.jinja",
+                            "qwen0.6bemo4-merge/config.json",
+                            "qwen0.6bemo4-merge/generation_config.json",
+                            "qwen0.6bemo4-merge/merges.txt",
+                            "qwen0.6bemo4-merge/model.safetensors",
+                            "qwen0.6bemo4-merge/special_tokens_map.json",
+                            "qwen0.6bemo4-merge/tokenizer.json",
+                            "qwen0.6bemo4-merge/tokenizer_config.json",
+                            "qwen0.6bemo4-merge/vocab.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "Several helper models (w2v-BERT, MaskGCT codec, CAM++, BigVGAN) are still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.vox_cpm",
@@ -397,7 +717,23 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.vox_cpm",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vox_cpm",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "openbmb/VoxCPM-0.5B",
+                        "dir": "data/models/voxcpm/VoxCPM-0.5B",
+                        "size": 1609878762,
+                        "files": [
+                            "audiovae.pth",
+                            "config.json",
+                            "pytorch_model.bin",
+                            "special_tokens_map.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "The denoiser comes from ModelScope and is still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.fireredtts2",
@@ -412,7 +748,28 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.fireredtts2",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.fireredtts2",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "FireRedTeam/FireRedTTS2",
+                        "dir": "data/models/fireredtts2",
+                        "size": 20850284159,
+                        "files": [
+                            "Qwen2.5-1.5B/config.json",
+                            "Qwen2.5-1.5B/generation_config.json",
+                            "Qwen2.5-1.5B/merges.txt",
+                            "Qwen2.5-1.5B/original_repo_id.json",
+                            "Qwen2.5-1.5B/tokenizer.json",
+                            "Qwen2.5-1.5B/tokenizer_config.json",
+                            "Qwen2.5-1.5B/vocab.json",
+                            "codec.pt",
+                            "config_codec.json",
+                            "config_llm.json",
+                            "llm_posttrain.pt",
+                            "llm_pretrain.pt"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.megatts3",
@@ -427,7 +784,36 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "ByteDance/MegaTTS3",
+                        "dir": "data/models/megatts3",
+                        "size": 4269594463,
+                        "files": [
+                            "aligner_lm/config.yaml",
+                            "aligner_lm/model_only_last.ckpt",
+                            "config.json",
+                            "diffusion_transformer/config.yaml",
+                            "diffusion_transformer/model_only_last.ckpt",
+                            "duration_lm/config.yaml",
+                            "duration_lm/model_only_last.ckpt",
+                            "g2p/added_tokens.json",
+                            "g2p/config.json",
+                            "g2p/generation_config.json",
+                            "g2p/latest",
+                            "g2p/merges.txt",
+                            "g2p/model.safetensors",
+                            "g2p/special_tokens_map.json",
+                            "g2p/tokenizer.json",
+                            "g2p/tokenizer_config.json",
+                            "g2p/trainer_state.json",
+                            "g2p/vocab.json",
+                            "wavvae/config.yaml",
+                            "wavvae/decoder.ckpt"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.kyutai_tts",
@@ -449,7 +835,28 @@
                 ],
                 "env": {
                     "NO_TORCH_COMPILE": "1"
-                }
+                },
+                "default_models": [
+                    {
+                        "repo": "kyutai/tts-1.6b-en_fr",
+                        "size": 4068487413,
+                        "files": [
+                            "config.json",
+                            "dsm_tts_1e68beda@240.safetensors",
+                            "tokenizer-e351c8d8-checkpoint125.safetensors",
+                            "tokenizer_spm_8k_en_fr_audio.model"
+                        ]
+                    },
+                    {
+                        "repo": "kyutai/tts-voices",
+                        "label": "Default voice",
+                        "size": 256136,
+                        "files": [
+                            "unmute-prod-website/default_voice.wav.1e68beda@240.safetensors"
+                        ]
+                    }
+                ],
+                "default_models_note": "Other voices are fetched when first used."
             }
         ],
         "audio-music-generation": [
@@ -584,7 +991,30 @@
                 "website": "https://github.com/facebookresearch/audiocraft",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.musicgen",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "facebook/musicgen-small",
+                        "label": "Small",
+                        "size": 1076845798,
+                        "files": [
+                            "state_dict.bin",
+                            "compression_state_dict.bin"
+                        ]
+                    },
+                    {
+                        "repo": "t5-base",
+                        "label": "Text encoder",
+                        "size": 893828607,
+                        "files": [
+                            "config.json",
+                            "model.safetensors",
+                            "spiece.model",
+                            "tokenizer.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "Other MusicGen and AudioGen sizes are fetched when first used."
             },
             {
                 "package_name": "tts_webui_extension.magnet",
@@ -600,7 +1030,30 @@
                 "website": "https://github.com/facebookresearch/audiocraft",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.magnet",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "facebook/magnet-small-10secs",
+                        "label": "Small, 10 s",
+                        "size": 1076848566,
+                        "files": [
+                            "state_dict.bin",
+                            "compression_state_dict.bin"
+                        ]
+                    },
+                    {
+                        "repo": "t5-base",
+                        "label": "Text encoder",
+                        "size": 893828607,
+                        "files": [
+                            "config.json",
+                            "model.safetensors",
+                            "spiece.model",
+                            "tokenizer.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "Other MAGNeT sizes are fetched when first used."
             },
             {
                 "package_name": "tts_webui_extension.riffusion",
@@ -682,7 +1135,18 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vocos",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "rsxdalv/vocos-encodec-24khz-safetensors",
+                        "size": 40339567,
+                        "files": [
+                            "config.yaml",
+                            "model.safetensors"
+                        ]
+                    }
+                ],
+                "default_models_note": "The EnCodec codec comes from another host and is still fetched on first use."
             },
             {
                 "package_name": "tts_webui_extension.rvc",
@@ -699,7 +1163,27 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "lj1995/VoiceConversionWebUI",
+                        "label": "HuBERT",
+                        "size": 189507909,
+                        "files": [
+                            "hubert_base.pt"
+                        ]
+                    },
+                    {
+                        "repo": "lj1995/VoiceConversionWebUI",
+                        "label": "RMVPE pitch",
+                        "dir": "data/models/rvc/rmvpe",
+                        "size": 181184272,
+                        "files": [
+                            "rmvpe.pt"
+                        ]
+                    }
+                ],
+                "default_models_note": "These are the shared helpers; bring your own voice model."
             },
             {
                 "package_name": "tts_webui_extension.demucs",
@@ -783,7 +1267,20 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ap_bwe",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
-                "validation": "unvalidated"
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "rsxdalv/AP-BWE",
+                        "label": "16 kHz from 2 kHz",
+                        "dir": "data/models/ap_bwe",
+                        "size": 119058046,
+                        "files": [
+                            "weights/2kto16k/g_2kto16k.safetensors",
+                            "weights/2kto16k/config.json"
+                        ]
+                    }
+                ],
+                "default_models_note": "The other rates are fetched when first used."
             },
             {
                 "package_name": "tts_webui_extension.pyrnnoise",
@@ -815,7 +1312,22 @@
                 "website": "https://github.com/playht/PlayDiffusion",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.playdiffusion",
                 "extension_platform_version": "0.0.2",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "PlayHT/PlayDiffusion",
+                        "size": 10328623268,
+                        "files": [
+                            "voice_encoder_1992000.pt",
+                            "xlsr2_1b_v2_custom.pt",
+                            "kmeans_10k.npy",
+                            "tokenizer-multi_bpe16384_merged_extended_58M.json",
+                            "last_250k_fixed.pkl",
+                            "v090_g_01105000"
+                        ]
+                    }
+                ],
+                "default_models_note": "Whisper, for the transcript, comes from another host and is still fetched on first use."
             }
         ],
         "outputs": [],
@@ -954,7 +1466,65 @@
                 "extension_platform_version": "0.0.2",
                 "proxy": "native",
                 "openai_stt": "whisper_transcribe_detailed",
-                "openai_stt_default": "openai/whisper-tiny.en"
+                "openai_stt_default": "openai/whisper-tiny.en",
+                "default_models": [
+                    {
+                        "repo": "openai/whisper-tiny.en",
+                        "label": "tiny.en (the default)",
+                        "size": 154998742,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json",
+                            "merges.txt",
+                            "normalizer.json",
+                            "added_tokens.json",
+                            "special_tokens_map.json"
+                        ]
+                    },
+                    {
+                        "repo": "openai/whisper-small.en",
+                        "label": "small.en",
+                        "optional": true,
+                        "size": 970930930,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json",
+                            "merges.txt",
+                            "normalizer.json",
+                            "added_tokens.json",
+                            "special_tokens_map.json"
+                        ]
+                    },
+                    {
+                        "repo": "openai/whisper-medium.en",
+                        "label": "medium.en",
+                        "optional": true,
+                        "size": 3059479148,
+                        "files": [
+                            "config.json",
+                            "generation_config.json",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json",
+                            "merges.txt",
+                            "normalizer.json",
+                            "added_tokens.json",
+                            "special_tokens_map.json"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_extension.kitten_asr",
@@ -969,7 +1539,26 @@
                 "website": "https://github.com/KittenML/KittenTTS",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_asr",
                 "extension_platform_version": "0.0.2",
-                "proxy": "native"
+                "proxy": "native",
+                "default_models": [
+                    {
+                        "repo": "KittenML/kitten-asr-small-enhanced",
+                        "size": 1580827073,
+                        "files": [
+                            "added_tokens.json",
+                            "chat_template.jinja",
+                            "config.json",
+                            "generation_config.json",
+                            "merges.txt",
+                            "model.safetensors",
+                            "preprocessor_config.json",
+                            "special_tokens_map.json",
+                            "tokenizer.json",
+                            "tokenizer_config.json",
+                            "vocab.json"
+                        ]
+                    }
+                ]
             },
             {
                 "package_name": "tts_webui_onnx.kitten_asr_small_enhanced",

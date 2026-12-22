@@ -58,7 +58,10 @@ func hfWrite(t *testing.T, path, body string) {
 func hfServer(t *testing.T, cache string) *httptest.Server {
 	t.Helper()
 	root := t.TempDir()
-	h := newHFCache(root, func(string) []string { return []string{"HF_HUB_CACHE=" + cache} }, nil)
+	h := newHFCache(root, func(string) []string {
+		// TORCH_HOME too: the route also lists torch.hub's partials, and must not read this machine's
+		return []string{"HF_HUB_CACHE=" + cache, "TORCH_HOME=" + filepath.Join(root, "torch")}
+	}, nil)
 	mux := http.NewServeMux()
 	for _, c := range []string{"GET /api/go-data/hf-cache/scan", "GET /api/go-data/hf-cache/downloading", "POST /api/go-data/hf-cache/delete"} {
 		mux.Handle(c, h)
@@ -246,5 +249,23 @@ func TestHFCacheDownloadingRoute(t *testing.T) {
 	}
 	if _, got = hfDo(t, "GET", srv.URL+"/api/go-data/hf-cache/downloading", "", ""); got["downloading"] != false {
 		t.Fatalf("stale partial counted: %v", got)
+	}
+}
+
+func TestHFCacheDownloadingListsTorchHub(t *testing.T) {
+	cache, repo := hfFixture(t)
+	torch := t.TempDir()
+	environment := []string{"HF_HUB_CACHE=" + cache, "TORCH_HOME=" + torch}
+	srv := httptest.NewServer(newHFCache(t.TempDir(), func(string) []string { return environment }, nil))
+	t.Cleanup(srv.Close)
+	hfWrite(t, filepath.Join(torch, "hub", "checkpoints", "demucs.th."+strings.Repeat("ab", 16)+".partial"), "123")
+	hfWrite(t, filepath.Join(repo, "blobs", "abc.incomplete"), "0123456789")
+	code, got := hfDo(t, "GET", srv.URL+"/api/go-data/hf-cache/downloading", "", "")
+	files, _ := got["files"].([]any)
+	if code != 200 || got["bytes"] != float64(13) || len(files) != 2 {
+		t.Fatalf("%d %v", code, got)
+	}
+	if f := files[1].(map[string]any); f["repo"] != "torch.hub/demucs.th" || f["bytes"] != float64(3) || f["total"] != nil {
+		t.Fatalf("torch file: %v", f)
 	}
 }

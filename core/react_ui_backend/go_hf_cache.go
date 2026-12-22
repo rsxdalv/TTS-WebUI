@@ -10,7 +10,9 @@ package react_ui_backend
 //
 // downloading is what the generate pages poll: the *.incomplete blobs written to in
 // the last hfDownloadWindow, i.e. a first-use download in progress (any engine, any
-// process, as long as it uses this cache). It reads names and sizes, nothing else.
+// process, as long as it uses this cache), and torch.hub's *.partial files under
+// TORCH_HOME (or its default), listed as "torch.hub/<file>". It reads names and
+// sizes, nothing else.
 // A file's total comes from the Hub when that works (go_hf_sizes.go).
 //
 // scan answers the same {headers, rows} the Gradio endpoint scan_huggingface_cache_api
@@ -89,7 +91,9 @@ func newHFCache(root string, environment func(root string) []string, client *htt
 
 	downloading := func(w http.ResponseWriter, _ *http.Request) {
 		env := environment(root)
-		files := hfcache.Downloading(hfcache.CacheDir(env, root), time.Now(), hfDownloadWindow)
+		now := time.Now()
+		files := hfcache.Downloading(hfcache.CacheDir(env, root), now, hfDownloadWindow)
+		files = append(files, hfcache.TorchDownloading(hfcache.TorchHubDir(env, root), now, hfDownloadWindow)...)
 		endpoint, err := hubEndpoint(env)
 		ask := err == nil && !hubOffline(env)
 		var total int64

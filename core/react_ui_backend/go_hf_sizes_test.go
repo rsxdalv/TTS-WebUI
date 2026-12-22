@@ -56,7 +56,7 @@ func sizeSetup(t *testing.T, hub *sizeHub, env ...string) (url, repo string) {
 	hfWrite(t, filepath.Join(repo, "blobs", sizeOID+".0123abcd.incomplete"), "12345")
 	h := httptest.NewServer(hub)
 	t.Cleanup(h.Close)
-	environment := append([]string{"HF_HUB_CACHE=" + cache, "HF_ENDPOINT=" + h.URL, "HF_TOKEN=secret"}, env...)
+	environment := append([]string{"HF_HUB_CACHE=" + cache, "TORCH_HOME=" + filepath.Join(cache, "torch"), "HF_ENDPOINT=" + h.URL, "HF_TOKEN=secret"}, env...)
 	app := httptest.NewServer(newHFCache(t.TempDir(), func(string) []string { return environment }, nil))
 	t.Cleanup(app.Close)
 	return app.URL + "/api/go-data/hf-cache/downloading", repo

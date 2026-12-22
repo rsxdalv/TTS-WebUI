@@ -32,10 +32,11 @@ var (
 	blobEtag        = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})$`)
 )
 
-// Etag is the hash the finished blob will be named by, or "" when the name has none.
+// Etag is the hash the finished blob will be named by, or "" for a file that is
+// not a Hugging Face partial or whose name has none.
 func (p Partial) Etag() string {
 	etag, _, _ := strings.Cut(p.ID, ".")
-	if !blobEtag.MatchString(etag) {
+	if !strings.HasSuffix(p.ID, ".incomplete") || !blobEtag.MatchString(etag) {
 		return ""
 	}
 	return etag
@@ -88,7 +89,7 @@ func Downloading(cacheDir string, now time.Time, window time.Duration) []Partial
 			if err != nil || !fi.Mode().IsRegular() {
 				continue
 			}
-			if age := now.Sub(fi.ModTime()); age > window || age < -window {
+			if !recent(fi.ModTime(), now, window) {
 				continue
 			}
 			n, exact := received(f.Name(), fi)
@@ -99,6 +100,12 @@ func Downloading(cacheDir string, now time.Time, window time.Duration) []Partial
 		return out[i].Repo < out[j].Repo || (out[i].Repo == out[j].Repo && out[i].Bytes > out[j].Bytes)
 	})
 	return out
+}
+
+// recent says whether a last write is recent enough to be a running download.
+func recent(written, now time.Time, window time.Duration) bool {
+	age := now.Sub(written)
+	return age <= window && age >= -window
 }
 
 // repoName turns "models--org--name" into "org/name" ("datasets--org--name" into "datasets/org/name").

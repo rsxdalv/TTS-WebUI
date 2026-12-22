@@ -528,3 +528,65 @@ func TestDownloadingNamesAndReceivedBytes(t *testing.T) {
 		t.Fatalf("not a hash: %q", e)
 	}
 }
+
+func TestTorchHubDirFollowsTorchOrder(t *testing.T) {
+	root := t.TempDir()
+	home := t.TempDir()
+	abs := t.TempDir()
+	for _, c := range []struct {
+		env  []string
+		want string
+	}{
+		{[]string{"HOME=" + home}, filepath.Join(home, ".cache", "torch", "hub")},
+		{[]string{"HOME=" + home, "XDG_CACHE_HOME=" + abs}, filepath.Join(abs, "torch", "hub")},
+		{[]string{"HOME=" + home, "XDG_CACHE_HOME=" + abs, "TORCH_HOME=" + home}, filepath.Join(home, "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME=data/models/torch"}, filepath.Join(root, "data", "models", "torch", "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME=~/t"}, filepath.Join(home, "t", "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME= "}, filepath.Join(home, ".cache", "torch", "hub")},
+	} {
+		if runtime.GOOS == "windows" {
+			t.Skip("HOME does not set the user folder on Windows")
+		}
+		if got := TorchHubDir(c.env, root); got != c.want {
+			t.Errorf("%q: %s, want %s", c.env, got, c.want)
+		}
+	}
+}
+
+func TestTorchDownloading(t *testing.T) {
+	dir := t.TempDir()
+	id := strings.Repeat("0f", 16)
+	write := func(rel string, age time.Duration) {
+		p := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("12345"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(-age)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("checkpoints/resnet18-f37072fd.pth."+id+".partial", time.Second)
+	write("owner_repo_main.zip."+id+".partial", time.Second)
+	write("checkpoints/dead.pth."+id+".partial", time.Hour) // killed download: stale
+	write("checkpoints/whole.pth", time.Second)             // finished
+	write("checkpoints/other.partial", time.Second)         // not torch's name
+	write("owner_repo_main/x."+id+".partial", time.Second)  // inside a repository: not looked at
+	got := TorchDownloading(dir, time.Now(), 20*time.Second)
+	var names []string
+	for _, p := range got {
+		if p.Bytes != 5 || !p.Exact || p.Total != 0 || p.Etag() != "" {
+			t.Errorf("%+v", p)
+		}
+		names = append(names, p.Repo)
+	}
+	if strings.Join(names, " ") != "torch.hub/owner_repo_main.zip torch.hub/resnet18-f37072fd.pth" {
+		t.Fatalf("got %q", names)
+	}
+	if got := TorchDownloading(filepath.Join(dir, "missing"), time.Now(), time.Minute); got == nil || len(got) != 0 {
+		t.Fatalf("a missing folder must be an empty, non-nil list: %#v", got)
+	}
+}

@@ -20,7 +20,7 @@ import (
 // To regenerate, from core/ (needs the network and a few minutes; a rate limit is retried,
 // and nothing is written if a request still failed):
 //
-//	go run ./cmd/audiocpp-models -tag v0.9.9 -rev 3992b70f14da9eea86d85097c0105619177096c2 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,yue2,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe,cohere_asr2,fluid_speech,dbs,deformer,dialogue_sidon2,ace_music -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.9 -rev 3992b70f14da9eea86d85097c0105619177096c2 -tasks tts -third-party -add-family ace_step,bs_roformer,htdemucs,htdemucs_6stems,meanvc2,mel_band_roformer,miocodec,moss_soundeffect,mossformer2,rvc,seed_vc,stable_audio,yue2,tf_gridnet,tone_color_vc,citrinet_asr,moonshine_asr,kroko_asr,samsone,whistle_asr,sense_asr,niagara_asr,owsm,gigaam_asr,granite5asr,canary_asr,haas_asr,parakeet_tdt,nemotron_asr,fun_asr_nano,phonon2_asr,underdog_bark3,crisperwhisper,moss_transcribe_diarize,hviske_asr,qwen3_asr,confucius4_r2t2,hviske_asr_v6,higgs_audio_stt,granite_speech5,owsm_ctc,cohere_asr,voxtral_realtime,index_echo,audio_flamingo,vibevoice_asr,vibevoice_asr_streaming,nemotron_transcribe,cohere_asr2,fluid_speech,dbs,deformer,dialogue_sidon2,ace_music,soulx_singer -also-offer stable_audio_3_small_sfx_q8_0,stable_audio_3_small_music_q8_0,maya1_q8_0,ace_step_turbo_q8_0 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/models.generated.json
 //
 // -add-family adds the families the platform runs as sound effects or music (task sfx or
 // music, run through audio.cpp's gen route), voice conversion (vc), stem separation (sep) or
@@ -207,6 +207,8 @@ func packageByID(doc genDoc, id string) (genPackage, bool) {
 // Both are from audio.cpp 0.9.6's docs/models pages.
 //
 //   - Kroko's package is the English checkpoint, whatever the family lists.
+//   - SoulX-Singer's offered package only converts singing (SVC): the family's description also
+//     promises synthesis, which the app does not run.
 //   - MiniMax-H3 is a generation model ("--task gen") and the file to pass is dit.gguf, the
 //     others being found next to it. Never run: 31 GB.
 //   - MioTTS needs a MioCodec model ("miotts.codec_model_path"), which is its own package:
@@ -232,6 +234,8 @@ func fixups(m Model, doc genDoc) Model {
 	switch m.Family {
 	case "kroko_asr":
 		m.Languages = []string{"en"}
+	case "soulx_singer":
+		m.Description = "Singing voice conversion: sings a recording again in the voice of a reference clip. Speech works as input too, but the model is made for singing."
 	case "samsone":
 		// Kept as speech to text, labelled: in cloud validation it described the clip.
 		m.Description = "Describes what is heard rather than writing out the words. " + m.Description

@@ -534,6 +534,16 @@ func main() {
 				f.Packages[i].Offer, f.Packages[i].Why = true, ""
 			}
 		}
+		if pick := offerInstead[sp.Family]; pick != "" {
+			for i := range f.Packages {
+				switch p := &f.Packages[i]; {
+				case p.ID == pick:
+					p.Offer, p.Why = true, ""
+				case p.Offer:
+					p.Offer, p.Why = false, offerInsteadWhy[sp.Family]
+				}
+			}
+		}
 		if why := notOffered[sp.Family]; why != "" {
 			for i := range f.Packages {
 				f.Packages[i].Offer, f.Packages[i].Why = false, why
@@ -596,6 +606,19 @@ var notOffered = map[string]string{
 	"chotu_tts": "audio.cpp runs Chotu-TTS on the CPU backend only, and the Vulkan row runs every model on the GPU",
 }
 
+// offerInstead names, for a family whose default package the platform cannot run, the package it
+// offers in its place, and offerInsteadWhy says why of the others.
+var offerInstead = map[string]string{
+	// SoulX-Singer's default package synthesizes singing from lyric and note metadata files on the
+	// server's disk (docs/models/soulx_singer.md), which the app cannot make. Its SVC package
+	// converts a recording to the voice of a reference clip.
+	"soulx_singer": "soulx_singer_svc_q8_0",
+}
+
+var offerInsteadWhy = map[string]string{
+	"soulx_singer": "the app runs SoulX-Singer's voice conversion (SVC Q8_0) only: singing synthesis needs lyric and note metadata files it cannot make",
+}
+
 // licenseOverride is the licence of a family that audio.cpp's docs/model_licenses.md has no row
 // for (at v0.9.6); a row there wins. Each line was read from the model's own card.
 var licenseOverride = map[string][3]string{
@@ -618,9 +641,13 @@ func setOf(csv string) map[string]bool {
 // music), else the family's first sfx or music task (a lone "sfx" family such as MOSS-SoundEffect;
 // Stable Audio 3 Medium is a music model, music being listed first), else its first vc (voice
 // conversion: Seed-VC, MeanVC 2, RVC ...) or sep (stem separation: Demucs, the RoFormers ...)
-// task, else asr (speech to text). A family's other tasks (svc, s2s, edit, midi, align) are not
-// run by the platform.
+// task, else asr (speech to text). A singing voice conversion package ("..._svc_..." of a family
+// with no vc task: SoulX-Singer) is vc too; the platform gives the server the task "svc". A
+// family's other tasks (s2s, edit, midi, align) are not run by the platform.
 func packageTask(id string, tasks []string) string {
+	if strings.Contains(id, "_svc") && hasAll(tasks, []string{"svc"}) && !hasAll(tasks, []string{"vc"}) {
+		return "vc"
+	}
 	for _, t := range []string{"sfx", "music"} {
 		if strings.Contains(id, "_"+t) && hasAll(tasks, []string{t}) {
 			return t
@@ -665,6 +692,9 @@ var notForPage = map[string]bool{
 	"qwen3_asr.preserve_punctuation":      true,
 	// The app loads every speech-to-text model offline.
 	"nemotron_asr.streaming": true,
+	// SoulX-Singer's score or melody control belongs to its singing synthesis, which the app
+	// does not run.
+	"soulx_singer.control": true,
 	// YuE2: the request text is the lyrics (`lyrics` would be a second box for them). Stopping
 	// early ends a run with a score or token list and no audio, and the app takes back audio
 	// only, so it never has the tokens a run would continue from either.

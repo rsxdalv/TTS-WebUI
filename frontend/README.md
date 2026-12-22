@@ -14,7 +14,7 @@ npx vitest run src/daw             # one folder
 npm run build:static               # writes out/, which Go serves
 ```
 
-`npm run dev-error` is a type check in watch mode.
+`npm run typecheck:watch` is a type check in watch mode.
 
 ## Where things are
 

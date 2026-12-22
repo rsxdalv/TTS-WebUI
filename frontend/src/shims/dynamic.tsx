@@ -2,8 +2,8 @@
  * A `dynamic` loader on top of `React.lazy`.
  *
  * The only call site (src/pages/extensions/[name].tsx) loads an extension
- * component by name with `ssr: false`. React.lazy does the same: the
- * component arrives in its own chunk and is loaded on demand.
+ * component by name, on demand. It passes `ssr: false`, which changes nothing
+ * here: there is no server rendering.
  */
 import React, { lazy, Suspense } from "react";
 

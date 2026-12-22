@@ -619,6 +619,23 @@
                 ]
             },
             {
+                "package_name": "tts_webui_extension.vibevoice_realtime",
+                "name": "VibeVoice Realtime 0.5B",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main#subdirectory=realtime",
+                "description": "Microsoft's VibeVoice-Realtime 0.5B in its own venv: one speaker, English (other languages experimental), preset voices, no cloning. Downloads about 2 GB on first use. On a 4-core CPU it ran about twice as slow as real time and needed up to 8 GB of RAM; not run on a GPU.",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Microsoft",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/microsoft/VibeVoice",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice/tree/main/realtime",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "vibevoice-realtime",
+                "validation": "unvalidated"
+            },
+            {
                 "package_name": "tts_webui_extension.kitten_tts",
                 "name": "Kitten TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_tts@main",
@@ -857,6 +874,95 @@
                     }
                 ],
                 "default_models_note": "Other voices are fetched when first used."
+            },
+            {
+                "package_name": "tts_webui_extension.orpheus",
+                "name": "Orpheus TTS",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.orpheus@main",
+                "description": "Orpheus TTS 3B (Canopy Labs): English speech in eight voices with emotion tags such as <laugh> and <sigh>, through llama.cpp and the SNAC decoder, without vLLM. Downloads 2.1 GB (Q4_K_M) or 3.5 GB (Q8_0) on first use. Uses an NVIDIA GPU through CUDA or runs on Apple Silicon; otherwise on the CPU, much slower than real time. Model Apache-2.0, built with Llama 3.2.",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Canopy Labs",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (model, built with Llama 3.2); MIT (SNAC)",
+                "website": "https://github.com/canopyai/Orpheus-TTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.orpheus",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "orpheus-tts",
+                "requirements_by_gpu": {
+                    "NVIDIA GPU|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=7086b98420cf9cca5e3f14181edc4332038bfb0a0e380370a693806bb527911f"
+                    ],
+                    "NVIDIA GPU|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl#sha256=3d53f94464d8d69028d993033d6120439c994108c04375a46205bd1935bc30ad"
+                    ],
+                    "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=7086b98420cf9cca5e3f14181edc4332038bfb0a0e380370a693806bb527911f"
+                    ],
+                    "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl#sha256=3d53f94464d8d69028d993033d6120439c994108c04375a46205bd1935bc30ad"
+                    ],
+                    "NVIDIA GPU, Tesla K80 (Kepler 3.7), experimental|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "NVIDIA GPU, Tesla K80 (Kepler 3.7), experimental|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Intel GPU (XPU)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "Intel GPU (XPU)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "CPU|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "CPU|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Custom (Manual torch install)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "Custom (Manual torch install)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "AMD GPU (ROCM, Linux only)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Apple M Series Chip|darwin": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-macosx_11_0_arm64.whl#sha256=1bec5e1d9fc7c4919aaece647bbd3e1a7f36ac8fd2714c8cda7e6991a544557b"
+                    ]
+                },
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "unsloth/orpheus-3b-0.1-ft-GGUF",
+                        "label": "Orpheus 3B Q4_K_M",
+                        "size": 2092569120,
+                        "files": [
+                            "orpheus-3b-0.1-ft-Q4_K_M.gguf"
+                        ]
+                    },
+                    {
+                        "repo": "unsloth/orpheus-3b-0.1-ft-GGUF",
+                        "label": "Orpheus 3B Q8_0",
+                        "optional": true,
+                        "size": 3516431616,
+                        "files": [
+                            "orpheus-3b-0.1-ft-Q8_0.gguf"
+                        ]
+                    },
+                    {
+                        "repo": "hubertsiuzdak/snac_24khz",
+                        "label": "SNAC decoder",
+                        "size": 79488554,
+                        "files": [
+                            "config.json",
+                            "pytorch_model.bin"
+                        ]
+                    }
+                ]
             }
         ],
         "audio-music-generation": [
@@ -1238,6 +1344,36 @@
                 "validation": "unvalidated"
             },
             {
+                "package_name": "tts_webui_extension.ultrasinger",
+                "name": "UltraSinger",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ultrasinger@main",
+                "python": "3.12",
+                "description": "UltraSinger turns a song into UltraStar karaoke files: lyrics with timing, notes, MIDI, and vocal and instrumental tracks (a first draft to correct in an UltraStar editor). On CUDA or CPU; downloads several GB of models on first use. Upstream asks that it be used on Creative Commons songs only. The word alignment models for French, German, Spanish and Italian are non-commercial (CC BY-NC 4.0).",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "rakuri255",
+                "extension_author": "rsxdalv",
+                "license": "MIT (code); some alignment models CC BY-NC 4.0",
+                "website": "https://github.com/rakuri255/UltraSinger",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ultrasinger",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "overrides": [
+                    "torch>=2.7",
+                    "torchaudio>=2.7",
+                    "torchvision>=0.22",
+                    "torchcodec>=0.5",
+                    "python-levenshtein; python_version < '3'",
+                    "levenshtein; python_version < '3'",
+                    "unidecode; python_version < '3'",
+                    "mutagen; python_version < '3'"
+                ],
+                "env": {
+                    "PYANNOTE_METRICS_ENABLED": "0"
+                },
+                "validation": "unvalidated"
+            },
+            {
                 "package_name": "tts_webui_extension.resemble_enhance",
                 "name": "Resemble Enhance",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.resemble_enhance@main",
@@ -1381,6 +1517,23 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.rvc_training",
+                "name": "RVC Training",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc@main#subdirectory=training",
+                "description": "Train an RVC voice from your own recordings (runs Applio)",
+                "extension_type": "interface",
+                "extension_class": "tools",
+                "author": "AI Hispano (Applio)",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/IAHispano/Applio",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc/tree/main/training",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "python": "3.12",
+                "ui_stage": "classic"
             },
             {
                 "package_name": "extensions.builtin.extension_huggingface_cache_manager",
@@ -1595,22 +1748,6 @@
         ]
     },
     "planned": [
-        {
-            "package_name": "tts_webui_extension.rvc_training",
-            "name": "RVC Training",
-            "tags": ["planned"],
-            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
-            "description": "RVC Training",
-            "extension_type": "interface",
-            "extension_class": "tools",
-            "author": "rsxdalv",
-            "extension_author": "rsxdalv",
-            "license": "MIT",
-            "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-            "extension_platform_version": "0.0.1",
-            "note": "The extension repository does not exist yet."
-        },
         {
             "package_name": "tts_webui_extension.ebook2audiobook",
             "name": "Ebook2Audiobook",

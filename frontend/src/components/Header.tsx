@@ -150,8 +150,9 @@ export const routes: Route[] = [
       { href: "/audiocpp-process", text: "Convert and separate" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
       { href: "/tools/youtube_tutorials", text: "YouTube Tutorials" },
-      // the one engine of the catalog that is in none of the model groups
+      // the engines of the catalog that are in none of the model groups
       { href: enginePageHref("tts_webui_extension.xtts_ft_demo"), text: "XTTS Fine-tuning" },
+      { href: enginePageHref("tts_webui_extension.rvc_training"), text: "RVC Training" },
     ],
   },
   {

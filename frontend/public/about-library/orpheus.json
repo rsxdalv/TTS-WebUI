@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "family": "orpheus",
+  "tagline": "English speech in eight voices that can laugh, sigh and yawn, from a Llama-based model by Canopy Labs.",
+  "summary": "Orpheus TTS 3B (version 0.1) is a Llama 3.2 3B fine-tuned to write the codes of the SNAC 24 kHz audio codec as tokens. It speaks English in eight named voices (tara, leah, jess, leo, dan, mia, zac, zoe), and emotion tags written into the text (<laugh>, <chuckle>, <sigh>, <cough>, <sniffle>, <groan>, <yawn>, <gasp>) are voiced where they stand. In this app a Python extension runs a community GGUF quantisation of the finetuned model with llama.cpp (llama-cpp-python) and decodes it with SNAC, without vLLM: Q4_K_M is a 2.1 GB download, Q8_0 3.5 GB. An NVIDIA GPU is used through CUDA, Apple Silicon through the macOS build; other machines run it on the CPU, where the 4-core test machine needed 10 to 20 times as long as the audio lasts. Long text is cut at sentence ends into parts of at most 30 words. The original weights are gated on Hugging Face; the GGUF repository the app downloads from is not. The model is published as Apache-2.0 and is built on Llama 3.2.",
+  "facts": [
+    "3B parameters, English",
+    "Eight named voices",
+    "Emotion tags in the text",
+    "24 kHz audio",
+    "No vLLM",
+    "Model: Apache-2.0, built with Llama",
+    "by Canopy Labs"
+  ],
+  "links": [
+    {
+      "kind": "code",
+      "label": "Orpheus-TTS on GitHub",
+      "href": "https://github.com/canopyai/Orpheus-TTS",
+      "note": "Canopy Labs' code, the prompt format and the list of voices."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Orpheus 3B finetuned",
+      "href": "https://huggingface.co/canopylabs/orpheus-3b-0.1-ft",
+      "note": "The original weights. Gated: you accept the terms with a Hugging Face account."
+    },
+    {
+      "kind": "weights",
+      "label": "GGUF quantisations (Unsloth)",
+      "href": "https://huggingface.co/unsloth/orpheus-3b-0.1-ft-GGUF",
+      "note": "A third party's conversion, the files this app downloads. Not gated."
+    },
+    {
+      "kind": "weights",
+      "label": "SNAC 24 kHz decoder",
+      "href": "https://huggingface.co/hubertsiuzdak/snac_24khz",
+      "note": "Turns the model's tokens into audio. MIT."
+    },
+    {
+      "kind": "library",
+      "label": "llama-cpp-python",
+      "href": "https://github.com/abetlen/llama-cpp-python",
+      "note": "The Python binding of llama.cpp that runs the model. MIT."
+    }
+  ],
+  "caution": "The model is built on Llama 3.2, so read the Llama licence terms as well as the Apache-2.0 notice before commercial use. It can sound like a real person speaking: say that speech is generated, and do not use it to impersonate anyone. Only the CPU path was run while building this extension; no GPU, Windows or macOS run was made. Output was checked with a speech recognizer, not by ear."
+}

@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 )
 
 // envWrite serialises every write of root/.env, in this process only.
@@ -100,6 +102,7 @@ func envText(text string, windows bool) string {
 func writeEnvFile(path, text string, replace bool) (bool, error) {
 	envWrite.Lock()
 	defer envWrite.Unlock()
+	path = paths.FollowLink(path)
 	if !replace {
 		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {

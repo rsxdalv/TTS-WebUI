@@ -199,6 +199,13 @@ describe("models that are not speech", () => {
     expect(hrefs("text-to-speech")).toEqual(["/x/Kitten TTS"]);
   });
 
+  it("go where their family says when the task is not their shape's (audio to MIDI)", () => {
+    const g = groups();
+    addOnnx(g, [{ ...engine("tts_webui_onnx.basic_pitch", "Basic Pitch (audio to MIDI)", true), family: "basic-pitch", shape: "analyze" }]);
+    expect(g.find((x) => x.id === "audio-conversion")?.entries.map((e) => e.href)).toEqual(["/onnx-analyze?model=tts_webui_onnx.basic_pitch"]);
+    expect(g.find((x) => x.id === "speech-to-text")).toBeUndefined();
+  });
+
   it("keep their own name when alone in their family", () => {
     expect(onnxBuilds([asr])[0]).toMatchObject({ title: "Kitten-ASR Small Enhanced", task: "asr", variant: { label: ONNX_REACT } });
   });

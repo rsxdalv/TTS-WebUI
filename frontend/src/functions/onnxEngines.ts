@@ -33,6 +33,8 @@ export type OnnxEngine = {
   /** Languages a run may choose, and the named options it may send. */
   languages?: string[];
   options?: string[];
+  /** The sample rate the model listens at, when it says one. */
+  input_rate?: number;
 };
 
 export type OnnxShape = "speech" | "transcribe" | "process" | "analyze" | "punctuate";
@@ -63,6 +65,7 @@ const FAMILY_TITLES: Record<string, string> = {
   silero: "Silero",
   uvr: "UVR",
   "asr-kitten": "Kitten ASR",
+  "basic-pitch": "Basic Pitch",
 };
 
 /** A family as a heading: "piper" -> "Piper", "nemo-parakeet" -> "NeMo parakeet". */

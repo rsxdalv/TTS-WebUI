@@ -1,0 +1,24 @@
+{
+  "id": "ultrasinger",
+  "name": "UltraSinger",
+  "pkg": "tts_webui_extension.ultrasinger",
+  "nav": {
+    "group": "Audio Conversion"
+  },
+  "ext": {
+    "generate": {
+      "url": "/api/gradio/ultrasinger_generate",
+      "method": "POST",
+      "omit": [
+        "files_url",
+        "summary"
+      ]
+    }
+  },
+  "permissions": {
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  }
+}

@@ -1,0 +1,409 @@
+{
+  "schema": 1,
+  "id": "ultrasinger",
+  "title": "UltraSinger",
+  "state": {
+    "audio": null,
+    "artist": "",
+    "title": "",
+    "whisper_model": "large-v2",
+    "language": "auto",
+    "separate": true,
+    "demucs_model": "htdemucs",
+    "hyphenation": true,
+    "format_version": "1.2.0",
+    "online_metadata": false,
+    "device": "auto",
+    "compute_type": "auto",
+    "batch_size": 16,
+    "files_url": "",
+    "summary": ""
+  },
+  "history": "ultrasinger",
+  "data": {},
+  "calls": {
+    "ext": [
+      "generate"
+    ],
+    "host": [
+      "state.reset"
+    ],
+    "logic": []
+  },
+  "root": {
+    "type": "div",
+    "props": {
+      "className": ""
+    },
+    "children": [
+      {
+        "type": "div",
+        "props": {
+          "className": "grid w-full grid-cols-1 gap-4 p-4"
+        },
+        "children": [
+          {
+            "type": "div",
+            "props": {
+              "className": "cell text-sm"
+            },
+            "children": [
+              "Turns a song into UltraStar karaoke files: lyrics with timing, notes, MIDI and, with separation on, vocal and instrumental tracks. The result is a first draft to correct in an UltraStar editor. Upstream asks that you only use it on Creative Commons licensed songs. First use downloads the models (several GB with a large Whisper model). The alignment models for French, German, Spanish and Italian are non-commercial (CC BY-NC 4.0)."
+            ]
+          },
+          {
+            "type": "div",
+            "props": {
+              "className": "flex w-full justify-center gap-x-6"
+            },
+            "children": [
+              {
+                "type": "div",
+                "props": {
+                  "className": "flex w-1/2 flex-col gap-4"
+                },
+                "children": [
+                  {
+                    "type": "Card",
+                    "props": {
+                      "title": "Song"
+                    },
+                    "children": [
+                      {
+                        "type": "FileInput",
+                        "props": {
+                          "bind": "audio",
+                          "label": "Song (audio file)"
+                        }
+                      },
+                      {
+                        "type": "TextInput",
+                        "props": {
+                          "bind": "artist",
+                          "label": "Artist (optional)",
+                          "placeholder": "else from the file's tags or name"
+                        }
+                      },
+                      {
+                        "type": "TextInput",
+                        "props": {
+                          "bind": "title",
+                          "label": "Title (optional)",
+                          "placeholder": "else from the file's tags or name"
+                        }
+                      },
+                      {
+                        "type": "Toggle",
+                        "props": {
+                          "bind": "online_metadata",
+                          "label": "Look the song up on musicbrainz.org",
+                          "info": "Sends the artist and title there; adds year, genre and cover."
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Card",
+                    "props": {
+                      "title": "Lyrics"
+                    },
+                    "children": [
+                      {
+                        "type": "Select",
+                        "props": {
+                          "bind": "whisper_model",
+                          "label": "Whisper model (large ones want more than 8 GB of VRAM)",
+                          "options": [
+                            {
+                              "value": "tiny",
+                              "label": "tiny"
+                            },
+                            {
+                              "value": "base",
+                              "label": "base"
+                            },
+                            {
+                              "value": "small",
+                              "label": "small"
+                            },
+                            {
+                              "value": "medium",
+                              "label": "medium"
+                            },
+                            {
+                              "value": "large-v1",
+                              "label": "large-v1"
+                            },
+                            {
+                              "value": "large-v2",
+                              "label": "large-v2"
+                            },
+                            {
+                              "value": "large-v3",
+                              "label": "large-v3"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "Select",
+                        "props": {
+                          "bind": "language",
+                          "label": "Language",
+                          "options": [
+                            {
+                              "value": "auto",
+                              "label": "Detect"
+                            },
+                            {
+                              "value": "en",
+                              "label": "English"
+                            },
+                            {
+                              "value": "fr",
+                              "label": "French"
+                            },
+                            {
+                              "value": "de",
+                              "label": "German"
+                            },
+                            {
+                              "value": "es",
+                              "label": "Spanish"
+                            },
+                            {
+                              "value": "it",
+                              "label": "Italian"
+                            },
+                            {
+                              "value": "ja",
+                              "label": "Japanese"
+                            },
+                            {
+                              "value": "zh",
+                              "label": "Chinese"
+                            },
+                            {
+                              "value": "nl",
+                              "label": "Dutch"
+                            },
+                            {
+                              "value": "uk",
+                              "label": "Ukrainian"
+                            },
+                            {
+                              "value": "pt",
+                              "label": "Portuguese"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "Toggle",
+                        "props": {
+                          "bind": "hyphenation",
+                          "label": "Split words into syllables"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "div",
+                "props": {
+                  "className": "flex w-1/2 flex-col gap-4"
+                },
+                "children": [
+                  {
+                    "type": "Card",
+                    "props": {
+                      "title": "Vocals"
+                    },
+                    "children": [
+                      {
+                        "type": "Toggle",
+                        "props": {
+                          "bind": "separate",
+                          "label": "Separate the vocals first",
+                          "info": "Turn off for a vocals-only recording."
+                        }
+                      },
+                      {
+                        "type": "Show",
+                        "props": {
+                          "when": "separate"
+                        },
+                        "children": [
+                          {
+                            "type": "Select",
+                            "props": {
+                              "bind": "demucs_model",
+                              "label": "Demucs model",
+                              "options": [
+                                {
+                                  "value": "htdemucs",
+                                  "label": "htdemucs"
+                                },
+                                {
+                                  "value": "htdemucs_ft",
+                                  "label": "htdemucs_ft (4 times slower)"
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Card",
+                    "props": {
+                      "title": "Output"
+                    },
+                    "children": [
+                      {
+                        "type": "Select",
+                        "props": {
+                          "bind": "format_version",
+                          "label": "UltraStar format version",
+                          "options": [
+                            {
+                              "value": "1.2.0",
+                              "label": "1.2.0"
+                            },
+                            {
+                              "value": "1.1.0",
+                              "label": "1.1.0"
+                            },
+                            {
+                              "value": "1.0.0",
+                              "label": "1.0.0"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Card",
+                    "props": {
+                      "title": "Hardware"
+                    },
+                    "children": [
+                      {
+                        "type": "Select",
+                        "props": {
+                          "bind": "device",
+                          "label": "Device",
+                          "options": [
+                            {
+                              "value": "auto",
+                              "label": "Auto"
+                            },
+                            {
+                              "value": "cpu",
+                              "label": "CPU"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "Select",
+                        "props": {
+                          "bind": "compute_type",
+                          "label": "Whisper precision",
+                          "options": [
+                            {
+                              "value": "auto",
+                              "label": "auto"
+                            },
+                            {
+                              "value": "float16",
+                              "label": "float16"
+                            },
+                            {
+                              "value": "int8",
+                              "label": "int8"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "type": "Slider",
+                        "props": {
+                          "bind": "batch_size",
+                          "label": "Whisper batch size (lower if the GPU runs out of memory)",
+                          "min": 1,
+                          "max": 64,
+                          "step": 1,
+                          "decimals": 0
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Button",
+                    "props": {
+                      "variant": "secondary",
+                      "onClick": {
+                        "call": "host:state.reset"
+                      }
+                    },
+                    "children": [
+                      "Reset Parameters"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "HyperParameters"
+          },
+          {
+            "type": "Show",
+            "props": {
+              "when": "files_url"
+            },
+            "children": [
+              {
+                "type": "div",
+                "props": {
+                  "className": "cell text-sm"
+                },
+                "children": [
+                  {
+                    "type": "Markdown",
+                    "props": {
+                      "value": "[Download the UltraStar song folder (zip)](<{{ files_url }}>)"
+                    }
+                  },
+                  {
+                    "type": "Text",
+                    "props": {
+                      "value": "summary"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "AudioOutput",
+            "props": {
+              "label": "Karaoke track"
+            }
+          },
+          {
+            "type": "History",
+            "props": {
+              "filter": [],
+              "labelKey": "text"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

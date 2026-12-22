@@ -1,0 +1,11 @@
+# For `uv pip install . --override overrides.txt`. The same lines are the catalog entry's "overrides" in TTS WebUI.
+# Keep the torch that is already installed (upstream pins 2.8.0; whisperx says ~=2.8.0).
+torch>=2.7
+torchaudio>=2.7
+torchvision>=0.22
+torchcodec>=0.5
+# Never install the GPL packages: the marker is never true. _compat/ stands in for the first two; yt-dlp runs without mutagen.
+python-levenshtein; python_version < "3"
+levenshtein; python_version < "3"
+unidecode; python_version < "3"
+mutagen; python_version < "3"

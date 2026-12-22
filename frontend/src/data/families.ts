@@ -104,6 +104,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["vocos", "Vocos", "audio-conversion", ["vocos"]],
   ["audio-separator", "Audio Separator", "audio-conversion", ["audio_separator"]],
   ["karafan", "KaraFan", "audio-conversion", ["karafan"]],
+  ["ultrasinger", "UltraSinger", "audio-conversion", ["ultrasinger"]],
   ["resemble-enhance", "Resemble Enhance", "audio-conversion", ["resemble_enhance"]],
   ["ap-bwe", "AP-BWE", "audio-conversion", ["ap_bwe"]],
   ["rnnoise", "RNNoise", "audio-conversion", ["pyrnnoise"]],

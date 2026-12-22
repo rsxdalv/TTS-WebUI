@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.ultrasinger"
+version = "0.1.0"
+description = "UltraSinger for TTS WebUI: turns a song into UltraStar karaoke files (txt, MIDI, vocals and instrumental tracks), run in its own venv."
+readme = "README.md"
+authors = [{name = "rsxdalv"}]
+# Upstream needs 3.12 or newer. 3.13 removed audioop, which pydub imports, and upstream does not list audioop-lts.
+requires-python = ">=3.12,<3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+# UltraSinger is pinned to one upstream commit (MIT). Its own requirements include three GPL packages
+# (python-Levenshtein, Unidecode, and mutagen through yt-dlp[default]) and torch==2.8.0. A plain `pip install` of
+# this project would follow them, so install it through TTS WebUI, or with uv and overrides.txt (see README.md).
+dependencies = [
+    "UltraSinger @ git+https://github.com/rakuri255/UltraSinger@fc6877531dace230b6119a7014d738197821f266",
+    # Used by _compat/ in place of python-Levenshtein and Unidecode.
+    "rapidfuzz",
+    "anyascii",
+    "gradio",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.ultrasinger"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+namespaces = true
+include = ["tts_webui_extension*"]
+
+[tool.setuptools.package-data]
+"tts_webui_extension.ultrasinger" = ["ui/*.json"]

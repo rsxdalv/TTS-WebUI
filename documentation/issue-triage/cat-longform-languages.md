@@ -1,6 +1,6 @@
 # Issue triage: long-form / batch text and languages
 
-Checked 2026-12-09 by reading `origin/main` / `epic/sfx` (Go app), the `v1.5.2` release and the extension repos with `gh`. Nothing was run, installed or posted. `#191` (audiobook half) is covered in `documentation/core-rewrite/model-requests/191-piper-audiobook.md`.
+Checked 2026-12-09 by reading `origin/main` / `epic/sfx` (Go app), the `v1.5.2` release and the extension repos with `gh`. Nothing was run, installed or posted. `#191` (audiobook half) is covered in `documentation/archive/core-rewrite/model-requests/191-piper-audiobook.md`.
 
 | issue | verdict | effort | one line |
 |---|---|---|---|

@@ -7,7 +7,7 @@
 | [#590](https://github.com/rsxdalv/TTS-WebUI/issues/590) VibeVoice 1.5B via API | add | S | No API route in either app; an adapter in the extension covers it |
 | [#626](https://github.com/rsxdalv/TTS-WebUI/issues/626) Realtime 0.5B | keep | M | Not served; needs a new Python extension, audio.cpp has only 1.5B / 7B |
 
-Release state: v1.5.2 (Python app) and `origin/main` (Go rewrite, unreleased) use the same extension, [tts_webui_extension.vibevoice](https://github.com/rsxdalv/tts_webui_extension.vibevoice), unchanged since 2025-10-03. `origin/main` also offers VibeVoice 1.5B through audio.cpp (unreleased). Model facts and the build route come from `documentation/core-rewrite/model-requests/590-*.md` and `626-*.md` (2026-12-07); sizes and licences were not re-fetched. Nothing was run here.
+Release state: v1.5.2 (Python app) and `origin/main` (Go rewrite, unreleased) use the same extension, [tts_webui_extension.vibevoice](https://github.com/rsxdalv/tts_webui_extension.vibevoice), unchanged since 2025-10-03. `origin/main` also offers VibeVoice 1.5B through audio.cpp (unreleased). Model facts and the build route come from `documentation/archive/core-rewrite/model-requests/590-*.md` and `626-*.md` (2026-12-07); sizes and licences were not re-fetched. Nothing was run here.
 
 ## #559
 - Evidence: extension `backend_api.py:38` `attn_implementation="flash_attention_2"`, passed to `from_pretrained` in `load_model`; `main.py:86-91` has an `sdpa` choice but `visible=False`.

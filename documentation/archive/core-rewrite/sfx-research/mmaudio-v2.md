@@ -189,4 +189,4 @@ Order by effort; none is commercial-safe.
 - ControlFoley paper: https://arxiv.org/abs/2604.15086
 - audio.cpp ControlFoley spec (v0.9.6): https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/controlfoley.json
 - ComfyUI wrapper (not a route for us): https://github.com/kijai/ComfyUI-MMAudio
-- Repo files read: `core/internal/platform/audiocpp/modelsearch/catalog.json`, `core/internal/platform/audiocpp/models.generated.json`, `core/internal/platform/audiocpp/*.go`, `core/internal/platform/onnx/modelcatalog/tasks.go`, `extensions.json`, `documentation/core-rewrite/AUDIOCPP-ROOT.md`, `DAW-PLAN.md`, `ABOUT-FINDINGS.md`, `frontend/src/zero-gradio/Renderer.tsx`
+- Repo files read: `core/internal/platform/audiocpp/modelsearch/catalog.json`, `core/internal/platform/audiocpp/models.generated.json`, `core/internal/platform/audiocpp/*.go`, `core/internal/platform/onnx/modelcatalog/tasks.go`, `extensions.json`, `documentation/archive/core-rewrite/AUDIOCPP-ROOT.md`, `DAW-PLAN.md`, `ABOUT-FINDINGS.md`, `frontend/src/zero-gradio/Renderer.tsx`

@@ -3,7 +3,7 @@
 11 studios in `frontend/src/audiocpp-ui/families/`, shared parts in `frontend/src/audiocpp-ui/shared/convert.tsx` (input note,
 target voice, stem list, stem mixer, two page layouts). Nothing here was type-checked, tested or opened in a browser, and no
 model was downloaded. "Run before" means an earlier real run of the model on this machine (see
-`documentation/core-rewrite/AUDIOCPP-ROOT.md`), not a run of the new page.
+`documentation/archive/core-rewrite/AUDIOCPP-ROOT.md`), not a run of the new page.
 
 | Family | Title | Views | Route | Size | Run before | Issues |
 |---|---|---|---|---|---|---|

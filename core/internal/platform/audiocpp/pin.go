@@ -50,7 +50,9 @@ type Archive struct {
 
 // The digests are the `digest` fields of the assets of release v0.9.9
 // (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.9), read on
-// 2026-12-22; not yet downloaded or run here. The older digests are in git history.
+// 2026-12-22. The CPU zip was also downloaded, hashed to the same value and run (speech,
+// speech to text, separation) on a CPU without AVX-512; the Vulkan one was not run. The older
+// digests are in git history.
 //
 // These are the "-portable" builds, which pick the CPU instructions at run time. The plain
 // ones are built for the CPU of the release runner: the v0.9.9 CPU server executes AVX-512

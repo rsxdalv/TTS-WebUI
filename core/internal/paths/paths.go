@@ -150,3 +150,22 @@ func (r Root) InstallerScripts() string { return filepath.Join(r.dir, "installer
 func (r Root) MarkerFile(name string) string {
 	return filepath.Join(r.dir, "installer_scripts", name)
 }
+
+// FollowLink is the file a symbolic link at path points to, or path itself when
+// it is not a link. A writer that replaces a file by renaming over it goes
+// through this, so a linked file (config.json and .env in the Docker image) is
+// written where it is kept instead of the link being replaced. The target does
+// not have to exist yet.
+func FollowLink(path string) string {
+	for range 8 {
+		target, err := os.Readlink(path)
+		if err != nil {
+			return path
+		}
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		path = target
+	}
+	return path
+}

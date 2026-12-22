@@ -18,6 +18,27 @@ set -eu
 APP_USER=appuser
 APP_ROOT=${TTS_WEBUI_ROOT:-/app/tts-webui}
 
+# config.json, .env and .env.user are kept in data/config, so they survive a recreated container (an image
+# update). The files the app opens are links to them; the Go core writes through the link.
+keep_in_data() {
+  [ -w "$APP_ROOT" ] && mkdir -p "$APP_ROOT/data/config" 2>/dev/null || return 0
+  for f in config.json .env .env.user; do
+    src=$APP_ROOT/$f
+    [ -L "$src" ] && continue
+    if [ -e "$src" ]; then
+      # A file mounted there on its own stays where it is.
+      awk -v p="$src" '$5 == p { found = 1 } END { exit !found }' /proc/self/mountinfo && continue
+      if [ -e "$APP_ROOT/data/config/$f" ]; then
+        echo "tts-webui: warning: $src is used and data/config/$f is ignored; remove one of them" >&2
+        continue
+      fi
+      mv "$src" "$APP_ROOT/data/config/$f" || continue
+    fi
+    ln -s "data/config/$f" "$src" || true
+  done
+}
+keep_in_data
+
 if [ "$(id -u)" != 0 ] || [ "${TTS_WEBUI_RUN_AS_ROOT:-}" = 1 ]; then
   exec "$@"
 fi
@@ -27,8 +48,9 @@ gid=$(id -g "$APP_USER")
 
 as_app() { setpriv --reuid="$uid" --regid="$gid" --init-groups -- "$@"; }
 
-for d in data outputs favorites voices collections; do
-  p=$APP_ROOT/$d
+# The last four are the optional volumes of docker-compose.yml: a new volume belongs to root.
+for p in "$APP_ROOT/data" "$APP_ROOT/outputs" "$APP_ROOT/favorites" "$APP_ROOT/voices" "$APP_ROOT/collections" \
+  "$APP_ROOT/.venvs" "$APP_ROOT/platforms" "/home/$APP_USER/.local" "/home/$APP_USER/.cache"; do
   if [ ! -d "$p" ] || [ -L "$p" ]; then
     continue
   fi

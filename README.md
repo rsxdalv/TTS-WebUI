@@ -52,9 +52,6 @@
 | ![react_1](./documentation/screenshots/react_ui%20(1).png) | ![react_2](./documentation/screenshots/react_ui%20(2).png) | ![react_3](./documentation/screenshots/react_ui%20(3).png) |
 | :-----------------------------------------: | :-----------------------------------------: | :-------------------------------: |
 
-| ![gradio_1](./documentation/screenshots/gradio%20(1).png) | ![gradio_2](./documentation/screenshots/gradio%20(2).png) | ![gradio_3](./documentation/screenshots/gradio%20(3).png) |
-| :-----------------------------------------: | :-----------------------------------------: | :-------------------------------: |
-
 <div align="center">
 
 ## Supported Models
@@ -241,19 +238,15 @@ Internally, extensions are just python packages that are installed using pip. Mu
 
 For a curated list of community-created extensions, visit the [TTS WebUI Extension Catalog](https://rsxdalv.github.io/tts-webui-extension-catalog/). You can also find information on publishing your own extensions there.
 
-Updates need to be done manually by using the mini-control panel:
-
-![mini-control-panel](./documentation/screenshots/mini-control-panel.png)
+To update an installed extension, press Check update, then Update, on its entry on the Extensions page, and restart the app.
 
 
 ## Integrations
 
 ### Silly Tavern
 
-1. Update OpenAI TTS API extension to latest version
-2. Start the API and test it with Python Requests
- 
-   *(OpenAI client might not be installed thus the Test with Python OpenAI client might fail)*
+1. Install the engine you want to use (for example Kokoro) from the Extensions page. The OpenAI-compatible API itself is built in.
+2. Open Settings > OpenAI TTS API, press "Start the API" and check it with "Try it". Turn on "Start the API with the app" to keep it on. Without an API key it listens on this computer only.
 
 3. Once you can see the audio generates successfully, go to Silly Tavern, and add a new TTS API
    Default provider endpoint: `http://localhost:7778/v1/audio/speech`
@@ -263,13 +256,13 @@ Updates need to be done manually by using the mini-control panel:
 ### Text Generation WebUI (oobabooga/text-generation-webui)
 
 1. Install https://github.com/rsxdalv/text-to-tts-webui extension in text-generation-webui
-2. Start the API and test it with Python Requests
+2. Start the API in TTS WebUI (steps 1 and 2 above)
 3. Configure using the panel: ![oobaboooga-text-to-tts-webui](./documentation/screenshots/oobaboooga-text-to-tts-webui.png)
 
 ### OpenWebUI 
 
-1. Enable OpenAI API extension in TTS WebUI
-2. Start the API and test it with Python Requests
+1. Install an engine in TTS WebUI
+2. Start the API (steps 1 and 2 under Silly Tavern)
 3. Once you can see the audio generates successfully, go to OpenWebUI, and add a new TTS API
    Default provider endpoint: `http://localhost:7778/v1/audio/speech`
 4. Test it out!
@@ -277,7 +270,7 @@ Updates need to be done manually by using the mini-control panel:
 
 ### OpenAI Compatible APIs
 
-Using the instructions above, you can install an OpenAI compatible API, and use it with Silly Tavern or other OpenAI compatible clients.
+Using the instructions above, you can start the built-in OpenAI compatible API, and use it with Silly Tavern or other OpenAI compatible clients.
 
 ## Compatibility / Errors
 

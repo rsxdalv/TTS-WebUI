@@ -38,13 +38,15 @@ class Group:
 
     title: str
     segments: list[Segment]
+    number: int = 0  # position in the source, for naming the file
 
     def to_dict(self) -> dict:
         return asdict(self)
 
     @staticmethod
     def from_dict(value: dict) -> "Group":
-        return Group(value["title"], [Segment(**s) for s in value["segments"]])
+        segments = [Segment(**s) for s in value["segments"]]
+        return Group(value["title"], segments, value.get("number", 0))
 
 
 @dataclass

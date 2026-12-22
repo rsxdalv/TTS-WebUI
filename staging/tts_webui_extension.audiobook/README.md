@@ -16,7 +16,9 @@ MIT licensed. Its one dependency is [pypdf](https://github.com/py-pdf/pypdf) (BS
 3. Tick chapters, pick the model and voice, press **Make audiobook**.
 
 Files land in `outputs/audiobooks/<book>-<id>/` under the app's folder. The same book with the same voice reuses its
-folder, so adding chapters later speaks only the new ones.
+folder: chapters already spoken are not spoken again (as long as their chunk audio was kept). Chapter files are numbered
+by their place in the book, and a whole-book file of only some chapters says which, such as `Book (chapters 2-4).wav`.
+Only a file of the same name is replaced.
 
 Without the page:
 

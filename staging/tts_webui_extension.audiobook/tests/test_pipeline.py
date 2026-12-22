@@ -5,9 +5,9 @@ import subprocess
 import pytest
 from fixtures import CHAPTERS, FakeSpeechApi, make_pdf, simple_epub
 from tts_webui_extension.audiobook import pipeline, wavio
-from tts_webui_extension.audiobook.books import load_book
+from tts_webui_extension.audiobook.books import Book, Chapter, load_book
 from tts_webui_extension.audiobook.cli import main, parse_selection
-from tts_webui_extension.audiobook.jobs import JobFailed
+from tts_webui_extension.audiobook.jobs import Group, JobFailed
 from tts_webui_extension.audiobook.manager import Busy, JobManager
 from tts_webui_extension.audiobook.speech import SpeechClient
 
@@ -24,9 +24,9 @@ def test_chapter_files_and_a_whole_book(tmp_path):
         files = pipeline.run_job(folder, SpeechClient(api.url))
 
     assert [p.name for p in files] == [
-        "The Island Year.wav",
+        "The Island Year (chapters 1, 3).wav",
         "001 - The Lighthouse.wav",
-        "002 - The Crossing.wav",
+        "003 - The Crossing.wav",
     ]
     whole, *chapters = [wavio.read_file(p) for p in files]
     assert whole.data == b"".join(c.data for c in chapters)
@@ -64,30 +64,38 @@ def test_resume_needs_no_book_and_asks_only_for_what_is_missing(tmp_path):
     assert all(p.is_file() for p in files)
 
 
-def test_more_chapters_reuse_the_audio_and_replace_the_files(tmp_path):
+def test_more_chapters_reuse_the_audio_and_delete_nothing(tmp_path):
     book, folder = job(tmp_path, selected=[1])
-    (folder / "chapters").mkdir(parents=True, exist_ok=True)
-    (folder / "chapters" / "mine.txt").write_text("not ours")
     with FakeSpeechApi() as api:
         old = pipeline.run_job(folder, SpeechClient(api.url))
         first = len(api.requests)
         again = pipeline.create_job(
-            book, [0, 1], pipeline.Settings(model="fake"), tmp_path / "out"
+            book, [0, 1, 2], pipeline.Settings(model="fake"), tmp_path / "out"
         )
         files = pipeline.run_job(again, SpeechClient(api.url))
 
     assert again == folder
-    assert len(api.requests) - first == len(chapter_requests(folder, 0))
-    assert [p.name for p in files][1:] == [
+    new_chapters = pipeline.load_job(folder).groups
+    assert len(api.requests) - first == len(new_chapters[0].segments) + len(
+        new_chapters[2].segments
+    )
+    assert [p.name for p in files] == [
+        "The Island Year.wav",
         "001 - The Lighthouse.wav",
         "002 - The Letter.wav",
+        "003 - The Crossing.wav",
     ]
-    assert not old[1].exists()  # "001 - The Letter.wav" of the first run
-    assert (folder / "chapters" / "mine.txt").exists()
+    assert old[0].name == "The Island Year (chapters 2).wav"
+    assert all(p.is_file() for p in old)
 
 
-def chapter_requests(folder, number):
-    return pipeline.load_job(folder).groups[number].segments
+def test_a_long_selection_has_a_short_name():
+    chapters = [Chapter(f"c{i}", ["words"]) for i in range(60)]
+    groups = [Group(c.title, [], i) for i, c in enumerate(chapters, 1) if i % 2]
+
+    label = pipeline.selection_label(Book("b", chapters), groups)
+
+    assert label.startswith(" (chapters 30 chosen ") and len(label) < 40
 
 
 def test_chunks_can_be_deleted_afterwards(tmp_path):

@@ -103,10 +103,29 @@ def build_groups(book: Book, selected: list[int], settings: Settings) -> list[Gr
         chapter = book.chapters[index]
         segments = chapter_segments(chapter.title, chapter.paragraphs, settings)
         if segments:
-            groups.append(Group(chapter.title, segments))
+            groups.append(Group(chapter.title, segments, index + 1))
     if not groups:
         raise ValueError("The chosen chapters have no text to read.")
     return groups
+
+
+def selection_label(book: Book, groups: list[Group]) -> str:
+    """What a whole-book file of only some chapters is called, to keep it apart."""
+    numbers = [g.number for g in groups]
+    usual = [i for i, c in enumerate(book.chapters, 1) if c.selected and c.paragraphs]
+    if numbers == usual:
+        return ""
+    runs: list[list[int]] = []
+    for number in numbers:
+        if runs and number == runs[-1][1] + 1:
+            runs[-1][1] = number
+        else:
+            runs.append([number, number])
+    text = ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in runs)
+    if len(text) > 30:  # keep Windows paths short
+        digest = hashlib.sha256(text.encode("ascii")).hexdigest()[:6]
+        text = f"{len(numbers)} chosen {digest}"
+    return f" (chapters {text})"
 
 
 def job_folder(output: Path, book: Book, settings: Settings) -> Path:
@@ -135,6 +154,7 @@ def create_job(
             "version": 1,
             "title": book.title,
             "author": book.author,
+            "label": selection_label(book, groups),
             "settings": asdict(settings),
             "groups": [g.to_dict() for g in groups],
         },
@@ -149,6 +169,7 @@ class Job:
     author: str
     settings: Settings
     groups: list[Group]
+    label: str = ""
 
 
 def load_job(folder: Path) -> Job:
@@ -161,6 +182,7 @@ def load_job(folder: Path) -> Job:
             value.get("author", ""),
             Settings(**value["settings"]),
             [Group.from_dict(g) for g in value["groups"]],
+            value.get("label", ""),
         )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ValueError(f"No readable job in {folder}: {exc}") from exc
@@ -224,25 +246,22 @@ def _join_wavs(sources: list[Path], target: Path) -> None:
 
 
 def assemble(job: Job, runner: JobRunner, on_message=lambda _: None) -> list[Path]:
-    """Join the spoken segments. Returns the files, the whole book first."""
+    """Join the spoken segments. Returns the files, the whole book first.
+
+    Only files of the same name are replaced: what an earlier choice of chapters
+    made is left alone.
+    """
     folder = job.folder
     kind = job.settings.format
-    manifest = folder / "outputs.json"
-    if manifest.is_file():  # remove only what an earlier run of this job made
-        for name in read_json(manifest):
-            path = (folder / name).resolve()
-            if path.is_relative_to(folder.resolve()):
-                path.unlink(missing_ok=True)
-
     wavs, seconds = [], []
     for number, group in enumerate(job.groups, 1):
         on_message(f"Joining chapter {number} of {len(job.groups)}")
-        name = f"{number:03d} - {safe_name(group.title)}.wav"
+        name = f"{group.number or number:03d} - {safe_name(group.title)}.wav"
         path = folder / "chapters" / name
         seconds.append(_join_chapter(job, runner, group, path))
         wavs.append(path)
 
-    book_name = safe_name(job.title)
+    book_name = safe_name(job.title) + job.label
     on_message("Writing the whole book")
     if kind == "wav":
         chapter_files = wavs
@@ -270,9 +289,7 @@ def assemble(job: Job, runner: JobRunner, on_message=lambda _: None) -> list[Pat
         for wav in wavs:
             wav.unlink(missing_ok=True)
 
-    files = books + chapter_files
-    write_json(manifest, [p.relative_to(folder).as_posix() for p in files])
-    return files
+    return books + chapter_files
 
 
 def run_job(

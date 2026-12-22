@@ -34,6 +34,16 @@ copyright notice and disclaimer, so we reproduce it:
 Opus is also subject to royalty-free patent licenses from Xiph.Org, Microsoft and Broadcom;
 the links are at the end of that file.
 
+## Audio to MIDI (`internal/platform/onnx/basicpitch`)
+
+The note and MIDI code is a Go translation of parts of [spotify/basic-pitch](https://github.com/spotify/basic-pitch) 0.4.0,
+Apache-2.0, copyright 2022 Spotify AB. The model (`nmp.onnx`, same license) is not in the binary: the onnx platform
+downloads it when the user installs it.
+
+| What | License | Text |
+|---|---|---|
+| Basic Pitch | Apache-2.0 | `third_party/licenses/spotify-basic-pitch.Apache-2.0`, `third_party/licenses/spotify-basic-pitch.NOTICE` |
+
 ## Not included on purpose
 
 - **mp3 and aac.** The only pure-Go encoders for them (`braheezy/shine-mp3`, LGPL-2.0;

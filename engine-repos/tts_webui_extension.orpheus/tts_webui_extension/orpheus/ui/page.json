@@ -243,7 +243,8 @@
                     "props": {
                       "variant": "secondary",
                       "onClick": {
-                        "call": "ext:unload_model"
+                        "call": "ext:unload_model",
+                        "args": {}
                       }
                     },
                     "children": [

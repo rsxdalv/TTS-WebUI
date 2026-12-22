@@ -127,8 +127,13 @@ func (m Model) task() string {
 // serverTask is the task name audio.cpp's server.json wants: sound effects and music are
 // both its "gen" route (docs/models/moss_soundeffect.md: "Task sfx (gen route)",
 // stable_audio.md: "--task gen"); speech is "tts"; voice conversion and separation are
-// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
+// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc"). SoulX-Singer's
+// conversion is a voice conversion to the app and "svc" to the server (soulx_singer.md:
+// "--task svc"; its other task, singing synthesis, the app does not run).
 func (m Model) serverTask() string {
+	if m.Family == "soulx_singer" && m.task() == "vc" {
+		return "svc"
+	}
 	switch m.task() {
 	case "tts", "vc", "sep", "asr":
 		return m.task()

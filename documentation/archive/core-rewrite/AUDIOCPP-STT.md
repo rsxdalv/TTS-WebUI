@@ -135,7 +135,7 @@ Sizes are download sizes; 15 are under 1 GB and 6 over 5 GB. `status`, languages
 
 Gathered by reading code and audio.cpp v0.9.6 sources on 2026-12-08. **Nothing here was run.** Line numbers are from that day. `AC/` = `core/internal/platform/audiocpp/`.
 
-**Overlap to design for.** `documentation/core-rewrite/SHERPA-ROUND.md` and `SHERPA-FOUNDATION-PROMPT.md` (untracked, another effort, "nothing built yet") plan a sherpa-onnx round with its own
+**Overlap to design for.** `documentation/archive/core-rewrite/SHERPA-ROUND.md` and `SHERPA-FOUNDATION-PROMPT.md` (untracked, another effort, "nothing built yet") plan a sherpa-onnx round with its own
 transcribe shape, History for transcripts, changes to `/v1/audio/transcriptions` and an ONNX MCP provider. Make your transcription dispatch and MCP text result general (chosen by model id, any backend)
 so that round can plug in, and do not edit its documents.
 

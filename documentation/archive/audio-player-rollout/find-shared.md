@@ -1,8 +1,8 @@
 # Audio in `frontend/src` outside `pages/`
 
-The primary player is `AudioPlayer` in [MemoizedWaveSurferPlayer.tsx](../../frontend/src/components/MemoizedWaveSurferPlayer.tsx)
+The primary player is `AudioPlayer` in [MemoizedWaveSurferPlayer.tsx](../../../frontend/src/components/MemoizedWaveSurferPlayer.tsx)
 (wavesurfer 7.3.9, two timelines, volume, ±10 % skip, download). `AudioInput` / `AudioOutput` in
-[AudioComponents.tsx](../../frontend/src/components/AudioComponents.tsx) wrap it with a label and the "Send to..." menu.
+[AudioComponents.tsx](../../../frontend/src/components/AudioComponents.tsx) wrap it with a label and the "Send to..." menu.
 Static reading only: nothing was run or opened in a browser.
 
 ## Spots

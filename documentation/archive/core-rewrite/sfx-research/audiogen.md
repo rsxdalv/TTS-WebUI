@@ -3,7 +3,7 @@
 **Verdict: already integrated as a model choice; blocked at run time by the same xformers failure as MusicGen; license is non-commercial, so keep it opt-in with a notice.**
 AudioGen (`facebook/audiogen-medium`) is already offered inside the Musicgen extension (`tts_webui_extension.musicgen`), in the extension's page and
 in our React page. Nothing to add for the model itself. Two things stand between it and a working sound-effects model: the xformers/mslk import failure
-(card LAB-139, prompt `documentation/core-rewrite/MUSICGEN-XFORMERS-PROMPT.md`), and the CC BY-NC 4.0 weights. No other backend is available.
+(card LAB-139, prompt `documentation/archive/core-rewrite/MUSICGEN-XFORMERS-PROMPT.md`), and the CC BY-NC 4.0 weights. No other backend is available.
 
 Checked 2026-12-06. Nothing was built, installed, downloaded or run; only HTTP reads of public pages and APIs, and reading code in the repo and in the
 installed venv `.venvs/tts_webui_extension.musicgen`.
@@ -32,7 +32,7 @@ installed venv `.venvs/tts_webui_extension.musicgen`.
 So the table's "Commercial: No (non-commercial only)" is right for the weights. Also note the model card's *intended use*: research and
 machine-learning amateurs; "should not be used on downstream applications without further risk evaluation". That is guidance, but it points the same way.
 
-`documentation/core-rewrite/ABOUT-FINDINGS.md` already records that `extensions.json` says MIT for musicgen while the weights are CC BY-NC; the About page
+`documentation/archive/core-rewrite/ABOUT-FINDINGS.md` already records that `extensions.json` says MIT for musicgen while the weights are CC BY-NC; the About page
 `frontend/public/about-library/musicgen.json` says "Weights under CC-BY-NC 4.0" for AudioGen.
 
 ### What that means for this app (factual, not legal advice)
@@ -173,4 +173,4 @@ view are untouched. A test in `merged.test.ts` covers it (merged, audio.cpp, ONN
 - CC BY-NC 4.0 deed and legal code: https://creativecommons.org/licenses/by-nc/4.0/deed.en , https://creativecommons.org/licenses/by-nc/4.0/legalcode
 - CC wiki, NonCommercial interpretation: https://wiki.creativecommons.org/NonCommercial_interpretation
 - The extension's code (read from `main`): https://github.com/rsxdalv/tts_webui_extension.musicgen
-- Repo: `documentation/core-rewrite/MUSICGEN-XFORMERS-PROMPT.md`, `ABOUT-FINDINGS.md`, `AUDIOCPP-ROOT.md`, `frontend/public/about-library/musicgen.json`, `frontend/src/components/MusicgenModelSelector.tsx`, `core/react_ui_backend/gradio.go`.
+- Repo: `documentation/archive/core-rewrite/MUSICGEN-XFORMERS-PROMPT.md`, `ABOUT-FINDINGS.md`, `AUDIOCPP-ROOT.md`, `frontend/public/about-library/musicgen.json`, `frontend/src/components/MusicgenModelSelector.tsx`, `core/react_ui_backend/gradio.go`.

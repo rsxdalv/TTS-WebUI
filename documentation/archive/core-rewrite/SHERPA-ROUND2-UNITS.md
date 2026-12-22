@@ -13,7 +13,7 @@ Rules for every unit (they come from round 1):
 - Run only `go test ./internal/platform/onnx/...`.
 - Nothing may depend on `api.github.com` (403 from the cloud); release downloads from `github.com` and the committed
   lists in `modelcatalog/snapshot/` work.
-- Commit `documentation/core-rewrite/sherpa-results/<unit>.md` before you finish and push to `claude/sherpa-<unit>`.
+- Commit `documentation/archive/core-rewrite/sherpa-results/<unit>.md` before you finish and push to `claude/sherpa-<unit>`.
 
 | Unit | Models | What to do | Owns | Representative models |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ ZipFormer 3 of 37, NeMo 5 of 56, Moonshine 2 of 12, Kokoro 3 of 7).
 
 ## Results file
 
-`documentation/core-rewrite/sherpa-results/<unit>.md`:
+`documentation/archive/core-rewrite/sherpa-results/<unit>.md`:
 
 1. A table of every model you ran for real: asset | OS | result (ok, or the error text) | run seconds | peak memory MB | what was checked.
 2. How many catalog models your unit matches and offers as runnable.

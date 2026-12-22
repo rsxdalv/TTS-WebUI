@@ -1,7 +1,7 @@
 """Fetch the .py files of every native engine of extensions.json (read-only, public repos)."""
 import json, os, re, subprocess, sys, urllib.request, concurrent.futures as cf
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", ".."))
 OUT = os.environ.get("INVENTORY_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "_engines")
 d = json.load(open(os.path.join(ROOT, "extensions.json"), encoding="utf-8"))
 items = []

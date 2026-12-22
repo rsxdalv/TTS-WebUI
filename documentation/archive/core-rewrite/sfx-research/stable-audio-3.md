@@ -90,7 +90,7 @@ small = 2.27 + 1.22 = 3.49 GB and medium = 9.22 + 1.22 = 10.45 GB including smal
 stated, but the arithmetic says yes: sa3.cpp's separate DiT + autoencoder is 1084 MB at F16 and 581 MB at Q8, so audio.cpp's 2.36 / 1.68 GB leaves about 1.3 / 1.1 GB, the
 size of a T5Gemma (estimate, not verified). Other quants exist only in the third-party sa3.cpp layout (small-sfx Q4_K_M 374 MB + the shared encoder; not offered by audio.cpp).
 For comparison, Stable Audio Open 1.0 needs 4.85 GB (`model.safetensors`) of a 15.7 GB repo, Open Small 1.68 GB of a 6.44 GB repo
-(`documentation/core-rewrite/sfx-research/stable-audio-open-1.md`).
+(`documentation/archive/core-rewrite/sfx-research/stable-audio-open-1.md`).
 
 ### Memory
 
@@ -195,4 +195,4 @@ full scale again, possible clipping, not listened to). The player draws only onc
 - [Stability AI Community License text (2024-07-05)](https://open.windriver.com/info/uni-license-list/licenses/stability-ai-community-2024.html), [stability.ai/license](https://stability.ai/license)
 - audio.cpp v0.9.6: [stable_audio spec](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/model_specs/stable_audio.json), [docs/models/stable_audio.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/models/stable_audio.md), [docs/music_generation.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/music_generation.md), [server api.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/app/server/api.md), [docs/model_licenses.md](https://raw.githubusercontent.com/0xShug0/audio.cpp/v0.9.6/docs/model_licenses.md)
 - Other runtimes: [thepatch/stable-audio-3-small-sfx-GGUF](https://huggingface.co/thepatch/stable-audio-3-small-sfx-GGUF) (sa3.cpp), [SeasonEngine/stable-audio-3-onnx](https://huggingface.co/SeasonEngine/stable-audio-3-onnx); extension: [tts_webui_extension.stable_audio pyproject](https://raw.githubusercontent.com/rsxdalv/tts_webui_extension.stable_audio/main/pyproject.toml)
-- Repo: `core/internal/platform/audiocpp/{server.go,generated.go,models.go,modelsearch/catalog.json,models.generated.json}`, `core/internal/platform/onnx/doc.go`, `core/internal/platform/onnx/modelcatalog/tasks.go`, `core/react_ui_backend/gradio.go`, `extensions.json`, `documentation/core-rewrite/AUDIOCPP-ROOT.md`
+- Repo: `core/internal/platform/audiocpp/{server.go,generated.go,models.go,modelsearch/catalog.json,models.generated.json}`, `core/internal/platform/onnx/doc.go`, `core/internal/platform/onnx/modelcatalog/tasks.go`, `core/react_ui_backend/gradio.go`, `extensions.json`, `documentation/archive/core-rewrite/AUDIOCPP-ROOT.md`

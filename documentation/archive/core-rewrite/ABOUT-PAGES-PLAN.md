@@ -1,6 +1,6 @@
 # About pages for the rest of the models: plan
 
-2026-12-03. The format and code are in [ABOUT-LIBRARY.md](ABOUT-LIBRARY.md). Done: `bark`, `chatterbox`, `kokoro`, `pocket-tts`,
+2026-12-03. The format and code are in [ABOUT-LIBRARY.md](../../core-rewrite/ABOUT-LIBRARY.md). Done: `bark`, `chatterbox`, `kokoro`, `pocket-tts`,
 and all of wave 1 (written, wired into `families.ts`). Left: wave 2.
 
 ## One fork per family

@@ -15,7 +15,7 @@ Checked: `rsxdalv/tts_webui_extension.f5_tts` `main` at `1ca4445` and upstream F
   2. Manual trim with the scissors button on the Gradio audio input, which the extension's help text tells users to use.
   3. The "Remove Silences" option on the generated audio (`infer()` in `gradio_app.py`).
 - No obvious crash is visible in 1 or 3.
-- The audio.cpp F5 entry does not replace the extension: it offers only the Arabic Habibi package, and cuts long reference clips without a warning ([clone.md](../audiocpp-studios/clone.md)).
+- The audio.cpp F5 entry does not replace the extension: it offers only the Arabic Habibi package, and cuts long reference clips without a warning ([clone.md](../archive/audiocpp-studios/clone.md)).
 
 To settle it: in the F5-TTS tab, upload a reference clip longer than 12 s, generate with "Remove Silences" on, then trim the clip with the scissors button and generate again. If none of that crashes, close.
 

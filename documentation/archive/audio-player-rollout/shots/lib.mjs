@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, "../../..");
+const repo = path.resolve(here, "../../../..");
 const require = createRequire(path.join(repo, "frontend/package.json"));
 const { chromium } = require("playwright-core");
 

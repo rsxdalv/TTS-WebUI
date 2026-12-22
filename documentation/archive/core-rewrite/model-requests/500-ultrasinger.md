@@ -108,7 +108,7 @@ If a later wave builds it (size: medium to large, risk: dependency stack):
 
 Not recommended: re-building the pipeline on audio.cpp (htdemucs q8 + forced aligner + ROSVOT) for this request alone;
 it only makes sense if a `sep`/`align`/`midi` task lands in the platform for other reasons (package C in
-`documentation/core-rewrite/AUDIOCPP-ROOT.md`).
+`documentation/archive/core-rewrite/AUDIOCPP-ROOT.md`).
 
 ## 6. Verified vs not
 

@@ -72,7 +72,7 @@ Draft reply:
 
 ## #434 ideas for integration
 
-Full per-item table and a longer draft: `documentation/core-rewrite/model-requests/434-ideas-for-integration.md` (2026-12-07). Remaining work sits in #500, #499, #398, #596, #593, #124, #228.
+Full per-item table and a longer draft: `documentation/archive/core-rewrite/model-requests/434-ideas-for-integration.md` (2026-12-07). Remaining work sits in #500, #499, #398, #596, #593, #124, #228.
 
 Draft reply: use section 6 of that file.
 

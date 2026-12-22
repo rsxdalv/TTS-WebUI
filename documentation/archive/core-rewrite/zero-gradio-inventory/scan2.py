@@ -4,7 +4,7 @@ import ast, collections, json, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENG = os.environ.get("INVENTORY_DIR") or os.path.join(HERE, "_engines")
-REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 SHIM = {"Markdown", "HTML", "Textbox", "Number", "Checkbox", "Dropdown", "Radio", "Slider", "Audio", "JSON", "Button",
         "Row", "Column", "Group", "Accordion", "Tab", "Tabs", "Info", "Warning", "Error", "Progress", "update", "Blocks"}
 

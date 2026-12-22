@@ -6,7 +6,7 @@
 
 ## #191
 
-Checked 2026-12-09 on `epic/sfx`, GitHub `main` (058345ce) and tag `v1.5.2`. Reading only, nothing run. Detail: [191-piper-audiobook.md](../core-rewrite/model-requests/191-piper-audiobook.md) (2026-12-07).
+Checked 2026-12-09 on `epic/sfx`, GitHub `main` (058345ce) and tag `v1.5.2`. Reading only, nothing run. Detail: [191-piper-audiobook.md](../archive/core-rewrite/model-requests/191-piper-audiobook.md) (2026-12-07).
 
 - **Piper: done.** Python extension `tts_webui_extension.piper_tts` is in `extensions.json`. On `main`, but not in release 1.5.2 (which has no `core/internal/platform`): sherpa-onnx voices (`core/internal/platform/onnx/kinds.go`) and one audio.cpp voice with a long-text control (`frontend/src/audiocpp-ui/families/piper_tts.tsx`).
 - **Audiobook export: still missing.** No epub or chapter code in Go or TypeScript. `ebook2audiobook`, `epub2tts` and `audiobook_generator` are only planned entries in `extensions.json` (around line 838 on `main`).

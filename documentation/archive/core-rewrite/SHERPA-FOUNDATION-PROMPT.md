@@ -111,7 +111,7 @@ to users, and the family units below.
 
 ## Part 3: hand over to the family sessions
 
-Write `documentation/core-rewrite/SHERPA-BRIEF.md`, the one file a family session reads before working. It
+Write `documentation/archive/core-rewrite/SHERPA-BRIEF.md`, the one file a family session reads before working. It
 must save them all exploration:
 
 - Part 1 above, corrected to the code as you leave it.

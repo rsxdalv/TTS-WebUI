@@ -205,7 +205,7 @@ never go into the page (see below). The roughly 40 external uv extensions were n
 
 Method: the Python sources of every `proxy: native` engine of `extensions.json` (default branch on GitHub, tests/examples/docs
 folders left out) were read with an AST scan and compared with the shim and `SUPPORTED_TYPES`. Scripts, outputs and how to
-repeat it: [zero-gradio-inventory/](zero-gradio-inventory/README.md). Counts are per whole file, so they are an upper bound (they
+repeat it: [zero-gradio-inventory/](../archive/core-rewrite/zero-gradio-inventory/README.md). Counts are per whole file, so they are an upper bound (they
 include standalone `__main__` demos); the audio-input count is a lower bound (see 2).
 
 **What engines use.** Audio and Button 40 engines, Row/Column 39, Markdown 36, Textbox 35, Dropdown 27, Slider 26, **Tab 25**,

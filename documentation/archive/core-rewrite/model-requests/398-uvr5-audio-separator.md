@@ -6,7 +6,7 @@ Researched 2026-12-07 (wave 1). Sibling note: [596-karafan.md](596-karafan.md). 
 
 - Issue: https://github.com/rsxdalv/TTS-WebUI/issues/398, OPEN, opened 2024-10-20 by rsxdalv (the maintainer, a reminder to himself). No body, no comments.
 - Meaning: bring back UVR5-style vocal/instrument separation as a working page. "Again" because the old Gradio app had a UVR5 tab; today the only trace is the `Audio Separator` extension (wraps `python-audio-separator`, which runs UVR's MDX-Net, VR, Demucs and MDXC/RoFormer models).
-- Related: #596 (KaraFan, same job), `documentation/core-rewrite/ABOUT-FINDINGS.md` ("audio_separator: main.py is mostly a copy of the Parler-TTS extension").
+- Related: #596 (KaraFan, same job), `documentation/archive/core-rewrite/ABOUT-FINDINGS.md` ("audio_separator: main.py is mostly a copy of the Parler-TTS extension").
 
 ## 2. Model facts
 

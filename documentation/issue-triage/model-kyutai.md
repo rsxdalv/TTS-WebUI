@@ -1,6 +1,6 @@
 # Issue triage: Kyutai TTS
 
-Checked 2026-12-09 against `origin/main`, release v1.5.2, the Hugging Face API and audio.cpp v0.9.8. Nothing downloaded or run. Builds on [541-kyutai-tts.md](../core-rewrite/model-requests/541-kyutai-tts.md), whose main facts still hold.
+Checked 2026-12-09 against `origin/main`, release v1.5.2, the Hugging Face API and audio.cpp v0.9.8. Nothing downloaded or run. Builds on [541-kyutai-tts.md](../archive/core-rewrite/model-requests/541-kyutai-tts.md), whose main facts still hold.
 
 | issue | verdict | effort | one line |
 |---|---|---|---|

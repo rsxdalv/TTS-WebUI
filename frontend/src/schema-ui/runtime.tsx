@@ -22,6 +22,8 @@ export type Runtime = {
   funcs: Record<string, (...a: any[]) => any>;
   /** The last failed call or action, as text; "" when the last one worked. */
   error: string;
+  /** Actions started by the page's own buttons are running. (<HyperParameters> shows its own runs.) */
+  busy: boolean;
   /** "Send to" entries of this page itself, hidden from its own audio menus (the History tag's `filter`). */
   sendToFilter: string[];
   setPath: (path: string, value: unknown) => void;
@@ -89,6 +91,8 @@ export type ActionDeps = {
   setHistory: (update: (h: any[]) => any[]) => void;
   setData: (update: (d: Record<string, unknown>) => Record<string, unknown>) => void;
   setError: (message: string) => void;
+  /** +1 when a button's or an input's actions start, -1 when they are done. */
+  setRunning?: (change: 1 | -1) => void;
   fetch: typeof fetch;
 };
 
@@ -214,11 +218,14 @@ export function makeActions(d: ActionDeps) {
     const actions = normalizeActions(action);
     if (!actions.length) return;
     d.setError("");
+    d.setRunning?.(1);
     try {
       await runChain(actions, locals, undefined);
     } catch (e) {
       d.setError(message(e));
       console.warn("[schema-ui] action failed:", message(e));
+    } finally {
+      d.setRunning?.(-1);
     }
   };
 
@@ -256,6 +263,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
   const [history, setHistory] = useHistory<any>(page.history ?? page.id);
   const [data, setData] = React.useState<Record<string, unknown>>({});
   const [error, setError] = React.useState("");
+  const [running, setRunningCount] = React.useState(0);
 
   // The sandbox starts when the page opens and stops when it closes (an effect, so React's double mount in
   // development stops the first one and starts a second).
@@ -302,6 +310,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
         setHistory,
         setData,
         setError,
+        setRunning: (change) => setRunningCount((n) => n + change),
         fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
       }),
     [page, options, setStateRaw, setHistory]
@@ -325,7 +334,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
 
   const sendToFilter = React.useMemo(() => findHistoryFilter(page.root), [page]);
 
-  const runtime: Runtime = { page, options, state, data, logic, history, setHistory, funcs, error, sendToFilter, setPath: actions.setPath, runAction: actions.runAction, generate: actions.generate, loadData: actions.loadData };
+  const runtime: Runtime = { page, options, state, data, logic, history, setHistory, funcs, error, busy: running > 0, sendToFilter, setPath: actions.setPath, runAction: actions.runAction, generate: actions.generate, loadData: actions.loadData };
   return runtime;
 }
 

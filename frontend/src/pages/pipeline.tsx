@@ -1,5 +1,6 @@
 import React from "react";
 import { Template } from "../components/Template";
+import { DownloadNotice } from "../components/DownloadNotice";
 import useLocalStorage from "../hooks/useLocalStorage";
 import { AudioOutput } from "../components/AudioComponents";
 import { GradioFile } from "../types/GradioFile";
@@ -252,21 +253,25 @@ const PipelinePage = () => {
   async function pipeline() {
     const { generation, postprocess } = pipelineParams;
     setStatus("generating");
-    const { result, newSeed } = await getResult(generation);
-    if (newSeed) {
-      setSeed(newSeed);
+    try {
+      const { result, newSeed } = await getResult(generation);
+      if (newSeed) {
+        setSeed(newSeed);
+      }
+      if (!result) return;
+      const { audio } = result;
+      setOutput([audio]);
+      setStatus("postprocessing");
+      const postProcessed = await postProcessAudio(
+        postprocess,
+        audio,
+        result?.npz
+      );
+      setOutput([audio, ...postProcessed]);
+    } finally {
+      // also when a step fails: the button and the download notice must not say "running" for good
+      setStatus("idle");
     }
-    if (!result) return;
-    const { audio } = result;
-    setOutput([audio]);
-    setStatus("postprocessing");
-    const postProcessed = await postProcessAudio(
-      postprocess,
-      audio,
-      result?.npz
-    );
-    setOutput([audio, ...postProcessed]);
-    setStatus("idle");
   }
 
   const generationModels = [
@@ -389,6 +394,7 @@ const PipelinePage = () => {
           />
           <PostProcessInputs model={pipelineParams.postprocess} />
           <GenerateButton status={status} onClick={pipeline} />
+          <DownloadNotice busy={status !== "idle"} />
         </div>
         <div className="flex flex-col gap-y-4">
           {output &&

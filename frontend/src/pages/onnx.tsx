@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Template } from "../components/Template";
+import { DownloadNotice } from "../components/DownloadNotice";
 import { buttonClass, kit } from "../components/kit";
 import { cn } from "../lib/utils";
 import { AudioOutput } from "../components/AudioComponents";
@@ -349,6 +350,7 @@ const Generate = ({ engines, initial, locked = false }: { engines: Engine[]; ini
         )}
         {problem && <span className="text-sm text-amber-700">{problem}</span>}
       </div>
+      <DownloadNotice busy={busy} />
       {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">

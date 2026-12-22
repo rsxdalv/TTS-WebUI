@@ -30,15 +30,19 @@ const getParams = <T extends { seed: number }>(
 const progressMiddleware = (setProgress, max) =>
   function* (next) {
     setProgress({ current: 0, max });
-    for (const params of next) {
-      yield params;
-      setProgress(({ current, max }) => ({
-        current: current + 1,
-        max,
-        params,
-      }));
+    try {
+      for (const params of next) {
+        yield params;
+        setProgress(({ current, max }) => ({
+          current: current + 1,
+          max,
+          params,
+        }));
+      }
+    } finally {
+      // also when a generation fails: max > 0 means "running" to the page and to the download notice
+      setProgress({ current: 0, max: 0 });
     }
-    setProgress({ current: 0, max: 0 });
   };
 
 const interruptionMiddleware = (interrupted) =>
@@ -75,7 +79,7 @@ const finalPipe = async (
   }
 };
 
-const batchRunner2 = (interrupted, consume, paramsList, setProgress) =>
+export const batchRunner2 = (interrupted, consume, paramsList, setProgress) =>
   finalPipe(
     consume,
     paramsList,

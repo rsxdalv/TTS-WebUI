@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { Template } from "../components/Template";
+import { DownloadNotice } from "../components/DownloadNotice";
 import { AudioOutput } from "../components/AudioComponents";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import {
@@ -178,6 +179,7 @@ const Generate = ({ endpoints }: { endpoints: Endpoint[] }) => {
           {busy ? "Generating..." : "Generate"}
         </button>
       </div>
+      <DownloadNotice busy={busy} />
       {error && <div className="text-red-600 wrap-break-word">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2">

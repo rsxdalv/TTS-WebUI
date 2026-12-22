@@ -4,7 +4,7 @@
 // built-in page and the workflow graphs use, so a history item has the same shape and "use parameters" and Favorite keep working.
 // The state names are the metadata keys of that route's answer on purpose: "use parameters" copies metadata into the state.
 // Differences from the built-in page: the language is a plain list (the page format has no search box), and Unload Model is new.
-// The language list is a copy of components/MMS_LANGUAGE_DATA.tsx.
+// The language list is a copy of components/MMS_LANGUAGE_DATA.tsx; src/ext-pages/mms.test.ts fails when the two differ.
 // Build and install: node examples/install-page.mjs mms-react   (or --out DIR for the Extension installer)
 import {
   Accordion,

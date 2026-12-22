@@ -2,13 +2,12 @@ package react_ui_backend
 
 // Data endpoint for frontend/src/pages/text-to-speech/bark/voices.tsx (task
 // B5b): the `outputs` array that getStaticProps builds with
-// getNpzDataSimpleVoices() in frontend/src/data/getVoicesData.tsx. Behind the
-// claim switch data-bark-voices.
+// getNpzDataSimpleVoices() in the former React UI. Behind the claim switch
+// data-bark-voices.
 //
 // For every file of <root>/voices that ends in ".npz" (case-sensitive) the
 // original reads the zip, parses the entry named metadata.npy as an .npy array
-// of UTF-32 characters (frontend/src/data/npz-parsing.ts, npyToUtf8.ts), parses
-// that text as JSON and spreads it into
+// of UTF-32 characters, parses that text as JSON and spreads it into
 //   {...metadata, filename: "voices/<file>", url: "api/webui-generations/voices/<file>"}.
 // Anything that cannot be parsed (not a zip, no metadata entry, another dtype,
 // wrong length, invalid JSON) gives just filename and url. A missing voices
@@ -171,7 +170,7 @@ var (
 	errNpyText = errors.New("unexpected string length")
 )
 
-// npyToText is npyToUtf8(parseNpy(buffer)).
+// npyToText reads the text of an .npy array, as the original did.
 func npyToText(buf []byte) (string, error) {
 	if len(buf) < 10 {
 		return "", errNpyBad // DataView(slice(8, 10)).getUint8 throws

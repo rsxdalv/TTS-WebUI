@@ -4,7 +4,7 @@ import { AudioOutput } from "../components/AudioComponents";
 import { kit } from "../components/kit";
 import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { cn } from "../lib/utils";
-import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
+import { SEND_TO_WITHOUT_AUDIO } from "../functions/sendTo";
 
 /** Audio in, audio out: noise removal and stem separation (/onnx-process). */
 const OnnxProcessPage = () => (

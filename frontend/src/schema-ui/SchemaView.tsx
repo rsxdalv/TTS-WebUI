@@ -1,5 +1,5 @@
 import React from "react";
-import { NodeView } from "./Renderer";
+import { NodeView } from "./NodeRenderer";
 import { checkPageJson, type Diagnostic, type Page } from "./contract";
 import { HOST_CAPABILITIES, type PageOptions } from "./host";
 import { RuntimeContext, useEnginePageRuntime, useRuntime } from "./runtime";

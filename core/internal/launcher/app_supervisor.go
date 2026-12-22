@@ -181,9 +181,6 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		if err := sw.CheckRoutes(react_ui_backend.ClaimNames()); err != nil {
 			return supervise.Plan{}, err
 		}
-		if err := sw.CheckSteps(nil); err != nil {
-			return supervise.Plan{}, err
-		}
 		// A launcher that was killed may have left the app running on Linux
 		// and macOS; stop it before ports collide.
 		sweepOrphans(root)

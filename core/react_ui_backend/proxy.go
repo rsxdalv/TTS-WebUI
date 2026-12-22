@@ -14,9 +14,6 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
-// PublicPort is the port the browser uses for the React UI.
-const PublicPort = 3000
-
 // claimsCookie tells pages which data claims are on (CONTRACTS.md section 7).
 const claimsCookie = "tts-go-claims"
 

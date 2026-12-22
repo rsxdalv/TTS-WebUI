@@ -1,9 +1,9 @@
 /**
  * A `Link` on top of react-router's `Link`.
  *
- * The two call sites (src/components/Header.tsx, src/components/ProjectCard.tsx)
- * use `href`, `className` and `target`, so the props are passed straight
- * through. External links (an absolute URL) are plain anchors.
+ * It takes `href` and the attributes of an anchor, and passes them through.
+ * External links (an absolute URL) are plain anchors. Add-ons get it from
+ * `@tts-webui/host` too (src/ext-host/sdk.ts).
  */
 import React from "react";
 import { Link as RouterLink, type LinkProps } from "react-router-dom";

@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import { Label } from "../ui/label";
 import { AudioRecorder } from "./AudioRecorder";
 import { decodePcm, lengthProblem, pcmSeconds, wavFile } from "./audioUtils";
+import { usePasteFiles } from "./usePasteFiles";
 
 export type AudioSource = "upload" | "microphone";
 /** How the clip the host is given came to be. */
@@ -44,18 +45,19 @@ export type EnhancedAudioInputProps = {
 };
 
 const DropArea = ({ onPick }: { onPick: (file: File) => void }) => {
-  const { getRootProps, getInputProps, isDragActive, fileRejections } = useDropzone({
+  const { getRootProps, getInputProps, rootRef, isDragActive, fileRejections } = useDropzone({
     accept: { "audio/*": AUDIO_EXTENSIONS },
     maxSize: MAX_BYTES,
     multiple: false,
     onDropAccepted: (files) => onPick(files[0]),
   });
+  usePasteFiles(rootRef);
   return (
-    <div {...getRootProps()} className={cn("flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-4 text-muted-foreground", isDragActive && "border-primary")}>
+    <div {...getRootProps()} data-paste-area className={cn("flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-4 text-muted-foreground", isDragActive && "border-primary")}>
       <input {...getInputProps()} />
       <FileUpIcon className="mb-1 h-7 w-7" />
       <p className="text-sm">
-        <span className="font-semibold">Click to upload</span> or drag and drop
+        <span className="font-semibold">Click to upload</span>, drag and drop, or paste
       </p>
       <p className="text-xs">{AUDIO_EXTENSIONS.map((e) => e.slice(1).toUpperCase()).join(", ")}, up to 50 MB</p>
       {fileRejections.length > 0 && <p className="text-xs text-destructive">That file is not audio, or it is over 50 MB.</p>}

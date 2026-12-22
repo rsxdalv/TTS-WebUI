@@ -218,7 +218,8 @@ func TestYuE2InstallsWithItsVAEAndTakesAStyle(t *testing.T) {
 	if got := strings.Join(files, ","); got != want {
 		t.Errorf("files = %s", got)
 	}
-	if !strings.Contains(m.License, "CC-BY-NC-4.0 (commercial use: No)") || !strings.Contains(m.License, "creators") {
+	// v0.9.8-mr3-acemusic lists the 4.6B model under CC-BY-NC-SA-4.0; the non-commercial line holds for all of it.
+	if !strings.Contains(m.License, "CC-BY-NC-4.0") || !strings.Contains(m.License, "commercial use: No") || !strings.Contains(m.License, "creators") {
 		t.Errorf("license = %q", m.License)
 	}
 	for _, o := range m.Options {

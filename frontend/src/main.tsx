@@ -6,6 +6,7 @@ import { cache } from "@emotion/css";
 
 import "@/app/globals.css";
 
+import { AppToaster } from "./components/AppToaster";
 import { AppRoutes } from "./routes";
 import { NavigatorRegistration } from "./shims/NavigatorRegistration";
 import { loadExtensionModules } from "./ext-host/loader";
@@ -19,6 +20,7 @@ const App = () => (
       <NavigatorRegistration />
       <AppRoutes />
     </BrowserRouter>
+    <AppToaster />
   </CacheProvider>
 );
 

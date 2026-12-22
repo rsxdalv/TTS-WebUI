@@ -4,7 +4,7 @@
 |---|---|---|---|
 | [#647](https://github.com/rsxdalv/TTS-WebUI/issues/647) | keep (1 of 4 done, unreleased) | SoulX conversion M, EditX M, AudioX M | Fish S2 Pro runs on `main` through audio.cpp; the other three cannot be run from the app. |
 
-Checked 2026-12-09 against `origin/main` (058345ce) and release v1.5.2, which has none of the four. Builds on [the 2026-12-07 research](../core-rewrite/model-requests/647-step-audio-editx-fish-s2-soulx-singer-audiox.md) (sizes, VRAM, licences, routes). Nothing was run or downloaded.
+Checked 2026-12-09 against `origin/main` (058345ce) and release v1.5.2, which has none of the four. Builds on [the 2026-12-07 research](../archive/core-rewrite/model-requests/647-step-audio-editx-fish-s2-soulx-singer-audiox.md) (sizes, VRAM, licences, routes). Nothing was run or downloaded.
 
 | model | today | licence | size / VRAM | languages | upstream last push | add it? |
 |---|---|---|---|---|---|---|

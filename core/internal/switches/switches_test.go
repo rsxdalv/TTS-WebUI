@@ -42,7 +42,6 @@ func TestEnabledNames(t *testing.T) {
 	s, err := Parse(env(map[string]string{
 		EnvProxy:  "1",
 		EnvRoutes: "upload, gradio",
-		EnvSteps:  "mamba",
 	}))
 	if err != nil {
 		t.Fatal(err)
@@ -50,17 +49,14 @@ func TestEnabledNames(t *testing.T) {
 	if !s.Route("upload") || !s.Route("gradio") || s.Route("data-outputs") {
 		t.Fatalf("routes wrong: %+v", s)
 	}
-	if !s.Step("mamba") || s.Step("install") {
-		t.Fatalf("steps wrong: %+v", s)
-	}
 }
 
 func TestAll(t *testing.T) {
-	s, err := Parse(env(map[string]string{EnvProxy: "1", EnvRoutes: "all", EnvSteps: "all"}))
+	s, err := Parse(env(map[string]string{EnvProxy: "1", EnvRoutes: "all"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.Route("anything") || !s.Step("anything") {
+	if !s.Route("anything") {
 		t.Fatalf("all did not enable: %+v", s)
 	}
 }
@@ -75,7 +71,7 @@ func TestRejected(t *testing.T) {
 		{"proxy off", map[string]string{EnvProxy: "0", EnvRoutes: "upload"}, "no longer supported"},
 		{"none mixed with names", map[string]string{EnvRoutes: "none,upload"}, "invalid name"},
 		{"bad route name", map[string]string{EnvProxy: "1", EnvRoutes: "Up_load"}, "invalid name"},
-		{"empty list item", map[string]string{EnvSteps: "mamba,,install"}, "invalid name"},
+		{"empty list item", map[string]string{EnvRoutes: "upload,,gradio"}, "invalid name"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -88,7 +84,7 @@ func TestRejected(t *testing.T) {
 }
 
 func TestCheckKnownNames(t *testing.T) {
-	s, err := Parse(env(map[string]string{EnvProxy: "1", EnvRoutes: "upload", EnvSteps: "mamba"}))
+	s, err := Parse(env(map[string]string{EnvProxy: "1", EnvRoutes: "upload"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,56 +93,6 @@ func TestCheckKnownNames(t *testing.T) {
 	}
 	if err := s.CheckRoutes([]string{"gradio"}); err == nil {
 		t.Fatal("unknown route accepted")
-	}
-	if err := s.CheckSteps([]string{"install"}); err == nil {
-		t.Fatal("unknown step accepted")
-	}
-}
-
-// Steps are on by default (D19); the proxy and routes stay off.
-func TestStepsDefaultOn(t *testing.T) {
-	for _, e := range []map[string]string{{}, {EnvSteps: ""}, {EnvSteps: "  "}} {
-		s, err := Parse(env(e))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !s.Step("mamba") || !s.Step("install") || !s.Step("update") || !s.Step("diagnostic") {
-			t.Fatalf("%v: steps must be on by default: %+v", e, s)
-		}
-		if !s.Route("upload") { // D18: the claims are on too
-			t.Fatalf("%v: proxy and routes must be on by default", e)
-		}
-		if err := s.CheckSteps([]string{"mamba"}); err != nil {
-			t.Fatal(err)
-		}
-	}
-}
-
-func TestStepsNone(t *testing.T) {
-	s, err := Parse(env(map[string]string{EnvSteps: "none"}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if s.Step("mamba") || s.Step("install") || s.Step("update") || s.Step("diagnostic") {
-		t.Fatalf("none must turn every step off: %+v", s)
-	}
-	if err := s.CheckSteps([]string{"mamba"}); err != nil {
-		t.Fatal(err)
-	}
-	for _, v := range []string{"none,mamba", "mamba, none"} {
-		if _, err := Parse(env(map[string]string{EnvSteps: v})); err == nil || !strings.Contains(err.Error(), "cannot be combined") {
-			t.Fatalf("%q: err = %v", v, err)
-		}
-	}
-}
-
-func TestStepsListLeavesOthersOff(t *testing.T) {
-	s, err := Parse(env(map[string]string{EnvSteps: "diagnostic"}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !s.Step("diagnostic") || s.Step("mamba") {
-		t.Fatalf("%+v", s)
 	}
 }
 

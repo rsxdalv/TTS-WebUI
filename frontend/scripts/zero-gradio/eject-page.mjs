@@ -33,7 +33,7 @@ const slug = (s) =>
 /** A JSX attribute value: plain text as it is, anything with a quote, brace or newline as an expression. */
 const str = (v) => (/^[^"\\{}<>&\n]*$/.test(v) ? `"${v}"` : `{${J(v)}}`);
 
-// what an icon button's name says, as the Mirror stage's icon table titles it (zero-gradio/Renderer.tsx)
+// what an icon button's name says, as the Mirror stage's icon table titles it (zero-gradio/ConfigRenderer.tsx)
 const ICON_LABEL = { refresh: "Refresh", folder_open: "Open folder", delete: "Delete" };
 
 export function ejectPage(cfg, { pkg, id, name, group = "Text-to-Speech" }) {

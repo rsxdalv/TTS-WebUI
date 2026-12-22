@@ -17,8 +17,14 @@ import (
 // same install call, like uv.
 
 // audioWould is what the Extensions page says installing the platform does.
-const audioWould = "install the audiocpp platform: audio.cpp " + audiocpp.Version +
-	" (a build you choose: CPU 34 MB, Vulkan 84 MB), checked against its sha256"
+var audioWould = func() string {
+	var builds []string
+	for _, r := range audiocpp.Rows {
+		builds = append(builds, fmt.Sprintf("%s %d MB", r.Label, r.ApproxMB))
+	}
+	return "install the audiocpp platform: audio.cpp " + audiocpp.Version +
+		" (a build you choose: " + strings.Join(builds, ", ") + "), checked against its sha256"
+}()
 
 // requiresAudio reports whether an entry is an audio.cpp model: it requires the
 // audiocpp platform.
@@ -50,10 +56,16 @@ func (s *Store) chooseAudioRow(pl *plan, given string) error {
 		return nil
 	}
 	if given == "" {
+		// An update or a repair keeps the build that is there.
 		given = audiocpp.RowCPU
+		if s.opts.AudioCpp != nil {
+			if st, ok := s.opts.AudioCpp.Info(); ok && audiocpp.ValidRow(st.Row) {
+				given = st.Row
+			}
+		}
 	}
 	if !audiocpp.ValidRow(given) {
-		return invalidf("audiocpp_row must be one of cpu, vulkan")
+		return invalidf("audiocpp_row must be one of %s", audiocpp.RowNames())
 	}
 	pl.AudioRow = given
 	return nil

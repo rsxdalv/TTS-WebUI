@@ -172,8 +172,11 @@ type modelConf struct {
 // its own mode (Model.Mode).
 func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	backend := "cpu"
-	if p.RowName() == RowVulkan {
+	switch p.RowName() {
+	case RowVulkan:
 		backend = "vulkan"
+	case RowCUDA:
+		backend = "cuda"
 	}
 	threads := runtime.NumCPU() / 2
 	if threads < 2 {

@@ -102,6 +102,8 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/ace_music_flash_generate": true,
 	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
 	"POST /api/gradio/demucs_stems": true,
+	// UltraSinger: karaoke files from a song the user uploaded (the audio is a local_cache_file).
+	"POST /api/gradio/ultrasinger_generate": true,
 	// Vocos (one page, two tabs): the wav restore, the NPZ restore, and the Encodec decode of the NPZ tab.
 	"POST /api/gradio/vocos_wav":      true,
 	"POST /api/gradio/vocos_npz":      true,

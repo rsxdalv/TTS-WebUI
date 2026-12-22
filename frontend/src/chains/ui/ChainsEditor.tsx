@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import React from "react";
 import { Button } from "../../components/ui/button";
-import { DownloadNotice } from "../../components/DownloadNotice";
+import { RunStatus } from "../../components/RunStatus";
 import { cn } from "../../lib/utils";
 import { useTheme } from "../../lib/theme";
 import { ResultCache } from "../cache";
@@ -554,7 +554,7 @@ const Editor = () => {
                 Clear
               </Button>
             </div>
-            <DownloadNotice busy={running} className="basis-full px-1" />
+            <RunStatus busy={running} gradio className="basis-full px-1" />
           </Panel>
 
           <Panel position="top-right" style={{ margin: 12 }} className="flex gap-2">

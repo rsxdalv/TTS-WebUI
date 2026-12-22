@@ -36,6 +36,7 @@ export class Engine {
   values = new Map<number, any>();
   overrides = new Map<number, Record<string, any>>(); // props changed by handlers ({"__type__":"update"})
   busy = new Set<number>(); // dependency ids running
+  started = new Map<number, number>(); // when each of them started (Date.now)
   progress = new Map<number, { fraction: number | null; desc: string | null }>();
   wire: WireEntry[] = [];
   toasts: Toast[] = [];
@@ -124,6 +125,7 @@ export class Engine {
   async run(dep: Dep): Promise<boolean> {
     if (!dep.api_name || !dep.backend_fn) return true;
     this.busy.add(dep.id);
+    this.started.set(dep.id, Date.now());
     this.progress.delete(dep.id);
     this.bump();
     const data = dep.inputs.map((i) => (this.isState(i) ? null : this.values.get(i)));

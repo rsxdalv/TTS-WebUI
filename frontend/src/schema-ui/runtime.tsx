@@ -2,6 +2,7 @@ import React from "react";
 import useLocalStorage from "../hooks/useLocalStorage";
 import { useHistory } from "../hooks/useHistory";
 import { favorite } from "../functions/favorite";
+import { gradioFetch } from "../functions/gradioProgress";
 import { useSeedHelper } from "../functions/results/useSeedHelper";
 import { splitAndRecombineText } from "../data/split-and-recombine";
 import { ev } from "./eval";
@@ -311,7 +312,7 @@ export function useEnginePageRuntime(page: Page, options: PageOptions) {
         setData,
         setError,
         setRunning: (change) => setRunningCount((n) => n + change),
-        fetch: (...a: Parameters<typeof fetch>) => fetch(...a),
+        fetch: ((url: string, init?: RequestInit) => gradioFetch(url, init)) as typeof fetch,
       }),
     [page, options, setStateRaw, setHistory]
   );

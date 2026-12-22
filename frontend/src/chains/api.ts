@@ -1,4 +1,5 @@
 import type { AudioValue } from "./types";
+import { gradioFetch } from "../functions/gradioProgress";
 
 type GradioFileLike = { url?: string; name?: string; orig_name?: string };
 
@@ -42,7 +43,7 @@ export const postJson = async <T>(
     ctl.abort();
   }, timeoutMs);
   try {
-    const res = await fetch(path, {
+    const res = await gradioFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

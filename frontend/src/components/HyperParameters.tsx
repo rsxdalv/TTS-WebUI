@@ -9,7 +9,7 @@ import { Switch } from "./ui/switch";
 import { Label } from "./ui/label";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
-import { DownloadNotice } from "./DownloadNotice";
+import { RunStatus } from "./RunStatus";
 import { ArrowRightIcon, BanIcon, CheckIcon, SendHorizontalIcon, XIcon } from "lucide-react";
 
 const getParams = <T extends { seed: number }>(
@@ -155,7 +155,7 @@ export const HyperParameters = ({
         <Label htmlFor="splitByLines">Each line as a separate prompt</Label>
       </div>
       <ProgressStatus value={progress.current} max={progress.max || 1} />
-      <DownloadNotice busy={progress.max > 0} />
+      <RunStatus busy={progress.max > 0} gradio />
       <div className="flex gap-2">
         <Button className="p-2" variant="destructive" onClick={interrupt}>
           {interrupted.current ? "Interrupted..." : "Interrupt"}

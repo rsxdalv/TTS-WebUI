@@ -1,6 +1,6 @@
 import React from "react";
 import { Template } from "../components/Template";
-import { DownloadNotice } from "../components/DownloadNotice";
+import { RunStatus } from "../components/RunStatus";
 import useLocalStorage from "../hooks/useLocalStorage";
 import { AudioOutput } from "../components/AudioComponents";
 import { GradioFile } from "../types/GradioFile";
@@ -394,7 +394,7 @@ const PipelinePage = () => {
           />
           <PostProcessInputs model={pipelineParams.postprocess} />
           <GenerateButton status={status} onClick={pipeline} />
-          <DownloadNotice busy={status !== "idle"} />
+          <RunStatus busy={status !== "idle"} gradio />
         </div>
         <div className="flex flex-col gap-y-4">
           {output &&

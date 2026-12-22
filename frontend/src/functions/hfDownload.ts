@@ -5,6 +5,8 @@
  * learn it from the Hub (never for a private or gated model, or offline).
  */
 
+import { pollWhile } from "./poll";
+
 export type HfFile = {
   repo: string;
   bytes: number;
@@ -82,34 +84,19 @@ export const downloadingText = (d: HfDownloading | null): string => {
   return `Downloading ${what} (${amount}${speed}). This happens once; generation continues when it is done.`;
 };
 
-const FIRST_POLL_MS = 800;
-
-/**
- * Reads the download list while something runs, until the returned function is called. The first read waits a moment: a quick
- * call (a dropdown refresh, a timer's tick) is over before it and asks nothing. A failed read leaves the last answer as it was;
- * the notice is a hint, never a blocker.
- */
+/** Reads the download list while something runs, with the speed added from the second read on; see pollWhile. */
 export const watchDownloads = (
   read: (signal: AbortSignal) => Promise<HfDownloading>,
   onState: (d: HfDownloading) => void,
   everyMs = 2000
 ): (() => void) => {
-  const ctl = new AbortController();
   const rate = rateMeter();
-  const poll = () =>
-    read(ctl.signal).then(
-      (d) => {
-        if (ctl.signal.aborted) return;
-        const r = rate(d, Date.now());
-        onState(r === null ? d : { ...d, rate: r });
-      },
-      () => {}
-    );
-  const first = setTimeout(poll, FIRST_POLL_MS);
-  const timer = setInterval(poll, everyMs);
-  return () => {
-    ctl.abort();
-    clearTimeout(first);
-    clearInterval(timer);
-  };
+  return pollWhile(
+    read,
+    (d) => {
+      const r = rate(d, Date.now());
+      onState(r === null ? d : { ...d, rate: r });
+    },
+    everyMs
+  );
 };

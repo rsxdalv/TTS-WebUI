@@ -38,6 +38,16 @@ describe("StatusBar's download notice", () => {
     expect(hook).toHaveBeenCalledWith(true);
   });
 
+  it("shows how long each call has been running, with the engine's own progress", () => {
+    const e = engine();
+    e.busy.add(0);
+    e.started.set(0, Date.now() - 65_000);
+    e.progress.set(0, { fraction: 0.5, desc: "Sampling" });
+    const out = renderToStaticMarkup(<StatusBar engine={e} />);
+    expect(out).toContain("1:05");
+    expect(out).toContain("Sampling");
+  });
+
   it("asks nothing when only a message is left over", () => {
     const e = engine();
     e.errors.push("boom");

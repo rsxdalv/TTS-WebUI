@@ -1,3 +1,4 @@
+import { gradioFetch } from "./gradioProgress";
 import {
   AceStepParams,
   AceStepResult,
@@ -36,7 +37,7 @@ export async function generateWithAceStep(
   };
 
   const body = JSON.stringify(apiParams);
-  const response = await fetch("/api/gradio/ace_step_infer", {
+  const response = await gradioFetch("/api/gradio/ace_step_infer", {
     method: "POST",
     body,
   });

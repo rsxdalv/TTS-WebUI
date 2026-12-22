@@ -345,7 +345,9 @@ with client.audio.speech.with_streaming_response.create(
         <Card>
           <CardHeader>
             <CardTitle>Try it</CardTitle>
-            <CardDescription>One request through the running API, with the saved key.</CardDescription>
+            <CardDescription>
+              One request through the running API, with the saved key. [pause:500] in the text adds 500 ms of silence.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {!status?.running ? (

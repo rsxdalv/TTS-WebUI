@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/pausetags"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
@@ -487,7 +488,8 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if err := m.checkAccompaniment(r); err != nil {
 		return Clip{}, err
 	}
-	if err := m.checkScript(r.Input); err != nil {
+	parts, err := m.speechParts(r.Input)
+	if err != nil {
 		return Clip{}, err
 	}
 	in := r.Options
@@ -565,16 +567,29 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		}
 		return Clip{WAV: wav, Seconds: secs, Model: m}, nil
 	}
-	var pcm []byte
 	rate := m.rate()
 	x := r.extra(m, opts)
-	if m.mode() == "offline" {
-		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, x)
-	} else {
-		pcm, err = s.stream(gctx, base, m, voice, r.Input, x)
-		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
-			rate = s.rateOf(gctx, base, m, voice, x)
+	var spoken [][]byte // the PCM of each stretch of text
+	for _, p := range parts {
+		if p.Text == "" {
+			continue
 		}
+		var b []byte
+		if m.mode() == "offline" {
+			b, rate, err = s.whole(gctx, base, m, voice, p.Text, x)
+		} else {
+			b, err = s.stream(gctx, base, m, voice, p.Text, x)
+		}
+		if err == nil && len(b) == 0 {
+			err = errors.New("the audio.cpp server returned no audio")
+		}
+		if err != nil || gctx.Err() != nil {
+			break
+		}
+		spoken = append(spoken, b)
+	}
+	if m.mode() != "offline" && err == nil && m.SampleRate == 0 && gctx.Err() == nil {
+		rate = s.rateOf(gctx, base, m, voice, x)
 	}
 	if gctx.Err() != nil {
 		// The client side of the stream is closed: the server stops within an event
@@ -585,10 +600,66 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if err != nil {
 		return Clip{}, err
 	}
-	if len(pcm) == 0 {
-		return Clip{}, errors.New("the audio.cpp server returned no audio")
+	pcm, err := joinPCM(parts, spoken, rate)
+	if err != nil {
+		return Clip{}, err
 	}
 	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voiceLabel(voice, r)}, nil
+}
+
+// speechParts is the text as it is generated: cut at its [pause:500] tags for a
+// text-to-speech model (package pausetags), else whole. A sound or music model
+// takes a prompt, not speech, and gets it as written.
+func (m Model) speechParts(text string) ([]pausetags.Part, error) {
+	if m.task() == "tts" {
+		parts, tagged, err := pausetags.Split(text)
+		switch {
+		case err != nil:
+			return nil, refuse("%s", err)
+		case tagged && !pausetags.HasText(parts):
+			return nil, refuse("the text has pause tags and nothing to speak")
+		case tagged:
+			for _, p := range parts {
+				if p.Text == "" {
+					continue
+				}
+				if err := m.checkScript(p.Text); err != nil {
+					return nil, refuse("%s. Each stretch between pause tags needs its own speaker label", err)
+				}
+			}
+			return parts, nil
+		}
+	}
+	if err := m.checkScript(text); err != nil {
+		return nil, err
+	}
+	return []pausetags.Part{{Text: text}}, nil
+}
+
+// joinPCM puts the silences of parts between the 16-bit mono audio of its stretches.
+func joinPCM(parts []pausetags.Part, spoken [][]byte, rate int) ([]byte, error) {
+	size := 0
+	for _, b := range spoken {
+		size += len(b)
+	}
+	for _, p := range parts {
+		if p.Text == "" {
+			size += 2 * pausetags.Frames(rate, p.Pause)
+		}
+	}
+	if size > maxPCM {
+		return nil, errors.New("the clip is longer than 512 MB of audio")
+	}
+	out := make([]byte, 0, size)
+	for _, p := range parts {
+		if p.Text == "" {
+			out = append(out, make([]byte, 2*pausetags.Frames(rate, p.Pause))...)
+			continue
+		}
+		out = append(out, spoken[0]...)
+		spoken = spoken[1:]
+	}
+	return out, nil
 }
 
 // voiceLabel is what the saved clip says about its voice.

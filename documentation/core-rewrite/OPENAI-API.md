@@ -52,6 +52,21 @@ Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 | 502 | the engine did not answer (its registration is dropped, the next request starts it again; a client that gives up first drops nothing), or a stream failed before any audio (the registration stays) |
 | 404 / 400 | no engine serves the model / the request names no model |
 
+## Pause tags
+
+`"input": "Chapter one. [pause:1.5s] It was a dark night."` speaks two stretches with 1.5 s of silence between
+them, whatever the model: `[pause:500]` or `[pause:500ms]` is milliseconds, `[pause:1.5s]` seconds, at most 60 s
+a tag and 10 minutes a request. The listener asks the engine for each stretch in turn (WAV, every other field as
+sent), joins them and converts the result (`openaiapi/pauses.go`, tags in `core/internal/pausetags`). The audio.cpp
+pages do the same with their own server (`platform/audiocpp`, text-to-speech models only).
+
+- The answer comes whole, also with `"stream": true` (then as WAV).
+- Each stretch is a generation of its own: a model that picks a voice at random may change it at a pause, and
+  in a script (`Speaker 1:`, `[S1]`) each stretch needs its own speaker label.
+- Any other bracketed text reaches the model unchanged.
+
+Tested with stand-ins only: no real model has been run with a pause tag.
+
 ## When a stream fails
 
 For `"stream": true` (`openaiapi/stream.go`) the listener sends no status until the engine's first audio, and holds

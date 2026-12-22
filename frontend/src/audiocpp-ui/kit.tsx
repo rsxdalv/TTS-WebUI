@@ -178,6 +178,7 @@ export const TextPanel = ({
         value={run.text}
         onChange={(e) => run.setText(e.target.value)}
       />
+      {!run.prompted && <p className="text-xs text-muted-foreground">[pause:500] adds 500 ms of silence.</p>}
       {tags && tags.length > 0 && <Chips items={tags.map((t) => ({ label: t, value: t }))} onPick={insert} />}
       {examples && examples.length > 0 && (
         <div className="flex min-w-0 flex-col gap-1">

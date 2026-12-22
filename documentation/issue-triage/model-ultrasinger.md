@@ -20,9 +20,10 @@ Checked 2026-12-09 against origin/main, release v1.5.2 and upstream GitHub. Long
 Draft reply:
 > The packaging error described here is fixed upstream. UltraSinger is still not in TTS WebUI: it pins torch 2.8 and Python 3.12+, which does not match the app's environments, so it would need its own extension setup. Keeping this open at low priority. In the meantime it runs from its own install (see its README).
 
-## Follow-up (2026-12-22): built as an extension, waiting for its repository
+## Follow-up (2026-12-22): built as an extension
 
-- **Extension:** `engine-repos/tts_webui_extension.ultrasinger`, to be published as `rsxdalv/tts_webui_extension.ultrasinger`, which the catalog entry installs. Until that repository exists the entry cannot install.
+- **Extension:** [`rsxdalv/tts_webui_extension.ultrasinger`](https://github.com/rsxdalv/tts_webui_extension.ultrasinger), which the catalog entry installs.
 - **Torch:** no new torch rows. The entry's `overrides` keep the row's torch over upstream's `torch==2.8.0`; the pipeline ran on torch 2.11 on a CPU.
 - **Licences (new finding):** upstream requires python-Levenshtein, Unidecode and, through `yt-dlp[default]`, mutagen, all GPL. The entry's `overrides` keep them out; the extension brings rapidfuzz and anyascii stand-ins for the two that are imported. The alignment models for French, German, Spanish and Italian are CC BY-NC 4.0.
-- **Not run:** any GPU, Windows, macOS.
+- **Run:** installed and generated through the app on Linux, CPU only, on a 12 s speech clip with the `tiny` Whisper model.
+- **Not run:** any GPU, Windows, macOS; no real song.

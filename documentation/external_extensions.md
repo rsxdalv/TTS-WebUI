@@ -112,8 +112,11 @@ The interface list is merged from three layers, the first entry per `package_nam
 
 So an entry in your file replaces the same package from the other two. Editing an entry of the root `extensions.json`
 that the web catalog also lists has no effect, except for the keys the app decides (`appFields` in
-`core/internal/serverpy/extcatalog/appfields.go`: `proxy`, `python`, `torch` and the like), which the root file sets
-whichever layer the entry came from. Within a file, `tabs` and the groups of `tabsInGroups` are read as one list.
+`core/internal/serverpy/extcatalog/appfields.go`: `proxy`, `python`, `torch`, `env`, `openai_model`, `validation`,
+`react_page`, `extra_requirements` and the like), which the root file sets whichever layer the entry came from. A Go test
+(`TestAppListAgreesWithTheEmbeddedCatalog`) fails when an entry that is in the root file and in `catalogdata/` differs in
+any other key: change both. `"extra_requirements": ["librosa"]` lists packages an engine imports and does not declare;
+they are added to the entry's `requirements`. Within a file, `tabs` and the groups of `tabsInGroups` are read as one list.
 The code is `Store.Interface` in `catalog.go`.
 
 ### There is no Gradio host

@@ -88,6 +88,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["fireredtts", "FireRedTTS", "text-to-speech", ["fireredtts2"], ["fireredtts3"]],
   ["megatts3", "MegaTTS 3", "text-to-speech", ["megatts3"]],
   ["kyutai-tts", "Kyutai TTS", "text-to-speech", ["kyutai_tts"]],
+  ["orpheus", "Orpheus TTS", "text-to-speech", ["orpheus"]],
   ["musicgen", "MusicGen", "audio-music-generation", ["musicgen", "audiocraft_mac"]],
   ["audiogen", "AudioGen", "audio-music-generation", []],
   ["magnet", "MAGNeT", "audio-music-generation", ["magnet"]],

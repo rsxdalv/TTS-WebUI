@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.orpheus"
+version = "0.1.0"
+description = "Orpheus TTS 3B (English, eight voices, emotion tags) for TTS WebUI, through llama.cpp and the SNAC decoder, without vLLM."
+readme = "README.md"
+authors = [{name = "rsxdalv"}]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+# llama-cpp-python is source-only on PyPI (building it needs a C++ compiler), so the TTS WebUI catalog entry gives the
+# prebuilt wheel for the OS and GPU in "requirements_by_gpu". snac 1.2.1 uses torch.jit.script, which torch 2.16 no
+# longer has ("module 'torch.jit' has no attribute 'script'"), hence the torch bound.
+dependencies = [
+    "llama-cpp-python>=0.3.16",
+    "snac>=1.2,<2",
+    "torch<2.16",
+    "numpy",
+    "huggingface_hub",
+    "gradio",
+    "tts_webui_extension.openai_tts_api>=1.3.4",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "soundfile"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.orpheus"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+# This will find all namespace packages automatically
+namespaces = true
+include = ["tts_webui_extension*"]
+
+[tool.setuptools.package-data]
+"tts_webui_extension.orpheus" = ["ui/*.json"]

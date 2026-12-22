@@ -23,3 +23,13 @@ Checked this checkout (epic/sfx) and `origin/main`, both with the Go core. Full 
 **Draft reply:**
 
 > Orpheus isn't in the app yet. For expressive speech with tags like `<laugh>` and `<sigh>`, you can try Maya1 (also Llama-3B + SNAC) through the audio.cpp engine; you describe the voice in text instead of picking a name. The linked FastAPI server relies on vLLM, which is a poor fit for Windows, so an Orpheus integration would more likely run a GGUF build with llama.cpp. Leaving this open.
+
+## Update 2026-12-22: extension written, waiting for its repository
+
+Run on a 4-core CPU, no GPU, Q4_K_M. Checked by transcribing with Whisper; nobody listened.
+
+- **audio.cpp v0.9.9 (the pin) cannot run it.** No Orpheus family. The `maya1` family uses Orpheus's audio tokens and frame layout, but hardcodes the text as `<description="..."> text`. Orpheus 3B given that prompt says "description equals Tara" aloud before the sentence (3 of 3 seeds); with its own `tara: text` prompt it says the sentence (3 of 3). A prompt switch or an `orpheus` family upstream would be needed, plus a published GGUF in audio.cpp's layout.
+- **The sherpa-onnx pin** has no Orpheus either.
+- **The extension works** and is staged in [engine-repos/tts_webui_extension.orpheus](../../engine-repos/tts_webui_extension.orpheus): llama-cpp-python + Unsloth GGUF + SNAC, no vLLM. 10 to 20 times slower than real time on that CPU.
+- **Wheels:** llama-cpp-python is source-only on PyPI, and several prebuilt wheels contain AVX-512. The catalog entry pins 0.3.36 builds that do not; the CUDA ones include Pascal kernels. No GPU run.
+- **To finish:** create `rsxdalv/tts_webui_extension.orpheus` from the staged folder, then merge the catalog entry. Run it on a GPU on Windows.

@@ -45,6 +45,7 @@ const toExtension = (raw: unknown, type: Extension["extension_type"]): Extension
   };
   if (r.recommended === true) e.recommended = true;
   if (r.featured === true) e.featured = true;
+  if (r.hidden === true) e.hidden = true;
   if (typeof r.proxy === "string" && r.proxy) e.proxy = r.proxy;
   if (typeof r.installed === "boolean") e.installed = r.installed;
   if (typeof r.version === "string" && r.version) e.version = r.version;
@@ -82,15 +83,17 @@ export const parseCatalog = (raw: unknown): Catalog => {
 
 /**
  * Every entry once: the groups in order, then the decorators. An entry named twice keeps its first place (the web
- * catalog never met a duplicate, because its data was merged by hand). Built-ins are left out when `hideBuiltins`.
+ * catalog never met a duplicate, because its data was merged by hand). Built-ins are left out when `hideBuiltins`;
+ * entries marked `hidden` are left out unless `withHidden`.
  */
-export const allExtensions = (catalog: Catalog, hideBuiltins: boolean): Extension[] => {
+export const allExtensions = (catalog: Catalog, hideBuiltins: boolean, withHidden = false): Extension[] => {
   const seen = new Set<string>();
   const out: Extension[] = [];
   for (const e of [...Object.values(catalog.groups).flat(), ...catalog.decorators]) {
     if (seen.has(e.package_name)) continue;
     seen.add(e.package_name);
     if (hideBuiltins && isBuiltin(e)) continue;
+    if (e.hidden && !withHidden) continue;
     out.push(e);
   }
   return out;
@@ -139,6 +142,6 @@ export const categoryCounts = (catalog: Catalog, hideBuiltins: boolean): Record<
   return counts;
 };
 
-/** The entry with this package name, in the catalog (built-ins and decorators included), or null. */
+/** The entry with this package name, in the catalog (built-ins, decorators and hidden entries included), or null. */
 export const findExtension = (catalog: Catalog, packageName: string): Extension | null =>
-  allExtensions(catalog, false).find((e) => e.package_name === packageName) ?? null;
+  allExtensions(catalog, false, true).find((e) => e.package_name === packageName) ?? null;

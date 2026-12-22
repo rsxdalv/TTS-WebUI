@@ -1,5 +1,7 @@
 # Issue triage, 2026-12-09
 
+Current state of the open issues: [STATUS-2026-12-22.md](STATUS-2026-12-22.md).
+
 All 67 open issues of rsxdalv/TTS-WebUI, checked by reading code and sources. Nothing was run, posted or closed.
 Draft replies and evidence are in the linked report. "Fixed" often means fixed on `main` but not in release v1.5.2: see the row.
 

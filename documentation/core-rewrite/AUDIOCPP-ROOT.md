@@ -57,7 +57,7 @@ Regenerate (needs the network, about 2 minutes per file; the Hugging Face API ra
 ```
 cd core
 # the searcher's catalog: everything
-go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev 047ec541cc3f7e50c583acd56e0177ae286c4078 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/modelsearch/catalog.json
+go run ./cmd/audiocpp-models -all -tag v0.9.9 -rev 3992b70f14da9eea86d85097c0105619177096c2 -pin-file internal/platform/audiocpp/modelsearch/catalog.json -out internal/platform/audiocpp/modelsearch/catalog.json
 # the platform's list: copy the command from the comment on generatedJSON in internal/platform/audiocpp/generated.go
 # (its -add-family and -also-offer lists grow with every added model, so it is kept in one place)
 ```

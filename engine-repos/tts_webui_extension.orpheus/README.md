@@ -35,6 +35,8 @@ No cloning from your own audio: the finetuned model has no way to take it.
 | Apple Silicon | `macosx_11_0_arm64` | |
 | CPU, AMD, Intel | CPU | CPU |
 
+The wheels are x86-64 (arm64 on macOS): on Linux arm64 or Windows arm64 the install fails. The Linux CUDA wheel needs glibc 2.35 or newer (Ubuntu 22.04).
+
 ## Licences
 
 - The model is published as **Apache-2.0** and is a finetune of **Llama 3.2**, so the Llama licence terms apply to it as well: **built with Llama**. Read both before commercial use.
@@ -47,7 +49,8 @@ Checked, on Linux x86-64, 4 CPU cores, no GPU, Python 3.11, torch 2.14.0+cpu, `l
 
 - Installed by the app's own installer into its own venv (Python 3.10.11, torch 2.11.0+cpu, the pinned CPU wheel), from the branch this folder was written on; the app route `/api/gradio/orpheus_tts_generate` and `/v1/audio/speech` with model `orpheus-tts` both answered with audio that transcribed word for word.
 - Each of the eight voices says a test sentence; a 57-word text comes out as 3 parts, word for word; a text with `<laugh>` and `<sigh>` does not read the tags aloud. Checked by transcribing the audio with Whisper `small.en` (one of the eight voices was transcribed with one wrong word).
+- The page in Chromium, on the app's normal port: Generate shows the audio in the player, then Unload Model answers.
 - Speed: 10 to 20 times slower than real time (18 s of speech in 311 s with llama.cpp's default 2 threads).
 - `pytest tests` (13 tests, `ORPHEUS_REAL_TEST=1` for the one that runs the model).
 
-**Not checked:** any GPU (the CUDA wheels were only inspected, never run; speed and VRAM unknown); Windows; macOS; the `Q8_0` file; how the voices and the emotion sounds sound (**nobody has listened** to the output).
+**Not checked:** whether the emotion tags produce the sound they name (only that they are not read aloud); any GPU (the CUDA wheels were only inspected, never run; speed and VRAM unknown); Windows; macOS; the `Q8_0` file; how the voices and the emotion sounds sound (**nobody has listened** to the output).

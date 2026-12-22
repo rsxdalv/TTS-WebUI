@@ -2,7 +2,7 @@
 
 Reads the Python sources of the 40 `proxy: native` engines of `extensions.json` from GitHub (public, read-only) and
 counts which Gradio components, events and options each one uses, against what the shim
-(`tts_webui/zero_gradio/shim/gradio`) and the renderer (`SUPPORTED_TYPES` in `frontend/src/zero-gradio/Renderer.tsx`) have.
+(`tts_webui/zero_gradio/shim/gradio`) and the renderer (`SUPPORTED_TYPES` in `frontend/src/zero-gradio/ConfigRenderer.tsx`) have.
 Results and how to read them: ZERO-GRADIO.md, section "Inventory".
 
 ```

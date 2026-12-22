@@ -24,7 +24,7 @@ npm run build:static               # writes out/, which Go serves
 | `src/pages/` | one file per page; `pages/tools/` also holds panels that other components load |
 | `src/components/` | shared components; `components/settings/` is the Settings pages |
 | `src/schema-ui/` | draws pages described in JSON ([README](src/schema-ui/README.md)), using `packages/ui-json` |
-| `src/zero-gradio/` | draws an engine's Gradio config without Gradio. Its `Renderer.tsx` is not the schema-ui one |
+| `src/zero-gradio/` | draws an engine's Gradio config without Gradio |
 | `src/audiocpp-ui/` | the audio.cpp studios |
 | `src/daw/`, `src/chains/` | the DAW and Chains tools |
 | `src/ext-host/`, `ext-sdk/` | loading add-on UI modules built outside the app |

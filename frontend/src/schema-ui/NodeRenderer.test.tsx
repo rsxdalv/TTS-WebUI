@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SchemaView } from "./SchemaView";
 import { compile, checkPageJson, VOCABULARY, type Page, type PageNode } from "./contract";
 import { HOST_CAPABILITIES, type PageOptions } from "./host";
-import { dropAccept, normalizeOptions, selectOptions } from "./Renderer";
+import { dropAccept, normalizeOptions, selectOptions } from "./NodeRenderer";
 import chatterbox from "./pages/chatterbox.json";
 import demo from "./pages/demo.json";
 

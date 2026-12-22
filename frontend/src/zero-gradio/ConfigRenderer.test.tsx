@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, StatusBar, fileAccept, galleryItems, htmlFrameHeight, isAudioInput, unsupportedTypes } from "./Renderer";
+import { Page, StatusBar, fileAccept, galleryItems, htmlFrameHeight, isAudioInput, unsupportedTypes } from "./ConfigRenderer";
 
 // A cut of what Tortoise's tab sends: a dropdown with its two icon buttons in a row, a file input, a normal button.
 const config: Config = {

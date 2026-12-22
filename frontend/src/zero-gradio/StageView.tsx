@@ -4,7 +4,7 @@ import { AppWindowIcon, ChevronRightIcon, CodeIcon, CopyIcon, LockIcon, NetworkI
 import { Button } from "../components/ui/button";
 import { HelpTip } from "../components/HelpTip";
 import { Engine } from "./engine";
-import { Page, StatusBar, WireLog } from "./Renderer";
+import { Page, StatusBar, WireLog } from "./ConfigRenderer";
 import { errorText, goSendJson } from "../functions/goData";
 import { Backend, EngineDef, STAGES, StageId, defaultBase, saveBase, stageHref, stageTitle } from "./registry";
 import type { BackendState } from "./useBackend";

@@ -5,12 +5,13 @@ package react_ui_backend
 // file is the HTTP side:
 //
 //	GET  /api/go-data/hf-cache/scan    -> {headers, rows, cache_dir, exists, size_on_disk, size_on_disk_str, warnings}
-//	GET  /api/go-data/hf-cache/downloading -> {downloading, bytes, files: [{repo, bytes, modified}]}
+//	GET  /api/go-data/hf-cache/downloading -> {downloading, bytes, files: [{repo, bytes, modified, id, exact, total?}]}
 //	POST /api/go-data/hf-cache/delete  -> {deleted, not_found, expected_freed_size, expected_freed_size_str, removed, errors}
 //
 // downloading is what the generate pages poll: the *.incomplete blobs written to in
 // the last hfDownloadWindow, i.e. a first-use download in progress (any engine, any
 // process, as long as it uses this cache). It reads names and sizes, nothing else.
+// A file's total comes from the Hub when that works (go_hf_sizes.go).
 //
 // scan answers the same {headers, rows} the Gradio endpoint scan_huggingface_cache_api
 // answered (the keys of scan_cache.get_rows_json), plus what the page can show.
@@ -42,7 +43,7 @@ func init() {
 		Switch:    "go-hf-cache",
 		Patterns:  []string{"GET /api/go-data/hf-cache/scan", "GET /api/go-data/hf-cache/downloading", "POST /api/go-data/hf-cache/delete"},
 		LocalOnly: []string{"POST /api/go-data/hf-cache/delete"},
-		Handler:   func(d Deps) http.Handler { return newHFCache(d.Root, appEnvironment) },
+		Handler:   func(d Deps) http.Handler { return newHFCache(d.Root, appEnvironment, nil) },
 	})
 }
 
@@ -61,8 +62,10 @@ const maxHFCacheSelectors = 500
 // hfDownloadWindow: a download that writes to its .incomplete file less often than this counts as stopped.
 const hfDownloadWindow = 20 * time.Second
 
-func newHFCache(root string, environment func(root string) []string) http.Handler {
+// newHFCache builds the handler. client asks the Hub for sizes; nil is a default one.
+func newHFCache(root string, environment func(root string) []string, client *http.Client) http.Handler {
 	var mu sync.Mutex // a delete does not run beside another delete or a scan
+	sizes := newHubSizes(client)
 	cacheDir := func() string { return hfcache.CacheDir(environment(root), root) }
 
 	scan := func(w http.ResponseWriter, _ *http.Request) {
@@ -85,10 +88,18 @@ func newHFCache(root string, environment func(root string) []string) http.Handle
 	}
 
 	downloading := func(w http.ResponseWriter, _ *http.Request) {
-		files := hfcache.Downloading(cacheDir(), time.Now(), hfDownloadWindow)
+		env := environment(root)
+		files := hfcache.Downloading(hfcache.CacheDir(env, root), time.Now(), hfDownloadWindow)
+		endpoint, err := hubEndpoint(env)
+		ask := err == nil && !hubOffline(env)
 		var total int64
-		for _, f := range files {
+		for i, f := range files {
 			total += f.Bytes
+			if ask && f.Exact {
+				if n, ok := sizes.lookup(endpoint, f.Repo, f.Etag()); ok && n >= f.Bytes {
+					files[i].Total = n
+				}
+			}
 		}
 		writeJSONStatus(w, http.StatusOK, map[string]any{"downloading": len(files) > 0, "bytes": total, "files": files})
 	}

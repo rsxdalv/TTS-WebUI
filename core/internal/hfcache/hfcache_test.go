@@ -483,3 +483,48 @@ func TestDownloading(t *testing.T) {
 		t.Fatalf("a missing cache must be an empty, non-nil list: %#v", got)
 	}
 }
+
+func TestDownloadingNamesAndReceivedBytes(t *testing.T) {
+	dir := t.TempDir()
+	blobs := filepath.Join(dir, "models--org--name", "blobs")
+	if err := os.MkdirAll(blobs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sha := strings.Repeat("a1", 32)
+	oid := strings.Repeat("b2", 20)
+	// a sparse file, as hf_xet 1.1 leaves one: 100 MiB long, almost nothing on disk
+	sparse := func(name string) {
+		f, err := os.Create(filepath.Join(blobs, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if _, err := f.WriteAt([]byte("end"), 100<<20); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sparse(sha + ".incomplete")          // old client: the length says nothing
+	sparse(oid + ".0123abcd.incomplete") // new client: written front to back, the length is it
+	got := map[string]Partial{}
+	for _, p := range Downloading(dir, time.Now(), time.Minute) {
+		got[p.ID] = p
+	}
+	old, fresh := got[sha+".incomplete"], got[oid+".0123abcd.incomplete"]
+	if old.Etag() != sha || fresh.Etag() != oid {
+		t.Fatalf("etags: %q %q", old.Etag(), fresh.Etag())
+	}
+	if !fresh.Exact || fresh.Bytes != 100<<20+3 {
+		t.Fatalf("suffixed: %+v", fresh)
+	}
+	switch {
+	case runtime.GOOS == "windows":
+		if old.Exact {
+			t.Fatalf("old name on Windows cannot be exact: %+v", old)
+		}
+	case !old.Exact || old.Bytes > 1<<20:
+		t.Fatalf("a sparse file must count what is on disk: %+v", old)
+	}
+	if e := (Partial{ID: "abc.incomplete"}).Etag(); e != "" {
+		t.Fatalf("not a hash: %q", e)
+	}
+}

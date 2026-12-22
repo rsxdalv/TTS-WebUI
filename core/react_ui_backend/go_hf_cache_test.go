@@ -58,7 +58,7 @@ func hfWrite(t *testing.T, path, body string) {
 func hfServer(t *testing.T, cache string) *httptest.Server {
 	t.Helper()
 	root := t.TempDir()
-	h := newHFCache(root, func(string) []string { return []string{"HF_HUB_CACHE=" + cache} })
+	h := newHFCache(root, func(string) []string { return []string{"HF_HUB_CACHE=" + cache} }, nil)
 	mux := http.NewServeMux()
 	for _, c := range []string{"GET /api/go-data/hf-cache/scan", "GET /api/go-data/hf-cache/downloading", "POST /api/go-data/hf-cache/delete"} {
 		mux.Handle(c, h)

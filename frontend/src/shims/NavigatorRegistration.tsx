@@ -4,8 +4,8 @@ import { setNavigator } from "./navigation-bridge";
 
 /**
  * Registers the navigate function of react-router in the bridge, so the
- * modules that navigate outside a component (the default export of src/shims/router.tsx
- * export) use the same router as the components do.
+ * modules that navigate outside a component (the default export of
+ * src/shims/router.tsx) use the same router as the components do.
  */
 export const NavigatorRegistration = () => {
   const navigate = useNavigate();

@@ -41,11 +41,11 @@ from (`appfields.go`); in every other key the two lists must agree (`lists_test.
 embedded and fetched, Kokoro, MMS and about forty other engines lost `"proxy": "native"`: not installed, no engine page. That is what
 Installed, install-by-name and `Resolve` use. See the package documentation of `core/internal/serverpy/extcatalog` (`Store.Resolve`, `Installs.Of`).
 
-Frontend: `frontend/src/pages/tools/extension_catalog.tsx` (the iframe plus Add from JSON via
-`components/ExtensionJsonPanel`), `pages/tools/installed.tsx`, the menu in `components/Header.tsx`, routes in
-`routes.tsx`. The web catalog's own UI is in its repo: `app/page.tsx` (search, categories, grid/list, hide built-ins,
-URL params `search`, `category`, `browse`, `extension`), `components/ExtensionCard.tsx`,
-`ExtensionDetailModal.tsx`, `FeaturedExtensionsGrid.tsx`, `SearchResultsContent.tsx`.
+Frontend: `frontend/src/catalog/` (types, loading, search; no markup) and the Catalog page,
+`pages/tools/merged-catalog.tsx` with `mergedCatalog/`, at `/extensions/catalog`. The web catalog's own UI is in its
+repo: `app/page.tsx` (search, categories, grid/list, hide built-ins, URL params `search`, `category`, `browse`,
+`extension`), `components/ExtensionCard.tsx`, `ExtensionDetailModal.tsx`, `FeaturedExtensionsGrid.tsx`,
+`SearchResultsContent.tsx`.
 
 ## The three pieces
 
@@ -79,11 +79,8 @@ these files). Until step 2 of the backend lands, read the embedded copy through 
 
 ### 3. Match our UI (the page)
 
-Files: `frontend/src/pages/tools/extension_catalog.tsx` and new components under `frontend/src/catalog/ui/`. Draw
-the catalog with our components (cards, badges, the Installed page's look: `pages/tools/installed.tsx`), from piece 2's
-code: search box, category tabs, grid/list, featured row, detail view with the install button, installed state on each
-card, the broken list collapsed at the bottom. Remove the iframe, `useFramedPage` and the cross-origin message code
-from the page; keep Add from JSON and its `ADD_FROM_JSON_ID`. Keep an "open the online catalog" link.
+Done, then replaced by the unified Catalog page (`pages/tools/merged-catalog.tsx`). The page first drawn for this piece
+(`pages/tools/extension_catalog.tsx` with `catalog/ui/`) is removed.
 
 ## The fetch (2b)
 

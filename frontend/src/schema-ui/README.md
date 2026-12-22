@@ -12,7 +12,7 @@ The **contract** (the page format, the tag vocabulary, the expression language, 
 | `host.ts` | what the host decides: the `host:` capability list, where `ext:` calls go (`ExtEndpoint`), `PageOptions` |
 | `eval.ts` | `ev` (expression) and `tpl` (`{{ }}` text), cached, never throwing |
 | `runtime.tsx` | state (localStorage), history, `makeActions` (ext calls, host capabilities, `then` chains, data) |
-| `Renderer.tsx` | the tags of `VOCABULARY` drawn with the app's components |
+| `NodeRenderer.tsx` | the tags of `VOCABULARY` drawn with the app's components |
 | `SchemaView.tsx` | checks a page with `checkPageJson`, then draws it; a page that fails is not drawn at all |
 | `bundled.ts`, `SchemaPage.tsx` | the pages that ship with the app, at `/react/schema/<id>` |
 
@@ -73,5 +73,5 @@ the host's to build and sits outside this folder.
 - `disabled` is honoured by Slider, NumberInput, TextInput, Radio, Toggle and Button; the host's TextArea, Select and
   SeedInput have no disabled state.
 - `FileInput` is the host's audio file input; `accept` is not used.
-- Icons are lucide names in kebab-case; the host draws the ones in `ICONS` in `Renderer.tsx` and nothing for another name.
+- Icons are lucide names in kebab-case; the host draws the ones in `ICONS` in `NodeRenderer.tsx` and nothing for another name.
   `Select` options take an `icon` in the page format but the host's Select shows no icons.

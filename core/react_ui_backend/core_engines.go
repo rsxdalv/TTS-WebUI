@@ -1,8 +1,8 @@
 package react_ui_backend
 
 // The engine page (D27, D31): opening it starts an installed own-venv engine and
-// shows the engine's own Gradio page. This is the one process start that port 3000
-// reaches, so the limits are in the control API (engines package): only a
+// shows the engine's own Gradio page. This is the one process start that the public
+// UI reaches, so the limits are in the control API (engines package): only a
 // catalog engine that is installed starts, nothing else is reachable, and the
 // route only starts, never stops, installs or reads logs. The front door's Origin
 // check and the JSON content type below keep another site from calling it.

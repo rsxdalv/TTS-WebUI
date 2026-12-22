@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "core/**"
+      - "extensions.json"
       - ".github/workflows/core.yaml"
   pull_request:
     paths:
       - "core/**"
+      - "extensions.json"
       - ".github/workflows/core.yaml"
   workflow_dispatch:
 

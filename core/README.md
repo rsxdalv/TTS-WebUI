@@ -44,6 +44,10 @@ test -z "$(gofmt -l .)"
 CGO_ENABLED=0 go build -trimpath -o bin/tts-webui ./cmd/tts-webui
 ```
 
+One package: `go test ./internal/serverpy/extcatalog`; one test: add `-run TestName`. The whole suite takes a few
+minutes. Set `TTS_WEBUI_NO_CATALOG_FETCH=1` to keep tests from fetching the extension catalog. On Windows, a `GOTMPDIR`
+must be written with backslashes: with forward slashes some path tests fail.
+
 ## Release builds
 
 A release exe carries the app's files (web pages, Python files, sample voices) and writes them into its install folder on the first run and whenever the exe changes, so it needs no installer zip. It never writes into a git clone. To build one (from `core/`, with the web pages built from the current commit):
@@ -121,6 +125,7 @@ flowchart LR
 ## Layout
 
 - `cmd/tts-webui/` - entry point (`launch`, the default, and `mcp`)
+- `cmd/audiocpp-models/` - maintainer tool that makes the audio.cpp model catalog
 - `internal/mcp/` - the MCP server: two tools over the OpenAI-compatible API ([spec](../documentation/core-rewrite/MCP.md))
 - `internal/assistant/` - the Assistant tab's chat: LLM providers (OpenAI-compatible, Anthropic-compatible, a Demo mirror), the tool loop over the MCP server in process, the stream to the browser; its routes are `react_ui_backend/core_assistant.go` ([notes](../documentation/core-rewrite/ASSISTANT.md))
 - `internal/platform/onnx/` - the onnx platform: sherpa-onnx engines (several versions side by side) and ONNX speech models, pinned or installed on demand from the catalog ([notes](internal/platform/onnx/doc.go)); `modelcatalog/` is the live catalog it uses
@@ -129,6 +134,12 @@ flowchart LR
 - `internal/serverpy/` - `supervise/` (starts and stops the Go side and the React front), `router/` (path-prefix routing of the public port), `extprocs/` (engine processes: start, stop, variants, logs), `extcatalog/` (the catalog from `extensions.json`, installs)
 - `internal/platform/` - the seam to the runtime an entry runs on: `uv/`, `audiocpp/`, `openai/`, `system/`, `onnx/` ([notes](internal/platform/platform.go))
 - `react_ui_backend/` - the Go server for the React UI (mounted on the router at `/`; port 3000 only with `TTS_FRONT_IN_ROUTER=0`): serves the static export (`frontend/out`, built by Vite with `npm run build:static`) and answers the API routes (`TTS_GO_ROUTES` picks which; `TTS_GO_PROXY=0` is an error now that Next.js is gone)
+- `internal/serverpy/` also: `appconfig/` (`config.json`), `appenv/` (what must be ready before the app starts), `engines/` (the control API of the engine page), `history/` (generation history folders), `logview/` (Settings > Logs), `piplist/`. The name is historic: all of it is Go
+- `internal/openaiapi/` - the OpenAI-compatible speech API; `internal/audioenc/` - PCM to wav and other formats
+- `internal/cloud/minimax/` - MiniMax Cloud TTS; `internal/daw/` - the DAW's Go side
+- `internal/hfcache/` - scan and prune the Hugging Face cache; `internal/vramsrc/` - GPU memory per part of the app; `internal/torchrows/` - the torch table
+- `internal/bundle/` - the app files a release exe carries; `internal/uninstall/`; `internal/userfolders/` - where the user finds generated audio
+- `internal/testlisten/` - keeps test listeners on this machine
 - `internal/switches/` - the switches that turn the Go ports on
 - `internal/server/` - local HTTP server (token, host/origin checks, SSE)
 - `internal/procs/` - start, stop and kill a process tree

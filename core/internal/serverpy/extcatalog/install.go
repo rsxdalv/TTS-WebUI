@@ -277,8 +277,6 @@ func (s streamReporter) Step(ev platform.StepEvent) {
 	s.send(map[string]any{"step": ev})
 }
 
-const gradioPin = "gradio==5.49.1"
-
 // platformEntry is the entry as the platform sees it.
 func (s *Store) platformEntry(entry *Obj, toks []string) platform.Entry {
 	pkg := entry.Str("package_name")

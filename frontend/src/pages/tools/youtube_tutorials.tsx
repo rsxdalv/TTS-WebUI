@@ -11,7 +11,7 @@ const VIDEOS = [
   { title: "Bark Voice Generation", id: "4LqoEy3BM_0" },
 ];
 
-/** The tutorial videos of the youtube_tutorials extension. */
+/** TTS WebUI tutorial videos. */
 const YouTubeTutorialsPage = () => {
   useFramedPage();
   const [index, setIndex] = React.useState(0);

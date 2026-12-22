@@ -1087,22 +1087,6 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mimo_audio",
                 "extension_platform_version": "0.0.1"
             }
-        ],
-        "tutorials": [
-            {
-                "package_name": "extensions.builtin.extension_youtube_tutorials",
-                "name": "YouTube Tutorials",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials@main",
-                "description": "YouTube Tutorials shows a list of YouTube tutorials in the web UI",
-                "extension_type": "interface",
-                "extension_class": "tutorials",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials",
-                "extension_platform_version": "0.0.1"
-            }
         ]
     },
     "decorators": [

@@ -45,6 +45,14 @@ var engineOwners = map[string]string{
 	"musicgen": "tts_webui_extension.musicgen",
 	"magnet":   "tts_webui_extension.magnet",
 
+	"musicgen_audiogen_get_models":     "tts_webui_extension.musicgen",
+	"musicgen_audiogen_open_model_dir": "tts_webui_extension.musicgen",
+	"musicgen_audiogen_unload_model":   "tts_webui_extension.musicgen",
+
+	"magnet_get_models":     "tts_webui_extension.magnet",
+	"magnet_open_model_dir": "tts_webui_extension.magnet",
+	"magnet_unload_model":   "tts_webui_extension.magnet",
+
 	"stable_audio_generate":     "tts_webui_extension.stable_audio",
 	"stable_audio_status":       "tts_webui_extension.stable_audio",
 	"stable_audio_load_model":   "tts_webui_extension.stable_audio",
@@ -85,6 +93,7 @@ var engineOwners = map[string]string{
 	"rvc_index_reload": "tts_webui_extension.rvc",
 	"rvc_model_open":   "tts_webui_extension.rvc",
 	"rvc_index_open":   "tts_webui_extension.rvc",
+	"rvc_unload_model": "tts_webui_extension.rvc",
 
 	"demucs":       "tts_webui_extension.demucs",
 	"demucs_stems": "tts_webui_extension.demucs",

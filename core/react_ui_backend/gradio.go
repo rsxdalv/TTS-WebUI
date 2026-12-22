@@ -708,6 +708,9 @@ func extractChoicesAt(i int) mapFn {
 
 var getChoices = extractChoicesAt(0)
 
+// getChoiceValues is for a list whose choices are [label, value] pairs and whose request names the value.
+var getChoiceValues = extractChoicesAt(1)
+
 func dataOf(result any) (any, error) { return resultData(result), nil }
 
 func firstOf(result any) (any, error) { return first(result) }
@@ -1163,6 +1166,14 @@ var gradioEndpoints = map[string]endpointFn{
 	"musicgen":                musicgen,
 	"magnet":                  simpleEndpoint("/magnet"),
 
+	// The model lists, folders and unload buttons of the built-in MusicGen and MAGNet inputs.
+	"magnet_get_models":                resolvedPassThrough("/magnet_get_models", getChoiceValues),
+	"magnet_open_model_dir":            passThrough("/magnet_open_model_dir"),
+	"magnet_unload_model":              passThrough("/magnet_unload_model"),
+	"musicgen_audiogen_get_models":     resolvedPassThrough("/musicgen_audiogen_get_models", getChoiceValues),
+	"musicgen_audiogen_open_model_dir": passThrough("/musicgen_audiogen_open_model_dir"),
+	"musicgen_audiogen_unload_model":   passThrough("/musicgen_audiogen_unload_model"),
+
 	"vocos_wav":      resolvedPassThrough("/vocos_wav", firstOf),
 	"vocos_npz":      vocosNpzFile(resolvedPassThrough("/vocos_npz", firstOf)),
 	"encodec_decode": vocosNpzFile(resolvedPassThrough("/encodec_decode", firstOf)),
@@ -1184,6 +1195,7 @@ var gradioEndpoints = map[string]endpointFn{
 	"rvc_index_reload": resolvedPassThrough("/rvc_index_reload", getChoices),
 	"rvc_model_open":   passThrough("/rvc_model_open"),
 	"rvc_index_open":   passThrough("/rvc_index_open"),
+	"rvc_unload_model": passThrough("/rvc_unload_model"),
 
 	"save_config_bark": resolvedPassThrough("/save_config_bark", firstOf),
 	"get_config_bark":  getConfigBark,

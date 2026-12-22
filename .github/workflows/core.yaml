@@ -5,11 +5,15 @@ on:
     paths:
       - "core/**"
       - "extensions.json"
+      - "frontend/src/**" # a Go test checks the routes the frontend calls
+      - "frontend/examples/**"
       - ".github/workflows/core.yaml"
   pull_request:
     paths:
       - "core/**"
       - "extensions.json"
+      - "frontend/src/**" # a Go test checks the routes the frontend calls
+      - "frontend/examples/**"
       - ".github/workflows/core.yaml"
   workflow_dispatch:
 

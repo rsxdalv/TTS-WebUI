@@ -54,7 +54,11 @@ type ort struct {
 	table *[apiReleaseSessionOptions + 1]uintptr
 }
 
-// call runs an API function that returns an OrtStatus (nil = fine).
+// call runs an API function that returns an OrtStatus (nil = fine). The directive puts
+// what its arguments point at on the heap: an address of a stack variable would go stale
+// if the stack moved between the conversion to uintptr and the call.
+//
+//go:uintptrescapes
 func (o ort) call(fn int, args ...uintptr) error {
 	status, _, _ := syscall.SyscallN(o.table[fn], args...)
 	if status == 0 {

@@ -20,7 +20,7 @@ and helpers directly. There is no designed API between the two beyond a small re
   `dir` is relative to the root and must stay inside it (symlinks included). `host_api` is the contract number
   (`HOST_API` in `frontend/src/ext-host/registry.ts`), `build` the commit of the frontend the module was built against
   (the preset writes both into `dist/addon.build.json`).
-- **Go** (`core/react_ui_backend/ext_modules.go`, claim `ext-ui`): `GET /ext-ui/manifest.json` lists the usable
+- **Go** (`core/react_ui_backend/extui/ext_modules.go`, claim `ext-ui`): `GET /ext-ui/manifest.json` lists the usable
   entries with URLs (`?v=` is the file's mtime, so a rebuilt module is a new URL); `GET /ext-ui/files/<id>/<path>`
   serves a file of the module's folder (allowed types only, no dot segments, no hidden files, no symlink out of the
   folder, `nosniff`, `no-cache`). A bad entry is left out of the list; one broken line hides nobody else.
@@ -68,7 +68,7 @@ the host; that is acceptable for trusted code.
 
 ## Installing and removing
 
-The step that turns a built add-on folder into a listed, served add-on (`core/react_ui_backend/ext_modules_install.go`):
+The step that turns a built add-on folder into a listed, served add-on (`core/react_ui_backend/extui/ext_modules_install.go`):
 
 - `InstallAddOn(root, folder)` reads `addon.build.json` (id, name, `host_api`, `build`, `entry`), checks the id and the
   entry, copies the files a module is served as (`.js .mjs .css .map .json`, images, fonts, wasm; no hidden files, no

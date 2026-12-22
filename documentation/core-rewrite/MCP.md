@@ -132,7 +132,7 @@ calling the three tools (how reliably weak local models follow list, describe, r
 ### Python extensions (`ext:<page id>`, added 2026-12-07)
 
 An installed extension that brings a page (EXT-PAGES.md) is a capability. Nothing is written per engine (`core/internal/mcp/provider_pages.go`,
-host side `core/react_ui_backend/mcp_pages.go`):
+host side `core/react_ui_backend/extui/mcp_pages.go`):
 
 | # | Decision | Why |
 |---|---|---|

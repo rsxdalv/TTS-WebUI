@@ -41,6 +41,8 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/loopback"
 )
 
 // PrivilegedMode is how a server treats the privileged routes (Config.Privileged).
@@ -108,7 +110,7 @@ func newGuards(mode PrivilegedMode, controlPort int, lookup func(string) string)
 // thisComputer reports whether the request was addressed to a loopback name by
 // a client on this computer.
 func (g guards) thisComputer(r *http.Request) bool {
-	return loopbackHost(r.Host) && (g.allowRemote || loopbackPeer(r.RemoteAddr))
+	return loopback.Host(r.Host) && (g.allowRemote || loopbackPeer(r.RemoteAddr))
 }
 
 const localOnlyText = "this action is only available on this computer (open the app on localhost), not over the network"

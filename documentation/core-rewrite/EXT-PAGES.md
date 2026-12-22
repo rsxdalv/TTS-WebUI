@@ -2,7 +2,7 @@
 
 Written 2026-11-30 on `feat/ext-sandbox-b` (worktree `../tts-webui-golang-extb`). Board: LAB-85. Builds on lane A (the schema
 renderer, `frontend/src/schema-ui`), lane B (the sandbox, `frontend/src/sandbox`, EXT-B-SANDBOX.md) and the manifest file of lane C
-(EXTENSION-MODULES.md). Code: `frontend/src/ext-pages/`, `core/react_ui_backend/ext_pages.go`.
+(EXTENSION-MODULES.md). Code: `frontend/src/ext-pages/`, `core/react_ui_backend/extui/ext_pages.go`.
 
 An **add-on module** (lane C) is trusted code that runs with the app's privileges. An **extension page** is the other kind: a
 page the host draws from data and checks itself (lane A), whose logic, if it has any, runs in a sandbox with no network (lane B).

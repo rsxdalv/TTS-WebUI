@@ -235,10 +235,10 @@ func RegisterClaim(c Claim) // call from init() in the route's own file
 |---|---|---|---|---|
 | `webui-generations` | `GET /api/webui-generations/{path...}` | `webui_generations.go` | B2 | `pages/api/webui-generations/[...name].ts` |
 | `upload` | `POST /api/upload` | `upload.go` | B3 | `app/api/upload/route.ts` |
-| `gradio-file-proxy` | `/api/gradio-file-proxy/{path...}` | `gradio_file_proxy.go` | B4 | `pages/api/gradio-file-proxy/[...path].tsx` |
+| `gradio-file-proxy` | `/api/gradio-file-proxy/{path...}` | `gradio/gradio_file_proxy.go` | B4 | `pages/api/gradio-file-proxy/[...path].tsx` |
 | `data-outputs` | `GET /api/go-data/outputs/{name}` | `data_outputs.go` | B5a | `getStaticProps` of `pages/outputs/[name].tsx` |
 | `data-bark-voices` | `GET /api/go-data/bark-voices` | `data_bark_voices.go` | B5b | `getStaticProps` of `pages/text-to-speech/bark/voices.tsx` |
-| `gradio` | `/api/gradio/{name}` | `gradio.go` | B6 | `pages/api/gradio/[name].tsx` |
+| `gradio` | `/api/gradio/{name}` | `gradio/gradio.go` | B6 | `pages/api/gradio/[name].tsx` |
 
 Everything else passes to Next, including `/`, every page, `/_next/*`, `/_next/data/*` and files from `public/`.
 

@@ -59,17 +59,3 @@ func TestDevProxyRejectsABadURL(t *testing.T) {
 		t.Fatal("a bad dev URL was accepted")
 	}
 }
-
-func TestGradioPrefix(t *testing.T) {
-	for in, want := range map[string]string{
-		"http://127.0.0.1:7770/gradio-legacy/": "/gradio-legacy",
-		"http://127.0.0.1:7770/gradio-legacy":  "/gradio-legacy",
-		"http://127.0.0.1:7770/":               "",
-		"http://127.0.0.1:7770":                "",
-		"":                                     "",
-	} {
-		if got := gradioPrefix(in); got != want {
-			t.Errorf("gradioPrefix(%q) = %q, want %q", in, got, want)
-		}
-	}
-}

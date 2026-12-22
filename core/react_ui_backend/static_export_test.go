@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
 // exportIndex is the app's entry page. It is larger than 1 KB so that the
@@ -167,7 +169,7 @@ func TestStaticExportETagAndCompression(t *testing.T) {
 
 	resp := request(t, "GET", front+"/tools", nil, nil)
 	etag := resp.Header.Get("ETag")
-	if etag != nextETag(exportIndex) {
+	if etag != gradio.ETag(exportIndex) {
 		t.Fatalf("ETag %q", etag)
 	}
 	if resp := request(t, "GET", front+"/tools", nil, map[string]string{"If-None-Match": etag}); resp.StatusCode != http.StatusNotModified {

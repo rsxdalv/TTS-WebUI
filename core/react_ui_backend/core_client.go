@@ -19,11 +19,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"mime"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/apijson"
 )
 
 const coreTokenHeader = "X-TTS-Core-Token"
@@ -86,16 +87,9 @@ func (c *Core) send(ctx context.Context, timeout time.Duration, method, path str
 	return client.Do(req)
 }
 
-func writeJSONStatus(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
+func writeJSONStatus(w http.ResponseWriter, code int, v any) { apijson.Write(w, code, v) }
 
-func writeAPIError(w http.ResponseWriter, code int, msg string) {
-	writeJSONStatus(w, code, map[string]string{"error": msg})
-}
+func writeAPIError(w http.ResponseWriter, code int, msg string) { apijson.Error(w, code, msg) }
 
 // coreError answers for a failed call to the control API.
 func coreError(w http.ResponseWriter, err error) {
@@ -107,14 +101,7 @@ func coreError(w http.ResponseWriter, err error) {
 }
 
 // requireJSON refuses a request whose body is not declared as JSON.
-func requireJSON(w http.ResponseWriter, r *http.Request) bool {
-	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mt != "application/json" {
-		writeAPIError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
-		return false
-	}
-	return true
-}
+func requireJSON(w http.ResponseWriter, r *http.Request) bool { return apijson.Require(w, r) }
 
 // readBody reads a capped request body.
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {

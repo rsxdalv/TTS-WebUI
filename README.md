@@ -173,6 +173,19 @@ The container will take some time to generate the first output while models are 
 docker logs tts-webui
 ```
 
+#### Installing engines in Docker
+
+The image ships no engine. Installing one is done on the control port (7999), which listens inside the container only until you open it:
+
+1. Start the container once, then add this to `data/config/config.json` (keep the rest of the file):
+   ```json
+   "proxy": { "control_loopback_only": false }
+   ```
+2. In `docker-compose.yml`, uncomment `- 127.0.0.1:7999:7999`.
+3. Run `docker compose up -d --force-recreate` and open http://127.0.0.1:7999.
+
+The control port has no password and can install and run code. With this setting other containers on the same Docker network can reach it too, and with `network_mode: host` your whole network can, so leave it off in those setups.
+
 #### Updating, and what is kept
 
 ```

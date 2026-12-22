@@ -97,7 +97,7 @@ func TestWingetBinaryIsLeftAlone(t *testing.T) {
 }
 
 // SwapPendingBinary replaces the binary and runs the new one: here a copy of the
-// test binary itself, told to run no tests, so the run ends with exit code 0.
+// test binary itself, told to exit with a code of its own (see TestMain).
 func TestSwapPendingBinaryReplacesAndRuns(t *testing.T) {
 	self, err := os.ReadFile(os.Args[0])
 	if err != nil {
@@ -115,9 +115,11 @@ func TestSwapPendingBinaryReplacesAndRuns(t *testing.T) {
 	runningExe = func() string { return exe }
 	defer func() { runningExe = old }()
 
+	t.Setenv(childExitEnv, "7")
+	// -test.run keeps a child that ignored the variable from running every test.
 	handled, code, err := SwapPendingBinary([]string{"-test.run=^$"})
-	if err != nil || !handled || code != 0 {
-		t.Fatalf("handled=%v code=%d err=%v, want handled, exit 0", handled, code, err)
+	if err != nil || !handled || code != 7 {
+		t.Fatalf("handled=%v code=%d err=%v, want handled, the new program's exit code 7", handled, code, err)
 	}
 	if b, _ := os.ReadFile(exe); !bytes.Equal(b, self) {
 		t.Error("the launcher was not replaced by the .new binary")

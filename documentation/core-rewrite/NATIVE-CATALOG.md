@@ -13,7 +13,7 @@ Stages: 1. the data is in the source (done, below). 2. the three pieces (done 20
 ## What is in the source now
 
 `core/internal/serverpy/extcatalog/catalogdata/` is a download of `lib/` from `rsxdalv/tts-webui-extension-catalog`
-(branch `main`, 2026-11-30), unchanged:
+(branch `main`, 2026-11-30), edited here since (entries and keys the app needed):
 
 | File | Bytes | Holds |
 |---|---|---|
@@ -33,8 +33,8 @@ The binary embeds these files (`catalogdata.go`). They are the last fallback, be
 `core/internal/serverpy/extcatalog/catalog.go`: `Store.load` reads `extensions.json` (base, in the project root),
 `data/extensions-catalog/lib/extensions.json` (`catalogFile`: a git clone of the web catalog's repo that the old
 launcher made; gitignored as `/data/extensions-catalog/`; missing on a fresh install) and `extensions.external.json`;
-`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** `proxy` and `ui_stage` come from the base `extensions.json` whenever it says one, whichever layer the entry came
-from (`appfields.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
+`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** the keys of `appFields` (`proxy`, `ui_stage`, `python`, `openai_model` and so on) come from the base `extensions.json` whenever it says one, whichever layer the entry came
+from (`appfields.go`); in every other key the two lists must agree (`lists_test.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
 embedded and fetched, Kokoro, MMS and about forty other engines lost `"proxy": "native"`: not installed, no engine page. That is what
 Installed, install-by-name and `Resolve` use. See the package documentation of `core/internal/serverpy/extcatalog` (`Store.Resolve`, `Installs.Of`).
 

@@ -180,8 +180,7 @@
             },
             {
                 "package_name": "tts_webui_extension.cosyvoice",
-                "name": "CosyVoice",
-                "tags": ["unstable"],
+                "name": "CosyVoice [Unstable]",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cosyvoice@main",
                 "description": "CosyVoice: High-quality text-to-speech synthesis.",
                 "extension_type": "interface",
@@ -305,8 +304,7 @@
             },
             {
                 "package_name": "tts_webui_extension.higgs_v2",
-                "name": "Higgs V2",
-                "tags": ["early-access"],
+                "name": "Higgs V2 (Early Access)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.higgs_v2@main",
                 "description": "Higgs V2",
                 "extension_type": "interface",
@@ -323,8 +321,7 @@
             },
             {
                 "package_name": "tts_webui_extension.vibevoice",
-                "name": "VibeVoice",
-                "tags": ["early-access"],
+                "name": "VibeVoice (Early Access)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -387,7 +384,7 @@
             },
             {
                 "package_name": "tts_webui_extension.vox_cpm",
-                "name": "VoxCPM",
+                "name": "VoxCPM (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vox_cpm@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -402,7 +399,7 @@
             },
             {
                 "package_name": "tts_webui_extension.fireredtts2",
-                "name": "FireRedTTS2",
+                "name": "FireRedTTS2 (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.fireredtts2@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -417,7 +414,7 @@
             },
             {
                 "package_name": "tts_webui_extension.megatts3",
-                "name": "MegaTTS3",
+                "name": "MegaTTS3 (Alpha)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.megatts3@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -620,8 +617,7 @@
             },
             {
                 "package_name": "tts_webui_extension.audiocraft_mac",
-                "name": "MusicGen",
-                "tags": ["mac"],
+                "name": "MusicGen (Mac)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft_mac@main",
                 "description": "MusicGen allows generating music from text",
                 "extension_type": "interface",
@@ -636,7 +632,7 @@
             },
             {
                 "package_name": "tts_webui_extension.songbloom",
-                "name": "Songbloom",
+                "name": "Songbloom (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.songbloom@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -708,7 +704,8 @@
             {
                 "package_name": "tts_webui_extension.audio_separator",
                 "name": "Audio Separator",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audio_separator@main transformers",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audio_separator@main",
+                "extra_requirements": ["transformers"],
                 "description": "Audio Separator allows separating audio files into multiple audio files.",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -772,7 +769,8 @@
             {
                 "package_name": "tts_webui_extension.pyrnnoise",
                 "name": "PyRNNoise",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.pyrnnoise@main librosa",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.pyrnnoise@main",
+                "extra_requirements": ["librosa"],
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -820,7 +818,7 @@
             },
             {
                 "package_name": "tts_webui_extension.xtts_ft_demo",
-                "name": "XTTS Fine-tuning",
+                "name": "XTTS Fine-tuning Demo",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo@main",
                 "description": "XTTS fine-tuning demo",
                 "extension_type": "interface",

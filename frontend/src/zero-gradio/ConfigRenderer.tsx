@@ -16,6 +16,7 @@ import { AudioPlayer } from "@/components/MemoizedWaveSurferPlayer";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
 import type { Config, Engine, FileData, Node } from "./engine";
 import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAudioInput";
+import { DownloadNotice } from "@/components/DownloadNotice";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
@@ -813,6 +814,7 @@ export function StatusBar({ engine, className }: { engine: Engine; className?: s
           </div>
         );
       })}
+      <DownloadNotice busy={running.length > 0} />
       {engine.errors.slice(-2).map((m, i) => (
         <div key={i} className="text-destructive">
           {m}

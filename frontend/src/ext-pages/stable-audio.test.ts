@@ -8,8 +8,28 @@ import { describe, expect, it } from "vitest";
 import { buildPage } from "../../packages/ui-json/bin/ui-json.mjs";
 import { makeActions, type ActionDeps } from "../schema-ui/runtime";
 import type { Page } from "../schema-ui/contract";
-import { initialStableAudioParams } from "../tabs/StableAudioParams";
 import { prepareExtPage, type ExtPageEntry } from "./prepare";
+
+// the former built-in page's defaults: what the host route was sent
+const initialStableAudioParams = {
+  seed: 0,
+  use_random_seed: true,
+
+  text: "lofi hip hop beats to relax/study to",
+  negative_prompt: "",
+  seconds_start: 0,
+  seconds_total: 60,
+  cfg_scale: 7,
+  steps: 100,
+  preview_every: 0,
+  sampler_type: "dpmpp-3m-sde",
+  sigma_min: 0.03,
+  sigma_max: 500,
+  cfg_rescale: 0,
+  use_init: false,
+  init_audio: undefined,
+  init_noise_level: 0.1,
+};
 
 // the model controls' own state: never sent to the generate route (token is a Hugging Face token)
 const pageOnlyState = { model: "", half: false, repo: "stabilityai/stable-audio-open-small", token: "", refresh: 0 };

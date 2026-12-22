@@ -1,6 +1,6 @@
 # Issue triage: YuE
 
-Checked 2026-12-09. Read only: nothing downloaded or run. Builds on [498-yue.md](../core-rewrite/model-requests/498-yue.md) (2026-12-07), whose main claims still hold.
+Checked 2026-12-09. Read only: nothing downloaded or run. Builds on [498-yue.md](../archive/core-rewrite/model-requests/498-yue.md) (2026-12-07), whose main claims still hold.
 
 | issue | verdict | effort | one line |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Checked 2026-12-09. Read only: nothing downloaded or run. Builds on [498-yue.md]
 - VRAM: upstream's Python route states 24 GB NVIDIA. No figure found for the audio.cpp build. A [different GGUF runtime](https://huggingface.co/ldov/YuE2-GGUF) reports 5.8 GB peak for a 65 s song at Q8 (search summary, not confirmed).
 - Languages: audio.cpp's spec lists `en` only; others unconfirmed.
 
-**Cheapest way** (not Python): add `yue2` to the generator's `-add-family` (command at `documentation/core-rewrite/AUDIOCPP-ROOT.md:62`), make the install include the VAE (the default package lists only the main GGUF and sidecars, `catalog.json:17233`), require `style`, hide the server-path options, add a studio page. Details in section 5 of the earlier note.
+**Cheapest way** (not Python): add `yue2` to the generator's `-add-family` (command at `documentation/archive/core-rewrite/AUDIOCPP-ROOT.md:62`), make the install include the VAE (the default package lists only the main GGUF and sidecars, `catalog.json:17233`), require `style`, hide the server-path options, add a studio page. Details in section 5 of the earlier note.
 
 **Worth it?** Moderately. ACE-Step already covers lyrics-to-song (MIT in the audio.cpp list, extension in v1.5.2), so this is a second song model, not a gap. Speed on an 8 GB card under Vulkan is unknown; try one run before building the page.
 

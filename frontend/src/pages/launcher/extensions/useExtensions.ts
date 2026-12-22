@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAudioCppModels } from "../../../functions/audioCppModels";
+import { goGetJson } from "../../../functions/goData";
 import type { OnnxEngine } from "../../../functions/onnxEngines";
 import { controlUrl, usePrivileges } from "../../../functions/privileges";
 import { applyStepMessage, type StepInfo } from "../install-steps";
@@ -19,6 +20,15 @@ export interface PendingGpu {
  * searcher's models in it, whether this port may change them, and the operations with their progress. A page that
  * calls the operations also renders <OperationDialog store={store} />.
  */
+type AudioBuilds = { rows: { name: string; label: string; approx_mb?: number; detail?: string }[]; installed?: string };
+
+/** Shown when the platform's status cannot be asked. */
+const FALLBACK_ROWS: AudioBuilds["rows"] = [
+  { name: "cpu", label: "CPU" },
+  { name: "vulkan", label: "Vulkan (GPU)" },
+  { name: "cuda", label: "CUDA (NVIDIA GPU)" },
+];
+
 export function useExtensions() {
   const [data, setData] = useState<ListAnswer | null>(null);
   const [canManage, setCanManage] = useState(false);
@@ -28,9 +38,11 @@ export function useExtensions() {
   const [log, setLog] = useState<string[]>([]);
   const [steps, setSteps] = useState<StepInfo[]>([]);
   const [ask, setAsk] = useState<PendingGpu | null>(null);
-  // The audio.cpp build (cpu or vulkan) is chosen for an install that installs the
-  // audiocpp platform: the platform itself, or a model while it is missing.
-  const [audioRow, setAudioRow] = useState("cpu");
+  // The audio.cpp build is chosen for an install that installs the audiocpp platform:
+  // the platform itself, or a model while it is missing or out of date. Until one is
+  // picked it is the installed build, so an update does not change it.
+  const [pickedRow, setAudioRow] = useState("");
+  const [audioBuilds, setAudioBuilds] = useState<AudioBuilds>({ rows: FALLBACK_ROWS });
   const abort = useRef<AbortController | null>(null);
   const privileges = usePrivileges();
   const audioCpp = useAudioCppModels();
@@ -46,7 +58,10 @@ export function useExtensions() {
         setError("");
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-    await Promise.all([list, models]);
+    const builds = goGetJson<{ rows?: AudioBuilds["rows"]; row?: string }>("/api/go-data/audiocpp/status")
+      .then((s) => setAudioBuilds({ rows: s.rows?.length ? s.rows : FALLBACK_ROWS, installed: s.row }))
+      .catch(() => undefined); // the server keeps the installed build when none is sent
+    await Promise.all([list, models, builds]);
   }, []);
 
   useEffect(() => {
@@ -63,7 +78,7 @@ export function useExtensions() {
     setBusy(ext.package_name);
     setAsk(null);
     setSteps([]);
-    const row = op === "install" && installsAudio(ext) ? audioRow : undefined;
+    const row = op === "install" && installsAudio(ext) ? pickedRow || audioBuilds.installed : undefined;
     setLog([
       `> ${op} ${ext.package_name}${gpu ? ` (GPU: ${gpu})` : ""}${gpu && cache ? ` (model cache: ${cache.kind})` : ""}${row ? ` (audio.cpp build: ${row})` : ""}`,
     ]);
@@ -147,7 +162,8 @@ export function useExtensions() {
     removeModel,
     toggle,
     installsAudio,
-    audioRow,
+    audioRow: pickedRow || audioBuilds.installed || "cpu",
+    audioRows: audioBuilds.rows,
     setAudioRow,
     log,
     steps,

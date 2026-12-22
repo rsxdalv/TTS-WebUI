@@ -1,9 +1,8 @@
 // Package switches reads the environment variables that turn on the Go ports.
 //
-// Every route claim (D18) and the Go installer steps (D19) are on by default.
-// TTS_GO_ROUTES=none and TTS_GO_STEPS=none turn them off. The Go front on the
-// React port is always on: TTS_GO_PROXY=0 used to hand the port to Next.js, which
-// was removed, so it is now an error. See
+// Every route claim (D18) is on by default; TTS_GO_ROUTES=none turns them off.
+// The Go front on the React port is always on: TTS_GO_PROXY=0 used to hand the
+// port to Next.js, which was removed, so it is now an error. See
 // documentation/core-rewrite/CONTRACTS.md, section "Switches".
 package switches
 
@@ -19,7 +18,6 @@ import (
 const (
 	EnvProxy  = "TTS_GO_PROXY"
 	EnvRoutes = "TTS_GO_ROUTES"
-	EnvSteps  = "TTS_GO_STEPS"
 
 	// EnvProxyListen is "loopback" (the default) or "lan".
 	EnvProxyListen = "TTS_GO_PROXY_LISTEN"
@@ -43,8 +41,6 @@ type Set struct {
 
 	routes    map[string]bool
 	allRoutes bool
-	steps     map[string]bool
-	allSteps  bool
 }
 
 // FromEnv parses the switches from the process environment.
@@ -78,9 +74,6 @@ func Parse(lookup func(string) (string, bool)) (Set, error) {
 		return Set{}, fmt.Errorf("%s: invalid name %q: none cannot be combined with other names", EnvRoutes, none)
 	} else if !routesGiven {
 		s.allRoutes = true // D18: every claim is on unless TTS_GO_ROUTES says otherwise
-	}
-	if s.steps, s.allSteps, err = parseSteps(lookup); err != nil {
-		return Set{}, err
 	}
 
 	if v, ok := lookup(EnvProxyListen); ok {
@@ -141,28 +134,8 @@ func parseList(lookup func(string) (string, bool), env string) (map[string]bool,
 	return names, everything, nil
 }
 
-// none turns a list switch off: TTS_GO_ROUTES=none turns every claim off, and
-// TTS_GO_STEPS=none runs the original scripts for every step.
+// none turns a list switch off: TTS_GO_ROUTES=none turns every claim off.
 const none = "none"
-
-// parseSteps reads TTS_GO_STEPS. Unlike the other switches the steps are ON by
-// default (decision D19): unset or empty means every Go port runs, "none" runs
-// the original scripts, and a list runs only the named ports.
-func parseSteps(lookup func(string) (string, bool)) (map[string]bool, bool, error) {
-	v, ok := lookup(EnvSteps)
-	if !ok || strings.TrimSpace(v) == "" {
-		return nil, true, nil
-	}
-	if strings.TrimSpace(v) == none {
-		return map[string]bool{}, false, nil
-	}
-	for _, raw := range strings.Split(v, ",") {
-		if strings.TrimSpace(raw) == none {
-			return nil, false, fmt.Errorf("%s: %q cannot be combined with other names", EnvSteps, none)
-		}
-	}
-	return parseList(lookup, EnvSteps)
-}
 
 var hostNameRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
 
@@ -180,14 +153,8 @@ func validHostName(h string) bool {
 // Route reports whether the route claim called name is on.
 func (s Set) Route(name string) bool { return s.allRoutes || s.routes[name] }
 
-// Step reports whether the install step called name runs the Go port.
-func (s Set) Step(name string) bool { return s.allSteps || s.steps[name] }
-
 // CheckRoutes returns an error if a named route claim is not in known.
 func (s Set) CheckRoutes(known []string) error { return check(EnvRoutes, s.routes, known) }
-
-// CheckSteps returns an error if a named step is not in known.
-func (s Set) CheckSteps(known []string) error { return check(EnvSteps, s.steps, known) }
 
 func check(env string, names map[string]bool, known []string) error {
 	for name := range names {

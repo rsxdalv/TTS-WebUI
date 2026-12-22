@@ -6,7 +6,7 @@
 
 ## #451 Zonos TTS support?
 
-Earlier research: [451-zonos.md](../core-rewrite/model-requests/451-zonos.md). Checked 2026-12-09 against `origin/main`, tag `v1.5.2`, GitHub and the Hugging Face API. Nothing was run.
+Earlier research: [451-zonos.md](../archive/core-rewrite/model-requests/451-zonos.md). Checked 2026-12-09 against `origin/main`, tag `v1.5.2`, GitHub and the Hugging Face API. Nothing was run.
 
 **State**
 - `origin/main` offers `zonos3_mini_ptq` (1.1 GB) and `zonos2_q8_0` (8.4 GB): `core/internal/platform/audiocpp/models.generated.json:19787` and `:20023`.

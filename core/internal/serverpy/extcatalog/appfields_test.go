@@ -39,3 +39,39 @@ func TestTheAppsListDecidesHowAnEntryRuns(t *testing.T) {
 		t.Errorf("views: %+v", v)
 	}
 }
+
+// "extra_requirements" are packages an engine imports and does not declare: they join the requirements of whichever
+// layer's entry is used, once.
+func TestExtraRequirementsJoinTheCatalogsRequirements(t *testing.T) {
+	s, root := newStore(t)
+	writeFile(t, root, "extensions.json", `{"tabs":[`+
+		entry("eng.a", "A", `"proxy":"native"`, `"extra_requirements":["librosa"]`)+`,`+
+		entry("eng.apponly", "App only", `"extra_requirements":["librosa"]`)+`]}`)
+	writeFile(t, root, "data/extensions-catalog/lib/extensions.json", `{"tabsInGroups":{"text-to-speech":[`+
+		entry("eng.a", "A")+`]}}`)
+
+	for _, pkg := range []string{"eng.a", "eng.apponly"} {
+		e, err := s.find(pkg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "git+https://example.com/" + pkg + "@main librosa"
+		if got := e.Str("requirements"); got != want {
+			t.Errorf("%s: requirements %q, want %q", pkg, got, want)
+		}
+		if _, err := validateRequirements(e.Str("requirements")); err != nil {
+			t.Error(err)
+		}
+	}
+
+	e := entryOf(t, `{"requirements":"git+https://example.com/a@main librosa"}`)
+	addRequirements(e, []any{"librosa"})
+	if got := e.Str("requirements"); got != "git+https://example.com/a@main librosa" {
+		t.Errorf("a package named already is not added again: %q", got)
+	}
+	e = entryOf(t, `{"requirements":"builtin"}`)
+	addRequirements(e, []any{"librosa"})
+	if got := e.Str("requirements"); got != "builtin" {
+		t.Errorf("an entry with nothing to install stays so: %q", got)
+	}
+}

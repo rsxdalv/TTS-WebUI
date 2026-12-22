@@ -128,6 +128,15 @@ func refuseFP16Asr(e modelcatalog.Entry) string {
 	return ""
 }
 
+// refuseCohere: Cohere Transcribe 2.0 (nano) came after sherpa-onnx v2.0.4, with its own
+// features and model type; the 2026-04 Cohere Transcribe builds are not affected.
+func refuseCohere(e modelcatalog.Entry) string {
+	if strings.Contains(e.Name, "cohere-transcribe-2.") {
+		return "Cohere Transcribe 2.0 needs a newer sherpa-onnx than " + runtimeV204 + ": support is not in a release yet"
+	}
+	return refuseFP16Asr(e)
+}
+
 // asrOneModel is a family of one model file and tokens.txt, given to the program by
 // one option.
 func asrOneModel(name, flag string, match func(modelcatalog.Entry) bool, filePattern string) Kind {
@@ -264,7 +273,7 @@ func init() {
 	// Cohere Transcribe: 14 languages, exactly one has to be given. The int8 encoder
 	// keeps its weights in encoder.int8.onnx.data beside it.
 	cohere := asrKind("asr-cohere", asrHas("cohere-transcribe"))
-	cohere.Refuse = refuseFP16Asr
+	cohere.Refuse = refuseCohere
 	cohere.MaxSeconds = 30
 	cohere.Options = []string{"language"}
 	cohere.Discover = func(dir string) (Layout, error) {

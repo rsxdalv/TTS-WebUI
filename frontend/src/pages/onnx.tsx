@@ -13,7 +13,7 @@ import { OnnxOptions } from "../components/onnx/OnnxOptions";
 import { referenceClip } from "../functions/referenceWav";
 import { familyEngines, folderOf, pickers } from "../functions/mergedOnnx";
 import OnnxOverview from "./onnxOverview";
-import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
+import { SEND_TO_WITHOUT_AUDIO } from "../functions/sendTo";
 
 type Clip = {
   folder: string;

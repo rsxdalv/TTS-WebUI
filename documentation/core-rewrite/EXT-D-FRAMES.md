@@ -126,4 +126,5 @@ the manifest either way.
 - **Server side.** The router could also answer iframe navigations of `/<pkg>` pages with `Content-Security-Policy:
   sandbox allow-scripts`, so an engine page opened in some other frame is sandboxed regardless of the host. Not built;
   today only `SandboxFrame` frames are protected.
-- **The app has no toaster** (`use-toast` is not mounted anywhere), which is why toasts are an inline line.
+- **Frame toasts are an inline line**, written when the app had no toaster. It mounts sonner's now
+  (`components/AppToaster.tsx`), so they could move to it.

@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/appenv"
 )
 
@@ -220,7 +221,8 @@ func IsInvalid(err error) bool {
 
 // writeLocked replaces the file through a temporary file and a rename.
 func (s *Store) writeLocked(data []byte) error {
-	tmp, err := os.CreateTemp(s.opts.Root, ".config.json.*.tmp")
+	path := paths.FollowLink(s.path)
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".config.json.*.tmp")
 	if err != nil {
 		return err
 	}
@@ -230,7 +232,7 @@ func (s *Store) writeLocked(data []byte) error {
 		err = cerr
 	}
 	if err == nil {
-		err = os.Rename(name, s.path)
+		err = os.Rename(name, path)
 	}
 	if err != nil {
 		_ = os.Remove(name)

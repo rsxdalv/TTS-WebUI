@@ -86,7 +86,7 @@ Paths are under `core/internal/`. "Read" means seen in the code and not run.
 ## Work not done
 
 - Code with no caller: `install-entry`, `uv-platform`, `table` and `picker` in `serverpy/extcatalog`; `probeScheme`,
-  `tlsProbeClient` and `newRunner` in `serverpy/supervise`; `setProc` in `launcher`; `ParseFlags` and most `PortPlan`
+  `tlsProbeClient` and `newRunner` in `serverpy/supervise`; `ParseFlags` and most `PortPlan`
   fields in `serverpy/appenv`; the router's `/api/routes`; `GET /api/go-data/pip-list`.
 
 - The OpenAI API presets in Go. When built: `kokoro` means `hexgrad/Kokoro-82M`; an f5-tts voice is a reference clip

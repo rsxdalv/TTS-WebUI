@@ -1,4 +1,4 @@
-import { unsupportedTypes } from "./Renderer";
+import { unsupportedTypes } from "./ConfigRenderer";
 import { EngineDef, StageId, firstPreferred, landingStage, savedBase } from "./registry";
 import { BackendState, useBackend } from "./useBackend";
 import { useEngineAnswer } from "./useEngineAnswer";

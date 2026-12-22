@@ -4,7 +4,7 @@
 |---|---|---|---|
 | #422 | close-wontdo | - | Silero v3 TTS is CC BY-NC-SA; the Piper TTS extension already covers fast CPU TTS, including Russian |
 
-Builds on [the 2026-12-07 research note](../core-rewrite/model-requests/422-silero.md) (coverage, languages, extension sketch).
+Builds on [the 2026-12-07 research note](../archive/core-rewrite/model-requests/422-silero.md) (coverage, languages, extension sketch).
 
 ## #422 silero-models cpu / gpu
 

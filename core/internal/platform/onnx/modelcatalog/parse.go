@@ -46,9 +46,27 @@ type Entry struct {
 	// does not): the id the model has once installed, the engine it needs, and
 	// whether it can be installed and run here, or why not.
 	Package  string `json:"package,omitempty"`
+	Shape    string `json:"shape,omitempty"` // what it takes and gives, for a model the app knows
 	Engine   string `json:"engine,omitempty"`
 	Runnable bool   `json:"runnable"`
 	RunNote  string `json:"run_note,omitempty"`
+	// Set by describeName (names.go): the name for people; the key that entries
+	// which are builds of one model share; and what tells this build from the
+	// others of its stack.
+	Title        string `json:"title"`
+	StackKey     string `json:"stack_key"`
+	VariantLabel string `json:"variant_label,omitempty"`
+	// What a person picks a speech model by, and what the page's detail view
+	// shows. Each is set by the file named; "" / false / 0 = not known.
+	Languages     []string `json:"languages,omitempty"`      // normalized codes, every one the model speaks (language.go)
+	Multilingual  bool     `json:"multilingual,omitempty"`   // more than one language, listed or not (language.go)
+	Streaming     bool     `json:"streaming,omitempty"`      // streaming.go
+	LicenseSource string   `json:"license_source,omitempty"` // where a License the source did not list came from (the app's licenses.go)
+	SampleURL     string   `json:"sample_url,omitempty"`     // audio of the model speaking (sample.go)
+	SampleRate    int      `json:"sample_rate,omitempty"`    // Hz (samplerate.go)
+	// Variants is set by stackEntries (stack.go) on the entry that stands for a
+	// stack of two or more: all its builds, itself included.
+	Variants []Entry `json:"variants,omitempty"`
 }
 
 // LangBase is the language without the region: en_US -> en.
@@ -63,21 +81,41 @@ var (
 	langRe     = regexp.MustCompile(`^[a-z]{2,3}(_[A-Za-z]{2,4})?$`)
 	versionRe  = regexp.MustCompile(`^v\d+(_\d+)*$`)
 	// words that look like a language code but are not one
-	notLang = map[string]bool{"tts": true, "mms": true, "hf": true, "ll": true, "ctc": true, "tdt": true, "vad": true, "ced": true, "aed": true, "ssl": true}
+	notLang = map[string]bool{"tts": true, "mms": true, "hf": true, "ll": true, "ctc": true, "tdt": true, "vad": true, "ced": true, "aed": true, "ssl": true,
+		"asr": true, "kws": true, "ljs": true, "tdt_ctc": true,
+		"cv":  true, // Common Voice, a dataset
+		"ct":  true, // CT-Transformer
+		"red": true, // FireRed
+		"one": true, // T-One
+	}
 )
 
 // vitsFamilies are the vits-<x>- prefixes that name a voice collection. Every
 // one of them runs on the same runtime option (Kind "vits").
 var vitsFamilies = map[string]bool{"piper": true, "mms": true, "coqui": true, "mimic3": true, "melo": true}
 
-// IsModelAsset reports whether a release asset is a model file: an archive or a
-// bare .onnx (the releases also carry wav samples, lexicons, espeak-ng-data,
-// checksums, an old exe and hardware-specific .rknn files).
+// hardwareRe marks builds for one chip's accelerator (Rockchip, Ascend, Qualcomm,
+// Axera, SpacemiT): none of them runs on the CPU runtime.
+var hardwareRe = regexp.MustCompile(`rk3\d|ascend|qnn|ax6\d|axera|spacemit`)
+
+// IsModelAsset reports whether a release asset is a model file this catalog
+// lists: an archive or a bare .onnx (the releases also carry wav samples,
+// lexicons, espeak-ng-data, checksums, an old exe and hardware-specific files).
+// Hardware-only builds and the *-tn text normalisation archives are left out.
 func IsModelAsset(name string) bool {
-	if name == "espeak-ng-data.tar.bz2" {
+	if name == "espeak-ng-data.tar.bz2" || strings.HasSuffix(name, "-tn.tar.bz2") || strings.HasSuffix(name, "-test-wavs.tar.bz2") ||
+		strings.HasPrefix(name, "librknnrt") || hardwareRe.MatchString(name) {
 		return false
 	}
 	return strings.HasSuffix(name, ".tar.bz2") || strings.HasSuffix(name, ".onnx")
+}
+
+// NewEntry is the entry of a sherpa-onnx release asset, from its name alone.
+func NewEntry(release, asset string) Entry {
+	e := ParseName(asset)
+	e.Origin, e.Release = "sherpa-onnx", release
+	e.Task = taskOfAsset(TaskOfTag(release), asset)
+	return e
 }
 
 // ParseName reads what the asset name says. It never fails: a name it does not
@@ -192,6 +230,9 @@ func parsePiper(e *Entry, toks []string) {
 // langAndVoice takes the first language-looking token and what follows it.
 func langAndVoice(toks []string) (lang, voice string) {
 	for i, t := range toks {
+		if t == "am" && i > 0 && toks[i-1] == "giga" { // GigaAM, not Amharic
+			continue
+		}
 		if langRe.MatchString(t) && !notLang[t] {
 			return t, strings.Join(toks[i+1:], "-")
 		}

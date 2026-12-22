@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/gpu"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 )
 
@@ -94,7 +95,21 @@ func Run(ctx context.Context, root paths.Root, runner Runner) ([]Check, error) {
 		checks = append(checks, c)
 	}
 
+	if c, ok := checkMLX(runtime.GOOS, runtime.GOARCH); ok {
+		checks = append(checks, c)
+	}
+
 	return checks, nil
+}
+
+// checkMLX reports Apple's MLX where it runs (macOS on Apple silicon): informational,
+// always a pass, so an extension that requires "mlx" is known to be installable. Other
+// machines get no line: a missing MLX is not a problem of theirs.
+func checkMLX(goos, goarch string) (Check, bool) {
+	if !gpu.MLXAvailable(goos, goarch) {
+		return Check{}, false
+	}
+	return Check{ID: "MLX", Status: StatusPass, Message: "Apple silicon: MLX engines (the \"mlx\" requirement) can run here"}, true
 }
 
 // AllPassed returns true when no check carries StatusFail.
@@ -120,9 +135,15 @@ func WriteMarker(root paths.Root) error {
 
 func checkSpacesInPath(root paths.Root) Check {
 	if strings.Contains(root.Dir(), " ") {
+		// The winget install folder holds the user name, which the user cannot
+		// change, so there a space is only a warning.
+		status := StatusFail
+		if strings.EqualFold(root.Dir(), paths.AppDataDir()) {
+			status = StatusWarn
+		}
 		return Check{
 			ID:      "SpacesInPath",
-			Status:  StatusFail,
+			Status:  status,
 			Message: fmt.Sprintf("installation path contains a space: %q — Python environments and builds can fail; move to a path without spaces", root.Dir()),
 		}
 	}

@@ -433,6 +433,10 @@ with tarfile.open(src, "r:xz") as t:
 `
 
 func (p *Platform) extractTarXZ(ctx context.Context, archive, dest string, strip int) error {
+	// Install downloads Python and the tools at the same time: this unpack needs the Python.
+	if err := waitForPython(ctx); err != nil {
+		return fmt.Errorf("unpacking a .tar.xz needs the platform's Python: %w", err)
+	}
 	py, err := p.pythonExe(ctx)
 	if err != nil {
 		return fmt.Errorf("unpacking a .tar.xz needs the platform's Python: %w", err)

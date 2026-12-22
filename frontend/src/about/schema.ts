@@ -5,7 +5,8 @@
  *
  * File shape (version 1):
  *   { "version": 1, "family": "bark", "tagline": "...", "summary": "...", "facts": ["..."],
- *     "links": [{ "kind": "code", "label": "...", "href": "https://...", "note": "..." }], "caution": "..." }
+ *     "links": [{ "kind": "code", "label": "...", "href": "https://...", "note": "..." }], "caution": "...",
+ *     "embed": { "label": "...", "src": "https://<space>.hf.space/" } }
  * Keys the app does not know are ignored, so a newer library file still opens in an older app.
  */
 
@@ -22,6 +23,13 @@ export type AboutLink = {
   note: string;
 };
 
+/** A demo the page can show in a frame, once the user asks for it: a Hugging Face Space of the model's authors. */
+export type AboutEmbed = {
+  label: string;
+  /** `https://<space>.hf.space/…` only: the one site the app frames from a library file. */
+  src: string;
+};
+
 /** What an About page says (the family's title is the page's title). */
 export type AboutBody = {
   /** One line under the title. */
@@ -32,6 +40,7 @@ export type AboutBody = {
   links: AboutLink[];
   /** A warning, when one is due. */
   caution?: string;
+  embed?: AboutEmbed;
 };
 
 export const ABOUT_VERSION = 1;
@@ -53,6 +62,12 @@ const httpsHref = (v: unknown): v is string => {
   } catch {
     return false;
   }
+};
+
+const spaceSrc = (v: unknown): v is string => {
+  if (!httpsHref(v)) return false;
+  const u = new URL(v);
+  return !u.port && /^[a-z0-9][a-z0-9-]*\.hf\.space$/.test(u.hostname);
 };
 
 /**
@@ -80,6 +95,13 @@ export const parseAbout = (value: unknown, family: string): AboutParsed => {
     links.push({ kind: l.kind as AboutKind, label: l.label, href: l.href, note: l.note });
   }
   if (v.caution !== undefined && !isText(v.caution, ABOUT_LIMITS.caution)) return fail("caution is too long");
+  let embed: AboutEmbed | undefined;
+  if (v.embed !== undefined) {
+    const e = (v.embed && typeof v.embed === "object" ? v.embed : {}) as Record<string, unknown>;
+    if (!isText(e.label, ABOUT_LIMITS.label)) return fail("embed: label is missing or too long");
+    if (!spaceSrc(e.src)) return fail("embed: src must be an https://<space>.hf.space address");
+    embed = { label: e.label, src: e.src };
+  }
   return {
     ok: true,
     about: {
@@ -88,6 +110,7 @@ export const parseAbout = (value: unknown, family: string): AboutParsed => {
       facts: v.facts as string[],
       links,
       ...(v.caution !== undefined ? { caution: v.caution as string } : {}),
+      ...(embed ? { embed } : {}),
     },
   };
 };

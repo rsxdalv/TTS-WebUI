@@ -9,7 +9,7 @@ import {
   goGetJson,
   goSendJson,
 } from "../functions/goData";
-import { SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
+import { SEND_TO_WITHOUT_AUDIO } from "../functions/sendTo";
 
 /** An endpoint as the Go core lists it: the key is never in it. */
 type Endpoint = {

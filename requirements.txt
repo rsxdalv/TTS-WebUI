@@ -2,7 +2,6 @@
 # and the tests. It is not the app's install list: the app has no main Python environment, and each engine gets its own
 # venv with its own requirements (see core/internal/platform/uv/entry.go). torch is not listed: the tests install the CPU
 # build first (.github/workflows/tests.yaml).
-python-dotenv==1.0.0
 deprecated>=1.2.13
 numpy
 scipy

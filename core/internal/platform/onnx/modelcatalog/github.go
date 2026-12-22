@@ -66,7 +66,7 @@ const githubAssetCap = 1000
 // GitHub again.
 func New(src Source, ttl time.Duration, cacheFile string) *Catalog[Asset] {
 	task := TaskOfTag(src.Tag)
-	return newCatalog(src.String(), ttl, cacheFile,
+	c := newCatalog(src.String(), ttl, cacheFile,
 		func(ctx context.Context, etag string) ([]Asset, string, bool, string, error) {
 			a, tag, nm, err := src.fetch(ctx, etag)
 			warn := ""
@@ -86,7 +86,7 @@ func New(src Source, ttl time.Duration, cacheFile string) *Catalog[Asset] {
 				e.Task = taskOfAsset(task, a.Name)
 				e.Size = a.Size
 				e.SizeMB = float64(a.Size) / (1 << 20)
-				e.SHA256 = strings.TrimPrefix(a.Digest, "sha256:")
+				e.SHA256 = Checksum(src.Tag, a.Name, a.Digest)
 				e.URL = a.URL
 				e.Updated = a.Updated
 				e.Downloads = a.Downloads
@@ -94,6 +94,14 @@ func New(src Source, ttl time.Duration, cacheFile string) *Catalog[Asset] {
 			}
 			return out
 		})
+	// With no cache, the real source starts from the committed list: its date is old,
+	// so the first request still asks GitHub, and keeps the list when it cannot.
+	if c.snap == nil && src.BaseURL == "" && src.HTTP == nil && src.Owner == "k2-fsa" && src.Repo == "sherpa-onnx" {
+		if items, at, ok := SnapshotAssets(src.Tag); ok {
+			c.setSnap(items, "", at, "")
+		}
+	}
+	return c
 }
 
 // fetch reads the release. One call returns every asset (up to the cap), so a

@@ -1,0 +1,29 @@
+
+Add punctuations to the input text.
+
+The input text can contain both Chinese and English words.
+
+Usage:
+
+wget https://github.com/k2-fsa/sherpa-onnx/releases/download/punctuation-models/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12.tar.bz2
+tar xvf sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12.tar.bz2
+rm sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12.tar.bz2
+
+./bin/sherpa-onnx-offline-punctuation \
+  --ct-transformer=./sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12/model.onnx
+  "你好吗how are you Fantasitic 谢谢我很好你怎么样呢"
+
+The output text should look like below:
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --ct-transformer            : Path to the controllable time-delay (CT) transformer model (string, default = "")
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

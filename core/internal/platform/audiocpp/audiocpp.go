@@ -15,8 +15,8 @@
 // in the outputs/ layout History reads.
 //
 // Installing is done on the Extensions pages: a platform row for audio.cpp and one card per
-// model. The build ([Row]) is chosen then and sent as audiocpp_row (cpu, the default, or
-// vulkan). The platform is installed before a model, and extcatalog refuses to remove it
+// model. The build ([Row]) is chosen then and sent as audiocpp_row (cpu, vulkan or cuda; none
+// keeps the installed build, or cpu). The platform is installed before a model, and extcatalog refuses to remove it
 // while a model needs it. The page is frontend/src/pages/audiocpp.tsx: /audiocpp lists the
 // installed models, /audiocpp/<id> generates. It has not been tried from another machine.
 //
@@ -49,7 +49,7 @@ const Name = "audiocpp"
 // Options configure the platform.
 type Options struct {
 	Root paths.Root
-	// Row is the build to install (RowCPU or RowVulkan). Once installed it is read
+	// Row is the build to install (RowCPU, RowVulkan or RowCUDA). Once installed it is read
 	// from platform.json.
 	Row string
 	// Env (KEY=VALUE) is added to the server's environment.
@@ -63,18 +63,23 @@ type Options struct {
 	GOOS, GOARCH string
 	// EspeakArchive replaces the pin of the shared eSpeak (tests serve a fake one).
 	EspeakArchive *espeak.Archive
+	// Engine is the audio.cpp the server is, when it is not the pinned release: EngineMain for a
+	// build of audio.cpp's main branch (magenta.go). Tests and a real run on a build made from
+	// source say it here; the app never does.
+	Engine string
 }
 
 // Platform is the audiocpp platform.
 type Platform struct {
-	root          paths.Root
-	row           string
-	env           []string
-	archive       *Archive
-	models        []Model
-	client        *http.Client
-	goos, goarch  string
-	espeakArchive *espeak.Archive
+	root           paths.Root
+	row            string
+	env            []string
+	archive        *Archive
+	models         []Model
+	client         *http.Client
+	goos, goarch   string
+	espeakArchive  *espeak.Archive
+	engineOverride string
 }
 
 var _ platform.Platform = (*Platform)(nil)
@@ -87,7 +92,7 @@ func (p *Platform) espeak() espeak.Component {
 // New returns the platform for one install folder.
 func New(o Options) *Platform {
 	p := &Platform{root: o.Root, row: o.Row, env: append([]string(nil), o.Env...), archive: o.Archive,
-		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH, espeakArchive: o.EspeakArchive}
+		models: o.Models, client: o.Client, goos: o.GOOS, goarch: o.GOARCH, espeakArchive: o.EspeakArchive, engineOverride: o.Engine}
 	if p.models == nil {
 		p.models = Models
 	}
@@ -224,28 +229,34 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 		}
 	}
 	_ = os.Remove(p.stateFile()) // a repair is "not installed" until it is done
-	dest := filepath.Join(p.Dir(), "audio.zip")
-	emit(fmt.Sprintf("Downloading audio.cpp %s (%s build) from %s", Version, row, a.URL))
-	last := -1
-	err := download(ctx, p.client, a.URL, a.SHA256, dest, func(done, total int64) {
-		if pc := int(done * 100 / total); pc != last {
-			last = pc
-			emit(fmt.Sprintf("audio.cpp: %d%% of %d MB", pc, total>>20))
-		}
-	})
-	if err != nil {
-		if errors.Is(err, context.Canceled) || ctx.Err() != nil {
-			return fmt.Errorf("cancelled: the audiocpp platform was not finished (install again to continue)")
-		}
-		return err
-	}
-	defer os.Remove(dest)
-	emit("Checksum matches " + a.SHA256)
 	tmp := p.BinDir() + ".new"
 	_ = os.RemoveAll(tmp)
-	if err := extractZip(dest, tmp); err != nil {
-		_ = os.RemoveAll(tmp)
-		return err
+	for i, part := range append([]Archive{*a}, a.Extra...) {
+		dest := filepath.Join(p.Dir(), "audio.zip")
+		if i > 0 {
+			dest = filepath.Join(p.Dir(), fmt.Sprintf("audio-%d.zip", i))
+		}
+		emit(fmt.Sprintf("Downloading audio.cpp %s (%s build) from %s", Version, row, part.URL))
+		last := -1
+		err := download(ctx, p.client, part.URL, part.SHA256, dest, func(done, total int64) {
+			if pc := int(done * 100 / total); pc != last {
+				last = pc
+				emit(fmt.Sprintf("audio.cpp: %d%% of %d MB", pc, total>>20))
+			}
+		})
+		if err != nil {
+			_ = os.RemoveAll(tmp)
+			if errors.Is(err, context.Canceled) || ctx.Err() != nil {
+				return fmt.Errorf("cancelled: the audiocpp platform was not finished (install again to continue)")
+			}
+			return err
+		}
+		defer os.Remove(dest)
+		emit("Checksum matches " + part.SHA256)
+		if err := extractZip(dest, tmp); err != nil {
+			_ = os.RemoveAll(tmp)
+			return err
+		}
 	}
 	if _, err := os.Stat(filepath.Join(tmp, filepath.Base(p.ServerPath()))); err != nil {
 		_ = os.RemoveAll(tmp)

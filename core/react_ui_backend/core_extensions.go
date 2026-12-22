@@ -6,9 +6,9 @@ package react_ui_backend
 //
 // Install and uninstall by package name are in core_extensions_install.go (a
 // named exception). Dependency checks, "add entries" and install-entry are NOT
-// served on port 3000: install-entry takes requirements that came from a pasted
-// text. Those stay in the Gradio tabs and in the launcher's Extensions page on
-// the token-protected port.
+// served on the public UI: install-entry takes requirements that came from a
+// pasted text. Those stay on the launcher's Extensions page on the
+// token-protected port.
 
 import (
 	"encoding/json"

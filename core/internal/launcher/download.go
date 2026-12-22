@@ -145,16 +145,27 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 	}
 	defer r.Close()
 
+	return extractEntries(ctx, r.File, destDir, lg)
+}
+
+// extractEntries is extractZip for an archive that is already open.
+func extractEntries(ctx context.Context, entries []*zip.File, destDir string, lg *Log) error {
+	// Cleaned and absolute, as the targets it is compared with are.
+	destDir, err := filepath.Abs(destDir)
+	if err != nil {
+		return fmt.Errorf("resolving the destination: %w", err)
+	}
+
 	// Detect the common prefix (strip the top-level zip directory).
-	prefix := commonTopDir(r.File)
+	prefix := commonTopDir(entries)
 
 	// archive.json says which commit the files are. It is written last, so an
 	// extraction that stops half way (a killed launcher, a full disk) leaves the old
 	// commit and the update step keeps offering the update (found by killing the
 	// launcher mid-update: with archive.json first, it said "up to date" over mixed files).
-	files := make([]*zip.File, 0, len(r.File))
+	files := make([]*zip.File, 0, len(entries))
 	var marker []*zip.File
-	for _, f := range r.File {
+	for _, f := range entries {
 		if strings.TrimPrefix(f.Name, prefix) == archiveMarker {
 			marker = append(marker, f)
 			continue
@@ -171,9 +182,8 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 		if name == "" {
 			continue
 		}
-		// Guard against zip-slip.
-		target := filepath.Join(destDir, filepath.FromSlash(name))
-		if !strings.HasPrefix(target+string(os.PathSeparator), destDir+string(os.PathSeparator)) {
+		target, ok := zipTarget(destDir, name)
+		if !ok {
 			return fmt.Errorf("zip-slip attempt: %q", f.Name)
 		}
 		if f.FileInfo().IsDir() {
@@ -186,13 +196,25 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 			return fmt.Errorf("extracting %q: %w", f.Name, err)
 		}
 	}
-	lg.AddLine(fmt.Sprintf("Extracted %d entries", len(r.File)))
+	lg.AddLine(fmt.Sprintf("Extracted %d entries", len(entries)))
 	return nil
+}
+
+// zipTarget is the path of the zip entry name under destDir, and whether it
+// stays inside (the zip-slip guard). destDir must be a cleaned path, such as
+// filepath.Abs returns; a root ("/", `C:\`) already ends in a separator.
+func zipTarget(destDir, name string) (string, bool) {
+	sep := string(os.PathSeparator)
+	target := filepath.Join(destDir, filepath.FromSlash(name))
+	return target, target == destDir || strings.HasPrefix(target, strings.TrimSuffix(destDir, sep)+sep)
 }
 
 // extractFile writes one zip file entry to disk.
 func extractFile(f *zip.File, target string) error {
 	target = extractTarget(target)
+	if target == "" {
+		return nil
+	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}

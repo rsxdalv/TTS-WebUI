@@ -1,8 +1,8 @@
 package react_ui_backend
 
 // Data endpoint for frontend/src/pages/outputs/[name].tsx (task B5a): the
-// `outputs` array that getStaticProps builds with getDataFromJSON(name) in
-// frontend/src/data/getVoicesData.tsx. Behind the claim switch data-outputs.
+// `outputs` array that getStaticProps built with getDataFromJSON(name) in the
+// former React UI. Behind the claim switch data-outputs.
 //
 // getDataFromJSON reads <root>/<name>/<dir>/<dir>.json for every entry of
 // <root>/<name>, keeps those with a truthy "date", and sorts them by date,
@@ -29,6 +29,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func init() {
@@ -52,7 +54,7 @@ func newDataOutputs(deps Deps) http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_, _ = io.WriteString(w, stringifyJS(outputs))
+		_, _ = io.WriteString(w, jsjson.Stringify(outputs))
 	})
 }
 
@@ -65,7 +67,7 @@ func validCollectionName(name string) bool {
 }
 
 type outputItem struct {
-	obj  *jsObject
+	obj  *jsjson.Object
 	date time.Time
 	ok   bool // the date could be parsed
 }
@@ -82,16 +84,16 @@ func dataFromJSON(root, collection string) ([]any, error) {
 		if err != nil {
 			continue
 		}
-		parsed, err := parseJS(raw)
+		parsed, err := jsjson.Parse(raw)
 		if err != nil {
 			continue
 		}
-		result, isObj := parsed.(*jsObject)
+		result, isObj := parsed.(*jsjson.Object)
 		if !isObj {
 			continue // spreading anything else leaves no "date"
 		}
 		item := generateResult(result, collection, dirname, filepath.Join(base, dirname))
-		date, _ := item.get("date")
+		date, _ := item.Lookup("date")
 		if !truthy(date) {
 			continue
 		}
@@ -143,10 +145,10 @@ func readdirNames(dir string) []string {
 // generateResult adds the fields the page reads. The audio is the .ogg the
 // original named; a folder that has a .wav and no .ogg (the Chatterbox and openai
 // generations, which write no .ogg) points at the .wav, which the page can play.
-func generateResult(result *jsObject, collection, dirname, dir string) *jsObject {
-	item := newJSObject()
-	for _, k := range result.keys {
-		item.set(k, result.vals[k])
+func generateResult(result *jsjson.Object, collection, dirname, dir string) *jsjson.Object {
+	item := jsjson.NewObject()
+	for _, k := range result.OwnKeys() {
+		item.Set(k, result.Get(k))
 	}
 	ext := ".ogg"
 	if _, err := os.Stat(filepath.Join(dir, dirname+".ogg")); err != nil {
@@ -155,11 +157,11 @@ func generateResult(result *jsObject, collection, dirname, dir string) *jsObject
 		}
 	}
 	coreFilename := filepath.Join(dirname, dirname+ext)
-	item.set("semantic_prompt", nil)
-	item.set("coarse_prompt", nil)
-	item.set("filename", filepath.ToSlash(filepath.Join("api", "webui-generations", collection, coreFilename)))
-	item.set("folder_root", filepath.Join(collection, dirname))
-	item.set("api_filename", filepath.Join(collection, coreFilename))
+	item.Set("semantic_prompt", nil)
+	item.Set("coarse_prompt", nil)
+	item.Set("filename", filepath.ToSlash(filepath.Join("api", "webui-generations", collection, coreFilename)))
+	item.Set("folder_root", filepath.Join(collection, dirname))
+	item.Set("api_filename", filepath.Join(collection, coreFilename))
 	return item
 }
 

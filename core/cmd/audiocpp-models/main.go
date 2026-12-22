@@ -6,11 +6,11 @@
 // Two uses:
 //
 //	# the committed list the platform installs from: TTS families, GGUF packages in the audio.cpp repo
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.9 -rev <hf commit> -out internal/platform/audiocpp/models.generated.json
 //
 //	# everything: every family and task, every package (any format, any size, several GGUF files,
 //	# community repos), each with tags, for the audio.cpp searcher (internal/platform/audiocpp/modelsearch)
-//	go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/modelsearch/catalog.json
+//	go run ./cmd/audiocpp-models -all -tag v0.9.9 -rev <hf commit> -out internal/platform/audiocpp/modelsearch/catalog.json
 //
 // A package is "offered" when the current platform can install and run it without more
 // knowledge than the file list: it is the family's default package, is a GGUF package
@@ -375,7 +375,7 @@ type smallHash struct {
 }
 
 func main() {
-	tag := flag.String("tag", "v0.9.6", "audio.cpp release tag the specs are read at")
+	tag := flag.String("tag", "v0.9.9", "audio.cpp release tag the specs are read at")
 	rev := flag.String("rev", "", "Hugging Face commit of "+hfRepo+" the files are listed at (required)")
 	tasks := flag.String("tasks", "tts", "comma-separated tasks a family must have")
 	match := flag.String("match", "all", "all: a family needs every task of -tasks; any: one is enough")
@@ -534,6 +534,21 @@ func main() {
 				f.Packages[i].Offer, f.Packages[i].Why = true, ""
 			}
 		}
+		if pick := offerInstead[sp.Family]; pick != "" {
+			for i := range f.Packages {
+				switch p := &f.Packages[i]; {
+				case p.ID == pick:
+					p.Offer, p.Why = true, ""
+				case p.Offer:
+					p.Offer, p.Why = false, offerInsteadWhy[sp.Family]
+				}
+			}
+		}
+		if why := notOffered[sp.Family]; why != "" {
+			for i := range f.Packages {
+				f.Packages[i].Offer, f.Packages[i].Why = false, why
+			}
+		}
 		f.Tags = familyTags(f)
 		doc.Families = append(doc.Families, f)
 	}
@@ -583,6 +598,27 @@ func uniq(in []string) []string {
 // variantWhy is why_not of a package that only is a variant of its family's default.
 const variantWhy = "a variant of the family's default package"
 
+// notOffered are families whose packages the generator would offer but the platform cannot run on
+// every row it installs.
+var notOffered = map[string]string{
+	// docs/models/chotu_tts.md at v0.9.9: "GPU backends ... are not supported by this integration
+	// yet", and the server has one backend for every model (Vulkan on the Vulkan row).
+	"chotu_tts": "audio.cpp runs Chotu-TTS on the CPU backend only, and the Vulkan row runs every model on the GPU",
+}
+
+// offerInstead names, for a family whose default package the platform cannot run, the package it
+// offers in its place, and offerInsteadWhy says why of the others.
+var offerInstead = map[string]string{
+	// SoulX-Singer's default package synthesizes singing from lyric and note metadata files on the
+	// server's disk (docs/models/soulx_singer.md), which the app cannot make. Its SVC package
+	// converts a recording to the voice of a reference clip.
+	"soulx_singer": "soulx_singer_svc_q8_0",
+}
+
+var offerInsteadWhy = map[string]string{
+	"soulx_singer": "the app runs SoulX-Singer's voice conversion (SVC Q8_0) only: singing synthesis needs lyric and note metadata files it cannot make",
+}
+
 // licenseOverride is the licence of a family that audio.cpp's docs/model_licenses.md has no row
 // for (at v0.9.6); a row there wins. Each line was read from the model's own card.
 var licenseOverride = map[string][3]string{
@@ -605,9 +641,13 @@ func setOf(csv string) map[string]bool {
 // music), else the family's first sfx or music task (a lone "sfx" family such as MOSS-SoundEffect;
 // Stable Audio 3 Medium is a music model, music being listed first), else its first vc (voice
 // conversion: Seed-VC, MeanVC 2, RVC ...) or sep (stem separation: Demucs, the RoFormers ...)
-// task, else asr (speech to text). A family's other tasks (svc, s2s, edit, midi, align) are not
-// run by the platform.
+// task, else asr (speech to text). A singing voice conversion package ("..._svc_..." of a family
+// with no vc task: SoulX-Singer) is vc too; the platform gives the server the task "svc". A
+// family's other tasks (s2s, edit, midi, align) are not run by the platform.
 func packageTask(id string, tasks []string) string {
+	if strings.Contains(id, "_svc") && hasAll(tasks, []string{"svc"}) && !hasAll(tasks, []string{"vc"}) {
+		return "vc"
+	}
 	for _, t := range []string{"sfx", "music"} {
 		if strings.Contains(id, "_"+t) && hasAll(tasks, []string{t}) {
 			return t
@@ -652,6 +692,16 @@ var notForPage = map[string]bool{
 	"qwen3_asr.preserve_punctuation":      true,
 	// The app loads every speech-to-text model offline.
 	"nemotron_asr.streaming": true,
+	// SoulX-Singer's score or melody control belongs to its singing synthesis, which the app
+	// does not run.
+	"soulx_singer.control": true,
+	// YuE2: the request text is the lyrics (`lyrics` would be a second box for them). Stopping
+	// early ends a run with a score or token list and no audio, and the app takes back audio
+	// only, so it never has the tokens a run would continue from either.
+	"yue2.lyrics":          true,
+	"yue2.stop_after":      true,
+	"yue2.export_semantic": true,
+	"yue2.semantic_prefix": true,
 }
 
 // pageOptions are a family's request options the page offers: the spec's own text, type,

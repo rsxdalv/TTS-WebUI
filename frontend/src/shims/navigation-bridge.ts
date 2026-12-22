@@ -2,7 +2,7 @@
  * The bridge between react-router and the modules that need to navigate
  * outside a component (the default export of src/shims/router.tsx).
  *
- * The router in src/main.tsx registers the navigate function here, so
+ * NavigatorRegistration (in src/main.tsx) registers the navigate function here, so
  * `router.push("/somewhere")` from a helper module goes through react-router
  * and updates the URL like a real client-side navigation.
  */

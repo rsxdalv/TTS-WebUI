@@ -3,9 +3,7 @@
 // no steps, folded away when there are).
 import { useEffect, useState } from "react";
 import { humanBytes, humanDuration, type StepInfo } from "./install-steps";
-
-const btn =
-  "px-3 py-1 text-sm rounded border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed";
+import { Button } from "../../components/kit";
 
 // The sweeping bar of a step whose size is not known. Kept here so the page's
 // stylesheet needs no change.
@@ -165,15 +163,15 @@ export function InstallProgress({
         </details>
       )}
 
-      <div>
+      <div className="flex justify-end">
         {busy ? (
-          <button className={btn} onClick={onCancel}>
+          <Button variant="danger" onClick={onCancel}>
             Cancel
-          </button>
+          </Button>
         ) : (
-          <button className={btn} onClick={onClose}>
+          <Button variant="primary" onClick={onClose}>
             Close
-          </button>
+          </Button>
         )}
       </div>
     </div>

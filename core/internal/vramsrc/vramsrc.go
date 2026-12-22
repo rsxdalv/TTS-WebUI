@@ -37,6 +37,9 @@ type Source struct {
 	// Platform is what runs it: "PyTorch" (a Python process), "audio.cpp", "ONNX".
 	Platform string `json:"platform"`
 	PID      int    `json:"pid"`
+	// Variant tells an extension's two processes apart ("shim"; "" is the Gradio
+	// engine), so that one of them can be stopped.
+	Variant string `json:"variant,omitempty"`
 }
 
 // Usage is a source and the memory it holds, in MB.

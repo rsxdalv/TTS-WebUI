@@ -3,6 +3,7 @@ package extcatalog
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/gpu"
@@ -92,6 +93,9 @@ func (s *Store) RequiresGraph(ctx context.Context) (requires.Graph, error) {
 			g.Provided[audiocpp.Name] = audiocpp.Name
 		}
 	}
+	if s.hasMLX() {
+		g.Provided[requires.MLX] = requires.MLX
+	}
 	if s.opts.Platform != nil && s.opts.Platform.Status(ctx).Ready {
 		p := s.opts.Platform
 		g.Provided[p.Name()] = p.Name()
@@ -158,4 +162,14 @@ func (s *Store) planPasted(ctx context.Context, entry *Obj) (plan, error) {
 	name := entry.Str("package_name")
 	g.Entries[name] = requires.Entry{Name: name, Requires: req}
 	return s.planInstall(ctx, g, name)
+}
+
+// hasMLX is whether the "mlx" requirement is met: Apple silicon. It is a fact of the
+// machine, so an entry that requires it is refused (HTTP 400, with the reason of
+// requires.Reserved) anywhere else, not installed into a venv that cannot run it.
+func (s *Store) hasMLX() bool {
+	if s.opts.MLX != nil {
+		return s.opts.MLX()
+	}
+	return gpu.MLXAvailable(runtime.GOOS, runtime.GOARCH)
 }

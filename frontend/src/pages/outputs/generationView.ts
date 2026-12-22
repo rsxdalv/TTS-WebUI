@@ -44,7 +44,13 @@ export const modelOf = (g: GenerationRaw): string => {
   if (g._type) return g._type;
   const folder = (g.folder_root ?? "").split(/[\\/]/).pop() ?? "";
   const parts = folder.split("__");
-  return parts.length >= 3 && parts[1] ? parts[1] : "unknown";
+  const label = parts.length >= 3 && parts[1] ? parts[1] : "unknown";
+  // The folder keeps 15 characters of the name ("audiocpp_stable"); an audio.cpp clip's metadata has the model in full.
+  const model = (g as unknown as { model?: unknown }).model;
+  if (label.startsWith("audiocpp_") && typeof model === "string" && model) {
+    return `${label.startsWith("audiocpp_proc_") ? "audiocpp_proc_" : "audiocpp_"}${model}`;
+  }
+  return label;
 };
 
 /** The text that was spoken (or the prompt that made the clip). */
@@ -168,6 +174,9 @@ const OTHER_PAGES: Record<string, string> = {
   "/assistant": "Assistant",
   "/openai": "OpenAI",
   "/onnx": "ONNX",
+  "/onnx-transcribe": "ONNX transcribe",
+  "/onnx-process": "ONNX enhance and separate",
+  "/onnx-analyze": "ONNX analyze",
   "/audiocpp": "audio.cpp",
   "/audiocpp-process": "audio.cpp convert and separate",
   "/text-to-speech/minimax-tts": "MiniMax TTS",
@@ -178,6 +187,8 @@ const typeAlias = (type: string): string | null => {
   if (type === "assistant") return "/assistant";
   if (type === "minimax_cloud_tts" || type === "minimax") return "/react/text-to-speech/minimax-tts";
   if (type.startsWith("openai_")) return "/openai";
+  const onnxShape = /^onnx_(transcribe|process|analyze)_/.exec(type);
+  if (onnxShape) return `/onnx-${onnxShape[1]}`;
   if (type.startsWith("onnx_")) return "/onnx";
   if (type.startsWith("audiocpp_proc_")) return "/audiocpp-process";
   if (type.startsWith("audiocpp_")) return "/audiocpp";

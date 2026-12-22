@@ -32,6 +32,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -43,6 +45,9 @@ const (
 	// InfoText is what GET / answers; the page's status probe looks for it.
 	InfoText = "OpenAI-compatible Text-to-Speech API with Streaming Support"
 )
+
+// listen is net.Listen; the tests replace it so they stay on this machine.
+var listen = net.Listen
 
 // ConfigSource reads the config.json document. appconfig.Store is one.
 type ConfigSource interface{ Load() ([]byte, error) }
@@ -103,6 +108,9 @@ type Options struct {
 	// STT is the engine that serves /v1/audio/transcriptions. Nil: none does and,
 	// without a Transcriber that has a model, the route answers 503.
 	STT STT
+	// Speaker serves /v1/audio/speech with models of this process (ONNX), for a
+	// name no engine claims (speech_local.go). Nil: none.
+	Speaker Speaker
 	// Transcriber serves the same route with models of this process (audio.cpp),
 	// chosen by model name (transcriptions_local.go). Nil: none.
 	Transcriber Transcriber
@@ -211,7 +219,7 @@ func (s *Server) Start() (Status, error) {
 	if wildcard(host) {
 		host = ""
 	}
-	ln, err := net.Listen("tcp", net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(set.Port)))
+	ln, err := listen("tcp", net.JoinHostPort(strings.Trim(host, "[]"), strconv.Itoa(set.Port)))
 	if err != nil {
 		s.mu.Unlock()
 		return s.Status(), fmt.Errorf("the OpenAI TTS API cannot listen on port %d (is another program, or the old Python server, using it?): %w", set.Port, err)
@@ -269,14 +277,8 @@ func setCORS(w http.ResponseWriter) {
 	h.Set("Access-Control-Max-Age", "600")
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func apiError(w http.ResponseWriter, code int, kind, msg string) {
-	writeJSON(w, code, map[string]any{"error": map[string]any{"message": msg, "type": kind}})
+	httpjson.Write(w, code, map[string]any{"error": map[string]any{"message": msg, "type": kind}})
 }
 
 func sameKey(got, want string) bool {
@@ -307,7 +309,7 @@ func (s *Server) handler() http.Handler {
 		}
 		path := r.URL.Path
 		if r.Method == http.MethodGet && path == "/" {
-			writeJSON(w, http.StatusOK, map[string]any{"info": InfoText, "backend": "tts-webui"})
+			httpjson.Write(w, http.StatusOK, map[string]any{"info": InfoText, "backend": "tts-webui"})
 			return
 		}
 		// Engines register here; they send no key, so a local program may (see registerAPI).

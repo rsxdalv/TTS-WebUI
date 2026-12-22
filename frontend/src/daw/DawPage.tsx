@@ -7,7 +7,7 @@ import {
   useCreateArrangement,
 } from "@waveform-playlist/browser";
 import { useDynamicEffects } from "@waveform-playlist/browser/tone";
-import { Toaster, toast } from "sonner";
+import { toast } from "sonner";
 import { DawApiError, getProject } from "./api";
 import { readLastProjectId } from "./autosave";
 import { useDaw } from "./context";
@@ -64,27 +64,23 @@ export function DawPage() {
   const effects = useDynamicEffects();
   const theme = useDawTheme() as ProviderTheme;
   return (
-    <>
-      <WebAudioProvider
-        arrangement={arrangement}
-        samplesPerPixel={START_ZOOM}
-        zoomLevels={ZOOM_LEVELS}
-        theme={theme}
-        effects={effects.masterEffects}
-        onError={(e) => {
-          console.error("DAW audio engine:", e);
-          toast.error(`Audio engine: ${errorText(e)}`);
-        }}
-      >
-        <DawProvider effects={effects}>
-          <ClipInteractionProvider>
-            <DawShell />
-          </ClipInteractionProvider>
-        </DawProvider>
-      </WebAudioProvider>
-      {/* The app mounts no toaster of its own; the units report problems with sonner's toast. */}
-      <Toaster richColors closeButton position="bottom-right" />
-    </>
+    <WebAudioProvider
+      arrangement={arrangement}
+      samplesPerPixel={START_ZOOM}
+      zoomLevels={ZOOM_LEVELS}
+      theme={theme}
+      effects={effects.masterEffects}
+      onError={(e) => {
+        console.error("DAW audio engine:", e);
+        toast.error(`Audio engine: ${errorText(e)}`);
+      }}
+    >
+      <DawProvider effects={effects}>
+        <ClipInteractionProvider>
+          <DawShell />
+        </ClipInteractionProvider>
+      </DawProvider>
+    </WebAudioProvider>
   );
 }
 

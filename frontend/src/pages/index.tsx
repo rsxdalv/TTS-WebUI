@@ -47,7 +47,7 @@ const QUICK_LINKS = [
     Icon: PlugIcon,
   },
   {
-    href: "/engines",
+    href: "/extensions/engines",
     title: "Engines",
     text: "Install, start and stop the models' engines.",
     Icon: BlocksIcon,
@@ -92,13 +92,13 @@ export default function Home() {
               Start with Kokoro <ArrowRightIcon className="h-4 w-4" />
             </Link>
             <Link
-              href="/engines"
+              href="/extensions/engines"
               className="inline-flex items-center rounded-md border px-4 py-2 font-medium hover:bg-muted"
             >
               Manage engines
             </Link>
             <Link
-              href="/tools/extension-catalog"
+              href="/extensions/catalog"
               className="inline-flex items-center rounded-md border px-4 py-2 font-medium hover:bg-muted"
             >
               Extension catalog
@@ -158,7 +158,7 @@ export default function Home() {
           {shown === 0 && (
             <p className="text-muted-foreground">
               No model matches “{query}”. More engines are in the{" "}
-              <Link className="underline" href="/tools/extension-catalog">
+              <Link className="underline" href="/extensions/catalog">
                 extension catalog
               </Link>
               .

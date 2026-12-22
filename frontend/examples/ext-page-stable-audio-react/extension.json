@@ -31,7 +31,7 @@
       "method": "POST"
     },
     "download": {
-      "url": "/api/go-data/model-download",
+      "url": "/api/gradio/stable_audio_download",
       "method": "POST"
     }
   },

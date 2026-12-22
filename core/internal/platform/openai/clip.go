@@ -17,12 +17,18 @@ type Saved = saved
 // audiocpp and onnx save through it, cloud/minimax and the assistant through
 // SaveClipFields, so a change to the saved layout changes all of them.
 func SaveClip(root string, now time.Time, label, text, model, voice string, wav []byte) (Saved, float64, error) {
+	return SaveClipFrom("", root, now, label, text, model, voice, wav)
+}
+
+// SaveClipFrom is SaveClip for a generator whose page the label does not tell (an
+// audio.cpp studio): page is what the History card links back to.
+func SaveClipFrom(page, root string, now time.Time, label, text, model, voice string, wav []byte) (Saved, float64, error) {
 	w, err := parseWav(wav)
 	if err != nil {
 		return Saved{}, 0, err
 	}
 	s, err := saveGeneration(root, now, meta{Text: text, Endpoint: label, Model: model, Voice: voice,
-		Speed: 1, ResponseFormat: "wav", Label: label}, wav, w)
+		Speed: 1, ResponseFormat: "wav", Label: label, Page: page}, wav, w)
 	if err != nil {
 		return Saved{}, 0, err
 	}
@@ -41,6 +47,11 @@ type Field struct {
 // is the "_version" value ("" keeps 0.0.1). The label and the folder rules are
 // SaveClip's.
 func SaveClipFields(root string, now time.Time, label, text, version string, fields []Field, wav []byte) (Saved, float64, error) {
+	return SaveClipFieldsFrom("", root, now, label, text, version, fields, wav)
+}
+
+// SaveClipFieldsFrom is SaveClipFields with the History's page given, as SaveClipFrom.
+func SaveClipFieldsFrom(page, root string, now time.Time, label, text, version string, fields []Field, wav []byte) (Saved, float64, error) {
 	w, err := parseWav(wav)
 	if err != nil {
 		return Saved{}, 0, err
@@ -49,7 +60,7 @@ func SaveClipFields(root string, now time.Time, label, text, version string, fie
 	for _, f := range fields {
 		of = append(of, kv{f.Key, f.Value})
 	}
-	s, err := saveGeneration(root, now, meta{Text: text, Label: label, Version: version, Fields: of}, wav, w)
+	s, err := saveGeneration(root, now, meta{Text: text, Label: label, Version: version, Fields: of, Page: page}, wav, w)
 	if err != nil {
 		return Saved{}, 0, err
 	}

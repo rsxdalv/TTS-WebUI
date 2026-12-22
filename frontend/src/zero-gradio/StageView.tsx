@@ -4,7 +4,7 @@ import { AppWindowIcon, ChevronRightIcon, CodeIcon, CopyIcon, LockIcon, NetworkI
 import { Button } from "../components/ui/button";
 import { HelpTip } from "../components/HelpTip";
 import { Engine } from "./engine";
-import { Page, StatusBar, WireLog } from "./Renderer";
+import { Page, StatusBar, WireLog } from "./ConfigRenderer";
 import { errorText, goSendJson } from "../functions/goData";
 import { Backend, EngineDef, STAGES, StageId, defaultBase, saveBase, stageHref, stageTitle } from "./registry";
 import type { BackendState } from "./useBackend";
@@ -217,11 +217,16 @@ export const Rendered = ({ base }: { base: string }) => {
     let live = true;
     setError("");
     engine.load().then(
-      () => live && setLoaded(engine),
+      () => {
+        if (!live) return;
+        setLoaded(engine);
+        engine.start(); // the page is open: its load events run and its timers tick
+      },
       (e) => live && setError(String(e?.message ?? e))
     );
     return () => {
       live = false;
+      engine.stop();
     };
   }, [engine]);
   if (error) return <div className="p-3 text-sm text-red-600">{error}</div>;

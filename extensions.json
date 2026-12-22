@@ -62,6 +62,8 @@
                 "recommended": true,
                 "name": "MMS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mms@main",
+                "python": "3.13",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "MMS (Massively Multilingual Speech) is a text-to-speech model supporting over 1000 languages",
                 "extension_type": "interface",
                 "extension_class": "text-to-speech",
@@ -97,6 +99,7 @@
                 "package_name": "tts_webui_extension.chatterbox",
                 "name": "Chatterbox",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.chatterbox@main",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "Chatterbox, Resemble AI's first production-grade open source TTS model",
                 "extension_type": "interface",
                 "extension_class": "text-to-speech",
@@ -114,6 +117,7 @@
                 "package_name": "tts_webui_extension.kokoro",
                 "name": "Kokoro",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kokoro@main",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "Kokoro: A small, fast, and high-quality TTS model",
                 "extension_type": "interface",
                 "extension_class": "text-to-speech",
@@ -176,8 +180,7 @@
             },
             {
                 "package_name": "tts_webui_extension.cosyvoice",
-                "name": "CosyVoice",
-                "tags": ["unstable"],
+                "name": "CosyVoice [Unstable]",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.cosyvoice@main",
                 "description": "CosyVoice: High-quality text-to-speech synthesis.",
                 "extension_type": "interface",
@@ -270,6 +273,8 @@
                 "package_name": "tts_webui_extension.openvoice_v2",
                 "name": "OpenVoice V2",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.openvoice_v2@main",
+                "python": "3.13",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "OpenVoice: A versatile instant voice cloning approach",
                 "extension_type": "interface",
                 "extension_class": "text-to-speech",
@@ -285,6 +290,7 @@
                 "package_name": "tts_webui_extension.piper_tts",
                 "name": "Piper TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.piper_tts@main",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "Piper TTS is a text-to-speech model by rsxdalv",
                 "extension_type": "interface",
                 "extension_class": "text-to-speech",
@@ -294,12 +300,12 @@
                 "website": "https://github.com/rhasspy/piper",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.piper_tts",
                 "extension_platform_version": "0.0.1",
-                "proxy": "native"
+                "proxy": "native",
+                "openai_model": "piper-tts"
             },
             {
                 "package_name": "tts_webui_extension.higgs_v2",
-                "name": "Higgs V2",
-                "tags": ["early-access"],
+                "name": "Higgs V2 (Early Access)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.higgs_v2@main",
                 "description": "Higgs V2",
                 "extension_type": "interface",
@@ -316,8 +322,7 @@
             },
             {
                 "package_name": "tts_webui_extension.vibevoice",
-                "name": "VibeVoice",
-                "tags": ["early-access"],
+                "name": "VibeVoice (Early Access)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -329,6 +334,7 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
+                "openai_model": "vibevoice",
                 "validation": "unvalidated"
             },
             {
@@ -380,7 +386,7 @@
             },
             {
                 "package_name": "tts_webui_extension.vox_cpm",
-                "name": "VoxCPM",
+                "name": "VoxCPM (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vox_cpm@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -395,7 +401,7 @@
             },
             {
                 "package_name": "tts_webui_extension.fireredtts2",
-                "name": "FireRedTTS2",
+                "name": "FireRedTTS2 (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.fireredtts2@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -410,7 +416,7 @@
             },
             {
                 "package_name": "tts_webui_extension.megatts3",
-                "name": "MegaTTS3",
+                "name": "MegaTTS3 (Alpha)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.megatts3@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -422,13 +428,75 @@
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.kyutai_tts",
+                "name": "Kyutai TTS",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kyutai_tts@main",
+                "description": "Kyutai TTS 1.6B (English and French, dialogue between two voices) and 0.75B (English) through the moshi package, on CUDA or CPU. The voice is one of Kyutai's pre-computed voices: Kyutai did not release cloning from your own audio. Downloads about 4.1 GB (1.6B) or 1.9 GB (0.75B) on first use. Models CC BY 4.0; the voices carry their own licences (some non-commercial).",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Kyutai",
+                "extension_author": "rsxdalv",
+                "license": "CC BY 4.0 (models); voices: see the README",
+                "website": "https://github.com/kyutai-labs/delayed-streams-modeling",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kyutai_tts",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "kyutai-tts",
+                "overrides": [
+                    "torch>=2.2"
+                ],
+                "env": {
+                    "NO_TORCH_COMPILE": "1"
+                }
             }
         ],
         "audio-music-generation": [
             {
+                "package_name": "tts_webui_extension.ace_music_flash",
+                "recommended": true,
+                "name": "ACE Music v1 Flash",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ace_music_flash@main",
+                "description": "ACE Music v1 Flash: full songs with lyrics on your own machine (MLX on Apple silicon, vLLM on NVIDIA, 8 GB VRAM is enough). Installs and drives the upstream acemusic service.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "ACE Music",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); ACE Music v1 Flash Community License (weights)",
+                "website": "https://github.com/ACE-Music/ACE-Music-V1-Flash",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ace_music_flash",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "python": "3.13",
+                "torch_by_gpu": {
+                    "NVIDIA GPU": "cu130",
+                    "CPU": "cpu214"
+                },
+                "requirements_by_gpu": {
+                    "NVIDIA GPU|linux": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch,vllm]",
+                        "vllm==0.34.0"
+                    ],
+                    "NVIDIA GPU|windows": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch]",
+                        "https://github.com/aivrar/vllm-windows-build/releases/download/v0.33.0-win-cu130/vllm-0.33.0-cp313-cp313-win_amd64.whl",
+                        "triton-windows==3.8.0.post29"
+                    ],
+                    "Apple M Series Chip": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[mlx]"
+                    ],
+                    "CPU": [
+                        "git+https://github.com/ACE-Music/ACE-Music-V1-Flash@54cc0996633b726a1d01c7cec9e05816ef9b758e#egg=acemusic[pytorch]"
+                    ]
+                },
+                "validation": "unvalidated"
+            },
+            {
                 "package_name": "tts_webui_extension.ace_step",
                 "name": "ACE-Step",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.ace_step@main",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "ACE-Step: A Step Towards Music Generation Foundation Model",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -460,7 +528,7 @@
             {
                 "package_name": "tts_webui_extension.tangoflux",
                 "name": "TangoFlux",
-                "requirements": "engine-repos/tts_webui_extension.tangoflux",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tangoflux@main torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match",
                 "description": "TangoFlux makes 44.1 kHz stereo sound effects and soundscapes (1 to 30 s) from text. Weights are for non-commercial research use only (Stability AI Community License, academic-only data).",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -473,9 +541,24 @@
                 "proxy": "native"
             },
             {
+                "package_name": "tts_webui_extension.magenta_rt3",
+                "name": "Magenta RealTime 3",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.magenta_rt3@main",
+                "description": "Google's Magenta RealTime 3 as text-prompt music (48 kHz stereo, mostly instrumental) on JAX: Linux and WSL, CPU or NVIDIA GPU. Cannot play along with a track (use the audio.cpp build for that). About 11 GB of weights; on a CPU it needs about 11.5 GiB of free RAM and runs 30 to 40 times slower than real time. Weights CC-BY-4.0.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Google DeepMind",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); weights CC-BY-4.0",
+                "website": "https://huggingface.co/google/magenta-realtime-3",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.magenta_rt3",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native"
+            },
+            {
                 "package_name": "tts_webui_extension.mmaudio",
                 "name": "MMAudio",
-                "requirements": "engine-repos/tts_webui_extension.mmaudio",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mmaudio@main",
                 "description": "MMAudio makes sound effects from a text description (a video input is not built yet). The weights are CC BY-NC 4.0: non-commercial use only.",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -483,7 +566,7 @@
                 "extension_author": "rsxdalv",
                 "license": "MIT code, CC BY-NC 4.0 weights",
                 "website": "https://github.com/hkchengrex/MMAudio",
-                "extension_website": "https://github.com/hkchengrex/MMAudio",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mmaudio",
                 "extension_platform_version": "0.0.2",
                 "proxy": "native"
             },
@@ -536,8 +619,7 @@
             },
             {
                 "package_name": "tts_webui_extension.audiocraft_mac",
-                "name": "MusicGen",
-                "tags": ["mac"],
+                "name": "MusicGen (Mac)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audiocraft_mac@main",
                 "description": "MusicGen allows generating music from text",
                 "extension_type": "interface",
@@ -552,7 +634,7 @@
             },
             {
                 "package_name": "tts_webui_extension.songbloom",
-                "name": "Songbloom",
+                "name": "Songbloom (Beta)",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.songbloom@main",
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
@@ -568,10 +650,28 @@
         ],
         "audio-conversion": [
             {
+                "package_name": "tts_webui_onnx.basic_pitch",
+                "name": "Basic Pitch (audio to MIDI)",
+                "tags": ["onnx", "no-python"],
+                "requirements": "builtin",
+                "description": "Spotify's Basic Pitch turns a recording of singing or an instrument into a MIDI file with pitch bends, on the CPU. No Python or torch: a 230 KB model, checked against its checksum, runs on the ONNX Runtime that comes with the onnx platform. Run it on the Analyze audio (ONNX) page. Windows only.",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "Spotify",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://github.com/spotify/basic-pitch",
+                "extension_website": "https://github.com/rsxdalv/TTS-WebUI",
+                "extension_platform_version": "0.0.1",
+                "requires": ["onnx"],
+                "react_page": "/onnx-analyze"
+            },
+            {
                 "package_name": "tts_webui_extension.vocos",
                 "recommended": true,
                 "name": "Vocos",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vocos@main",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "Vocos is a neural audio codec for high-quality audio compression and reconstruction",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -606,6 +706,8 @@
                 "recommended": true,
                 "name": "Demucs",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.demucs@main",
+                "python": "3.13",
+                "torch_by_gpu": {"NVIDIA GPU": "cu130", "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214", "CPU": "cpu214"},
                 "description": "Demucs is a music source separation model that can separate drums, bass, vocals, and other instruments",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -621,7 +723,8 @@
             {
                 "package_name": "tts_webui_extension.audio_separator",
                 "name": "Audio Separator",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audio_separator@main transformers",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.audio_separator@main",
+                "extra_requirements": ["transformers"],
                 "description": "Audio Separator allows separating audio files into multiple audio files.",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -630,6 +733,22 @@
                 "license": "MIT",
                 "website": "https://github.com/nomadkaraoke/python-audio-separator",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audio_separator",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "validation": "unvalidated"
+            },
+            {
+                "package_name": "tts_webui_extension.karafan",
+                "name": "KaraFan",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.karafan@main",
+                "description": "KaraFan separates a song into vocals and music (clean vocals for training data)",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "Captain FLAM & Jarredou",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/Captain-FLAM/KaraFan",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.karafan",
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "validation": "unvalidated"
@@ -669,7 +788,8 @@
             {
                 "package_name": "tts_webui_extension.pyrnnoise",
                 "name": "PyRNNoise",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.pyrnnoise@main librosa",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.pyrnnoise@main",
+                "extra_requirements": ["librosa"],
                 "description": "A template extension for TTS Generation WebUI",
                 "extension_type": "interface",
                 "extension_class": "audio-conversion",
@@ -681,6 +801,21 @@
                 "extension_platform_version": "0.0.1",
                 "proxy": "native",
                 "validation": "unvalidated"
+            },
+            {
+                "package_name": "tts_webui_extension.playdiffusion",
+                "name": "PlayDiffusion",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.playdiffusion@main --extra-index-url=https://download.pytorch.org/whl/cpu --extra-index-url=https://fair.pkg.atmeta.com/fairseq2/whl/pt2.6.0/cpu --index-strategy=unsafe-best-match",
+                "description": "PlayDiffusion speech editing: change words in a recording of up to 15 s and keep the voice and the rest. English only. Runs on CPU (CPU torch 2.6.0, own venv) in about 6 to 8 GiB of RAM, about 3 minutes for an 11 s clip on 4 cores; the first run downloads 10.3 GB of weights. Linux and macOS only (fairseq2n has no Windows build). Upstream has had no commits since October 2025.",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "PlayAI",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://github.com/playht/PlayDiffusion",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.playdiffusion",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             }
         ],
         "outputs": [],
@@ -701,8 +836,28 @@
                 "react_page": "/settings/openai-tts-api"
             },
             {
+                "package_name": "tts_webui_extension.srt_tools",
+                "name": "SRT Tools",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.srt_tools@main",
+                "description": "Turn multiple SRT subtitle files into speech, one audio file per SRT.",
+                "extension_type": "interface",
+                "extension_class": "tools",
+                "author": "rsxdalv",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/rsxdalv/tts_webui_extension.srt_tools",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.srt_tools",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "torch_by_gpu": {
+                    "NVIDIA GPU": "cu130",
+                    "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)": "cu126-torch214",
+                    "CPU": "cpu214"
+                }
+            },
+            {
                 "package_name": "tts_webui_extension.xtts_ft_demo",
-                "name": "XTTS Fine-tuning",
+                "name": "XTTS Fine-tuning Demo",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.xtts_ft_demo@main",
                 "description": "XTTS fine-tuning demo",
                 "extension_type": "interface",
@@ -728,7 +883,8 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_platform_version": "0.0.1",
-                "react_page": "/extensions/huggingface_cache_manager"
+                "react_page": "/extensions/huggingface_cache_manager",
+                "hidden": true
             }
         ],
         "conversational-ai": [
@@ -782,6 +938,38 @@
                 "proxy": "native",
                 "openai_stt": "whisper_transcribe_detailed",
                 "openai_stt_default": "openai/whisper-tiny.en"
+            },
+            {
+                "package_name": "tts_webui_extension.kitten_asr",
+                "name": "Kitten-ASR",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_asr@main",
+                "description": "Kitten-ASR speech-to-text through KittenML's kittenml package (PyTorch, CPU or CUDA). The enhanced models return the words with emotion, delivery, emphasis and accent tags. Small Enhanced is Apache-2.0; Tiny and Medium Enhanced state no licence.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); models: see the README",
+                "website": "https://github.com/KittenML/KittenTTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_asr",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_onnx.kitten_asr_small_enhanced",
+                "name": "Kitten-ASR Small Enhanced (ONNX)",
+                "tags": ["onnx", "no-python"],
+                "requirements": "builtin",
+                "description": "Kitten-ASR Small Enhanced, int8 ONNX converted from KittenML's model (rsxdalv/kitten-asr-small-enhanced-onnx), run by the sherpa-onnx runtime on CPU. No Python, torch or venv: the onnx platform downloads a pinned runtime and the model (about 860 MB, 1 GB unpacked), both checked against their checksums. Returns the text with emotion, emphasis, pause and accent tags, for clips up to 30 s.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (as tagged by KittenML; converted by a third party)",
+                "website": "https://huggingface.co/rsxdalv/kitten-asr-small-enhanced-onnx",
+                "extension_website": "https://github.com/k2-fsa/sherpa-onnx",
+                "extension_platform_version": "0.0.1",
+                "requires": ["onnx"],
+                "react_page": "/onnx"
             }
         ],
         "audiocpp": [

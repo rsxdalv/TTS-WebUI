@@ -28,6 +28,9 @@ func (l *Launcher) handleDownload() http.Handler {
 			_ = json.NewDecoder(r.Body).Decode(&req)
 		}
 		url := req.URL
+		// A release binary has the files already, so it writes its own out again
+		// rather than fetching the zip, whose launcher is another build.
+		fromBundle := url == "" && l.opts.bundle != nil
 		if url == "" {
 			url = archiveURL()
 		}
@@ -39,7 +42,13 @@ func (l *Launcher) handleDownload() http.Handler {
 		destDir := l.root.Dir()
 
 		go func() {
-			if err := downloadAndExtract(context.Background(), url, destDir, lg); err != nil {
+			var err error
+			if fromBundle {
+				err = l.extractBundle(context.Background(), lg)
+			} else {
+				err = downloadAndExtract(context.Background(), url, destDir, lg)
+			}
+			if err != nil {
 				lg.AddLine(fmt.Sprintf("ERROR: %v", err))
 				lg.SetExit(1)
 			} else {

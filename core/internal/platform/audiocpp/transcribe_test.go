@@ -168,7 +168,7 @@ func TestEveryASRFamilyIsInstallable(t *testing.T) {
 			}
 		}
 	}
-	if len(families) != 37 {
-		t.Errorf("%d families transcribe, want 37", len(families))
+	if len(families) != 39 {
+		t.Errorf("%d families transcribe, want 39", len(families))
 	}
 }

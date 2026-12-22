@@ -11,6 +11,7 @@
     "Weights: research use only",
     "by declare-lab"
   ],
+  "embed": { "label": "TangoFlux demo (DeCLaRe Lab)", "src": "https://declare-lab-tangoflux.hf.space/" },
   "links": [
     {
       "kind": "demo",

@@ -33,7 +33,9 @@ export default function useLocalStorage<T>(
   key: string,
   initialValue: T,
   namespace = defaultNamespace,
-  extend = false
+  extend = false,
+  // fields of the value that are kept in memory and never written (a secret such as an access token)
+  neverStore?: readonly string[]
 ): [T, Dispatch<SetStateAction<T>>] {
   const [storedValue, setStoredValue] = useState(initialValue);
   // We will use this flag to trigger the reading from localStorage
@@ -77,13 +79,16 @@ export default function useLocalStorage<T>(
 
       try {
         if (typeof window !== "undefined") {
-          window.localStorage.setItem(prefixedKey, JSON.stringify(value));
+          window.localStorage.setItem(
+            prefixedKey,
+            JSON.stringify(value, neverStore && ((k, v) => (neverStore.includes(k) ? undefined : v)))
+          );
         }
       } catch (error) {
         console.log(error);
       }
     },
-    [firstLoadDone, prefixedKey]
+    [firstLoadDone, prefixedKey, neverStore]
   );
 
   const setValue: Dispatch<SetStateAction<T>> = useCallback(

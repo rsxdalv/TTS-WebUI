@@ -6,14 +6,15 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/audiocpp"
 )
 
 // The chain with no platform installed: the browser routes reach the control API,
-// the answers say what is missing, and nothing the browser sends can stop the
-// server or reach a route that is not claimed.
+// the answers say what is missing, and nothing the browser sends can reach a
+// route that is not claimed.
 func TestAudioCppRoutesAnswerWithNothingInstalled(t *testing.T) {
 	root := exportFixture(t)
 	pr, _ := paths.New(root)
@@ -53,14 +54,67 @@ func TestAudioCppRoutesAnswerWithNothingInstalled(t *testing.T) {
 	if c := call("POST", "/api/go-data/audiocpp/cancel", `{}`, jsonHdr, 200); !strings.Contains(c, `"cancelled":false`) {
 		t.Errorf("cancel: %s", c)
 	}
-	// A form post cannot reach the generate route (CSRF rule of the front door), and
-	// the server cannot be stopped or the platform changed from the browser.
-	call("POST", "/api/go-data/audiocpp/speech", `model=x`, map[string]string{"Content-Type": "application/x-www-form-urlencoded"}, 415)
-	for _, p := range []string{"/api/go-data/audiocpp/stop", "/api/go-data/audiocpp/install"} {
-		r := request(t, http.MethodPost, srv.URL+p, strings.NewReader(`{}`), jsonHdr)
+	// Eject: stopping a server that is not running is fine.
+	if s := call("POST", "/api/go-data/audiocpp/stop", `{}`, jsonHdr, 200); !strings.Contains(s, `"ok":true`) {
+		t.Errorf("stop: %s", s)
+	}
+	// A form post cannot reach the generate or stop routes (CSRF rule of the front
+	// door), and the platform cannot be installed from the browser.
+	form := map[string]string{"Content-Type": "application/x-www-form-urlencoded"}
+	call("POST", "/api/go-data/audiocpp/speech", `model=x`, form, 415)
+	call("POST", "/api/go-data/audiocpp/stop", `x=1`, form, 415)
+	r := request(t, http.MethodPost, srv.URL+"/api/go-data/audiocpp/install", strings.NewReader(`{}`), jsonHdr)
+	r.Body.Close()
+	if r.StatusCode == 200 {
+		t.Error("install answered 200")
+	}
+}
+
+// The eject button works on the normal port, for this computer; changing an
+// extension's settings stays on the control port.
+func TestEjectIsAllowedOnTheNormalPort(t *testing.T) {
+	f := newFakeCore(t)
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	h, err := NewHandler(Config{Root: exportFixture(t), Port: testPort, Routes: routes(t, "core-audiocpp,core-extension-manage"), Core: core, Privileged: PrivilegedBlocked, ControlPort: 7999})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	t.Cleanup(srv.Close)
+	for path, want := range map[string]int{
+		"/api/go-data/audiocpp/stop":                         200,
+		"/api/go-data/engines/tts_webui_extension.demo/stop": 200,
+		"/api/go-data/extension-config/disable":              403,
+	} {
+		r := request(t, http.MethodPost, srv.URL+path, strings.NewReader(`{}`), jsonHdr)
 		r.Body.Close()
-		if r.StatusCode == 200 {
-			t.Errorf("%s answered 200", p)
+		if r.StatusCode != want {
+			t.Errorf("%s: %d, want %d", path, r.StatusCode, want)
+		}
+	}
+}
+
+// A model run may take longer than other control API calls are given.
+func TestAudioCppRunsHaveNoTimeLimit(t *testing.T) {
+	was := coreTimeout
+	coreTimeout = 50 * time.Millisecond
+	t.Cleanup(func() { coreTimeout = was })
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(300 * time.Millisecond)
+		writeJSONStatus(w, http.StatusOK, map[string]bool{"ok": true})
+	}))
+	t.Cleanup(ctl.Close)
+	core := &Core{}
+	core.Set(ctl.URL, fakeToken)
+	h := newAudioCpp(core)
+	for path, want := range map[string]int{"speech": 200, "process": 200, "transcribe": 200, "cancel": 502} {
+		r := httptest.NewRequest(http.MethodPost, "/api/go-data/audiocpp/"+path, strings.NewReader(`{}`))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s: %d, want %d: %s", path, w.Code, want, w.Body)
 		}
 	}
 }

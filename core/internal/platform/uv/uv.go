@@ -243,10 +243,16 @@ func (p *Platform) Install(ctx context.Context, emit platform.Emit) error {
 	}
 	emit = lockedEmit(emit)
 	p.checkSameVolume(emit)
-	// Python (which uv downloads) and the tools (git, ffmpeg) have nothing to do
-	// with each other: they are fetched at the same time.
+	// Python (which uv downloads) and the tools (git, ffmpeg) are fetched at the same
+	// time: the downloads do not depend on each other. One step of a tool does: a
+	// .tar.xz (ffmpeg on Linux) is unpacked with this Python, so that unpack waits
+	// for the gate, which the Python task opens when it ends (pythongate.go). Without
+	// it a quick ffmpeg download failed the unpack, and the failure cancelled the
+	// Python install ("signal: killed").
+	ctx, gate := withPythonGate(ctx)
 	err := runParallel(ctx,
-		func(ctx context.Context) error {
+		func(ctx context.Context) (err error) {
+			defer func() { gate.finish(err) }()
 			emit(fmt.Sprintf("Installing Python %s into %s (uv downloads it)", PythonVersion, p.PythonDir()))
 			report(ctx, StepPython, platform.StepRunning, "uv downloads it (about 35 MB)")
 			if err := p.run(ctx, emit, "python", "install", PythonVersion, "--no-bin", "--no-registry"); err != nil {

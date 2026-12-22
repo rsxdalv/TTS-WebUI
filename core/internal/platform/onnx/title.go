@@ -105,8 +105,10 @@ func capitalize(s string) string {
 // familyBuilds: the families that are another build of a model the catalog has in Python, by the extension's
 // package. The sidebar puts such a model in that entry; the others are entries of their own.
 var familyBuilds = map[string]string{
-	"kitten": "tts_webui_extension.kitten_tts",
-	"piper":  "tts_webui_extension.piper_tts",
+	"kitten":     "tts_webui_extension.kitten_tts",
+	"piper":      "tts_webui_extension.piper_tts",
+	"asr-kitten": "tts_webui_extension.kitten_asr",
+	"whisper":    "tts_webui_extension.whisper",
 }
 
 func buildOf(m Model) string { return familyBuilds[FamilyOf(m)] }

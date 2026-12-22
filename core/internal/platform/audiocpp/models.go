@@ -1,6 +1,7 @@
 package audiocpp
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
@@ -97,6 +98,9 @@ type Model struct {
 	// Options are the request options of a model, from its spec: a request may carry only
 	// these, with the type and range they say.
 	Options []Option
+	// Engine is the first audio.cpp release that has the model's family, "" when every
+	// release the app pins does (magenta.go).
+	Engine string
 }
 
 // Option is one request option of a model (duration_sec, seed, num_steps, instruct ...),
@@ -123,8 +127,13 @@ func (m Model) task() string {
 // serverTask is the task name audio.cpp's server.json wants: sound effects and music are
 // both its "gen" route (docs/models/moss_soundeffect.md: "Task sfx (gen route)",
 // stable_audio.md: "--task gen"); speech is "tts"; voice conversion and separation are
-// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc").
+// "vc" and "sep" (server README: {"task":"sep"}, tone_color_vc.md: "task":"vc"). SoulX-Singer's
+// conversion is a voice conversion to the app and "svc" to the server (soulx_singer.md:
+// "--task svc"; its other task, singing synthesis, the app does not run).
 func (m Model) serverTask() string {
+	if m.Family == "soulx_singer" && m.task() == "vc" {
+		return "svc"
+	}
 	switch m.task() {
 	case "tts", "vc", "sep", "asr":
 		return m.task()
@@ -146,7 +155,7 @@ func (m Model) sessionOptions(backend string) map[string]any {
 	// one. The option is named after the family (src/community_models/parakeet_tdt/session.cpp;
 	// not run).
 	switch m.Family {
-	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3":
+	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3", "fluid_speech":
 		return map[string]any{m.Family + ".offline_mode": "auto"}
 	}
 	return nil
@@ -169,6 +178,7 @@ const hf = "https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/047ec541cc3f
 // one replaces. The sizes and sha256 are the ones Hugging Face lists for each file (the LFS
 // object id is the sha256).
 var handModels = []Model{
+	magentaRT3,
 	{
 		Package:      "audiocpp_pocket_tts_en",
 		ID:           "pocket-tts-en",
@@ -293,4 +303,14 @@ func (m Model) HasVoice(v string) bool {
 		}
 	}
 	return false
+}
+
+// studioPage is the app's page for one model, which a saved clip's History card links to
+// (frontend audiocpp-ui: /audiocpp-ui/<family>). A model without a family leaves the link
+// to the label's page (openai.SaveClipFrom).
+func studioPage(m Model) string {
+	if m.Family == "" {
+		return ""
+	}
+	return "/audiocpp-ui/" + url.PathEscape(m.Family) + "?model=" + url.QueryEscape(m.ID)
 }

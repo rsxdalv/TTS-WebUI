@@ -458,7 +458,8 @@ export function compile(root: Node, opts: CompileOptions = {}): CompileResult {
     if (spec.group === "input" && typeof props.bind === "string") {
       const want = bindShape[type];
       const init = initialOf(props.bind);
-      if (want && init !== undefined && typeof init !== want) {
+      // a NumberInput may start empty (null): an empty number box, as Gradio's own number field starts when it has no value
+      if (want && init !== undefined && typeof init !== want && !(type === "NumberInput" && init === null)) {
         error(`${path} (bind)`, `'${props.bind}' starts as ${JSON.stringify(init)}, but <${type}> needs ${want === "number" ? "a number" : want === "string" ? "text" : "true or false"}`);
       }
       if (want && init === undefined && !props.bind.includes(".")) error(`${path} (bind)`, `'${props.bind}' has no initial value in <EnginePage state>`);

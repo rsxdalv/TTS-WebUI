@@ -3,11 +3,12 @@ package audioenc
 import (
 	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/json"
 	"errors"
 	"io"
 	"net"
 	"net/http"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -50,12 +51,6 @@ func Handler(opts Options) http.Handler {
 
 type handler struct{ opts Options }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func (h *handler) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -71,38 +66,38 @@ func (h *handler) authorized(r *http.Request) bool {
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !h.authorized(r) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	if r.URL.Path != Prefix+"encode" {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
+		httpjson.Error(w, http.StatusMethodNotAllowed, "POST only")
 		return
 	}
 	for k := range r.URL.Query() {
 		if k != "format" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "unknown parameter " + k})
+			httpjson.Error(w, http.StatusBadRequest, "unknown parameter "+k)
 			return
 		}
 	}
 	f, err := ParseFormat(r.URL.Query().Get("format"))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		httpjson.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {
-		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "the WAV is too large"})
+		httpjson.Error(w, http.StatusRequestEntityTooLarge, "the WAV is too large")
 		return
 	}
 	var out []byte
 	if f.External() {
 		if len(body) < 12 || string(body[0:4]) != "RIFF" || string(body[8:12]) != "WAVE" {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "audioenc: not a WAV file"})
+			httpjson.Error(w, http.StatusBadRequest, "audioenc: not a WAV file")
 			return
 		}
 		exe := ""
@@ -117,18 +112,18 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			} else {
 				h.opts.Logf("audioenc: %s: %v", f, err)
 			}
-			writeJSON(w, code, map[string]string{"error": err.Error()})
+			httpjson.Error(w, code, err.Error())
 			return
 		}
 	} else {
 		a, err := DecodeWAV(body)
 		if err != nil {
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			httpjson.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		if out, err = Encode(f, a); err != nil {
 			h.opts.Logf("audioenc: %s: %v", f, err)
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+			httpjson.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
 	}

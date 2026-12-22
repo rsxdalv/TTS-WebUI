@@ -3,6 +3,7 @@ import { ExternalLinkIcon, MenuIcon, SettingsIcon } from "lucide-react";
 import { openSettings } from "./settings/SettingsDialog";
 import { SearchTrigger } from "./menu/CommandPalette";
 import { openSidebarDrawer } from "./menu/sidebarState";
+import { VersionTag } from "./menu/VersionTag";
 import Link from "@/shims/link";
 import { GradioTab, useGradioTabs } from "../functions/gradioTabs";
 import { mergedGroups, splitInstalled, submenuOf, type MergedEntry, type MergedGroup } from "../functions/merged";
@@ -25,6 +26,8 @@ export type Route = {
   /** Status of the entry ("unstable", "early-access", "planned"): shown as a badge. */
   tags?: string[];
   subroutes?: Route[];
+  /** Links elsewhere in the menu that are more exact than this one (/page?model=x of /page): on them, this one is not highlighted. */
+  yieldsTo?: string[];
 };
 
 export const routes: Route[] = [
@@ -44,7 +47,14 @@ export const routes: Route[] = [
   {
     href: "/speech-to-text",
     text: "Speech-to-Text",
-    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged),
+    // which puts these pages after the installed models.
+    subroutes: [
+      // the ONNX models that are not speech: audio to text, to segments and labels; text to text
+      { href: "/onnx-transcribe", text: "Transcribe (ONNX)" },
+      { href: "/onnx-analyze", text: "Analyze audio (ONNX)" },
+      { href: "/onnx-punctuate", text: "Punctuate (ONNX)" },
+    ],
   },
   {
     href: "/audio-music-generation",
@@ -54,7 +64,12 @@ export const routes: Route[] = [
   {
     href: "/audio-conversion",
     text: "Audio Conversion",
-    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged).
+    // The merged list of the group (installed first, the rest behind More…): added by useMenuRoutes (withMerged),
+    // which puts these pages after the installed models.
+    subroutes: [
+      // audio in, audio out with the ONNX models: noise removal and stem separation
+      { href: "/onnx-process", text: "Enhance and separate (ONNX)" },
+    ],
   },
   {
     href: "/conversational-ai",
@@ -94,31 +109,31 @@ export const routes: Route[] = [
   {
     // What extends the app: the engines and extensions installed (control port for the installer), the catalogs to
     // find more (the searchers), and the add-on pages. An extension page can name this group to be listed here.
-    href: "/engines",
+    href: "/extensions/engines",
     text: "Extensions",
     subroutes: [
       // the engines by what runs the models: Python (the extensions in their own venv: open one to start, stop or
       // manage it) and the ones with no Python, which the OpenAI-style endpoints, ONNX and audio.cpp platforms have
       // (their models open from there)
       {
-        href: "/engines",
+        href: "/extensions/engines",
         text: "Engines",
         subroutes: [
           { href: "/python", text: "Python" },
           { href: "/openai", text: "OpenAI" },
           { href: "/onnx", text: "ONNX" },
           { href: "/audiocpp", text: "audio.cpp" },
+          { href: "/add-ons", text: "Add-ons" },
         ],
       },
-      // Install / update / uninstall extensions by platform, and the add-ons (control port only for installing).
-      { href: "/tools/installed", text: "Installed" },
+      // The one catalog: find, install and manage extensions, models and add-ons (Installed is a filter on it), and
+      // add from JSON.
+      { href: "/extensions/catalog", text: "Catalog" },
       // What they run on: the platforms, the system checks and their disk (control port only).
-      { href: "/tools/platforms", text: "Platforms" },
-      // The online catalog, and Add from JSON (a section of the same page).
-      { href: "/tools/extension-catalog", text: "Catalog" },
+      { href: "/extensions/platforms", text: "Platforms" },
       // Live search of the model releases, installing from the result: sherpa-onnx (the app's own catalog) and audio.cpp.
-      { href: "/onnx-search", text: "Onnx searcher" },
-      { href: "/audiocpp-search", text: "audio.cpp searcher" },
+      { href: "/extensions/onnx-search", text: "Onnx searcher" },
+      { href: "/extensions/audiocpp-search", text: "audio.cpp searcher" },
     ],
   },
   {
@@ -129,6 +144,8 @@ export const routes: Route[] = [
       { href: "/chains", text: "Chains" },
       // Lightweight multitrack editor: edit, record, mix, save to History.
       { href: "/tools/daw", text: "DAW" },
+      // SoundFont instruments and a Tone.js synth: notes or MIDI in, audio out.
+      { href: "/tools/synth", text: "Synth" },
       // audio in, audio out with the audio.cpp models: voice conversion and stem separation
       { href: "/audiocpp-process", text: "Convert and separate" },
       { href: "/tools/model-downloader", text: "Model Downloader" },
@@ -153,8 +170,8 @@ export const routes: Route[] = [
 ];
 
 /**
- * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, the rest
- * behind its own "More…". A model with more than one way to open it (variants, an About
+ * The merged content of a group, as menu entries: what is installed (and what needs no engine) first, then the
+ * group's own pages (`pages`), the rest behind its own "More…". A model with more than one way to open it (variants, an About
  * page) is a submenu of its own, named runtime first ("Python · React page", "Python · Gradio tab", ...); an
  * engine with only its Gradio tab opens it directly.
  */
@@ -163,7 +180,8 @@ const mergedGroupRoutes = (
   installed: Record<string, boolean> | null,
   audioCpp: AudioCppModel[] | null,
   onnx: OnnxEngine[] | null,
-  moreHref: string
+  moreHref: string,
+  pages: Route[]
 ): Route[] => {
   const link = (e: MergedEntry): Route => ({
     href: e.href,
@@ -172,8 +190,11 @@ const mergedGroupRoutes = (
     ...(submenuOf(e).length > 0 ? { subroutes: submenuOf(e) } : {}),
   });
   const { here, more } = splitInstalled(g.entries, installed, audioCpp, onnx);
+  // a model's link to one of the pages (/onnx-transcribe?model=x) takes the highlight from the page's own link
+  const modelHrefs = g.entries.flatMap((e) => [e.href, ...e.variants.map((v) => v.href)]);
   return [
     ...here.map(link),
+    ...pages.map((p) => ({ ...p, yieldsTo: modelHrefs.filter((h) => h.startsWith(`${p.href}?`)) })),
     ...(more.length > 0 ? [{ href: moreHref, text: "More…", subroutes: more.map(link) }] : []),
   ];
 };
@@ -201,7 +222,7 @@ const withMerged = (
   const groups = mergedGroups(tabs, audioCpp, onnx);
   return routes.map((r) => {
     const g = MERGED_GROUP_HREFS.includes(r.href) ? groups.find((x) => `/${x.id}` === r.href) : undefined;
-    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`) } : r;
+    return g ? { ...r, subroutes: mergedGroupRoutes(g, installed, audioCpp, onnx, `${r.href}#more`, r.subroutes ?? []) } : r;
   });
 };
 
@@ -255,10 +276,16 @@ const SlimBar = () => (
     >
       <MenuIcon className="h-4 w-4" />
     </button>
-    <Link href="/" className="whitespace-nowrap text-xl font-bold">
-      TTS WebUI
-    </Link>
-    <SearchTrigger className="max-w-xs" />
+    <span className="flex shrink-0 items-baseline gap-1.5">
+      <Link href="/" className="whitespace-nowrap text-xl font-bold">
+        TTS WebUI
+      </Link>
+      {/* a phone has no room for it beside the search button; the sidebar drawer shows it */}
+      <span className="max-[479px]:hidden">
+        <VersionTag />
+      </span>
+    </span>
+    <SearchTrigger className="min-w-0 max-w-xs flex-1" />
     <div className="ml-auto flex items-center gap-2">
       <button
         type="button"

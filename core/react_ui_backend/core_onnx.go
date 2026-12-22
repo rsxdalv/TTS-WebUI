@@ -17,8 +17,13 @@ func init() {
 		Patterns: []string{
 			"GET /api/go-data/onnx/engines",
 			"POST /api/go-data/onnx/speech",
+			"POST /api/go-data/onnx/transcribe",
+			"POST /api/go-data/onnx/process",
+			"POST /api/go-data/onnx/analyze",
+			"POST /api/go-data/onnx/punctuate",
 			"POST /api/go-data/onnx/install",
 			"POST /api/go-data/onnx/uninstall",
+			"POST /api/go-data/onnx/install-pinned",
 			"POST /api/go-data/onnx/uninstall-runtime",
 			"POST /api/go-data/onnx/restore-runtime",
 			// the live model catalog of the onnx platform (models, model, pin, files, facets)
@@ -28,7 +33,7 @@ func init() {
 		// An install can put a program on the machine (the engine it needs), so it is
 		// done on the control port only; removing a model deletes files of this app's
 		// own folder, like the other local-only actions.
-		Privileged: []string{"POST /api/go-data/onnx/install", "POST /api/go-data/onnx/restore-runtime"},
+		Privileged: []string{"POST /api/go-data/onnx/install", "POST /api/go-data/onnx/install-pinned", "POST /api/go-data/onnx/restore-runtime"},
 		// The catalog's reads are public data; its refresh makes the server ask GitHub and
 		// Hugging Face again, so it is for this computer only.
 		LocalOnly: []string{"POST /api/go-data/onnx/uninstall", "POST /api/go-data/onnx/uninstall-runtime", "POST /api/go-data/onnx/catalog/refresh"},
@@ -36,12 +41,19 @@ func init() {
 	})
 }
 
-// onnxPaths maps a port 3000 route to the control API's.
+// onnxPaths maps a public UI route to the control API's.
 var onnxPaths = map[string]string{
 	"GET /api/go-data/onnx/engines":    "/api/onnx/engines",
 	"POST /api/go-data/onnx/speech":    "/api/onnx/speech",
 	"POST /api/go-data/onnx/install":   "/api/onnx/install", // streams progress, one JSON object per line
 	"POST /api/go-data/onnx/uninstall": "/api/onnx/uninstall",
+	// the other shapes a model can have (platform/onnx, registry.go)
+	"POST /api/go-data/onnx/transcribe": "/api/onnx/transcribe",
+	"POST /api/go-data/onnx/process":    "/api/onnx/process",
+	"POST /api/go-data/onnx/analyze":    "/api/onnx/analyze",
+	"POST /api/go-data/onnx/punctuate":  "/api/onnx/punctuate",
+	// downloads a removed pinned model again (streams progress, one JSON object per line)
+	"POST /api/go-data/onnx/install-pinned": "/api/onnx/install-pinned",
 	// removes the runtime and keeps the models (Settings > Storage)
 	"POST /api/go-data/onnx/uninstall-runtime": "/api/onnx/uninstall-runtime",
 	// downloads the removed runtime again (streams progress, one JSON object per line)
@@ -51,7 +63,12 @@ var onnxPaths = map[string]string{
 const (
 	onnxCatalogFront = "/api/go-data/onnx/catalog/"
 	onnxCatalogCore  = "/api/onnx/catalog/"
+	// onnxRunBody is the platform's MaxRunBody: a 48 MiB clip as base64 and a little more.
+	onnxRunBody = 65 << 20
 )
+
+// onnxRunPaths are the control routes whose bodies carry audio.
+var onnxRunPaths = map[string]bool{"/api/onnx/speech": true, "/api/onnx/transcribe": true, "/api/onnx/process": true, "/api/onnx/analyze": true}
 
 func newONNX(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -75,7 +92,11 @@ func newONNX(core *Core) http.Handler {
 			if !requireJSON(w, r) {
 				return
 			}
-			b, ok := readBody(w, r)
+			limit := int64(maxCoreBody)
+			if onnxRunPaths[path] {
+				limit = onnxRunBody
+			}
+			b, ok := readBodyLimit(w, r, limit)
 			if !ok {
 				return
 			}

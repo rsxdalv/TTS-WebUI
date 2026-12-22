@@ -14,6 +14,7 @@ import {
 import { Template } from "../components/Template";
 import { type AboutKind, type AboutLink, FAMILIES } from "../data/families";
 import { fetchAbout } from "../about/library";
+import { SpaceDemo } from "../about/SpaceDemo";
 import type { AboutBody } from "../about/schema";
 import { cn } from "../lib/utils";
 
@@ -111,7 +112,7 @@ const ModelAbout = () => {
       </Template>
     );
   }
-  const { tagline, summary, facts, links, caution } = about;
+  const { tagline, summary, facts, links, caution, embed } = about;
   return (
     <Template title={`About ${family.title}`}>
       <div className="flex w-full max-w-4xl flex-col gap-8 p-4 pb-10">
@@ -133,7 +134,8 @@ const ModelAbout = () => {
 
         {SECTIONS.map((s) => {
           const inSection = links.filter((l) => s.kinds.includes(l.kind));
-          if (!inSection.length) return null;
+          const demo = s.kinds[0] === "demo" ? embed : undefined;
+          if (!inSection.length && !demo) return null;
           return (
             <section key={s.kinds[0]} className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{s.title(inSection)}</h2>
@@ -142,6 +144,7 @@ const ModelAbout = () => {
                   <LinkCard key={l.href} link={l} />
                 ))}
               </div>
+              {demo && <SpaceDemo key={demo.src} embed={demo} />}
             </section>
           );
         })}

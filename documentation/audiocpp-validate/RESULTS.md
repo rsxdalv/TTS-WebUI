@@ -22,9 +22,9 @@ Nobody has listened to anything, and neither quality nor speed was judged.
 **Every installable model has its own studio page** at `/audiocpp-ui/<family>` (112 models, 108 families, none missing).
 What that does not mean:
 
-- The studios were checked in a browser against faked server answers only. These runs called the app's Go code, not the pages, so no studio has been used with a real model.
-- Speech-to-text transcripts stay in the browser; they are not saved to History. Limits are in `documentation/audiocpp-studios/stt.md`.
-- A run is cut off at 10 minutes (LAB-175).
+- The studios were checked in a browser against faked server answers only. These runs called the app's Go code, not the pages. Since then, five studios have been run with real models (LAB-191).
+- Speech-to-text transcripts stay in the browser; they are not saved to History. Limits are in `documentation/archive/audiocpp-studios/stt.md`.
+- A run was cut off at 10 minutes; fixed since (5b409886).
 - One runner's note says there is no speech-to-text screen. That is wrong: its branch did not carry the pages.
 
 ## Changed because of this run (commit af8ec1f4)
@@ -41,7 +41,7 @@ The audio.cpp Go tests pass. None of the changed code has been run against a rea
 - **Too big for the 15 GB machine:** MOSS-TTS local, MOSS-TTSD, MOSS-TTS v1.5, DramaBox and Fish Drama3 failed for size; `minimax_h3` and `nemotron_transcribe` were not run for the same reason. Nothing to fix in the app.
 - **AuK and VibeASR** are no longer offered (the table below leaves them out). AuK: two companion files missing, and no CPU support. VibeASR: its published files do not load (dede6b71).
 - **MOSS SoundEffect:** nearly silent at 2 steps; not listened to.
-- **SAMSONE** belongs to the speech-to-text work (`documentation/audiocpp-studios/stt.md`, LAB-190).
+- **SAMSONE** belongs to the speech-to-text work (`documentation/archive/audiocpp-studios/stt.md`, LAB-190).
 
 ## How the run went
 

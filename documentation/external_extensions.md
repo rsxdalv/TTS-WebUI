@@ -104,12 +104,20 @@ Use `tabsInGroups` to organize tabs into named groups. The app will automaticall
 
 ### Merging Behavior
 
-When the application loads extensions, it will:
+The interface list is merged from three layers, the first entry per `package_name` winning:
 
-1. Load the main `extensions.json` file
-2. If `extensions.external.json` exists, load and merge it with the main file
-3. For lists (like `tabs` and `decorators`), extensions from the external file will be added to the main list. For dict-of-lists like `tabsInGroups`, groups are merged per key and items are de-duplicated by `package_name`.
-4. If an extension with the same `package_name` exists in both files, the one from the main file will be used (duplicates are avoided)
+1. `extensions.external.json` (your file, if it exists)
+2. the web catalog: the copy built into the exe (`core/internal/serverpy/extcatalog/catalogdata/`) or the one fetched from GitHub
+3. `extensions.json` in the project root
+
+So an entry in your file replaces the same package from the other two. Editing an entry of the root `extensions.json`
+that the web catalog also lists has no effect, except for the keys the app decides (`appFields` in
+`core/internal/serverpy/extcatalog/appfields.go`: `proxy`, `python`, `torch`, `env`, `openai_model`, `validation`,
+`react_page`, `extra_requirements` and the like), which the root file sets whichever layer the entry came from. A Go test
+(`TestAppListAgreesWithTheEmbeddedCatalog`) fails when an entry that is in the root file and in `catalogdata/` differs in
+any other key: change both. `"extra_requirements": ["librosa"]` lists packages an engine imports and does not declare;
+they are added to the entry's `requirements`. Within a file, `tabs` and the groups of `tabsInGroups` are read as one list.
+The code is `Store.Interface` in `catalog.go`.
 
 ### There is no Gradio host
 

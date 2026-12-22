@@ -52,9 +52,6 @@
 | ![react_1](./documentation/screenshots/react_ui%20(1).png) | ![react_2](./documentation/screenshots/react_ui%20(2).png) | ![react_3](./documentation/screenshots/react_ui%20(3).png) |
 | :-----------------------------------------: | :-----------------------------------------: | :-------------------------------: |
 
-| ![gradio_1](./documentation/screenshots/gradio%20(1).png) | ![gradio_2](./documentation/screenshots/gradio%20(2).png) | ![gradio_3](./documentation/screenshots/gradio%20(3).png) |
-| :-----------------------------------------: | :-----------------------------------------: | :-------------------------------: |
-
 <div align="center">
 
 ## Supported Models
@@ -96,15 +93,23 @@
 
 ## Installation
 
-### Using TTS WebUI Ignition (Recommended)
-TTS WebUI Ignition is the new installer and launcher for TTS WebUI.
+### Using winget (Windows, recommended)
 
-On Windows:
-```
-winget install TTS-WebUI.Ignition
+```powershell
+winget install tts-webui
 ```
 
-For other platforms, download the latest release from the [releases page](https://github.com/rsxdalv/tts-webui-ignition/releases/tag/release-v2.2.0) or build it from source using the instructions in the [repository](https://github.com/rsxdalv/tts-webui-ignition).
+Open a new terminal, then start it with the folder you want TTS WebUI installed in:
+
+```powershell
+tts-webui --root "$HOME\tts-webui"
+```
+
+The launcher page opens and downloads the app into that folder. Pass the same `--root` every time: without it, the files end up in winget's own `Links` folder.
+
+This replaces TTS WebUI Ignition. If you installed Ignition through winget, `winget upgrade TTS-WebUI.Ignition` moves you to `tts-webui`.
+
+For Linux and macOS, download the binary for your system from the [tts-webui release](https://github.com/rsxdalv/TTS-WebUI/releases/tag/core-v3.0.0), put it in the folder you want to install into, make it executable and run it.
 
 ### Using the zip
 
@@ -164,6 +169,28 @@ The container will take some time to generate the first output while models are 
 ```
 docker logs tts-webui
 ```
+
+#### Installing engines in Docker
+
+The image ships no engine. Installing one is done on the control port (7999), which listens inside the container only until you open it:
+
+1. Start the container once, then add this to `data/config/config.json` (keep the rest of the file):
+   ```json
+   "proxy": { "control_loopback_only": false }
+   ```
+2. In `docker-compose.yml`, uncomment `- 127.0.0.1:7999:7999`.
+3. Run `docker compose up -d --force-recreate` and open http://127.0.0.1:7999.
+
+The control port has no password and can install and run code. With this setting other containers on the same Docker network can reach it too, and with `network_mode: host` your whole network can, so leave it off in those setups.
+
+#### Updating, and what is kept
+
+```
+docker compose pull
+docker compose up -d
+```
+
+This recreates the container. `data/` (with `config.json`, `.env` and `.env.user` in `data/config/`), `outputs/` and `favorites/` are folders on your machine and stay. Installed engines, installed extensions and the Hugging Face download cache are inside the container and are removed with it, unless you uncomment the named volumes in `docker-compose.yml`.
 
 #### Building the image yourself
 If you wish to build your own docker container, you can use the included Dockerfile:
@@ -233,19 +260,15 @@ Internally, extensions are just python packages that are installed using pip. Mu
 
 For a curated list of community-created extensions, visit the [TTS WebUI Extension Catalog](https://rsxdalv.github.io/tts-webui-extension-catalog/). You can also find information on publishing your own extensions there.
 
-Updates need to be done manually by using the mini-control panel:
-
-![mini-control-panel](./documentation/screenshots/mini-control-panel.png)
+To update an installed extension, press Check update, then Update, on its entry on the Extensions page, and restart the app.
 
 
 ## Integrations
 
 ### Silly Tavern
 
-1. Update OpenAI TTS API extension to latest version
-2. Start the API and test it with Python Requests
- 
-   *(OpenAI client might not be installed thus the Test with Python OpenAI client might fail)*
+1. Install the engine you want to use (for example Kokoro) from the Extensions page. The OpenAI-compatible API itself is built in.
+2. Open Settings > OpenAI TTS API, press "Start the API" and check it with "Try it". Turn on "Start the API with the app" to keep it on. Without an API key it listens on this computer only.
 
 3. Once you can see the audio generates successfully, go to Silly Tavern, and add a new TTS API
    Default provider endpoint: `http://localhost:7778/v1/audio/speech`
@@ -255,13 +278,13 @@ Updates need to be done manually by using the mini-control panel:
 ### Text Generation WebUI (oobabooga/text-generation-webui)
 
 1. Install https://github.com/rsxdalv/text-to-tts-webui extension in text-generation-webui
-2. Start the API and test it with Python Requests
+2. Start the API in TTS WebUI (steps 1 and 2 above)
 3. Configure using the panel: ![oobaboooga-text-to-tts-webui](./documentation/screenshots/oobaboooga-text-to-tts-webui.png)
 
 ### OpenWebUI 
 
-1. Enable OpenAI API extension in TTS WebUI
-2. Start the API and test it with Python Requests
+1. Install an engine in TTS WebUI
+2. Start the API (steps 1 and 2 under Silly Tavern)
 3. Once you can see the audio generates successfully, go to OpenWebUI, and add a new TTS API
    Default provider endpoint: `http://localhost:7778/v1/audio/speech`
 4. Test it out!
@@ -269,7 +292,9 @@ Updates need to be done manually by using the mini-control panel:
 
 ### OpenAI Compatible APIs
 
-Using the instructions above, you can install an OpenAI compatible API, and use it with Silly Tavern or other OpenAI compatible clients.
+Using the instructions above, you can start the built-in OpenAI compatible API, and use it with Silly Tavern or other OpenAI compatible clients.
+
+`[pause:500]` in the input adds 500 ms of silence (`[pause:1.5s]` is in seconds) with any model the API serves; see [Pause tags](./documentation/core-rewrite/OPENAI-API.md#pause-tags).
 
 ## Compatibility / Errors
 

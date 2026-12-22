@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/pausetags"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/espeak"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
@@ -79,6 +80,8 @@ type Server struct {
 	// Client replaces the HTTP client and Models the pinned model list (tests).
 	Client *http.Client
 	Models []Model
+	// Engine is the audio.cpp the server is when it is not the pinned release (Options.Engine).
+	Engine string
 }
 
 type generation struct {
@@ -121,7 +124,9 @@ func (s *Server) Lines() []string {
 	return s.proc.Lines()
 }
 
-func (s *Server) platform() *Platform { return New(Options{Root: s.root, Models: s.Models}) }
+func (s *Server) platform() *Platform {
+	return New(Options{Root: s.root, Models: s.Models, Engine: s.Engine})
+}
 
 func (s *Server) modelByID(id string) (Model, bool) {
 	for _, m := range s.platform().models {
@@ -139,11 +144,12 @@ func (s *Server) client() *http.Client {
 	return http.DefaultClient
 }
 
-// installedModels are the models whose files are all there.
+// installedModels are the models whose files are all there and that the engine can run (magenta.go).
 func (p *Platform) installedModels(ctx context.Context) []Model {
 	var out []Model
 	for _, m := range p.models {
-		if p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed {
+		// A model the engine does not know is left out: its family would stop the server from starting.
+		if p.EntryStatus(ctx, platform.Entry{Package: m.Package}).Installed && p.Runnable(m) {
 			out = append(out, m)
 		}
 	}
@@ -167,8 +173,11 @@ type modelConf struct {
 // its own mode (Model.Mode).
 func (p *Platform) config(models []Model, port int) ([]byte, error) {
 	backend := "cpu"
-	if p.RowName() == RowVulkan {
+	switch p.RowName() {
+	case RowVulkan:
 		backend = "vulkan"
+	case RowCUDA:
+		backend = "cuda"
 	}
 	threads := runtime.NumCPU() / 2
 	if threads < 2 {
@@ -362,6 +371,9 @@ type SpeakRequest struct {
 	// model that takes it (Model.ReferenceText), because the others refuse the request.
 	Reference     []byte
 	ReferenceText string
+	// Audio is a WAV the model plays along with, for a music model that listens (Model.accompanies:
+	// Magenta RealTime 3); Reference is then its style clip, not a voice. At most MaxProcessAudio.
+	Audio []byte
 	// Options are the request options of the model (Model.Options): duration_sec, seed ... for
 	// a sound or music model, instruct, guidance_scale ... for a speech model. A model whose
 	// spec lists none takes none; a required one must be here (checkOptions).
@@ -467,10 +479,17 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if m.task() == "asr" {
 		return Clip{}, refuse("%q transcribes speech: it takes audio, not text (POST transcribe)", m.ID)
 	}
-	if strings.TrimSpace(r.Input) == "" {
+	if note := s.platform().EngineNote(m); note != "" {
+		return Clip{}, refuse("%s", note)
+	}
+	if strings.TrimSpace(r.Input) == "" && !m.accompanies() {
 		return Clip{}, errors.New("the text is empty")
 	}
-	if err := m.checkScript(r.Input); err != nil {
+	if err := m.checkAccompaniment(r); err != nil {
+		return Clip{}, err
+	}
+	parts, err := m.speechParts(r.Input)
+	if err != nil {
 		return Clip{}, err
 	}
 	in := r.Options
@@ -483,7 +502,7 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		return Clip{}, err
 	}
 	opts = m.streamingOptions(r.foldReferenceText(opts))
-	if m.task() != "tts" && (r.Voice != "" || len(r.Reference) > 0) {
+	if m.task() != "tts" && (r.Voice != "" || (len(r.Reference) > 0 && !m.accompanies())) {
 		return Clip{}, refuse("%q makes %s from a prompt: it takes no voice or reference clip", m.ID, m.taskWords())
 	}
 	voice := r.Voice
@@ -531,7 +550,7 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		return Clip{}, err
 	}
 	if m.task() != "tts" {
-		wav, err := s.generate(gctx, base, m, r.Input, opts)
+		wav, err := s.generate(gctx, base, m, r.Input, opts, r.Audio, r.Reference)
 		if gctx.Err() != nil {
 			// An offline run is not cancelled by closing the request: stop the server (the
 			// next generation starts it again) rather than wait for the run to finish.
@@ -548,16 +567,29 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 		}
 		return Clip{WAV: wav, Seconds: secs, Model: m}, nil
 	}
-	var pcm []byte
 	rate := m.rate()
 	x := r.extra(m, opts)
-	if m.mode() == "offline" {
-		pcm, rate, err = s.whole(gctx, base, m, voice, r.Input, x)
-	} else {
-		pcm, err = s.stream(gctx, base, m, voice, r.Input, x)
-		if err == nil && m.SampleRate == 0 && gctx.Err() == nil {
-			rate = s.rateOf(gctx, base, m, voice, x)
+	var spoken [][]byte // the PCM of each stretch of text
+	for _, p := range parts {
+		if p.Text == "" {
+			continue
 		}
+		var b []byte
+		if m.mode() == "offline" {
+			b, rate, err = s.whole(gctx, base, m, voice, p.Text, x)
+		} else {
+			b, err = s.stream(gctx, base, m, voice, p.Text, x)
+		}
+		if err == nil && len(b) == 0 {
+			err = errors.New("the audio.cpp server returned no audio")
+		}
+		if err != nil || gctx.Err() != nil {
+			break
+		}
+		spoken = append(spoken, b)
+	}
+	if m.mode() != "offline" && err == nil && m.SampleRate == 0 && gctx.Err() == nil {
+		rate = s.rateOf(gctx, base, m, voice, x)
 	}
 	if gctx.Err() != nil {
 		// The client side of the stream is closed: the server stops within an event
@@ -568,10 +600,66 @@ func (s *Server) Speak(ctx context.Context, r SpeakRequest) (Clip, error) {
 	if err != nil {
 		return Clip{}, err
 	}
-	if len(pcm) == 0 {
-		return Clip{}, errors.New("the audio.cpp server returned no audio")
+	pcm, err := joinPCM(parts, spoken, rate)
+	if err != nil {
+		return Clip{}, err
 	}
 	return Clip{WAV: pcmWAV(pcm, rate), Seconds: float64(len(pcm)) / 2 / float64(rate), Model: m, Voice: voiceLabel(voice, r)}, nil
+}
+
+// speechParts is the text as it is generated: cut at its [pause:500] tags for a
+// text-to-speech model (package pausetags), else whole. A sound or music model
+// takes a prompt, not speech, and gets it as written.
+func (m Model) speechParts(text string) ([]pausetags.Part, error) {
+	if m.task() == "tts" {
+		parts, tagged, err := pausetags.Split(text)
+		switch {
+		case err != nil:
+			return nil, refuse("%s", err)
+		case tagged && !pausetags.HasText(parts):
+			return nil, refuse("the text has pause tags and nothing to speak")
+		case tagged:
+			for _, p := range parts {
+				if p.Text == "" {
+					continue
+				}
+				if err := m.checkScript(p.Text); err != nil {
+					return nil, refuse("%s. Each stretch between pause tags needs its own speaker label", err)
+				}
+			}
+			return parts, nil
+		}
+	}
+	if err := m.checkScript(text); err != nil {
+		return nil, err
+	}
+	return []pausetags.Part{{Text: text}}, nil
+}
+
+// joinPCM puts the silences of parts between the 16-bit mono audio of its stretches.
+func joinPCM(parts []pausetags.Part, spoken [][]byte, rate int) ([]byte, error) {
+	size := 0
+	for _, b := range spoken {
+		size += len(b)
+	}
+	for _, p := range parts {
+		if p.Text == "" {
+			size += 2 * pausetags.Frames(rate, p.Pause)
+		}
+	}
+	if size > maxPCM {
+		return nil, errors.New("the clip is longer than 512 MB of audio")
+	}
+	out := make([]byte, 0, size)
+	for _, p := range parts {
+		if p.Text == "" {
+			out = append(out, make([]byte, 2*pausetags.Frames(rate, p.Pause))...)
+			continue
+		}
+		out = append(out, spoken[0]...)
+		spoken = spoken[1:]
+	}
+	return out, nil
 }
 
 // voiceLabel is what the saved clip says about its voice.

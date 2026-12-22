@@ -1,6 +1,10 @@
-// Package onnx is the onnx platform: it runs ONNX speech models with
-// sherpa-onnx's sherpa-onnx-offline-tts, one child process per clip. No Python,
-// uv, torch or venv. Windows x64 and CPU only.
+// Package onnx is the onnx platform: it runs ONNX speech and audio models with
+// sherpa-onnx's programs, one child process per run. No Python, uv, torch or
+// venv. Windows x64 and CPU only.
+//
+// A model family is one file, kind_<unit>.go, that registers a [Kind]
+// (registry.go); a kind's [Shape] says whether it takes text or audio and what it
+// gives back.
 //
 // It is a platform of its own and not a uv entry because sherpa-onnx is a native
 // program with onnxruntime inside its archive. It is run as a child process, not
@@ -8,7 +12,7 @@
 //
 // [Platform] installs the runtime and the models: the pinned ones, and others on
 // demand from a live list ([Platform.InstallModel]; the list is the subpackage
-// modelcatalog). [Platform.Generate] makes a clip and [Handler] is the control
+// modelcatalog). [Platform.Run] runs a model once and [Handler] is the control
 // API.
 //
 // # On disk
@@ -37,8 +41,10 @@
 //
 // # Not verified
 //
-//   - Linux, WSL and macOS have no pin and are refused. GPU runtimes (CUDA,
-//     DirectML) are neither built nor run.
+//   - Linux, WSL and macOS have no pin and are refused (the validation test runs
+//     the Linux build). GPU runtimes (CUDA, DirectML) are neither built nor run.
+//   - The transcribe, process, analyze and punctuate pages in a browser.
+//   - Text that is not ASCII as a command-line argument on Windows.
 //   - The licence of the espeak-ng data, as stated by the model folder itself.
 //   - On the /onnx page: Cancel, and Generate with a speed.
 //   - In the running app: interrupting the runtime download from a page, and

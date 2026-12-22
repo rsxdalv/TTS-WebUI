@@ -77,6 +77,9 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	if st := p.Status(ctx); !st.Ready {
 		return fail("%s requires audiocpp (%s)", e.Label(), st.Detail)
 	}
+	if note := p.EngineNote(m); note != "" {
+		emit("Note: " + note) // allowed, so a later engine finds it ready; the studio says it too
+	}
 	dir := p.ModelDir(m)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fail("%v", err)
@@ -142,6 +145,9 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 		repo = "audio-cpp/audio.cpp-gguf"
 	}
 	emit(fmt.Sprintf("%s: %d files, %d MB, from Hugging Face %s", e.Label(), len(m.Files), m.SizeMB(), repo))
+	if note := p.EngineNote(m); note != "" {
+		emit("Note: " + note)
+	}
 	if a, ok := p.espeak().Pin(); ok && m.Espeak {
 		if p.espeak().Installed() {
 			emit("and eSpeak NG, which the app already has")

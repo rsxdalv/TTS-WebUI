@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+
+PackageIdentifier: TTS-WebUI.Ignition
+PackageVersion: @VERSION@
+InstallerLocale: en-US
+InstallerType: portable
+Commands:
+- tts-webui
+ReleaseDate: @RELEASE_DATE@
+Installers:
+- Architecture: x64
+  InstallerUrl: @DOWNLOAD@/tts-webui-windows-amd64.exe
+  InstallerSha256: @SHA_AMD64@
+- Architecture: arm64
+  InstallerUrl: @DOWNLOAD@/tts-webui-windows-arm64.exe
+  InstallerSha256: @SHA_ARM64@
+ManifestType: installer
+ManifestVersion: 1.12.0

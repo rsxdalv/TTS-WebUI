@@ -64,6 +64,7 @@ type LibraryRow = [id: string, title: string, group: ModelGroupId, packages: str
 const ABOUT_ALSO: Record<string, string[]> = { musicgen: ["audiogen"] };
 
 const LIBRARY_FAMILIES: LibraryRow[] = [
+  ["bluetts", "BlueTTS", "text-to-speech", []],
   ["tortoise", "Tortoise", "text-to-speech", ["tortoise_tts"]],
   ["maha", "Maha TTS", "text-to-speech", ["maha_tts"]],
   ["mms", "MMS", "text-to-speech", ["mms"]],
@@ -86,6 +87,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["voxcpm", "VoxCPM", "text-to-speech", ["vox_cpm"]],
   ["fireredtts", "FireRedTTS", "text-to-speech", ["fireredtts2"], ["fireredtts3"]],
   ["megatts3", "MegaTTS 3", "text-to-speech", ["megatts3"]],
+  ["kyutai-tts", "Kyutai TTS", "text-to-speech", ["kyutai_tts"]],
   ["musicgen", "MusicGen", "audio-music-generation", ["musicgen", "audiocraft_mac"]],
   ["audiogen", "AudioGen", "audio-music-generation", []],
   ["magnet", "MAGNeT", "audio-music-generation", ["magnet"]],
@@ -93,6 +95,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["mmaudio", "MMAudio", "audio-music-generation", ["mmaudio"]],
   ["moss-soundeffect", "MOSS-SoundEffect", "audio-music-generation", []],
   ["tangoflux", "TangoFlux", "audio-music-generation", ["tangoflux"]],
+  ["magenta-realtime", "Magenta RealTime", "audio-music-generation", ["tts_webui_extension.magenta_rt3"], ["magenta-realtime-2", "magenta-realtime-3"]],
   ["ace-step", "ACE-Step", "audio-music-generation", ["ace_step"]],
   ["riffusion", "Riffusion", "audio-music-generation", ["riffusion"]],
   ["songbloom", "SongBloom", "audio-music-generation", ["songbloom"]],
@@ -100,10 +103,13 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["demucs", "Demucs", "audio-conversion", ["demucs"], ["htdemucs", "htdemucs-6stems"]],
   ["vocos", "Vocos", "audio-conversion", ["vocos"]],
   ["audio-separator", "Audio Separator", "audio-conversion", ["audio_separator"]],
+  ["karafan", "KaraFan", "audio-conversion", ["karafan"]],
   ["resemble-enhance", "Resemble Enhance", "audio-conversion", ["resemble_enhance"]],
   ["ap-bwe", "AP-BWE", "audio-conversion", ["ap_bwe"]],
   ["rnnoise", "RNNoise", "audio-conversion", ["pyrnnoise"]],
+  ["playdiffusion", "PlayDiffusion", "audio-conversion", ["tts_webui_extension.playdiffusion"]],
   ["whisper", "Whisper", "speech-to-text", ["whisper"]],
+  ["kitten-asr", "Kitten-ASR", "speech-to-text", ["tts_webui_extension.kitten_asr", "tts_webui_onnx.kitten_asr_small_enhanced"]],
   ["kimi-audio", "Kimi Audio", "conversational-ai", ["kimi_audio"]],
   ["mimo-audio", "MiMo-Audio", "conversational-ai", ["mimo_audio"]],
 ];

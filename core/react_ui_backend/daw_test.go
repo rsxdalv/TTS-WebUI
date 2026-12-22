@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 // dawForm builds a multipart body from (name, filename, content) entries; an
@@ -215,10 +217,10 @@ func TestDawExportIsListedByHistory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var found *jsObject
+	var found *jsjson.Object
 	for _, it := range items {
-		if o, ok := it.(*jsObject); ok {
-			if folder, _ := o.get("folder_root"); folder == filepath.Join("outputs", out.Dir) {
+		if o, ok := it.(*jsjson.Object); ok {
+			if folder, _ := o.Lookup("folder_root"); folder == filepath.Join("outputs", out.Dir) {
 				found = o
 			}
 		}
@@ -227,16 +229,16 @@ func TestDawExportIsListedByHistory(t *testing.T) {
 		t.Fatalf("History does not list %s among %d items", out.Dir, len(items))
 	}
 	for key, want := range map[string]string{"text": "Listed Song", "model_name": "daw"} {
-		if got, _ := found.get(key); got != want {
+		if got, _ := found.Lookup(key); got != want {
 			t.Errorf("%s = %v, want %q", key, got, want)
 		}
 	}
-	if date, _ := found.get("date"); !truthy(date) {
+	if date, _ := found.Lookup("date"); !truthy(date) {
 		t.Errorf("no date: %v", date)
 	} else if _, ok := parseMetadataDate(date); !ok {
 		t.Errorf("date %v does not parse for the History sort", date)
 	}
-	if name, _ := found.get("api_filename"); !strings.HasSuffix(name.(string), out.Dir+".wav") {
+	if name, _ := found.Lookup("api_filename"); !strings.HasSuffix(name.(string), out.Dir+".wav") {
 		t.Errorf("History would play %v, not the wav", name)
 	}
 }

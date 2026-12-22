@@ -40,7 +40,7 @@ func fakeServer() {
 	var conf struct {
 		Port   int `json:"port"`
 		Models []struct {
-			ID, Path, Mode, Task string
+			ID, Path, Mode, Task, Family string
 		} `json:"models"`
 	}
 	for i, a := range os.Args {
@@ -66,11 +66,15 @@ func fakeServer() {
 		}
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &req)
-		task := ""
+		task, family := "", ""
 		for _, m := range conf.Models {
 			if m.ID == req.Model {
-				task = m.Task
+				task, family = m.Task, m.Family
 			}
+		}
+		if family == "magenta_realtime_3" { // a music model that plays along (magenta_test.go)
+			fakeAccompany(w, raw)
+			return
 		}
 		if task == "asr" { // audio in, text out (transcribe_test.go)
 			fakeTranscribe(w, r, raw)

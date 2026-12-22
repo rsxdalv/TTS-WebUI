@@ -42,7 +42,7 @@ const Body = ({
 }) => {
   const [params, setParams] = useSearchParams();
   const view = ui.views.find((v) => v.id === params.get("view")) ?? ui.views[0];
-  const run = useRun({ family, model, status, reload, sample: ui.sample, transcribe: view.kind === "transcribe" });
+  const run = useRun({ family, model, status, reload, sample: ui.sample, textNeeded: ui.textNeeded, transcribe: view.kind === "transcribe" });
   const show = (id: string) => {
     const next = new URLSearchParams(params);
     next.set("view", id);
@@ -153,6 +153,11 @@ const FamilyPage = () => {
         {error && <div className={`${notice} border-red-300 text-red-600`}>{error}</div>}
         {loadError && <div className={`${notice} border-red-300 text-red-600`}>{loadError}</div>}
         {status && !status.supported && <div className={`${notice} border-amber-300 text-amber-700`}>{status.detail}</div>}
+        {status && model?.needs_engine && (
+          <div className={`${notice} border-amber-300 text-amber-700`}>
+            <strong>This model cannot run yet.</strong> {model.needs_engine}
+          </div>
+        )}
         {status && model && !model.installed && (
           <div className={notice}>
             {model.name} is not installed, so you can look around but not generate. Install it from the{" "}

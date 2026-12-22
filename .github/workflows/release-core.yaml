@@ -1,0 +1,192 @@
+name: Release core (tts-webui.exe)
+
+# Builds the Go core for every platform and attaches the binaries to a GitHub release.
+# Each binary carries the web pages, the Python files and the sample voices
+# (core/internal/bundle), so it runs without the installer zip.
+# Tag with `core-v<semver>`, e.g. `git tag core-v3.0.0 && git push origin core-v3.0.0`.
+# It also generates the winget manifests (packaging/winget) as a workflow artifact,
+# and for a full release publishes tts-webui-latest.json on the v0.0.0 release:
+# running binaries read it to find their update.
+# Nothing is submitted to winget from here: that is a manual PR, see packaging/winget/README.md.
+#
+# The release is created with make_latest=false so it does not replace the Python
+# release (Create Release, v1.5.x) as the repo's "Latest".
+on:
+  push:
+    tags:
+      - "core-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. core-v3.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Version from tag
+        id: v
+        run: |
+          VERSION="${TAG#core-v}"
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "tag '$TAG' is not core-v<major>.<minor>.<patch>" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$(echo "$VERSION" | grep -q -- '-' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.mod
+
+      - name: gofmt, vet, test
+        working-directory: core
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test ./...
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the web pages
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build:static
+          test -f out/_tts-export.json
+
+      - name: Pack the files the binaries carry
+        working-directory: core
+        run: go run ./internal/bundle/mkpayload
+
+      - name: Build all platforms
+        working-directory: core
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for target in windows/amd64/.exe windows/arm64/.exe linux/amd64/ linux/arm64/ darwin/amd64/ darwin/arm64/; do
+            IFS=/ read -r goos goarch ext <<<"$target"
+            GOOS=$goos GOARCH=$goarch go build -tags bundled -trimpath \
+              -ldflags "-s -w \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Version=${{ steps.v.outputs.version }} \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Commit=${{ github.sha }} \
+                -X github.com/rsxdalv/TTS-WebUI/core/internal/version.Date=$DATE" \
+              -o "dist/tts-webui-${goos}-${goarch}${ext}" \
+              ./cmd/tts-webui
+          done
+          cp THIRD_PARTY_NOTICES.md dist/
+          (cd dist && sha256sum tts-webui-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Start the app from the binary alone
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/smoke"
+          mkdir -p "$dir"
+          cp core/dist/tts-webui-linux-amd64 "$dir/tts-webui"
+          cd "$dir"
+          # The log goes elsewhere: the binary unpacks beside itself only in a folder
+          # that holds nothing else.
+          ./tts-webui launch --start --no-browser > "$RUNNER_TEMP/launcher.log" 2>&1 &
+          pid=$!
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:7770/ -o "$RUNNER_TEMP/home.html"; then ok=1; break; fi
+            sleep 1
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          cat "$RUNNER_TEMP/launcher.log"
+          test -d "$dir/installer_scripts" || { echo "::error::the binary did not unpack beside itself"; exit 1; }
+          [ "$ok" = 1 ] || { echo "::error::the app did not answer on port 7770"; exit 1; }
+          grep -q '<title>TTS WebUI</title>' "$RUNNER_TEMP/home.html" || { echo "::error::port 7770 did not serve the React UI"; exit 1; }
+
+      - name: Generate winget manifests
+        run: |
+          bash packaging/winget/generate.sh \
+            "${{ steps.v.outputs.version }}" \
+            "$TAG" \
+            core/dist \
+            winget-manifests
+
+      - name: Upload winget manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ steps.v.outputs.version }}
+          path: winget-manifests/
+          if-no-files-found: error
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: TTS WebUI ${{ steps.v.outputs.version }} (tts-webui.exe)
+          prerelease: ${{ steps.v.outputs.prerelease }}
+          make_latest: "false"
+          generate_release_notes: true
+          files: |
+            core/dist/tts-webui-*
+            core/dist/SHA256SUMS.txt
+            core/dist/THIRD_PARTY_NOTICES.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Last, so that no binary is told about a release whose files are not up yet.
+      - name: Tell running binaries about this release
+        if: steps.v.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          base="${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG"
+          assets='{}'
+          while read -r sum file; do
+            key="${file#tts-webui-}"
+            key="${key%.exe}"
+            assets=$(echo "$assets" | jq --arg k "$key" --arg u "$base/$file" --arg s "$sum" '.[$k] = {url: $u, sha256: $s}')
+          done < core/dist/SHA256SUMS.txt
+          jq -n --arg v "${{ steps.v.outputs.version }}" --argjson a "$assets" '{version: $v, assets: $a}' > tts-webui-latest.json
+          cat tts-webui-latest.json
+          gh release upload v0.0.0 tts-webui-latest.json --clobber --repo "${{ github.repository }}"
+
+  # WiX runs on Windows. The MSIs wrap the exact exes of the release above.
+  msi:
+    needs: release
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Build and attach the MSIs
+        run: |
+          $version = $env:TAG -replace '^core-v', ''
+          gh release download $env:TAG --pattern 'tts-webui-windows-*.exe'
+          if ($LASTEXITCODE -ne 0) { throw "could not download the release's exes" }
+          ./packaging/msi/build.ps1 -Version $version -Arch x64 -Exe tts-webui-windows-amd64.exe -Out "tts-webui-$version-x64.msi"
+          ./packaging/msi/build.ps1 -Version $version -Arch arm64 -Exe tts-webui-windows-arm64.exe -Out "tts-webui-$version-arm64.msi"
+          gh release upload $env:TAG "tts-webui-$version-x64.msi" "tts-webui-$version-arm64.msi" --clobber

@@ -14,6 +14,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/pausetags"
 )
 
 // Engines is what the listener asks the rest of the app about engine processes
@@ -172,7 +175,8 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 // speech serves POST /v1/audio/speech: to the engine that registered the model,
 // started on demand, and otherwise a 404. For flac, opus, pcm, mp3
 // and aac (and no streaming) the answer is made here: the engine is asked for WAV
-// and the WAV that comes back is converted (see convert.go).
+// and the WAV that comes back is converted (see convert.go). An input with
+// [pause:500] tags is spoken in stretches and joined here (pauses.go).
 func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSpeechBody))
 	if err != nil {
@@ -183,9 +187,23 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 		Model  string `json:"model"`
 		Format string `json:"response_format"`
 		Stream bool   `json:"stream"`
+		Input  any    `json:"input"`
 	}
 	if json.Unmarshal(body, &req) != nil {
-		req.Model, req.Format, req.Stream = "", "", false // not JSON: no model, so noModel refuses it
+		req.Model, req.Format, req.Stream, req.Input = "", "", false, nil // not JSON: no model, so noModel refuses it
+	}
+	input, _ := req.Input.(string)
+	if parts, tagged, err := pausetags.Split(input); tagged {
+		var doc map[string]json.RawMessage
+		switch {
+		case err != nil:
+			apiError(w, http.StatusBadRequest, "invalid_request_error", err.Error())
+		case json.Unmarshal(body, &doc) != nil:
+			apiError(w, http.StatusBadRequest, "invalid_request_error", "the request is not valid JSON")
+		default:
+			s.speechWithPauses(w, r, req.Model, req.Format, req.Stream, doc, parts)
+		}
+		return
 	}
 	if f, ok := formatToConvert(req.Format, req.Stream); ok {
 		if wavBody, ok := withWAVFormat(body); ok {
@@ -207,6 +225,10 @@ func (s *Server) dispatchSpeech(w http.ResponseWriter, r *http.Request, model st
 			s.forwardTo(w, r, reg, body, stream)
 			return
 		}
+	}
+	if s.speaksLocally(r.Context(), model) {
+		s.speakLocal(w, r, model, body)
+		return
 	}
 	s.noModel(w, model)
 }
@@ -234,6 +256,10 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 			s.forwardTo(w, r, reg, nil, false)
 			return
 		}
+		if s.speaksLocally(r.Context(), model) {
+			s.localVoices(w, r, model)
+			return
+		}
 	}
 	s.noModel(w, model)
 }
@@ -245,7 +271,7 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	for _, id := range s.modelIDs(r) {
 		items = append(items, map[string]string{"id": id})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"models": items})
+	httpjson.Write(w, http.StatusOK, map[string]any{"models": items})
 }
 
 // modelIDs is every model once: the engines that can be started, and the
@@ -267,6 +293,9 @@ func (s *Server) modelIDs(r *http.Request) []string {
 	for _, reg := range s.liveRegistrations() {
 		add(reg.Model)
 	}
+	for _, id := range s.localSpeakers(r.Context()) {
+		add(id)
+	}
 	return ids
 }
 
@@ -282,7 +311,7 @@ func (s *Server) openAIModels(w http.ResponseWriter, r *http.Request) {
 	for _, id := range s.modelIDs(r) {
 		data = append(data, openAIModel(id))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": data})
+	httpjson.Write(w, http.StatusOK, map[string]any{"object": "list", "data": data})
 }
 
 // openAIModelByID serves GET /v1/models/{id}.
@@ -291,7 +320,7 @@ func (s *Server) openAIModelByID(w http.ResponseWriter, r *http.Request) {
 	if err == nil && id != "" {
 		for _, m := range s.modelIDs(r) {
 			if m == id {
-				writeJSON(w, http.StatusOK, openAIModel(id))
+				httpjson.Write(w, http.StatusOK, openAIModel(id))
 				return
 			}
 		}

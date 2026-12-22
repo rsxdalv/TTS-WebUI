@@ -4,7 +4,7 @@
  * id of the platform's status. Nothing else has to be registered (registry.ts finds the files).
  */
 import type React from "react";
-import type { Model, Status } from "../pages/audiocpp";
+import type { Model, Status } from "../functions/audioCppModelOptions";
 import type { Run } from "./useRun";
 
 export type UiModel = Model & {
@@ -19,6 +19,10 @@ export type UiModel = Model & {
   transcribes?: boolean;
   /** The longest recording it hears, when it has a limit. */
   max_seconds?: number;
+  /** A music model that plays along with a recording: it takes a track, a style clip, and its prompt may be empty. */
+  accompanies?: boolean;
+  /** Why the installed audio.cpp cannot run this model (its family is in no pinned release); empty when it can. */
+  needs_engine?: string;
 };
 
 export type UiStatus = Omit<Status, "models"> & { models: UiModel[] };
@@ -48,5 +52,7 @@ export type FamilyUi = {
   group: UiGroup;
   /** The text (or prompt) a new visitor starts with. */
   sample?: string;
+  /** What to ask for while the text box is empty, when it is neither text to speak nor a prompt ("write the lyrics"). */
+  textNeeded?: string;
   views: FamilyView[];
 };

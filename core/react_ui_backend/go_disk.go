@@ -44,7 +44,6 @@ var diskFolders = []struct{ name, rel string }{
 	{"Data (models, chats, database)", "data"},
 	{"Platforms (runtimes, models)", "platforms"},
 	{"Extensions", "extensions"},
-	{"Engine repos", "engine-repos"},
 	{"Cache", "cache"},
 	{"Temp", "temp"},
 	{"Collections", "collections"},
@@ -70,6 +69,11 @@ type diskUsage struct {
 // dirBytes adds up the files under dir until the deadline; partial says it stopped early.
 func dirBytes(dir string, deadline time.Time) (n int64, partial bool) {
 	count := 0
+	// WalkDir does not enter a link it starts at, and outputs/ and its like
+	// may be one.
+	if t, err := os.Readlink(dir); err == nil && filepath.IsAbs(t) {
+		dir = t
+	}
 	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil // unreadable: skipped

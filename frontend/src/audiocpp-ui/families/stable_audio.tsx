@@ -183,7 +183,7 @@ const Create = ({ run }: { run: Run }) => {
 
 const ui: FamilyUi = {
   title: "Stable Audio 3",
-  tagline: "Music or sound effects from an English description. Pick the music or the sound effect variant.",
+  tagline: "Music or sound effects from an English description. Pick the music or the sound effect variant. Powered by Stability AI.",
   group: "music",
   sample: MUSIC_SAMPLE,
   views: [{ id: "create", label: "Create", View: Create }],

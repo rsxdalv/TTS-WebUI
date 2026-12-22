@@ -52,6 +52,21 @@ Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 | 502 | the engine did not answer (its registration is dropped, the next request starts it again; a client that gives up first drops nothing), or a stream failed before any audio (the registration stays) |
 | 404 / 400 | no engine serves the model / the request names no model |
 
+## Pause tags
+
+`"input": "Chapter one. [pause:1.5s] It was a dark night."` speaks two stretches with 1.5 s of silence between
+them, whatever the model: `[pause:500]` or `[pause:500ms]` is milliseconds, `[pause:1.5s]` seconds, at most 60 s
+a tag and 10 minutes a request. The listener asks the engine for each stretch in turn (WAV, every other field as
+sent), joins them and converts the result (`openaiapi/pauses.go`, tags in `core/internal/pausetags`). The audio.cpp
+pages do the same with their own server (`platform/audiocpp`, text-to-speech models only).
+
+- The answer comes whole, also with `"stream": true` (then as WAV).
+- Each stretch is a generation of its own: a model that picks a voice at random may change it at a pause, and
+  in a script (`Speaker 1:`, `[S1]`) each stretch needs its own speaker label.
+- Any other bracketed text reaches the model unchanged.
+
+Tested with stand-ins only: no real model has been run with a pause tag.
+
 ## When a stream fails
 
 For `"stream": true` (`openaiapi/stream.go`) the listener sends no status until the engine's first audio, and holds
@@ -104,6 +119,19 @@ They are easy to confuse:
 Today: MMS has `openai_model` and its own adapter. Kokoro's adapter is pushed (`1ad5f35`) but its catalog
 entry has no `openai_model` yet, so a stopped Kokoro is a 404 until it is started. The other engines
 have no adapter.
+
+## ONNX models (2026-12-09)
+
+Installed sherpa-onnx models are served by the core itself, named by their package id (`onnx:<archive name>`).
+
+- **Speech:** a model no engine registers or can be started for is looked up among the installed ONNX speech
+  models. The voice is a speaker number; anything else (`alloy`) is speaker 0. The answer is a whole WAV, also
+  when a stream is asked; other formats are converted as above. Models that need a reference clip are not offered.
+  They are listed by `/v1/models` and `/v1/audio/models`, with voices at `/v1/audio/voices/{model}`.
+- **Transcriptions:** installed ONNX transcribe models join the local ones, after audio.cpp, Whisper first.
+  `language` reaches the families that take one.
+
+Tested with stand-ins only: no request has run a real model through this listener.
 
 ## Transcriptions (`POST /v1/audio/transcriptions`)
 

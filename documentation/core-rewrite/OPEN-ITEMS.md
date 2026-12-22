@@ -82,11 +82,14 @@ Paths are under `core/internal/`. "Read" means seen in the code and not run.
   Deferred, LAB-46. (GPU-RUNS)
 - The Linux git download (dugite-native) ships, but no confirmation of that pin is recorded. (`platform/uv`)
 - The catalog still offers the external Log Viewer extension beside the built-in Settings > Logs.
+- Basic Pitch (audio to MIDI) runs on Windows only: the Go core calls onnxruntime.dll itself, and doing the same on
+  Linux needs cgo or `ebitengine/purego`, which would make the static Linux executable load glibc. It was run under
+  Wine 9 with the pinned v1.13.8 runtime, not on Windows itself. (issue #499)
 
 ## Work not done
 
 - Code with no caller: `install-entry`, `uv-platform`, `table` and `picker` in `serverpy/extcatalog`; `probeScheme`,
-  `tlsProbeClient` and `newRunner` in `serverpy/supervise`; `setProc` in `launcher`; `ParseFlags` and most `PortPlan`
+  `tlsProbeClient` and `newRunner` in `serverpy/supervise`; `ParseFlags` and most `PortPlan`
   fields in `serverpy/appenv`; the router's `/api/routes`; `GET /api/go-data/pip-list`.
 
 - The OpenAI API presets in Go. When built: `kokoro` means `hexgrad/Kokoro-82M`; an f5-tts voice is a reference clip

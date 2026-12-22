@@ -9,7 +9,37 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/extui"
 )
+
+// builtAddOn writes a built add-on folder.
+func builtAddOn(t *testing.T, id string, extra map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"addon.build.json": `{"id":"` + id + `","name":"Test add-on","host_api":1,"build":"ab12","entry":"index.js"}`,
+		"index.js":         "export function register(){}",
+		"style.css":        "a{}",
+		"index.js.map":     "{}",
+		"README.md":        "left behind",
+		".hidden.js":       "left behind",
+		"sub/more.js":      "export const x=1",
+	}
+	for k, v := range extra {
+		files[k] = v
+	}
+	for name, body := range files {
+		p := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
 
 func addOnsHandler(t *testing.T, root string, mode PrivilegedMode) http.Handler {
 	t.Helper()
@@ -43,7 +73,7 @@ func TestAddOnsManageRoutes(t *testing.T) {
 	}
 	rec := addOnsCall(h, http.MethodGet, "/api/go-data/add-ons", "")
 	var list struct {
-		AddOns []AddOnInfo `json:"add_ons"`
+		AddOns []extui.AddOnInfo `json:"add_ons"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &list)
 	if rec.Code != 200 || len(list.AddOns) != 1 || list.AddOns[0].ID != "hello" || list.AddOns[0].Problem != "" {
@@ -64,7 +94,7 @@ func TestAddOnsManageRoutes(t *testing.T) {
 	if rec := addOnsCall(h, http.MethodPost, "/api/go-data/add-ons/remove", `{"id":"hello"}`); rec.Code != 404 {
 		t.Errorf("removing twice: %d", rec.Code)
 	}
-	if _, err := os.Stat(filepath.Join(root, AddOnsDir, "hello")); err == nil {
+	if _, err := os.Stat(filepath.Join(root, extui.AddOnsDir, "hello")); err == nil {
 		t.Error("the folder is still there")
 	}
 }

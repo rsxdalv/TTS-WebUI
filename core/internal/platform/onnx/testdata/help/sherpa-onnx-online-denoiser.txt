@@ -1,0 +1,63 @@
+
+Streaming speech denoising with sherpa-onnx.
+
+Please download GTCRN and sample files from:
+
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+
+DPDFNet models are available from either:
+
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models
+https://huggingface.co/Ceva-IP/DPDFNet
+
+Currently this binary supports:
+  gtcrn_simple.onnx
+  dpdfnet_baseline.onnx
+  dpdfnet2.onnx
+  dpdfnet4.onnx
+  dpdfnet8.onnx
+  dpdfnet2_8khz.onnx
+  dpdfnet8_8khz.onnx
+  dpdfnet2_48khz_hr.onnx
+  dpdfnet8_48khz_hr.onnx
+
+Usage:
+
+./bin/sherpa-onnx-online-denoiser \
+  --speech-denoiser-gtcrn-model=gtcrn_simple.onnx \
+  --chunk-duration-ms=16 \
+  --input-wav=input.wav \
+  --output-wav=output_16k.wav
+
+./bin/sherpa-onnx-online-denoiser \
+  --speech-denoiser-dpdfnet-model=dpdfnet4.onnx \
+  --chunk-duration-ms=10 \
+  --input-wav=input.wav \
+  --output-wav=output_16k.wav
+
+./bin/sherpa-onnx-online-denoiser \
+  --speech-denoiser-dpdfnet-model=dpdfnet2_48khz_hr.onnx \
+  --chunk-duration-ms=10 \
+  --input-wav=input.wav \
+  --output-wav=output_48k.wav
+
+# Use dpdfnet2_8khz.onnx or dpdfnet8_8khz.onnx for 8 kHz audio, and
+# dpdfnet8_48khz_hr.onnx for the highest-quality 48 kHz audio.
+
+Options:
+  --num-threads               : Number of threads to run the neural network (int, default = 1)
+  --speech-denoiser-gtcrn-model : Path to the gtcrn model for speech denoising (string, default = "")
+  --speech-denoiser-dpdfnet-model : Path to a DPDFNet ONNX model for speech denoising, e.g. baseline/dpdfnet2/dpdfnet4/dpdfnet8 (16 kHz), dpdfnet2_8khz/dpdfnet8_8khz (8 kHz), or dpdfnet2_48khz_hr/dpdfnet8_48khz_hr (48 kHz). Download DPDFNet models from the sherpa-onnx GitHub release or the official Hugging Face hub: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models or https://huggingface.co/Ceva-IP/DPDFNet (string, default = "")
+  --output-wav                : Path to output wav. (string, default = "")
+  --speech-denoiser-dpdfnet-attenuation-limit-db : Offline-only DPDFNet attenuation limit in dB. Values greater than 0 limit suppression by blending aligned noisy spectra into the enhanced spectra. The maximum finite value is 100. 0 or infinity disables the limit. (float, default = 0)
+  --debug                     : true to print model information while loading it. (bool, default = false)
+  --provider                  : Specify a provider to use: cpu, cuda, coreml (string, default = "cpu")
+  --input-wav                 : Path to input wav. (string, default = "")
+  --chunk-duration-ms         : Streaming chunk duration in milliseconds. (int, default = 10)
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

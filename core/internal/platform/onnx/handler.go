@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,9 +28,14 @@ const Prefix = "/api/onnx/"
 // which of them are privileged or local-only).
 //
 //	GET  /api/onnx/engines     the models (pinned and installed from the catalog), whether each can generate
-//	POST /api/onnx/speech      generate and save: {package, input, voice, speed}
-//	POST /api/onnx/install     install a catalog model on demand: {name, url, sha256, size}; streams progress
-//	POST /api/onnx/uninstall   remove a model installed from the catalog: {package}
+//	POST /api/onnx/speech      text to audio, saved: {package, input, voice, speed, language, reference, reference_text, options}
+//	POST /api/onnx/transcribe  audio to text: {package, audio (base64 WAV), options}
+//	POST /api/onnx/process     audio to audio files: the same body
+//	POST /api/onnx/analyze     audio to segments and labels: the same body
+//	POST /api/onnx/punctuate   text to text: {package, input}
+//	POST /api/onnx/install     install a catalog model on demand: {name}; streams progress
+//	POST /api/onnx/uninstall   remove a model's files (pinned or installed from the catalog): {package}
+//	POST /api/onnx/install-pinned  install a removed pinned model again: {package}; streams progress
 //	POST /api/onnx/uninstall-runtime  remove the runtime (every engine), keep the models
 //	POST /api/onnx/restore-runtime    install the removed runtime again (its engines, and the ones the models need); streams progress
 //	GET  /api/onnx/catalog/... the live model catalog (CatalogServer): models, model, pin, files, facets, and POST refresh
@@ -99,6 +105,10 @@ type Engine struct {
 	Kind   string `json:"kind"`
 	Engine string `json:"engine"`
 	User   bool   `json:"user"`
+	// URL and SHA256 are the file a model installed from the catalog came from: the
+	// searcher says "update available" when the catalog now lists another checksum for that URL.
+	URL    string `json:"url,omitempty"`
+	SHA256 string `json:"sha256,omitempty"`
 	// Family is what the sidebar groups by: "kitten", "piper", another vits
 	// collection, or the kind. Language is its language (a Piper voice: en_US).
 	Family string `json:"family"`
@@ -114,6 +124,16 @@ type Engine struct {
 	BuildOf string `json:"build_of,omitempty"`
 	// Dir is the model's folder under platforms/onnx/models (Settings > Storage pairs it with its size on disk).
 	Dir string `json:"dir"`
+	// Shape is what it takes and gives (registry.go): which page and route run it.
+	Shape Shape `json:"shape"`
+	// InputRate is the sample rate the model listens at, when it says one.
+	InputRate int `json:"input_rate,omitempty"`
+	// What a run may send besides the usual: for speech, a reference clip (and its
+	// words) and a language; for any shape, named options.
+	Reference     bool     `json:"reference,omitempty"`
+	ReferenceText bool     `json:"reference_text,omitempty"`
+	Languages     []string `json:"languages,omitempty"`
+	Options       []string `json:"options,omitempty"`
 }
 
 // Engines lists the pinned models and the ones installed from the catalog, and
@@ -125,7 +145,13 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 	for _, m := range p.allModels() {
 		st := p.engineReady(ctx, m.engine())
 		es := p.EntryStatus(ctx, platform.Entry{Package: m.Package})
-		out = append(out, Engine{Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
+		k := registry[m.Kind]
+		var from Archive
+		if m.User {
+			from = m.Archive
+		}
+		out = append(out, Engine{URL: from.URL, SHA256: from.SHA256, Shape: k.Shape, InputRate: k.InputRate, Reference: k.Reference, ReferenceText: k.ReferenceText, Languages: k.Languages, Options: k.Options,
+			Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
 			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m), BuildOf: buildOf(m), Dir: m.Dir})
 	}
@@ -134,14 +160,6 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 
 func (p *Platform) allModels() []Model {
 	return append(append([]Model(nil), p.pinned()...), p.UserModels()...)
-}
-
-// SpeechRequest is the body of POST speech.
-type SpeechRequest struct {
-	Package string  `json:"package"`
-	Input   string  `json:"input"`
-	Voice   int     `json:"voice"`
-	Speed   float64 `json:"speed"`
 }
 
 // ServeHTTP implements http.Handler.
@@ -169,6 +187,34 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.speech(w, r)
+	case "transcribe":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.listen(w, r, ShapeTranscribe)
+	case "process":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.process(w, r)
+	case "analyze":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.listen(w, r, ShapeAnalyze)
+	case "punctuate":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.punctuate(w, r)
 	case "install":
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
@@ -183,6 +229,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.uninstall(w, r)
+	case "install-pinned":
+		if r.Method != http.MethodPost {
+			w.Header().Set("Allow", http.MethodPost)
+			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		h.installPinned(w, r)
 	case "uninstall-runtime":
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", http.MethodPost)
@@ -215,7 +268,9 @@ func (h *Handler) catalog() http.Handler {
 }
 
 // InstallRequest is the body of POST install, sent by the Onnx searcher page
-// (/onnx-search). It is not trusted: see checkSpec.
+// (/onnx-search). Only the name counts: the URL, size and sha256 come from the
+// platform's own catalog (Spec). A URL that differs from the catalog's is
+// refused; SHA256 and Size are accepted and ignored.
 type InstallRequest struct {
 	Name   string `json:"name"`
 	URL    string `json:"url"`
@@ -249,8 +304,14 @@ func (h *Handler) install(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &in) {
 		return
 	}
-	spec := ModelSpec{Name: in.Name, URL: in.URL, SHA256: in.SHA256, Size: in.Size}
-	if err := h.p.CheckModel(spec); err != nil {
+	spec, err := h.p.Spec(r.Context(), in.Name)
+	if err == nil && in.URL != "" && in.URL != spec.URL {
+		err = invalidf("%s is not downloaded from that place", in.Name)
+	}
+	if err == nil {
+		err = h.p.CheckModel(spec)
+	}
+	if err != nil {
 		writeErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
 		return
 	}
@@ -277,9 +338,8 @@ func (h *Handler) install(w http.ResponseWriter, r *http.Request) {
 	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
 }
 
-// uninstall removes a model installed from the catalog; its engine stays. A
-// pinned model is refused with a 400 (it is removed on the Extensions page), an
-// unknown one with a 404.
+// uninstall removes one model's files, a pinned one or one installed from the catalog; the runtime
+// and the other engines stay. An unknown package is a 404.
 func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Package string `json:"package"`
@@ -290,10 +350,6 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 	m, ok := h.p.model(in.Package)
 	if !ok {
 		writeErr(w, http.StatusNotFound, in.Package+" is not installed")
-		return
-	}
-	if !m.User {
-		writeErr(w, http.StatusBadRequest, m.Title+" is a pinned model: remove it on the Extensions page")
 		return
 	}
 	if !h.busy.TryLock() {
@@ -307,6 +363,52 @@ func (h *Handler) uninstall(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"package": m.Package, "removed": "true"})
+}
+
+// installPinned installs a pinned model's files again after its folder was removed: {package}. It
+// streams like install. It needs the runtime installed, and refuses a model that is already on disk
+// or one that is not pinned (409 and 400).
+func (h *Handler) installPinned(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Package string `json:"package"`
+	}
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+	m, ok := h.p.model(in.Package)
+	if !ok || m.User {
+		writeErr(w, http.StatusBadRequest, in.Package+" is not a pinned model")
+		return
+	}
+	if _, err := os.Stat(h.p.ModelDir(m)); err == nil {
+		writeErr(w, http.StatusConflict, m.Title+" is already installed")
+		return
+	}
+	if !h.p.Status(r.Context()).Ready {
+		writeErr(w, http.StatusConflict, "the onnx runtime is not installed: install it on the Extensions page first")
+		return
+	}
+	if !h.busy.TryLock() {
+		writeErr(w, http.StatusConflict, "another model or the runtime is being installed: wait for it")
+		return
+	}
+	defer h.busy.Unlock()
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusOK)
+	flusher, _ := w.(http.Flusher)
+	enc := json.NewEncoder(w)
+	send := func(v any) {
+		_ = enc.Encode(v)
+		if flusher != nil {
+			flusher.Flush()
+		}
+	}
+	ok = h.p.Create(r.Context(), platform.Entry{Package: m.Package, Name: m.Title}, func(line string) {
+		h.logf("onnx install pinned %s: %s", m.Package, line)
+		send(map[string]string{"line": line})
+	})
+	send(map[string]any{"done": true, "ok": ok, "package": m.Package})
 }
 
 // uninstallRuntime removes the runtime and keeps the models (they cannot generate until it is installed again).
@@ -363,62 +465,6 @@ func (h *Handler) restoreRuntime(w http.ResponseWriter, r *http.Request) {
 		send(map[string]string{"line": "Failed: " + err.Error()})
 	}
 	send(map[string]any{"done": true, "ok": err == nil})
-}
-
-// speech generates one clip and saves it with openai.SaveClip, in the layout
-// History reads, under the label onnx_<model dir> (the folder name and the
-// metadata's "endpoint"); History links such clips to /onnx. The metadata records
-// speed 1 whatever speed was asked.
-//
-// The body rules are decodeJSON's. It answers a Clip, 400 for a bad request, 499
-// when cancelled, 502 when the runtime fails or something is not installed, and
-// 500 when the clip cannot be saved.
-func (h *Handler) speech(w http.ResponseWriter, r *http.Request) {
-	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-		writeErr(w, http.StatusBadRequest, "Content-Type must be application/json")
-		return
-	}
-	var in SpeechRequest
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil {
-		writeErr(w, http.StatusBadRequest, "bad JSON body")
-		return
-	}
-	wav, err := h.p.Generate(r.Context(), Request{Package: in.Package, Text: in.Input, Voice: in.Voice, Speed: in.Speed})
-	if err != nil {
-		switch {
-		case errors.Is(err, ErrInvalid):
-			writeErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), ErrInvalid.Error()+": "))
-		case r.Context().Err() != nil:
-			h.logf("onnx %s: generation cancelled", in.Package)
-			writeErr(w, 499, "cancelled")
-		default:
-			h.logf("onnx %s: %v", in.Package, err)
-			writeErr(w, http.StatusBadGateway, err.Error())
-		}
-		return
-	}
-	m, _ := h.p.model(in.Package)
-	sv, secs, err := openai.SaveClip(h.p.root.Dir(), h.now(), "onnx_"+m.Dir, in.Input, m.Title, voiceName(in.Voice), wav)
-	if err != nil {
-		h.logf("onnx %s: %v", in.Package, err)
-		writeErr(w, http.StatusInternalServerError, "saving the clip in outputs/: "+err.Error())
-		return
-	}
-	h.logf("onnx %s: saved %s (%.1f s)", in.Package, sv.Folder, secs)
-	writeJSON(w, http.StatusOK, Clip{Folder: sv.Folder, Wav: sv.Wav, PNG: sv.PNG, JSON: sv.JSON, Seconds: secs, Bytes: len(wav)})
-}
-
-// Clip is the answer of POST speech: where the clip went (relative to the
-// install folder).
-type Clip struct {
-	Folder  string  `json:"folder"`
-	Wav     string  `json:"wav"`
-	PNG     string  `json:"png"`
-	JSON    string  `json:"json"`
-	Seconds float64 `json:"seconds"`
-	Bytes   int     `json:"bytes"`
 }
 
 func voiceName(v int) string { return "voice " + strconv.Itoa(v) }

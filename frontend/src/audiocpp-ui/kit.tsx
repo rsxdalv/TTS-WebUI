@@ -13,9 +13,11 @@ import { Slider } from "../components/ui/slider";
 import { Switch } from "../components/ui/switch";
 import { Textarea } from "../components/ui/textarea";
 import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
-import { mustFill, shownOptions, type ModelOption } from "../pages/audiocpp";
+import { mustFill, shownOptions, type ModelOption } from "../functions/audioCppModelOptions";
 import { cn } from "../lib/utils";
+import { DownloadNotice } from "../components/DownloadNotice";
 import { EnhancedAudioInput } from "../components/audio/EnhancedAudioInput";
+import { usePasteFiles } from "../components/audio/usePasteFiles";
 import { clock, subtitles, TRANSCRIBE_MAX_SECONDS, type TranscriptSpan } from "../functions/audiocppTranscribe";
 import type { Run } from "./useRun";
 
@@ -176,6 +178,7 @@ export const TextPanel = ({
         value={run.text}
         onChange={(e) => run.setText(e.target.value)}
       />
+      {!run.prompted && <p className="text-xs text-muted-foreground">[pause:500] adds 500 ms of silence.</p>}
       {tags && tags.length > 0 && <Chips items={tags.map((t) => ({ label: t, value: t }))} onPick={insert} />}
       {examples && examples.length > 0 && (
         <div className="flex min-w-0 flex-col gap-1">
@@ -271,6 +274,8 @@ export const AudioDrop = ({
 }) => {
   const url = useObjectUrl(file);
   const [over, setOver] = React.useState(false);
+  const area = React.useRef<HTMLLabelElement>(null);
+  usePasteFiles(area);
   if (file)
     return (
       <div className="flex flex-col gap-2 rounded-md border p-3">
@@ -285,6 +290,8 @@ export const AudioDrop = ({
     );
   return (
     <label
+      ref={area}
+      data-paste-area
       className={cn(
         "flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed p-5 text-sm hover:bg-accent",
         over && "bg-accent"
@@ -302,7 +309,7 @@ export const AudioDrop = ({
     >
       <UploadIcon className="h-5 w-5 text-muted-foreground" />
       <span>{label}</span>
-      <span className="text-xs text-muted-foreground">wav, mp3, flac, ogg or m4a</span>
+      <span className="text-xs text-muted-foreground">wav, mp3, flac, ogg or m4a; paste works too</span>
       <input type="file" accept="audio/*" className="sr-only" onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
     </label>
   );
@@ -685,6 +692,7 @@ export const GenerateBar = ({ run, label = "Generate" }: { run: Run; label?: str
     {!run.busy && run.blockers.length > 0 && (
       <span className="text-xs text-muted-foreground">To run: {run.blockers.join("; ")}.</span>
     )}
+    <DownloadNotice busy={run.busy} />
     {run.note && <span className="text-sm text-muted-foreground">{run.note}</span>}
     {run.error && <div className="wrap-break-word text-sm text-red-600">{run.error}</div>}
   </div>

@@ -224,7 +224,7 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		var out []vramsrc.Source
 		for _, st := range mgr.List() {
 			if st.Pid > 0 && (st.State == extprocs.StateStarting || st.State == extprocs.StateReady) {
-				out = append(out, vramsrc.Source{Package: st.Package, Name: extensionShortName(st.Package), Platform: "PyTorch", PID: st.Pid})
+				out = append(out, vramsrc.Source{Package: st.Package, Name: extensionShortName(st.Package), Platform: "PyTorch", PID: st.Pid, Variant: st.Variant})
 			}
 		}
 		return out
@@ -244,14 +244,17 @@ func startServerPyOn(root paths.Root, host string, publicPort int, p platform.Pl
 		Logf: func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}).Handler())
 	mux.Handle(extcatalog.Prefix, ext.Handler())
+	// The Installed pages' list for the normal port, read only (see ext_list_core.go).
+	mux.Handle("GET "+coreExtListPath, coreExtList(&extHost{root: root, cfg: cfg, cat: ext, platform: p}, token))
 	// flac and Opus for the speech API, mp3 and aac through ffmpeg (a WAV in, the encoded file out; see audioenc).
 	mux.Handle(audioenc.Prefix, audioenc.Handler(audioenc.Options{
 		Token:  token,
 		FFmpeg: func() string { return audioenc.FindFFmpeg(root.Dir()) },
 		Logf:   func(f string, a ...any) { slog.Info(fmt.Sprintf(f, a...)) },
 	}))
+	onnxAPI := onnx.New(onnx.Options{Root: root})
 	// The OpenAI TTS API listener (started on demand or by auto_start; see openai_api.go).
-	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) }, audioCppSTT{root})
+	oai := mountOpenAIAPI(mux, p, cfg, token, ext, mgr, func() string { return audioenc.FindFFmpeg(root.Dir()) }, transcribers{audioCppSTT{root}, onnxSTT{onnxAPI}}, onnxSpeaker{onnxAPI})
 	// The Model Location settings rewrite .env here; extcatalog saves model locations too (see appenv).
 	mux.Handle(appenv.APIPrefix, appenv.NewAPI(appenv.APIOptions{
 		Root: root.Dir(), Token: token,

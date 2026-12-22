@@ -6,7 +6,7 @@ package react_ui_backend
 // client side: the Core handle the launcher fills in once the control API is
 // up, and the helpers the routes share. The browser never sees the token.
 //
-// CSRF / same-origin rule (decided once, here): port 3000 has no token
+// CSRF / same-origin rule (decided once, here): the public UI has no token
 // (CONTRACTS.md section 6). The front door already checks Host on every request
 // and Origin on every /api request and on every request that is not GET or
 // HEAD. On top of that, every route here that changes something requires
@@ -19,11 +19,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"mime"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/apijson"
 )
 
 const coreTokenHeader = "X-TTS-Core-Token"
@@ -50,8 +51,21 @@ func (c *Core) Set(url, token string) {
 
 var errNoCore = errors.New("the core API is not available")
 
+// coreTimeout is how long a control API call may take (a variable for the tests).
+var coreTimeout = 10 * time.Minute
+
 // do sends one request to the control API with the token.
 func (c *Core) do(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	return c.send(ctx, coreTimeout, method, path, body, contentType)
+}
+
+// doRun is do with no time limit, for a model run: a long one on a CPU takes as long as
+// it takes, and the page's Cancel or the browser going away (ctx) ends it.
+func (c *Core) doRun(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	return c.send(ctx, 0, method, path, body, contentType)
+}
+
+func (c *Core) send(ctx context.Context, timeout time.Duration, method, path string, body io.Reader, contentType string) (*http.Response, error) {
 	if c == nil {
 		return nil, errNoCore
 	}
@@ -69,20 +83,13 @@ func (c *Core) do(ctx context.Context, method, path string, body io.Reader, cont
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	client := &http.Client{Timeout: 10 * time.Minute}
+	client := &http.Client{Timeout: timeout}
 	return client.Do(req)
 }
 
-func writeJSONStatus(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
+func writeJSONStatus(w http.ResponseWriter, code int, v any) { apijson.Write(w, code, v) }
 
-func writeAPIError(w http.ResponseWriter, code int, msg string) {
-	writeJSONStatus(w, code, map[string]string{"error": msg})
-}
+func writeAPIError(w http.ResponseWriter, code int, msg string) { apijson.Error(w, code, msg) }
 
 // coreError answers for a failed call to the control API.
 func coreError(w http.ResponseWriter, err error) {
@@ -94,14 +101,7 @@ func coreError(w http.ResponseWriter, err error) {
 }
 
 // requireJSON refuses a request whose body is not declared as JSON.
-func requireJSON(w http.ResponseWriter, r *http.Request) bool {
-	mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || mt != "application/json" {
-		writeAPIError(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
-		return false
-	}
-	return true
-}
+func requireJSON(w http.ResponseWriter, r *http.Request) bool { return apijson.Require(w, r) }
 
 // readBody reads a capped request body.
 func readBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {

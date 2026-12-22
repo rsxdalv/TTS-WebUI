@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -25,12 +26,12 @@ func TestNeedFor(t *testing.T) {
 		"kitten-nano-en-v0_8-fp32.tar.bz2":      {"kitten", "v1.13.8", true},
 		"vits-piper-en_US-amy-low.tar.bz2":      {"vits", "v1.13.8", true},
 		"vits-piper-en_US-amy-low-int8.tar.bz2": {"vits", "v1.13.8", true},
-		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "", false}, // not tried on the CPU runtime
-		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "", false},
-		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "", false},
-		"matcha-icefall-en_US-ljspeech.tar.bz2": {"matcha", "", false},
-		"vits-mms-spa.tar.bz2":                  {"vits", "", false},
-		"vits-coqui-uk-mai.tar.bz2":             {"vits", "", false},
+		"vits-piper-en_US-amy-low-fp16.tar.bz2": {"vits", "v1.13.8", true},
+		"kitten-nano-en-v0_1-fp16.tar.bz2":      {"kitten", "v1.13.8", true},
+		"kokoro-int8-multi-lang-v1_1.tar.bz2":   {"kokoro", "v1.13.8", true},
+		"matcha-icefall-en_US-ljspeech.tar.bz2": {"matcha", "v1.13.8", true},
+		"vits-mms-spa.tar.bz2":                  {"vits", "v1.13.8", true},
+		"vits-coqui-uk-mai.tar.bz2":             {"vits", "v1.13.8", true},
 	} {
 		n := NeedFor(name)
 		if n.Kind != want.kind || n.Engine != want.engine || n.Runnable != want.runnable || (!n.Runnable && n.Reason == "") {
@@ -98,7 +99,14 @@ func newOnDemand(t *testing.T) *onDemand {
 		Engines:       map[string]Archive{"v2.0.3": {URL: d.srv.URL + "/rt2", SHA256: sum(rt2)}},
 		ModelPrefixes: []string{d.srv.URL + "/tts-models/"},
 		Models:        []Model{},
-		Program:       []string{exe}})
+		Program:       []string{exe},
+		// the fake release server stands in for the catalog
+		Lookup: func(_ context.Context, name string) (ModelSpec, error) {
+			if b, ok := files["/tts-models/"+name]; ok {
+				return d.spec(name, b), nil
+			}
+			return ModelSpec{}, invalidf("%q is not in the model catalog", name)
+		}})
 	return d
 }
 
@@ -123,7 +131,7 @@ func TestInstallModelOnDemandInstallsEngineAndRuns(t *testing.T) {
 	if m.Package != "onnx:vits-piper-en_US-amy-low" || !m.User || m.Kind != "vits" || m.Engine != "v1.13.8" {
 		t.Errorf("model: %+v", m)
 	}
-	if m.Layout != (Layout{Model: "en_US-amy-low.onnx", Tokens: "tokens.txt", DataDir: "espeak-ng-data"}) {
+	if !maps.Equal(m.Layout, Layout{RoleModel: "en_US-amy-low.onnx", RoleTokens: "tokens.txt", RoleDataDir: "espeak-ng-data"}) {
 		t.Errorf("the files are found in the archive: %+v", m.Layout)
 	}
 
@@ -162,7 +170,7 @@ func TestInstallKittenMicroUsesItsOwnFileNames(t *testing.T) {
 	d := newOnDemand(t)
 	emit, log := collect()
 	m, ok := d.p.InstallModel(context.Background(), d.spec("kitten-micro-en-v0_8.tar.bz2", d.micro), emit)
-	if !ok || m.Layout.Model != "model.onnx" || m.Voices != 8 {
+	if !ok || m.Layout[RoleModel] != "model.onnx" || m.Voices != 8 {
 		t.Fatalf("%+v %v", m, *log)
 	}
 	if _, err := d.p.Generate(context.Background(), Request{Package: m.Package, Text: "hi", Speed: 1}); err != nil {
@@ -184,8 +192,8 @@ func TestInstallModelRefusals(t *testing.T) {
 		"another file":     func(s *ModelSpec) { s.URL = d.srv.URL + "/tts-models/other.tar.bz2" },
 		"path in the name": func(s *ModelSpec) { s.Name = "../vits-piper-en_US-amy-low.tar.bz2" },
 		"not an archive":   func(s *ModelSpec) { s.Name = "model.onnx" },
-		"too large":        func(s *ModelSpec) { s.Size = 2 << 30 },
-		"kind not wired":   func(s *ModelSpec) { s.Name = "kokoro-en-v0_19.tar.bz2"; s.URL = d.srv.URL + "/tts-models/" + s.Name },
+		"too large":        func(s *ModelSpec) { s.Size = 2<<30 + 1 },
+		"kind not wired":   func(s *ModelSpec) { s.Name = "unknown-model-en.tar.bz2"; s.URL = d.srv.URL + "/tts-models/" + s.Name },
 	} {
 		s := good
 		mod(&s)
@@ -322,10 +330,31 @@ func TestHandlerInstallStreamsAndUninstall(t *testing.T) {
 	}
 }
 
-func TestHandlerRefusesToRemovePinned(t *testing.T) {
-	_, h := setup(t)
-	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.fake"}`, "tok"); w.Code != 400 {
-		t.Fatalf("a pinned model is managed on the Extensions page: %d %s", w.Code, w.Body)
+// A pinned model's files can be removed alone (the runtime and the other engines stay), and installed
+// again; an unknown package is a 404, and a model already on disk is not installed twice.
+func TestHandlerRemovesAndReinstallsPinned(t *testing.T) {
+	f, h := setup(t)
+	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.nope"}`, "tok"); w.Code != 404 {
+		t.Fatalf("an unknown package: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.fake"}`, "tok"); w.Code != 409 {
+		t.Fatalf("installing a pinned model that is on disk: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/uninstall", `{"package":"tts.fake"}`, "tok"); w.Code != 200 {
+		t.Fatalf("removing a pinned model: %d %s", w.Code, w.Body)
+	}
+	m, _ := f.p.model("tts.fake")
+	if _, err := os.Stat(f.p.ModelDir(m)); err == nil {
+		t.Fatal("the pinned model's folder is still there")
+	}
+	if !f.p.Status(context.Background()).Ready {
+		t.Fatal("the runtime must stay")
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.fake"}`, "tok"); w.Code != 200 || !strings.Contains(w.Body.String(), `"ok":true`) {
+		t.Fatalf("reinstalling the pinned model: %d %s", w.Code, w.Body)
+	}
+	if w := call(h, "POST", "/api/onnx/install-pinned", `{"package":"tts.nope"}`, "tok"); w.Code != 400 {
+		t.Fatalf("an unknown package is not pinned: %d %s", w.Code, w.Body)
 	}
 }
 

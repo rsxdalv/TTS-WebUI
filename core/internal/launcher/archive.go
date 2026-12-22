@@ -1,13 +1,15 @@
 package launcher
 
 // Updating an install that came from the archive (D32): the installer zip CI
-// publishes (.github/workflows/update-full-repo-zip.yaml) holds the repo with
-// .git, the launchers and frontend/out, and archive.json at its root says which
-// commit it was built from. CI publishes the same file next to the zip as
+// publishes (.github/workflows/update-full-repo-zip.yaml) holds what an install
+// runs: the launchers, frontend/out and the files read from the install folder,
+// not .git or the sources. archive.json at its root says which commit it was
+// built from. CI publishes the same file next to the zip as
 // tts-webui-installer.json, so a check is one small request and needs no git.
 // Updating downloads the zip and extracts it over the install; the running
 // launcher binary is written as <name>.new and swapped in on the next start
-// (Windows cannot overwrite a running exe).
+// (Windows cannot overwrite a running exe). A launcher installed with winget is
+// left alone: winget updates it.
 
 import (
 	"context"
@@ -138,7 +140,12 @@ func (l *Launcher) updateStatus() (st updateState, checking bool) {
 func (l *Launcher) refreshUpdate() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	st := archiveUpdateState(ctx, l.root)
+	var st updateState
+	if l.opts.bundle != nil {
+		st = releaseUpdateState(ctx)
+	} else {
+		st = archiveUpdateState(ctx, l.root)
+	}
 	l.updMu.Lock()
 	l.updState, l.updAt, l.updBusy = st, time.Now(), false
 	l.updMu.Unlock()
@@ -186,7 +193,9 @@ func (l *Launcher) runArchiveUpdate(ctx context.Context, lg *Log) error {
 	if err := downloadAndExtract(ctx, zipURL, l.root.Dir(), lg); err != nil {
 		return err
 	}
-	if exe := runningExe(); exe != "" {
+	if wingetManaged() {
+		lg.AddLine("The launcher program was installed with winget, so this update does not change it. To update it: winget upgrade TTS-WebUI.Ignition")
+	} else if exe := runningExe(); exe != "" {
 		if _, err := os.Stat(exe + pendingSuffix); err == nil {
 			lg.AddLine("The new launcher program was saved as " + filepath.Base(exe) + pendingSuffix + "; it replaces the running one the next time the launcher starts.")
 		}
@@ -203,7 +212,11 @@ func (l *Launcher) startArchiveUpdate(w http.ResponseWriter) {
 	l.forgetUpdate()
 	go func() {
 		defer lg.Close()
-		if err := l.runArchiveUpdate(context.Background(), lg); err != nil {
+		run := l.runArchiveUpdate
+		if l.opts.bundle != nil {
+			run = l.runReleaseUpdate
+		}
+		if err := run(context.Background(), lg); err != nil {
 			lg.AddLine("ERROR: " + err.Error())
 			lg.SetExit(1)
 		}

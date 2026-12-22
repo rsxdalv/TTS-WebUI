@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "family": "magenta-realtime",
+  "tagline": "Google Magenta's live music models. Magenta RealTime 3 listens to a track and plays an instrumental part along with it.",
+  "summary": "Magenta RealTime 3 (December 2026) is a 2.3B-parameter model from Google DeepMind that plays along with a recording: it takes a track (optional), a style as words or an example clip, and a part to play (bass, drums, other, or a mix), and writes 48 kHz stereo accompaniment, mostly instrumental, no lyrics. Without a track it makes music from the style. It is built to run live, one 40 ms frame at a time. In this app it runs on audio.cpp (Magenta RealTime 3 studio page), but audio.cpp has it only on its main branch, so the app cannot run it until the pinned engine moves to a release that has it. Measured here on a 4-core Xeon, CPU only, audio.cpp Q8_0 (3.6 GB download): 9.6 s of accompaniment in 88 s, first audio after 1.3 s, 3.3 GiB of RAM at peak. F16 (5.7 GB): 122 s, 5.3 GiB. Through the app, with 2 threads, about 171 s. On an RTX 5090 the audio.cpp authors report faster than real time (Q8 4.0 GiB of VRAM, F16 6.0 GiB). The official Python code needs 16.9 GiB of VRAM on CUDA (the authors' figure); only its Apple Silicon (MLX) backend takes a track as input. Its JAX backend does run on a CPU, but only with fp32 weights and fp32 compute (10.5 GiB of RAM, about 40 times slower than real time); the stock settings need over 13 GiB. A Python extension (Linux and WSL, JAX) makes text-prompt music only, with no track input, using the fp32 setting above. Weights are CC-BY-4.0, the code Apache-2.0.",
+  "facts": [
+    "Plays along with a track",
+    "2.3B parameters",
+    "48 kHz stereo, instrumental",
+    "audio.cpp: Q8_0 3.6 GB, F16 5.7 GB",
+    "CPU 4 threads: about 9x slower than real time",
+    "CPU RAM: 3.3 GiB (Q8_0), 5.3 GiB (F16)",
+    "RTX 5090: faster than real time (authors)",
+    "Official JAX on CUDA: 16.9 GiB VRAM",
+    "Audio input in official code: Apple Silicon only",
+    "Not in an audio.cpp release yet",
+    "Weights: CC-BY-4.0",
+    "by Google DeepMind"
+  ],
+  "links": [
+    {
+      "kind": "weights",
+      "label": "google/magenta-realtime-3",
+      "href": "https://huggingface.co/google/magenta-realtime-3",
+      "note": "The official model card and weights."
+    },
+    {
+      "kind": "weights",
+      "label": "audio-cpp/Magenta-RealTime-3-GGUF",
+      "href": "https://huggingface.co/audio-cpp/Magenta-RealTime-3-GGUF",
+      "note": "The Q8_0 and F16 files this app installs, with four 20-second demo clips and the authors' timings."
+    },
+    {
+      "kind": "code",
+      "label": "magenta-realtime on GitHub",
+      "href": "https://github.com/magenta/magenta-realtime",
+      "note": "The official Python (JAX and MLX) and C++ code."
+    },
+    {
+      "kind": "library",
+      "label": "Model card MODEL-MRT3.md",
+      "href": "https://github.com/magenta/magenta-realtime/blob/main/MODEL-MRT3.md",
+      "note": "Inputs, outputs, recommended settings, limitations and terms of use."
+    },
+    {
+      "kind": "library",
+      "label": "Audio-to-audio guide",
+      "href": "https://github.com/magenta/magenta-realtime/blob/main/docs/audio_to_audio.md",
+      "note": "How to give it a track, a style and a role. Written for the Apple Silicon (MLX) backend."
+    },
+    {
+      "kind": "library",
+      "label": "audio.cpp: Magenta RealTime 3",
+      "href": "https://github.com/0xShug0/audio.cpp/blob/main/docs/models/magenta_realtime_3.md",
+      "note": "The engine page: options, streaming, and the package files. On the main branch only, at the time of writing."
+    },
+    {
+      "kind": "article",
+      "label": "Magenta RealTime 3 announcement",
+      "href": "https://magenta.withgoogle.com/magenta-realtime-3",
+      "note": "Google Magenta's blog post."
+    },
+    {
+      "kind": "paper",
+      "label": "Live Music Models (Magenta RealTime)",
+      "href": "https://arxiv.org/abs/2508.04651",
+      "note": "The paper behind the model family, cited by the model card."
+    }
+  ],
+  "caution": "Nobody listened to this model's output in this app, so how it sounds is unknown here. Timings are from one machine (CPU) and one short synthetic track; the model is slower than real time on a CPU. A build of audio.cpp made with native CPU flags on an AMX/AVX-512 machine produced one frozen frame of audio for every request; a generic build was fine. It was trained on mostly instrumental music, and its terms of use forbid outputs that infringe others' rights."
+}

@@ -134,11 +134,10 @@ Code: `core/internal/switches`. All switches are environment variables read by t
 |---|---|---|
 | `TTS_GO_PROXY` | unset, empty or `1` = on (the default since D18), `0` = off | Go owns port 3000 and serves the UI (section 10) |
 | `TTS_GO_ROUTES` | unset or empty = every claim (with the proxy on), `none`, `all`, or a comma list of claim names from section 5 | Those routes are answered by Go. A list or `all` with `TTS_GO_PROXY=0` is an error; `none` is allowed. `none` cannot be combined with names |
-| `TTS_GO_STEPS` | unset or empty = every step runs its Go port; `none` = every step runs the original script; or a comma list of `mamba`, `install`, `update`, `diagnostic`, or `all` | Which launcher steps run the Go port instead of the script. **On by default since D19 (task C1).** `none` cannot be combined with names |
 | `TTS_GO_PROXY_LISTEN` | unset, empty or `loopback` = loopback only, `lan` = every interface | Where the proxy listens (section 6, D20). `lan` with `TTS_GO_PROXY=0` is an error. When the variable is not set at all, `config.json` decides: a `gradio_interface_options.server_name` other than this computer (Settings > Server settings > Network) is LAN mode, and the router then listens on every interface if `server_name` is loopback or empty. A variable that is set, even empty, wins |
 | `TTS_GO_PROXY_ALLOWED_HOSTS` | comma list of host names or IP addresses, without ports | Extra hosts the Host and Origin guards accept in LAN mode, such as a machine name. Needs `TTS_GO_PROXY_LISTEN=lan`. Without the variable, `config.json` `proxy.allowed_hosts` (same card in Settings) is used in LAN mode |
 
-For `TTS_GO_STEPS`, the launcher logs one line at the start of each of those steps saying whether the Go port or the original script ran.
+`TTS_GO_STEPS` is no longer read: the launcher has no install steps left to choose between. Later mentions of it here are history.
 
 An invalid value stops the app from starting with a clear error, so a typo can never silently run the other code path.
 
@@ -236,10 +235,10 @@ func RegisterClaim(c Claim) // call from init() in the route's own file
 |---|---|---|---|---|
 | `webui-generations` | `GET /api/webui-generations/{path...}` | `webui_generations.go` | B2 | `pages/api/webui-generations/[...name].ts` |
 | `upload` | `POST /api/upload` | `upload.go` | B3 | `app/api/upload/route.ts` |
-| `gradio-file-proxy` | `/api/gradio-file-proxy/{path...}` | `gradio_file_proxy.go` | B4 | `pages/api/gradio-file-proxy/[...path].tsx` |
+| `gradio-file-proxy` | `/api/gradio-file-proxy/{path...}` | `gradio/gradio_file_proxy.go` | B4 | `pages/api/gradio-file-proxy/[...path].tsx` |
 | `data-outputs` | `GET /api/go-data/outputs/{name}` | `data_outputs.go` | B5a | `getStaticProps` of `pages/outputs/[name].tsx` |
 | `data-bark-voices` | `GET /api/go-data/bark-voices` | `data_bark_voices.go` | B5b | `getStaticProps` of `pages/text-to-speech/bark/voices.tsx` |
-| `gradio` | `/api/gradio/{name}` | `gradio.go` | B6 | `pages/api/gradio/[name].tsx` |
+| `gradio` | `/api/gradio/{name}` | `gradio/gradio.go` | B6 | `pages/api/gradio/[name].tsx` |
 
 Everything else passes to Next, including `/`, every page, `/_next/*`, `/_next/data/*` and files from `public/`.
 

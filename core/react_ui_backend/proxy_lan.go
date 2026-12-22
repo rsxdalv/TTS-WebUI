@@ -143,9 +143,12 @@ func LANWarning(port int) string {
 	return fmt.Sprintf("WARNING: the React UI is reachable from the network at %s, with no password. Anyone on your network can use it. Unset TTS_GO_PROXY_LISTEN to keep it on this computer only.", where)
 }
 
+// listenNetwork is net.Listen; the tests replace it so they stay on this machine.
+var listenNetwork = net.Listen
+
 // listenAll binds every interface, IPv4 and, where available, IPv6.
 func listenAll(port int) ([]net.Listener, error) {
-	v4, err := net.Listen("tcp4", net.JoinHostPort("0.0.0.0", strconv.Itoa(port)))
+	v4, err := listenNetwork("tcp4", net.JoinHostPort("0.0.0.0", strconv.Itoa(port)))
 	if err != nil {
 		return nil, fmt.Errorf("listening on port %d: %w", port, err)
 	}
@@ -158,7 +161,7 @@ func listenAll(port int) ([]net.Listener, error) {
 	_ = probe.Close()
 
 	v6Port := v4.Addr().(*net.TCPAddr).Port
-	v6, err := net.Listen("tcp6", net.JoinHostPort("::", strconv.Itoa(v6Port)))
+	v6, err := listenNetwork("tcp6", net.JoinHostPort("::", strconv.Itoa(v6Port)))
 	if err != nil {
 		_ = v4.Close()
 		return nil, fmt.Errorf("listening on [::]:%d: %w", v6Port, err)

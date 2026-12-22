@@ -13,7 +13,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 
@@ -56,20 +55,6 @@ type settingsView struct {
 	// decides whether the app listens on the network and which hosts are
 	// accepted, whatever server_name and allowed_hosts say.
 	EnvLocked bool `json:"env_locked"`
-}
-
-// gradioPrefix is the path of the Gradio backend URL without its slashes:
-// "http://127.0.0.1:7770/<pkg>/" gives "/<pkg>", the root gives "".
-func gradioPrefix(backend string) string {
-	u, err := url.Parse(strings.TrimSpace(backend))
-	if err != nil {
-		return ""
-	}
-	p := strings.TrimRight(u.Path, "/")
-	if p == "" || !strings.HasPrefix(p, "/") {
-		return ""
-	}
-	return p
 }
 
 func strOf(m map[string]json.RawMessage, k string) string {

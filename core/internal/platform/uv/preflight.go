@@ -26,7 +26,7 @@ func checkPathLength(goos, venv string) error {
 	if goos != "windows" || len(venv)+venvPathBudget <= windowsMaxPath {
 		return nil
 	}
-	return fmt.Errorf("the install folder is too deep: %s is %d characters and the engine's files need about %d more, past Windows' %d. Move the install to a shorter folder (for example C:\tts-webui)",
+	return fmt.Errorf("the install folder is too deep: %s is %d characters and the engine's files need about %d more, past Windows' %d. Move the install to a shorter folder (for example C:\\tts-webui, with --root)",
 		venv, len(venv), venvPathBudget, windowsMaxPath)
 }
 

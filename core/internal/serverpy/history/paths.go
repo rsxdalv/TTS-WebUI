@@ -79,6 +79,19 @@ func collectionTop(segs []string) (int, error) {
 	return 0, invalidf("path must start with outputs, favorites or collections/<name>")
 }
 
+// followLink returns where p points when it is a symlink or a junction, and p
+// itself otherwise.
+func followLink(p string) string {
+	t, err := os.Readlink(p)
+	if err != nil {
+		return p
+	}
+	if !filepath.IsAbs(t) {
+		t = filepath.Join(filepath.Dir(p), t)
+	}
+	return t
+}
+
 // resolve is the check for every path a client sends to be read, deleted,
 // copied or opened. rel must name an existing path inside a collection, and no
 // symlink may change it: the fully resolved path must equal the resolved
@@ -88,15 +101,11 @@ func collectionTop(segs []string) (int, error) {
 // absolute path, the segments and the number of segments that make up the
 // collection root.
 //
+// A Windows junction there works too: followLink reads it, because
+// EvalSymlinks does not.
+//
 // Known limits:
 //
-//   - A Windows junction (mklink /J) as outputs/, favorites/ or collections/
-//     mostly does not work. Folders under it are "not found" to select, delete
-//     and copying from them, items of it is empty, and under a junctioned
-//     collections/ the collections themselves are not found. rows of outputs/
-//     and copying into a junctioned favorites/ still work (tried with Go
-//     1.27.4). A directory symlink in the same place has not been tried on
-//     Windows.
 //   - The comparison ignores letter case on every system, so on a case-sensitive
 //     filesystem a link whose target differs from its own path only in case
 //     would pass (from reading the code, not tried).
@@ -113,7 +122,11 @@ func (s *Store) resolve(rel string) (string, []string, int, error) {
 	if err != nil {
 		return "", nil, 0, err
 	}
-	abs := filepath.Join(append([]string{rootReal}, segs...)...)
+	// The path starts at the real target of outputs/, favorites/ or
+	// collections/, so that a link there is followed and one further down is
+	// not.
+	topDir := followLink(filepath.Join(rootReal, segs[0]))
+	abs := filepath.Join(append([]string{topDir}, segs[1:]...)...)
 	real, err := filepath.EvalSymlinks(abs)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -121,23 +134,11 @@ func (s *Store) resolve(rel string) (string, []string, int, error) {
 		}
 		return "", nil, 0, err
 	}
-	// The expected path starts at the real target of outputs/, favorites/ or
-	// collections/, so that a link there is followed and one further down is
-	// not.
-	var topReal string
-	if segs[0] == "collections" {
-		cr, err := filepath.EvalSymlinks(filepath.Join(rootReal, "collections"))
-		if err != nil {
-			return "", nil, 0, fmt.Errorf("%w: %s", errNotFound, rel)
-		}
-		topReal = filepath.Join(cr, segs[1])
-	} else {
-		topReal, err = filepath.EvalSymlinks(filepath.Join(rootReal, segs[0]))
-		if err != nil {
-			return "", nil, 0, fmt.Errorf("%w: %s", errNotFound, rel)
-		}
+	topReal, err := filepath.EvalSymlinks(topDir)
+	if err != nil {
+		return "", nil, 0, fmt.Errorf("%w: %s", errNotFound, rel)
 	}
-	want := filepath.Join(append([]string{topReal}, segs[top:]...)...)
+	want := filepath.Join(append([]string{topReal}, segs[1:]...)...)
 	if !strings.EqualFold(filepath.Clean(real), filepath.Clean(want)) {
 		return "", nil, 0, invalidf("path leaves the collection (symlink)")
 	}

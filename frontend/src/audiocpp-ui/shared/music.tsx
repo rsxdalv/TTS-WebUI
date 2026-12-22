@@ -99,22 +99,31 @@ const terms = (text: string) =>
     .map((t) => t.trim())
     .filter(Boolean);
 
-/** Style words as toggles that add themselves to, or take themselves out of, a comma-separated prompt. */
+/**
+ * Style words as toggles that add themselves to, or take themselves out of, a comma-separated prompt: the request's
+ * text, or the option named by `option` for a model whose text is something else (YuE2: lyrics).
+ */
 export const StyleTags = ({
   run,
   groups,
   title = "Build the prompt",
   description = "Click words to add or remove them.",
+  option,
 }: {
   run: Run;
   groups: { label: string; items: string[] }[];
   title?: string;
   description?: string;
+  option?: string;
 }) => {
-  const have = terms(run.text);
+  const set = option === undefined ? undefined : run.values[option];
+  const have = terms(option === undefined ? run.text : typeof set === "string" ? set : "");
   const has = (t: string) => have.some((h) => h.toLowerCase() === t.toLowerCase());
-  const toggle = (t: string) =>
-    run.setText((has(t) ? have.filter((h) => h.toLowerCase() !== t.toLowerCase()) : [...have, t]).join(", "));
+  const toggle = (t: string) => {
+    const next = (has(t) ? have.filter((h) => h.toLowerCase() !== t.toLowerCase()) : [...have, t]).join(", ");
+    if (option === undefined) run.setText(next);
+    else run.setValue(option, next === "" ? undefined : next);
+  };
   return (
     <Panel title={title} description={description}>
       {groups.map((g) => (

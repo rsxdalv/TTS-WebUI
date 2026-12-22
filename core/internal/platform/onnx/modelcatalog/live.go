@@ -79,8 +79,9 @@ type liveCache struct {
 	ttl time.Duration
 	now func() time.Time
 
-	mu sync.Mutex
-	m  map[string]liveResult
+	mu     sync.Mutex
+	m      map[string]liveResult
+	asking map[string]chan struct{} // closed when the ask for a query ends
 }
 
 type liveResult struct {
@@ -96,18 +97,42 @@ func normQuery(s string) string { return strings.Join(strings.Fields(strings.ToL
 // short time too, so a down Hugging Face is not hit again on every keystroke.
 func (c *liveCache) get(ctx context.Context, src HFSource, text string) (entries []Entry, warning string, err error) {
 	key := normQuery(text)
-	c.mu.Lock()
-	if r, ok := c.m[key]; ok {
-		ttl := c.ttl
-		if r.err != nil {
-			ttl = 20 * time.Second
+	// /models and /facets ask for the same words at once: the second waits for the first
+	done := make(chan struct{})
+	for {
+		c.mu.Lock()
+		if r, ok := c.m[key]; ok {
+			ttl := c.ttl
+			if r.err != nil {
+				ttl = 20 * time.Second
+			}
+			if c.now().Sub(r.at) < ttl {
+				c.mu.Unlock()
+				return r.entries, r.warning, r.err
+			}
 		}
-		if c.now().Sub(r.at) < ttl {
+		other, busy := c.asking[key]
+		if !busy {
+			if c.asking == nil {
+				c.asking = map[string]chan struct{}{}
+			}
+			c.asking[key] = done
 			c.mu.Unlock()
-			return r.entries, r.warning, r.err
+			break
+		}
+		c.mu.Unlock()
+		select {
+		case <-other:
+		case <-ctx.Done():
+			return nil, "", ctx.Err()
 		}
 	}
-	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		delete(c.asking, key)
+		c.mu.Unlock()
+		close(done)
+	}()
 
 	models, warn, err := src.Search(ctx, key, 50)
 	if ctx.Err() != nil { // the browser moved on: not an answer worth keeping

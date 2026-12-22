@@ -1,4 +1,4 @@
-# Third-party notices (frontend, DAW page)
+# Third-party notices (frontend, DAW and Synth pages)
 
 The frontend is MIT licensed like the rest of the repository. This file lists the
 packages the DAW page (`/tools/daw`, `src/daw/`) ships whose licenses ask for a notice to
@@ -25,6 +25,19 @@ prereleases (`next`) that change often, so they are not given a range.
 The copyright lines and texts were copied from each package's own license file in
 `node_modules` (`@waveform-playlist` packages share one text; the `@dnd-kit` packages
 share one text). A new version of a package needs its file checked again.
+
+## Synth page
+
+What the Synth page (`/tools/synth`, `src/synth/`) ships, besides `tone` (above).
+
+| Package | Version | Used for | License | Text |
+|---|---|---|---|---|
+| `spessasynth_lib`, `spessasynth_core` | 4.4.13, 4.4.16 | SoundFont synthesizer, MIDI files | Apache-2.0, copyright Spessasus | `third_party/licenses/spessasynth.Apache-2.0` |
+| `stb-vorbis` | 0.0.8 | compressed (SF3) SoundFonts, used by `spessasynth_core` | Apache-2.0 | `third_party/licenses/stb-vorbis.Apache-2.0` |
+| `fflate` | 0.8.3 | XMF files, used by `spessasynth_core` | MIT | `third_party/licenses/fflate.MIT` |
+
+The GeneralUser GS SoundFont is not shipped: the page downloads it into `data/soundfonts/`
+when asked, under its own license (https://github.com/mrbumpy409/GeneralUser-GS).
 
 ## Not shipped on purpose: waveform-data (LGPL-3.0)
 

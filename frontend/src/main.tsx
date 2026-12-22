@@ -6,6 +6,7 @@ import { cache } from "@emotion/css";
 
 import "@/app/globals.css";
 
+import { AppToaster } from "./components/AppToaster";
 import { AppRoutes } from "./routes";
 import { NavigatorRegistration } from "./shims/NavigatorRegistration";
 import { loadExtensionModules } from "./ext-host/loader";
@@ -15,13 +16,11 @@ import { loadExtensionModules } from "./ext-host/loader";
  */
 const App = () => (
   <CacheProvider value={cache}>
-    <BrowserRouter
-      // Opt in to the v7 behaviour now, so the console stays clean.
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <BrowserRouter>
       <NavigatorRegistration />
       <AppRoutes />
     </BrowserRouter>
+    <AppToaster />
   </CacheProvider>
 );
 

@@ -4,6 +4,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
 )
 
 // pendingSuffix names the new launcher binary an update leaves next to the
@@ -20,6 +22,15 @@ var runningExe = func() string {
 		exe = r
 	}
 	return exe
+}
+
+// wingetManaged reports whether winget installed the running binary (tests
+// replace it). An update never replaces such a binary: winget records its hash,
+// and `winget upgrade` is how it is updated. It asks os.Executable, not
+// runningExe, because the link may be the only path that says winget.
+var wingetManaged = func() bool {
+	exe, err := os.Executable()
+	return err == nil && paths.InWinget(exe)
 }
 
 func sameFile(a, b string) bool {
@@ -39,13 +50,14 @@ func sameFile(a, b string) bool {
 // the new program's exit code when it did; the caller then exits with that code.
 // A swap that fails is returned as an error and nothing is replaced, so the old
 // launcher keeps running and says why. The command calls this when it starts and
-// on a restart from the page, and reports the error on stderr.
+// on a restart from the page, and reports the error on stderr. A binary winget
+// installed is left as it is.
 //
 // Not verified: the swap under a supervisor script, and killing only the old
 // parent process after the swap on Windows.
 func SwapPendingBinary(args []string) (handled bool, code int, err error) {
 	exe := runningExe()
-	if exe == "" {
+	if exe == "" || wingetManaged() {
 		return false, 0, nil
 	}
 	_ = os.Remove(exe + ".old") // left by the previous swap
@@ -73,10 +85,14 @@ func SwapPendingBinary(args []string) (handled bool, code int, err error) {
 }
 
 // extractTarget gives the path a zip entry is written to: the running launcher
-// binary is written beside itself with pendingSuffix.
+// binary is written beside itself with pendingSuffix, or not at all ("") when
+// winget installed it.
 func extractTarget(target string) string {
-	if sameFile(target, runningExe()) {
-		return target + pendingSuffix
+	if !sameFile(target, runningExe()) {
+		return target
 	}
-	return target
+	if wingetManaged() {
+		return ""
+	}
+	return target + pendingSuffix
 }

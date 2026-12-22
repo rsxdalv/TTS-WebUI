@@ -13,7 +13,7 @@
 //   - `generate` maps to the host route, and the body is the state minus `omit` (the engine refuses a key it does not know)
 //   - the answer lands in the history as it is (the same item the built-in page stores)
 //   - the page keeps its history under its own id, and its `host`/`logic` permissions match what the tree uses
-//   - the route is on the Go host's allowlist (extPageHostEndpoints in ext_pages.go) as POST: without it the page loads and Generate is refused
+//   - the route is on the Go host's allowlist (extPageHostEndpoints in extui/ext_pages.go) as POST: without it the page loads and Generate is refused
 //   - Reset (if the page has one) puts the state back to the defaults
 import fs from "node:fs";
 import path from "node:path";
@@ -116,7 +116,7 @@ export async function portBaseline(o: PortOptions) {
     });
 
     it("the route is on the Go host's allowlist as a POST (extPageHostEndpoints)", () => {
-      const go = fs.readFileSync(path.join(__dirname, "..", "..", "..", "core", "react_ui_backend", "ext_pages.go"), "utf8");
+      const go = fs.readFileSync(path.join(__dirname, "..", "..", "..", "core", "react_ui_backend", "extui", "ext_pages.go"), "utf8");
       expect(go, `add "POST ${o.route}" to extPageHostEndpoints and a row to ext_pages_test.go`).toContain(`"POST ${o.route}"`);
     });
 

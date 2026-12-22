@@ -16,6 +16,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
 func init() {
@@ -42,19 +44,19 @@ type generatedFilesPut struct {
 	FileMode *string `json:"file_mode"`
 }
 
-func generatedFilesViewOf(proxy map[string]json.RawMessage, files *fileModeSetting) generatedFilesView {
+func generatedFilesViewOf(proxy map[string]json.RawMessage, files *gradio.FileModeSetting) generatedFilesView {
 	v := generatedFilesView{
 		FileMode:       storedFileMode(proxy),
 		FileModeLocked: files.EnvLocked(),
 	}
-	v.FileModeEffective = files.effectiveFor(v.FileMode)
+	v.FileModeEffective = files.EffectiveFor(v.FileMode)
 	return v
 }
 
 // storedFileMode is the valid file_mode of the proxy section, "" when absent or invalid.
 func storedFileMode(proxy map[string]json.RawMessage) string {
 	v := strOf(proxy, "file_mode")
-	if m, err := parseFileMode(v); err == nil && strings.TrimSpace(v) != "" {
+	if m, err := gradio.ParseFileMode(v); err == nil && strings.TrimSpace(v) != "" {
 		return m
 	}
 	return ""
@@ -91,7 +93,7 @@ func replaceNamed(core *Core, r *http.Request, name string, section map[string]j
 	return nil
 }
 
-func newGeneratedFiles(core *Core, files *fileModeSetting) http.Handler {
+func newGeneratedFiles(core *Core, files *gradio.FileModeSetting) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
 			proxy, err := loadNamed(core, r, proxySection)
@@ -118,7 +120,7 @@ func newGeneratedFiles(core *Core, files *fileModeSetting) http.Handler {
 		}
 		fileMode := ""
 		if in.FileMode != nil && strings.TrimSpace(*in.FileMode) != "" {
-			m, err := parseFileMode(*in.FileMode)
+			m, err := gradio.ParseFileMode(*in.FileMode)
 			if err != nil {
 				writeAPIError(w, http.StatusBadRequest, "file_mode must be disk, proxy, router or empty (the default)")
 				return

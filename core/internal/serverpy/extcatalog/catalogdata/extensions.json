@@ -405,7 +405,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rhasspy/piper",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.piper_tts",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "openai_model": "piper-tts"
             },
             {
                 "package_name": "tts_webui_extension.higgs_v2",
@@ -433,7 +434,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "openai_model": "vibevoice"
             },
             {
                 "package_name": "tts_webui_extension.kitten_tts",
@@ -505,6 +507,28 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.megatts3",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.kyutai_tts",
+                "name": "Kyutai TTS",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kyutai_tts@main",
+                "description": "Kyutai TTS 1.6B (English and French, dialogue between two voices) and 0.75B (English) through the moshi package, on CUDA or CPU. The voice is one of Kyutai's pre-computed voices: Kyutai did not release cloning from your own audio. Downloads about 4.1 GB (1.6B) or 1.9 GB (0.75B) on first use. Models CC BY 4.0; the voices carry their own licences (some non-commercial).",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Kyutai",
+                "extension_author": "rsxdalv",
+                "license": "CC BY 4.0 (models); voices: see the README",
+                "website": "https://github.com/kyutai-labs/delayed-streams-modeling",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kyutai_tts",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "kyutai-tts",
+                "overrides": [
+                    "torch>=2.2"
+                ],
+                "env": {
+                    "NO_TORCH_COMPILE": "1"
+                }
             }
         ],
         "audio-music-generation": [
@@ -540,7 +564,7 @@
             {
                 "package_name": "tts_webui_extension.tangoflux",
                 "name": "TangoFlux",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tangoflux@main",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.tangoflux@main torch==2.4.0 torchaudio==2.4.0 torchvision==0.19.0 --extra-index-url=https://download.pytorch.org/whl/cu121 --index-strategy=unsafe-best-match",
                 "description": "TangoFlux makes 44.1 kHz stereo sound effects and soundscapes (1 to 30 s) from text. Weights are for non-commercial research use only (Stability AI Community License, academic-only data).",
                 "extension_type": "interface",
                 "extension_class": "audio-music-generation",
@@ -550,6 +574,36 @@
                 "website": "https://github.com/declare-lab/TangoFlux",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.tangoflux",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.magenta_rt3",
+                "name": "Magenta RealTime 3",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.magenta_rt3@main",
+                "description": "Google's Magenta RealTime 3 as text-prompt music (48 kHz stereo, mostly instrumental) on JAX: Linux and WSL, CPU or NVIDIA GPU. Cannot play along with a track (use the audio.cpp build for that). About 11 GB of weights; on a CPU it needs about 11.5 GiB of free RAM and runs 30 to 40 times slower than real time. Weights CC-BY-4.0.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Google DeepMind",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); weights CC-BY-4.0",
+                "website": "https://huggingface.co/google/magenta-realtime-3",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.magenta_rt3",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native"
+            },
+            {
+                "package_name": "tts_webui_extension.mmaudio",
+                "name": "MMAudio",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.mmaudio@main",
+                "description": "MMAudio makes sound effects from a text description (a video input is not built yet). The weights are CC BY-NC 4.0: non-commercial use only.",
+                "extension_type": "interface",
+                "extension_class": "audio-music-generation",
+                "author": "Cheng, Ishii, Hayakawa et al.",
+                "extension_author": "rsxdalv",
+                "license": "MIT code, CC BY-NC 4.0 weights",
+                "website": "https://github.com/hkchengrex/MMAudio",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mmaudio",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             },
             {
                 "package_name": "tts_webui_extension.musicgen",
@@ -739,6 +793,21 @@
                 "website": "https://github.com/rsxdalv/tts_webui_extension.pyrnnoise",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.pyrnnoise",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.playdiffusion",
+                "name": "PlayDiffusion",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.playdiffusion@main --extra-index-url=https://download.pytorch.org/whl/cpu --extra-index-url=https://fair.pkg.atmeta.com/fairseq2/whl/pt2.6.0/cpu --index-strategy=unsafe-best-match",
+                "description": "PlayDiffusion speech editing: change words in a recording of up to 15 s and keep the voice and the rest. English only. Runs on CPU (CPU torch 2.6.0, own venv) in about 6 to 8 GiB of RAM, about 3 minutes for an 11 s clip on 4 cores; the first run downloads 10.3 GB of weights. Linux and macOS only (fairseq2n has no Windows build). Upstream has had no commits since October 2025.",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "PlayAI",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://github.com/playht/PlayDiffusion",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.playdiffusion",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             }
         ],
         "outputs": [
@@ -840,7 +909,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "extensions.builtin.extension_model_downloader",
@@ -896,7 +966,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.bark_voice_clone",
@@ -924,7 +995,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.epub2tts",
@@ -938,7 +1010,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.audiobook_generator",
@@ -952,7 +1025,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.cuda_toolkit",
@@ -967,6 +1041,21 @@
                 "website": "https://developer.nvidia.com/cuda-toolkit",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
                 "extension_platform_version": "0.0.1"
+            },
+            {
+                "package_name": "tts_webui_extension.kitten_asr",
+                "name": "Kitten-ASR",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_asr@main",
+                "description": "Kitten-ASR speech-to-text through KittenML's kittenml package (PyTorch, CPU or CUDA). The enhanced models return the words with emotion, delivery, emphasis and accent tags. Small Enhanced is Apache-2.0; Tiny and Medium Enhanced state no licence.",
+                "extension_type": "interface",
+                "extension_class": "speech-to-text",
+                "author": "KittenML",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (code); models: see the README",
+                "website": "https://github.com/KittenML/KittenTTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.kitten_asr",
+                "extension_platform_version": "0.0.2",
+                "proxy": "native"
             }
         ],
         "conversational-ai": [
@@ -996,22 +1085,6 @@
                 "license": "MIT",
                 "website": "https://github.com/XiaomiMiMo/MiMo-Audio",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.mimo_audio",
-                "extension_platform_version": "0.0.1"
-            }
-        ],
-        "tutorials": [
-            {
-                "package_name": "extensions.builtin.extension_youtube_tutorials",
-                "name": "YouTube Tutorials",
-                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials@main",
-                "description": "YouTube Tutorials shows a list of YouTube tutorials in the web UI",
-                "extension_type": "interface",
-                "extension_class": "tutorials",
-                "author": "rsxdalv",
-                "extension_author": "rsxdalv",
-                "license": "MIT",
-                "website": "https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials",
-                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.youtube_tutorials",
                 "extension_platform_version": "0.0.1"
             }
         ]

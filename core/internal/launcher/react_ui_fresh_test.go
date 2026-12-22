@@ -60,6 +60,32 @@ func TestFreshnessByCommit(t *testing.T) {
 	}
 }
 
+// An archive install is judged by archive.json, not by a .git an older zip left
+// behind: the zip no longer carries .git, so after an Update HEAD is old.
+func TestArchiveInstallFreshnessByArchiveJSON(t *testing.T) {
+	cases := []struct {
+		name          string
+		export, head  string
+		exportIsStale bool
+	}{
+		{"export from the archive's commit, old .git", "new", "old", false},
+		{"export from the archive's commit, no .git", "new", "", false},
+		{"export from another commit", "old", "", true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			withHead(t, c.head)
+			root := commitFixture(t, c.export)
+			if err := os.WriteFile(filepath.Join(root.Dir(), archiveMarker), []byte(`{"commit":"new"}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if got := exportStale(root); got != c.exportIsStale {
+				t.Errorf("exportStale = %v, want %v", got, c.exportIsStale)
+			}
+		})
+	}
+}
+
 func TestNoExportIsNotStale(t *testing.T) {
 	withHead(t, "aaa")
 	root, _ := paths.New(t.TempDir())

@@ -36,6 +36,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -317,12 +319,6 @@ func copyFile(src, dst string) error {
 // answer is a Gradio marker (see mk).
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func (s *Store) fail(w http.ResponseWriter, err error) {
 	code := http.StatusInternalServerError
 	switch {
@@ -336,7 +332,7 @@ func (s *Store) fail(w http.ResponseWriter, err error) {
 	if code == http.StatusInternalServerError {
 		s.opts.Logf("history: %v", err)
 	}
-	writeJSON(w, code, map[string]string{"error": err.Error()})
+	httpjson.Error(w, code, err.Error())
 }
 
 func (s *Store) authorized(r *http.Request) bool {
@@ -366,7 +362,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) error {
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	if !s.authorized(r) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	op := strings.TrimPrefix(r.URL.Path, Prefix)
@@ -376,12 +372,12 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 		want = http.MethodGet
 	case "create-collection", "delete", "copy", "save-to-voices", "open-folder":
 	default:
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != want {
 		w.Header().Set("Allow", want)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	switch op {
@@ -391,28 +387,28 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, c)
+		httpjson.Write(w, 200, c)
 	case "items":
 		it, err := s.Items(r.URL.Query().Get("collection"))
 		if err != nil {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, it)
+		httpjson.Write(w, 200, it)
 	case "select":
 		ui, err := s.Select(r.URL.Query().Get("path"))
 		if err != nil {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, ui)
+		httpjson.Write(w, 200, ui)
 	case "rows":
 		rows, err := s.Rows(r.URL.Query().Get("directory"))
 		if err != nil {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, rows)
+		httpjson.Write(w, 200, rows)
 	case "create-collection":
 		var in struct {
 			Name string `json:"name"`
@@ -430,7 +426,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]any{"collections": c, "ui": mk("Button", map[string]any{"value": "Created"})})
+		httpjson.Write(w, 200, map[string]any{"collections": c, "ui": mk("Button", map[string]any{"value": "Created"})})
 	case "delete":
 		var in struct {
 			Directory string `json:"directory"`
@@ -443,7 +439,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]bool{"ok": true})
+		httpjson.Write(w, 200, map[string]bool{"ok": true})
 	case "copy":
 		var in struct {
 			Directory string `json:"directory"`
@@ -458,7 +454,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, savedUI(p))
+		httpjson.Write(w, 200, savedUI(p))
 	case "open-folder":
 		var in struct {
 			Directory string `json:"directory"`
@@ -471,7 +467,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]bool{"ok": true})
+		httpjson.Write(w, 200, map[string]bool{"ok": true})
 	case "save-to-voices":
 		var in struct {
 			Npz string `json:"npz"`
@@ -484,7 +480,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, err)
 			return
 		}
-		writeJSON(w, 200, mk("Button", map[string]any{"value": "Saved"}))
+		httpjson.Write(w, 200, mk("Button", map[string]any{"value": "Saved"}))
 	}
 }
 

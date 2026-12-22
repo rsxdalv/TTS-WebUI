@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -34,6 +35,18 @@ func TestMain(m *testing.M) {
 		}
 		if f := os.Getenv("ONNX_ARGS_FILE"); f != "" { // lets a test see how the runtime was called
 			_ = os.WriteFile(f, []byte(strings.Join(os.Args[1:], "\n")), 0o644)
+		}
+		// audio and text programs: print what the test asks for, write --output-wav
+		if lines := os.Getenv("ONNX_FAKE_OUTPUT"); lines != "" {
+			fmt.Println(lines)
+		}
+		for _, a := range os.Args[1:] {
+			if v, ok := strings.CutPrefix(a, "--output-wav="); ok {
+				_ = os.WriteFile(v, fakeWav(), 0o644)
+			}
+		}
+		if out == "" {
+			os.Exit(0)
 		}
 		if text == "slow" {
 			_ = os.WriteFile(out+".partial", []byte("x"), 0o644)

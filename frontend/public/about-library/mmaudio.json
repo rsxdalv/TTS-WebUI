@@ -11,6 +11,7 @@
     "Code MIT, weights CC-BY-NC 4.0",
     "by Cheng, Ishii, Hayakawa et al."
   ],
+  "embed": { "label": "MMAudio demo (the authors)", "src": "https://hkchengrex-mmaudio.hf.space/" },
   "links": [
     {
       "kind": "demo",

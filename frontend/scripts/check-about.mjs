@@ -32,7 +32,7 @@ for (const id of ids) {
   const hrefs = about.links.map((l) => l.href);
   for (const h of new Set(hrefs.filter((h, i) => hrefs.indexOf(h) !== i))) fail(`listed twice: ${h}`);
   await Promise.all(
-    about.links.map(async ({ href }) => {
+    [...hrefs, ...(about.embed ? [about.embed.src] : [])].map(async (href) => {
       try {
         const res = await fetch(href, { headers: { "user-agent": "about-link-check" }, signal: AbortSignal.timeout(20000) });
         await res.body?.cancel();

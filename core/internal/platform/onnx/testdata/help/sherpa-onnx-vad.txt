@@ -1,0 +1,42 @@
+
+This program shows how to use VAD in sherpa-onnx
+to remove silences from a file.
+
+  ./bin/sherpa-onnx-vad \
+    --silero-vad-model=/path/to/silero_vad.onnx \
+    /path/to/input.wav
+    /path/to/output.wav
+
+Please download silero_vad.onnx from
+https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+
+For instance, use
+wget https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx
+
+input.wav should be 16kHz.
+
+Options:
+  --silero-vad-model          : Path to silero VAD ONNX model. (string, default = "")
+  --ten-vad-max-speech-duration : In seconds. If a speech segment is longer than this value, then we increase the threshold to 0.9. After finishing detecting the segment, the threshold value is reset to its original value. (float, default = 20)
+  --silero-vad-threshold      : Speech threshold. Silero VAD outputs speech probabilities for each audio chunk, probabilities ABOVE this value are considered as SPEECH. It is better to tune this parameter for each dataset separately, but lazy 0.5 is pretty good for most datasets. (float, default = 0.5)
+  --silero-vad-min-silence-duration : In seconds.  In the end of each speech chunk wait for --silero-vad-min-silence-duration seconds before separating it (float, default = 0.5)
+  --silero-vad-min-speech-duration : In seconds.  In the end of each silence chunk wait for --silero-vad-min-speech-duration seconds before separating it (float, default = 0.25)
+  --silero-vad-max-speech-duration : In seconds. If a speech segment is longer than this value, then we increase the threshold to 0.9. After finishing detecting the segment, the threshold value is reset to its original value. (float, default = 20)
+  --silero-vad-window-size    : In samples. Audio chunks of --silero-vad-window-size samples are fed to the silero VAD model. WARNING! Silero VAD models were trained using 512, 1024, 1536 samples for 16000 sample rate and 256, 512, 768 samples for 8000 sample rate. Values other than these may affect model performance! (int, default = 512)
+  --silero-vad-neg-threshold  : Negative threshold (noise threshold). If < 0, defaults to (threshold - 0.15) with lower bound 0.01. (float, default = -1)
+  --ten-vad-model             : Path to TEN VAD ONNX model. (string, default = "")
+  --ten-vad-threshold         : Speech threshold. TEN VAD outputs speech probabilities for each audio chunk, probabilities ABOVE this value are considered as SPEECH. It is better to tune this parameter for each dataset separately, but lazy 0.5 is pretty good for most datasets. (float, default = 0.5)
+  --ten-vad-min-silence-duration : In seconds.  In the end of each speech chunk wait for --ten-vad-min-silence-duration seconds before separating it (float, default = 0.5)
+  --ten-vad-min-speech-duration : In seconds.  In the end of each silence chunk wait for --ten-vad-min-speech-duration seconds before separating it (float, default = 0.25)
+  --ten-vad-window-size       : In samples. Audio chunks of --ten-vad-window-size samples are fed to the ten VAD model. WARNING! Please use 160 or 256  (int, default = 256)
+  --vad-sample-rate           : Sample rate expected by the VAD model (int, default = 16000)
+  --vad-num-threads           : Number of threads to run the VAD model (int, default = 1)
+  --vad-provider              : Specify a provider to run the VAD model. Supported values: cpu, cuda, coreml, openvino (string, default = "cpu")
+  --vad-debug                 : true to display debug information when loading vad models (bool, default = false)
+
+Standard options:
+  --config                    : Configuration file to read (this option may be repeated) (string, default = "")
+  --help                      : Print out usage message (bool, default = false)
+  --print-args                : Print the command line arguments (to stderr) (bool, default = true)
+
+

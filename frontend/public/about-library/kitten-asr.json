@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "family": "kitten-asr",
+  "tagline": "Speech to text that also writes down how the words were said: emotion, emphasis, pauses and accent.",
+  "summary": "Kitten-ASR is made by KittenML. It is a Qwen3-ASR model with other class names, in three preview sizes: Tiny (470M parameters, plain text), Small Enhanced (782M) and Medium Enhanced (2.0B). The two enhanced models add inline tags to the text: [Happy]...[/Happy] for emotion, delivery tags such as whispering, (emphasis), [pause_...], non-verbal events such as [laugh], and an [Accent='...'] marker. The tags are ordinary text in the output. English works best; French, German, Spanish, Italian, Dutch, Polish, Portuguese and Russian also work. In this app the Python extension runs all three through KittenML's kittenml package (PyTorch, CPU or CUDA), and the ONNX build is Small Enhanced converted and quantized to int8 for sherpa-onnx, about 860 MB to download, no Python needed, clips up to 30 seconds. The ONNX run used about 1.6 GB of memory at its peak on a 6.6 second clip (measured on Linux, CPU); the PyTorch run was not measured. The code is Apache 2.0. Small Enhanced is tagged Apache 2.0 on Hugging Face; Tiny and Medium Enhanced state no license.",
+  "facts": [
+    "Speech to text with tags",
+    "470M to 2.0B parameters",
+    "English best, 8 more languages",
+    "ONNX int8: about 1.6 GB RAM",
+    "Clips up to 30 s (ONNX)",
+    "Small Enhanced: Apache 2.0",
+    "by KittenML"
+  ],
+  "links": [
+    {
+      "kind": "code",
+      "label": "KittenTTS on GitHub",
+      "href": "https://github.com/KittenML/KittenTTS",
+      "note": "The kittenml Python package, which holds Kitten-ASR as well as the TTS models."
+    },
+    {
+      "kind": "library",
+      "label": "Kitten-ASR documentation",
+      "href": "https://github.com/KittenML/KittenTTS/blob/main/docs/kittenasr.md",
+      "note": "Loading a model, the options, quantized builds and how the enhanced models are prompted."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Small Enhanced",
+      "href": "https://huggingface.co/KittenML/kitten-asr-small-enhanced",
+      "note": "The 782M model with tags. Tagged Apache 2.0."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Tiny",
+      "href": "https://huggingface.co/KittenML/kitten-asr-tiny",
+      "note": "The 470M plain-text model. The card states no license."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: Medium Enhanced",
+      "href": "https://huggingface.co/KittenML/kitten-asr-medium-enhanced",
+      "note": "The 2.0B model with tags. The card states no license."
+    },
+    {
+      "kind": "weights",
+      "label": "ONNX conversion of Small Enhanced",
+      "href": "https://huggingface.co/rsxdalv/kitten-asr-small-enhanced-onnx",
+      "note": "The int8 build this app runs with sherpa-onnx, with the test results and how it was exported. Not an official KittenML release."
+    },
+    {
+      "kind": "library",
+      "label": "Qwen3-ASR in sherpa-onnx",
+      "href": "https://github.com/k2-fsa/sherpa-onnx",
+      "note": "The runtime behind the ONNX build, and the exporter the conversion started from."
+    }
+  ],
+  "caution": "The int8 ONNX build is close to the original but not the same: on a test clip with emotion and emphasis it kept the tags and changed some words, dropped the emphasis marks and moved a pause. Tiny and Medium Enhanced state no license on their model cards; check KittenML's terms before using them for more than trying them out. The tags are the model's guesses, and only English speech was tested here."
+}

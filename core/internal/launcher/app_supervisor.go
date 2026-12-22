@@ -88,6 +88,7 @@ type options struct {
 	launcherPort                             int
 	frontDevURL                              string // a Vite dev server answering the React UI's pages (WithDev)
 	core                                     *react_ui_backend.Core
+	bundle                                   []byte // the app's files a release binary carries (WithBundle)
 }
 
 // withCore hands the supervisor the Core the control port's front shares.
@@ -178,9 +179,6 @@ func superviseConfig(root paths.Root, o options) supervise.Config {
 		// environment pins the mode.
 		sw = applyProxyConfig(sw, root.Dir(), os.LookupEnv)
 		if err := sw.CheckRoutes(react_ui_backend.ClaimNames()); err != nil {
-			return supervise.Plan{}, err
-		}
-		if err := sw.CheckSteps(nil); err != nil {
 			return supervise.Plan{}, err
 		}
 		// A launcher that was killed may have left the app running on Linux

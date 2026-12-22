@@ -77,6 +77,8 @@ extensions.external.json
 
 /data/api/presets/
 /data/assistant/
+/data/soundfonts/
+/data/daw/
 
 # Ignore temporary files
 temp/

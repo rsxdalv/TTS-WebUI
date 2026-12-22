@@ -31,15 +31,10 @@ func envLine(name, value, comment string) string {
 	return "# " + comment + "\n" + prefix + name + "=" + value + "\n"
 }
 
-// GenerateEnv returns the default text of .env, with "\n" newlines: the header
+// generateEnv returns the default text of .env, with "\n" newlines: the header
 // plus HUGGINGFACE_HUB_CACHE, HF_HOME, TORCH_HOME and XDG_CACHE_HOME, whose
 // values are read from env (name=value). A variable with no value is written
 // commented out. The text is what the removed writer.py produced.
-func GenerateEnv(env []string) string {
-	fold := runtime.GOOS == "windows"
-	return generateEnv(env, fold)
-}
-
 func generateEnv(env []string, fold bool) string {
 	get := func(k string) string { v, _ := lookupEnv(env, k, fold); return v }
 	s := envHeader

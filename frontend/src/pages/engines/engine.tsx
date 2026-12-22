@@ -2,6 +2,7 @@ import React from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { enginePkgOfSlug } from "../../functions/enginePath";
+import { DefaultModelsHint } from "../../components/DefaultModels";
 import { Template } from "../../components/Template";
 import { FullscreenFrame } from "../../components/FullscreenFrame";
 import { Button } from "../../components/ui/button";
@@ -326,6 +327,8 @@ const EnginePage = () => {
             </div>
           </div>
         )}
+
+        {installed && info && <DefaultModelsHint pkg={pkg} refresh={up} />}
 
         {!shown && (
           <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed p-12 text-center" data-testid="stage-reason">

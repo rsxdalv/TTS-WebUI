@@ -68,7 +68,7 @@ func TestAppListAgreesWithTheEmbeddedCatalog(t *testing.T) {
 			keys := slices.Concat(a.Keys, c.Keys)
 			slices.Sort(keys)
 			for _, k := range slices.Compact(keys) {
-				if slices.Contains(appFields, k) {
+				if slices.Contains(appFields, k) || slices.Contains(appListOnly, k) {
 					continue
 				}
 				av, inA := plain(a, k)

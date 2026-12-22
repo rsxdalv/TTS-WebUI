@@ -2,7 +2,7 @@
   "version": 1,
   "family": "vibevoice",
   "tagline": "Microsoft's text-to-speech model for long conversations between several speakers, such as podcasts.",
-  "summary": "VibeVoice is a family of voice models from Microsoft. Its long-form text-to-speech model turns a script into up to 90 minutes of conversation with as many as four speakers (VibeVoice-1.5B), using a Qwen2.5 language model with a diffusion head. It was trained on English and Chinese, and can sometimes add background music or sing without being asked. This app runs VibeVoice-1.5B in its Python extension and in audio.cpp; the Python extension also offers VibeVoice-Large (about 45 minutes, more stable according to Microsoft). The family also has a 0.5B single-speaker real-time model and speech recognition models, which are separate. Code and weights are under the MIT license.",
+  "summary": "VibeVoice is a family of voice models from Microsoft. Its long-form text-to-speech model turns a script into up to 90 minutes of conversation with as many as four speakers (VibeVoice-1.5B), using a Qwen2.5 language model with a diffusion head. It was trained on English and Chinese, and can sometimes add background music or sing without being asked. This app runs VibeVoice-1.5B in its Python extension and in audio.cpp; the Python extension also offers VibeVoice-Large (about 45 minutes, more stable according to Microsoft). A second Python extension, VibeVoice Realtime 0.5B, runs Microsoft's small real-time model: one speaker, English (nine more languages are experimental), and Microsoft's preset voices only, with no cloning. It downloads about 2 GB. This app generates the whole text before playing it. On a 4-core CPU it made 6 seconds of speech in about 12 seconds and needed up to 8 GB of memory; it was not run on a GPU. The family also has speech recognition models, which are separate. Code and weights are under the MIT license.",
   "facts": [
     "1.5B and Large models",
     "Up to 4 speakers",
@@ -53,6 +53,12 @@
       "label": "Microsoft's VibeVoice collection",
       "href": "https://huggingface.co/collections/microsoft/vibevoice-68a2ef24a875c44be47b034f",
       "note": "The other models of the family: Realtime-0.5B and the speech recognition models."
+    },
+    {
+      "kind": "weights",
+      "label": "Model card: VibeVoice-Realtime-0.5B",
+      "href": "https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B",
+      "note": "The small one-speaker model that the VibeVoice Realtime extension downloads."
     },
     {
       "kind": "paper",

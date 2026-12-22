@@ -17,7 +17,8 @@
   "data": {},
   "calls": {
     "ext": [
-      "generate"
+      "generate",
+      "unload_model"
     ],
     "host": [
       "state.reset"
@@ -235,6 +236,18 @@
                           "randomBind": "use_random_seed"
                         }
                       }
+                    ]
+                  },
+                  {
+                    "type": "Button",
+                    "props": {
+                      "variant": "secondary",
+                      "onClick": {
+                        "call": "ext:unload_model"
+                      }
+                    },
+                    "children": [
+                      "Unload Model"
                     ]
                   },
                   {

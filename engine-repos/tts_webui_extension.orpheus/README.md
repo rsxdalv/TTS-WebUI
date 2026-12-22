@@ -45,6 +45,7 @@ No cloning from your own audio: the finetuned model has no way to take it.
 
 Checked, on Linux x86-64, 4 CPU cores, no GPU, Python 3.11, torch 2.14.0+cpu, `llama-cpp-python` 0.3.36, Q4_K_M:
 
+- Installed by the app's own installer into its own venv (Python 3.10.11, torch 2.11.0+cpu, the pinned CPU wheel), from the branch this folder was written on; the app route `/api/gradio/orpheus_tts_generate` and `/v1/audio/speech` with model `orpheus-tts` both answered with audio that transcribed word for word.
 - Each of the eight voices says a test sentence; a 57-word text comes out as 3 parts, word for word; a text with `<laugh>` and `<sigh>` does not read the tags aloud. Checked by transcribing the audio with Whisper `small.en` (one of the eight voices was transcribed with one wrong word).
 - Speed: 10 to 20 times slower than real time (18 s of speech in 311 s with llama.cpp's default 2 threads).
 - `pytest tests` (13 tests, `ORPHEUS_REAL_TEST=1` for the one that runs the model).

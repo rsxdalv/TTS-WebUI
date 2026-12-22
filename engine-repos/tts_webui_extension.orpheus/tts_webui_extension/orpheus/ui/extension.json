@@ -23,6 +23,10 @@
         "_type",
         "_source"
       ]
+    },
+    "unload_model": {
+      "url": "/api/gradio/orpheus_tts_unload_model",
+      "method": "POST"
     }
   },
   "permissions": {

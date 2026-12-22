@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingOptions, mustFill, optionValue, shownOptions, type ModelOption } from "./audiocpp";
+import { missingOptions, mustFill, optionValue, shownOptions, type ModelOption } from "./audioCppModelOptions";
 
 const num: ModelOption = { name: "duration_sec", type: "float", default: 10 };
 const int: ModelOption = { name: "num_steps", type: "int" };

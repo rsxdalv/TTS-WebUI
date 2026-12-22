@@ -6,7 +6,7 @@ import { LauncherExtensionsLink } from "../components/LauncherExtensionsLink";
 import { errorText, goGetJson } from "../functions/goData";
 import { audioCppModelHref } from "../functions/audioCppModels";
 import { listedModels } from "../functions/audioCppOverview";
-import type { Model, Status } from "./audiocpp";
+import type { Model, Status } from "../functions/audioCppModelOptions";
 
 const facts = (m: Model) =>
   [

@@ -438,6 +438,22 @@
                 "openai_model": "vibevoice"
             },
             {
+                "package_name": "tts_webui_extension.vibevoice_realtime",
+                "name": "VibeVoice Realtime 0.5B",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.vibevoice@main#subdirectory=realtime",
+                "description": "Microsoft's VibeVoice-Realtime 0.5B in its own venv: one speaker, English (other languages experimental), preset voices, no cloning. Downloads about 2 GB on first use. On a 4-core CPU it ran about twice as slow as real time and needed up to 8 GB of RAM; not run on a GPU.",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Microsoft",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/microsoft/VibeVoice",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.vibevoice/tree/main/realtime",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "vibevoice-realtime"
+            },
+            {
                 "package_name": "tts_webui_extension.kitten_tts",
                 "name": "Kitten TTS",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.kitten_tts@main",

@@ -34,7 +34,9 @@ func (m Model) engineLabel() string {
 // runsOn reports whether an engine ("v0.9.6", or EngineMain) knows the model's family.
 func (m Model) runsOn(engine string) bool {
 	switch {
-	case m.Engine == "" || engine == EngineMain:
+	case m.Engine == "" || engine == EngineMain || engine == m.Engine:
+		// A release with a suffix (v0.9.8-mr3-acemusic) is its own build: it has the family
+		// it names, and the number alone would not say so.
 		return true
 	case m.Engine == EngineUnreleased:
 		return false
@@ -120,7 +122,7 @@ var magentaRT3 = Model{
 	Task:       "music",
 	// The server answers the whole clip (tasks/run); nothing is streamed to the browser.
 	Mode:        "offline",
-	Engine:      EngineUnreleased,
+	Engine:      "v0.9.8-mr3-acemusic",
 	Status:      "supported",
 	Languages:   []string{"auto"},
 	Commercial:  "Yes",

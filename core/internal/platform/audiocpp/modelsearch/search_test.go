@@ -192,7 +192,7 @@ func TestMagentaCatalogEntryAgreesWithTheAppsModel(t *testing.T) {
 	if offered != 1 || other != 1 || len(f.Packages) != 2 {
 		t.Errorf("%d offered, %d q8_0, %d packages", offered, other, len(f.Packages))
 	}
-	if f.Spec == "" || !strings.Contains(f.Spec, "7d0b898") {
-		t.Errorf("spec link %q: it must name the commit it was read at, there is no tag", f.Spec)
+	if f.Spec == "" || !strings.Contains(f.Spec, "/v0.9.8-mr3-acemusic/model_specs/magenta_realtime_3.json") {
+		t.Errorf("spec link %q: it must name the release that has the spec", f.Spec)
 	}
 }

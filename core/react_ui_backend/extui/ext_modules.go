@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 // Serving the add-on modules of the React UI (lane C of the extension design,
 // documentation/core-rewrite/EXTENSION-MODULES.md): ES modules built against
@@ -26,17 +26,6 @@ import (
 	"strconv"
 	"strings"
 )
-
-func init() {
-	RegisterClaim(Claim{
-		Switch:   "ext-ui",
-		Patterns: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}", "GET /ext-ui/frames/{id}"},
-		// Not on the control port, unless Settings says so (ext_modules_guard.go). A frame's HTML is only text, but it is
-		// part of the same claim and follows the same rule.
-		NormalOnly: []string{"GET /ext-ui/manifest.json", "GET /ext-ui/files/{id}/{path...}", "GET /ext-ui/frames/{id}"},
-		Handler:    func(d Deps) http.Handler { return newExtModules(d.Root) },
-	})
-}
 
 // ExtModulesFile is the list of the add-on modules, in the install root.
 const ExtModulesFile = "extensions.frontend.json"
@@ -78,7 +67,8 @@ type extManifestModule struct {
 
 type extModules struct{ root string }
 
-func newExtModules(root string) http.Handler { return &extModules{root: root} }
+// NewModules serves the add-on modules and frames under root (/ext-ui/).
+func NewModules(root string) http.Handler { return &extModules{root: root} }
 
 // read returns the usable entries of the list: a valid id, a directory inside the
 // root that exists, and an entry file of an allowed type. A bad entry is left out;

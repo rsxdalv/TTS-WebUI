@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 // Installing and removing add-on modules (EXTENSION-MODULES.md): the step that
 // turns a built add-on folder into an entry of <root>/extensions.frontend.json

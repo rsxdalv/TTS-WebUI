@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"encoding/json"
@@ -52,7 +52,7 @@ func extGet(h http.Handler, url string) *httptest.ResponseRecorder {
 }
 
 func TestExtModulesManifest(t *testing.T) {
-	h := newExtModules(extRoot(t, goodList))
+	h := NewModules(extRoot(t, goodList))
 	w := extGet(h, "/ext-ui/manifest.json")
 	if w.Code != 200 {
 		t.Fatalf("status %d", w.Code)
@@ -77,7 +77,7 @@ func TestExtModulesManifest(t *testing.T) {
 }
 
 func TestExtModulesNoFileIsEmptyList(t *testing.T) {
-	w := extGet(newExtModules(extRoot(t, "")), "/ext-ui/manifest.json")
+	w := extGet(NewModules(extRoot(t, "")), "/ext-ui/manifest.json")
 	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != `{"modules":[],"frames":[]}` {
 		t.Fatalf("%d %q", w.Code, w.Body)
 	}
@@ -93,7 +93,7 @@ func TestExtModulesBadEntriesAreLeftOut(t *testing.T) {
 	  {"id":"dotseg","dir":"extensions-ui/hello","entry":"sub/../index.js"},
 	  {"id":"ok","dir":"extensions-ui/hello","entry":"index.js","host_api":1},
 	  {"id":"ok","dir":"extensions-ui/hello","entry":"index.js","host_api":1}]}`
-	w := extGet(newExtModules(extRoot(t, list)), "/ext-ui/manifest.json")
+	w := extGet(NewModules(extRoot(t, list)), "/ext-ui/manifest.json")
 	var m struct{ Modules []struct{ ID string } }
 	_ = json.Unmarshal(w.Body.Bytes(), &m)
 	if len(m.Modules) != 1 || m.Modules[0].ID != "ok" {
@@ -102,7 +102,7 @@ func TestExtModulesBadEntriesAreLeftOut(t *testing.T) {
 }
 
 func TestExtModulesServeFiles(t *testing.T) {
-	h := newExtModules(extRoot(t, goodList))
+	h := NewModules(extRoot(t, goodList))
 	for _, c := range []struct {
 		url  string
 		code int
@@ -149,11 +149,11 @@ func TestExtModulesSymlinkOutOfRootIsRefused(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ExtModulesFile), []byte(list), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	w := extGet(newExtModules(root), "/ext-ui/manifest.json")
+	w := extGet(NewModules(root), "/ext-ui/manifest.json")
 	if !strings.Contains(w.Body.String(), `"modules":[]`) {
 		t.Fatalf("a module outside the root must not be listed: %s", w.Body)
 	}
-	if w := extGet(newExtModules(root), "/ext-ui/files/evil/index.js"); w.Code != 404 {
+	if w := extGet(NewModules(root), "/ext-ui/files/evil/index.js"); w.Code != 404 {
 		t.Fatalf("served a file outside the root: %d", w.Code)
 	}
 }

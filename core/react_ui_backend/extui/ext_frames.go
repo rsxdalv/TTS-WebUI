@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 // Frames: the untrusted, one-file pages of lane D (documentation/core-rewrite/EXT-D-FRAMES.md), listed next to the
 // add-on modules in <root>/extensions.frontend.json:

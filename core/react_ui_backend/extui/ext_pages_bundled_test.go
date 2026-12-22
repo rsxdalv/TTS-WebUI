@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"strings"

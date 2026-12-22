@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"context"
@@ -10,19 +10,18 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
-// enginePages is the MCP server's view of the Python extensions (mcp.PageSource): the same pages the
+// EnginePages is the MCP server's view of the Python extensions (mcp.PageSource): the same pages the
 // menu shows (extPages), and for a run the same /api/gradio/<name> mapping the page's own Generate
 // button reaches, called in process. It starts the engine if it is not running, as the page does.
-type enginePages struct {
-	root string
-	auth string
-	core *Core
+type EnginePages struct {
+	Root, Auth string
+	Core       gradio.Launcher
 }
 
 // Pages lists the installed pages whose generate call is an engine's api name.
-func (e enginePages) Pages(context.Context) ([]mcp.Page, error) {
-	pages := &extPages{root: e.root}
-	mods := &extModules{root: e.root}
+func (e EnginePages) Pages(context.Context) ([]mcp.Page, error) {
+	pages := &extPages{root: e.Root}
+	mods := &extModules{root: e.Root}
 	var out []mcp.Page
 	for _, entry := range pages.read() {
 		gen := entry.Ext["generate"]
@@ -46,7 +45,7 @@ func (e enginePages) Pages(context.Context) ([]mcp.Page, error) {
 		if err != nil {
 			continue
 		}
-		st, err := os.Stat(filepath.Join(e.root, extVenvsDir, pkg))
+		st, err := os.Stat(filepath.Join(e.Root, extVenvsDir, pkg))
 		_, needsLoad := entry.Ext["load_model"]
 		out = append(out, mcp.Page{
 			NeedsLoad: needsLoad,
@@ -59,7 +58,7 @@ func (e enginePages) Pages(context.Context) ([]mcp.Page, error) {
 }
 
 // Generate makes the page's call and reads the audio file of the answer (gradio.Engines.Audio).
-func (e enginePages) Generate(ctx context.Context, page mcp.Page, body map[string]any) ([]byte, error) {
-	engines := gradio.Engines{Root: e.root, Auth: e.auth, Core: e.core.do}
+func (e EnginePages) Generate(ctx context.Context, page mcp.Page, body map[string]any) ([]byte, error) {
+	engines := gradio.Engines{Root: e.Root, Auth: e.Auth, Core: e.Core}
 	return engines.Audio(ctx, page.Route, body)
 }

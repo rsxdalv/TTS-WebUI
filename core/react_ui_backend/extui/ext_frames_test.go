@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"encoding/json"
@@ -62,7 +62,7 @@ type frameManifest struct {
 
 func frameList(t *testing.T, list string) frameManifest {
 	t.Helper()
-	w := frameGet(newExtModules(frameRoot(t, list)), "/ext-ui/manifest.json")
+	w := frameGet(NewModules(frameRoot(t, list)), "/ext-ui/manifest.json")
 	if w.Code != 200 {
 		t.Fatalf("status %d", w.Code)
 	}
@@ -93,7 +93,7 @@ func TestExtFramesManifest(t *testing.T) {
 }
 
 func TestExtFramesManifestIsAlwaysAList(t *testing.T) {
-	w := frameGet(newExtModules(frameRoot(t, "")), "/ext-ui/manifest.json")
+	w := frameGet(NewModules(frameRoot(t, "")), "/ext-ui/manifest.json")
 	if !strings.Contains(w.Body.String(), `"frames":[]`) || !strings.Contains(w.Body.String(), `"modules":[]`) {
 		t.Errorf("no file should give two empty lists, got %s", w.Body.String())
 	}
@@ -136,17 +136,17 @@ func TestExtFramesTooLargeIsLeftOut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "extensions-ui", "ui", "index.html"), big, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	w := frameGet(newExtModules(root), "/ext-ui/manifest.json")
+	w := frameGet(NewModules(root), "/ext-ui/manifest.json")
 	if !strings.Contains(w.Body.String(), `"frames":[]`) {
 		t.Errorf("a frame over the cap should not be listed: %s", w.Body.String())
 	}
-	if got := frameGet(newExtModules(root), "/ext-ui/frames/ui"); got.Code != 404 {
+	if got := frameGet(NewModules(root), "/ext-ui/frames/ui"); got.Code != 404 {
 		t.Errorf("and not served: %d", got.Code)
 	}
 }
 
 func TestExtFramesAreServedAsText(t *testing.T) {
-	w := frameGet(newExtModules(frameRoot(t, `{"frames":[`+goodFrame+`]}`)), "/ext-ui/frames/ui")
+	w := frameGet(NewModules(frameRoot(t, `{"frames":[`+goodFrame+`]}`)), "/ext-ui/frames/ui")
 	if w.Code != 200 || w.Body.String() != "<p>hi</p><script>window.x=1</script>" {
 		t.Fatalf("status %d body %q", w.Code, w.Body.String())
 	}
@@ -160,7 +160,7 @@ func TestExtFramesAreServedAsText(t *testing.T) {
 }
 
 func TestExtFramesUnknownOrOddIDIs404(t *testing.T) {
-	h := newExtModules(frameRoot(t, `{"frames":[`+goodFrame+`]}`))
+	h := NewModules(frameRoot(t, `{"frames":[`+goodFrame+`]}`))
 	for _, u := range []string{"/ext-ui/frames/other", "/ext-ui/frames/UI", "/ext-ui/frames/..%2fui", "/ext-ui/frames/ui%2f..", "/ext-ui/frames/%2e%2e"} {
 		if w := frameGet(h, u); w.Code == 200 {
 			t.Errorf("%s answered 200", u)
@@ -185,7 +185,7 @@ func TestExtFramesSymlinkOutOfTheFolderIsRefused(t *testing.T) {
 	if err := os.Symlink(filepath.Join(root, "extensions-ui", "out.html"), link); err != nil {
 		t.Skipf("no symlinks here: %v", err)
 	}
-	if w := frameGet(newExtModules(root), "/ext-ui/frames/ui"); w.Code == 200 {
+	if w := frameGet(NewModules(root), "/ext-ui/frames/ui"); w.Code == 200 {
 		t.Errorf("a symlink out of the folder was served")
 	}
 }

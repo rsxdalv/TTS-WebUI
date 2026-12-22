@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"encoding/json"
@@ -59,7 +59,7 @@ func TestInstallAddOnCopiesListsAndServes(t *testing.T) {
 		}
 	}
 	// the app's own manifest route lists it, with its stylesheet
-	w := extGet(newExtModules(root), "/ext-ui/manifest.json")
+	w := extGet(NewModules(root), "/ext-ui/manifest.json")
 	var m struct {
 		Modules []struct {
 			ID  string
@@ -70,7 +70,7 @@ func TestInstallAddOnCopiesListsAndServes(t *testing.T) {
 	if len(m.Modules) != 1 || m.Modules[0].ID != "hello" || len(m.Modules[0].CSS) != 1 {
 		t.Fatalf("manifest after install: %s", w.Body)
 	}
-	if extGet(newExtModules(root), "/ext-ui/files/hello/index.js").Code != 200 {
+	if extGet(NewModules(root), "/ext-ui/files/hello/index.js").Code != 200 {
 		t.Fatal("the installed module is not served")
 	}
 }

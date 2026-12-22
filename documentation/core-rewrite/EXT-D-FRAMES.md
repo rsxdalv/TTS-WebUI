@@ -64,7 +64,7 @@ A frame is a **kind of entry in `<install root>/extensions.frontend.json`**, nex
             "nav":{"label":"My UI","group":"Tools"}}]}
 ```
 
-- **Go** (`core/react_ui_backend/ext_frames.go`, in the `ext-ui` claim): `GET /ext-ui/manifest.json` lists the usable
+- **Go** (`core/react_ui_backend/extui/ext_frames.go`, in the `ext-ui` claim): `GET /ext-ui/manifest.json` lists the usable
   frames under `"frames"` (always a list); `GET /ext-ui/frames/<id>` answers the entry file as **text**
   (`text/plain`, `nosniff`, `Content-Security-Policy: sandbox`, 5 MB cap). The HTML is never served with a page type: the
   frontend fetches the text and puts it in the sandboxed frame as `srcdoc`, and opened directly in a tab it is just

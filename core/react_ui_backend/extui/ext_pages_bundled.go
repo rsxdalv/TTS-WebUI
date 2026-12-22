@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 // Pages an engine brings with it (EXT-PAGES.md, "Shipped with an engine"). A Python extension that is installed in its own
 // environment may carry a UI as data inside its package:

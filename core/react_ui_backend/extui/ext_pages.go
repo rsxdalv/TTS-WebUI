@@ -1,4 +1,6 @@
-package react_ui_backend
+// Package extui is what extensions and add-ons put into the React UI: their pages (/ext-page/), add-on modules and
+// frames (/ext-ui/), installing and removing both, and the MCP server's view of the pages. react_ui_backend mounts it.
+package extui
 
 // Serving the pages that extensions bring (lane A pages with lane B logic,
 // documentation/core-rewrite/EXT-PAGES.md). Unlike an add-on module (ext_modules.go),
@@ -34,18 +36,6 @@ import (
 	"strings"
 	"unicode"
 )
-
-func init() {
-	RegisterClaim(Claim{
-		Switch:   "ext-page",
-		Patterns: []string{"GET /ext-page/manifest.json", "GET /ext-page/files/{id}/{file}"},
-		// An extension's page and its logic stay off the control port, like the add-on modules (ext_modules.go): not
-		// served there unless Settings turns the block off (ext_modules_guard.go). The page's code is sandboxed, but one
-		// rule for everything an extension brings is easier to hold.
-		NormalOnly: []string{"GET /ext-page/manifest.json", "GET /ext-page/files/{id}/{file}"},
-		Handler:    func(d Deps) http.Handler { return newExtPages(d.Root) },
-	})
-}
 
 // extPageMaxBytes is the most a page file or a logic file may be (the same as the
 // page format's own limit, 256 KiB).
@@ -190,7 +180,8 @@ type extManifestPage struct {
 
 type extPages struct{ root string }
 
-func newExtPages(root string) http.Handler { return &extPages{root: root} }
+// NewPages serves the extension pages under root (/ext-page/).
+func NewPages(root string) http.Handler { return &extPages{root: root} }
 
 // read returns the usable entries. An entry that is wrong in any part is left out whole (an approval record that
 // does not hold is not run in part), and one bad entry hides nobody else. A missing or unreadable file is an empty list.

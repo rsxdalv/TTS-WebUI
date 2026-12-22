@@ -33,6 +33,7 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/assistant"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/mcp"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/extui"
 )
 
 func init() {
@@ -457,7 +458,7 @@ func (a *assistantAPI) chat(w http.ResponseWriter, r *http.Request) {
 	srv := mcp.NewWith(backend.WithKey(ttsKey), mcp.Options{Clips: appClips{store: a.store(), outputs: filepath.Join(a.d.Root, "outputs")}, Providers: []mcp.Provider{
 		mcp.AudioCPPProvider(coreControl{a.d.Core}),
 		mcp.ONNXProvider(coreControl{a.d.Core}),
-		mcp.PagesProvider(enginePages{root: a.d.Root, auth: a.d.GradioAuth, core: a.d.Core}),
+		mcp.PagesProvider(extui.EnginePages{Root: a.d.Root, Auth: a.d.GradioAuth, Core: a.d.Core.do}),
 	}})
 	tools, err := assistant.OpenMCP(r.Context(), srv, a.store(), assistant.AllowedTools)
 	if err != nil {

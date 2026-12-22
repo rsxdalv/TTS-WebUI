@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 import (
 	"encoding/json"
@@ -29,7 +29,7 @@ func extPagesServer(t *testing.T, manifest string, files map[string]string) (htt
 		}
 	}
 	mux := http.NewServeMux()
-	h := newExtPages(root)
+	h := NewPages(root)
 	mux.Handle("GET /ext-page/manifest.json", h)
 	mux.Handle("GET /ext-page/files/{id}/{file}", h)
 	return mux, root

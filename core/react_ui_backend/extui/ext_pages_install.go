@@ -1,4 +1,4 @@
-package react_ui_backend
+package extui
 
 // Installing, listing and removing the pages extensions bring (EXT-PAGES.md). The source is a built folder on this
 // computer:

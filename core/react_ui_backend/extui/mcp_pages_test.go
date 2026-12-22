@@ -1,9 +1,9 @@
-package react_ui_backend
+package extui
 
 import (
 	"context"
+	"io"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,22 +36,19 @@ func mmsInstall(t *testing.T) string {
 }
 
 // The run itself is the gradio package's (TestAnExtensionPageRunsThroughItsEngine there); here, that a page's run
-// reaches the launcher through the server's Core.
+// reaches the launcher.
 func TestAnExtensionPageRunAsksTheLauncherForItsEngine(t *testing.T) {
 	var asked []string
-	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked = append(asked, r.Method+" "+r.URL.Path+" "+r.Header.Get(coreTokenHeader))
-		w.WriteHeader(http.StatusNotFound)
-	}))
-	t.Cleanup(ctl.Close)
-	core := &Core{}
-	core.Set(ctl.URL, "tok")
-	provider := mcp.PagesProvider(enginePages{root: mmsInstall(t), core: core})
+	core := func(_ context.Context, method, path string, _ io.Reader, _ string) (*http.Response, error) {
+		asked = append(asked, method+" "+path)
+		return &http.Response{StatusCode: http.StatusNotFound, Body: http.NoBody}, nil
+	}
+	provider := mcp.PagesProvider(EnginePages{Root: mmsInstall(t), Core: core})
 	_, err := provider.Run(context.Background(), "mms-tts", mcp.RunRequest{Prompt: "hello"})
 	if err == nil || !strings.Contains(err.Error(), "is not installed as an engine") {
 		t.Fatalf("run: %v", err)
 	}
-	if strings.Join(asked, ",") != "POST /api/engines/tts_webui_extension.mms/open tok" {
+	if strings.Join(asked, ",") != "POST /api/engines/tts_webui_extension.mms/open" {
 		t.Fatalf("the launcher was asked %v", asked)
 	}
 }
@@ -59,11 +56,11 @@ func TestAnExtensionPageRunAsksTheLauncherForItsEngine(t *testing.T) {
 func TestExtensionPagesThatAreNotEngineCallsAreLeftOut(t *testing.T) {
 	root := mmsInstall(t)
 	// the audio.cpp page of a hand-installed record calls the app's own route, not an engine
-	pages, err := enginePages{root: root}.Pages(context.Background())
+	pages, err := EnginePages{Root: root}.Pages(context.Background())
 	if err != nil || len(pages) != 1 || pages[0].Route != "mms" || !pages[0].Speech || strings.Join(pages[0].Omit, ",") != "use_random_seed" {
 		t.Fatalf("%+v %v", pages, err)
 	}
-	empty, err := enginePages{root: t.TempDir()}.Pages(context.Background())
+	empty, err := EnginePages{Root: t.TempDir()}.Pages(context.Background())
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("%+v %v", empty, err)
 	}

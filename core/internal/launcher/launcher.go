@@ -26,7 +26,6 @@ import (
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/paths"
-	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/server"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/supervise"
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
@@ -52,10 +51,9 @@ type StepStatus struct {
 type Launcher struct {
 	root   paths.Root
 	mu     sync.Mutex
-	sprocs map[string]*procs.Proc // subprocess steps; nothing adds one (setProc has no caller)
-	slogs  map[string]*Log        // log-only steps: download, update
-	stepMu sync.Mutex             // held while a step request checks and starts (R2-3)
-	sup    appSupervisor          // C3.2: app process supervisor
+	slogs  map[string]*Log // the background steps: download, update
+	stepMu sync.Mutex      // held while a step request checks and starts (R2-3)
+	sup    appSupervisor   // C3.2: app process supervisor
 
 	updMu    sync.Mutex // guards updState and updAt (the update step's cached answer)
 	updState updateState
@@ -85,7 +83,6 @@ func New(root paths.Root, opts ...Option) *Launcher {
 		core:         core,
 		root:         root,
 		restartCh:    make(chan struct{}),
-		sprocs:       make(map[string]*procs.Proc),
 		slogs:        make(map[string]*Log),
 		sup:          newAppSupervisor(root, opts...),
 		systemPython: buildOptions(opts).systemPython,
@@ -138,7 +135,7 @@ func (l *Launcher) RestartRequested() <-chan struct{} { return l.restartCh }
 func (l *Launcher) handleLauncherRestart() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		l.stepMu.Lock()
-		busy := l.downloadRunning() || l.updateRunning() || l.isStepRunning("mamba") || l.isStepRunning("install") || l.isStepRunning("update")
+		busy := l.downloadRunning() || l.updateRunning()
 		l.stepMu.Unlock()
 		if busy {
 			http.Error(w, "a step is running; restart when it has finished", http.StatusConflict)
@@ -150,32 +147,9 @@ func (l *Launcher) handleLauncherRestart() http.Handler {
 	})
 }
 
-// Shutdown stops the app and any running install step, for a launcher that
-// is exiting (Ctrl+C, SIGTERM, SIGHUP). It returns when they are gone.
-func (l *Launcher) Shutdown() {
-	var wg sync.WaitGroup
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		l.sup.Stop()
-	}()
-	l.mu.Lock()
-	var steps []*procs.Proc
-	for _, p := range l.sprocs {
-		if p != nil && p.Running() {
-			steps = append(steps, p)
-		}
-	}
-	l.mu.Unlock()
-	for _, p := range steps {
-		wg.Add(1)
-		go func(p *procs.Proc) {
-			defer wg.Done()
-			_ = p.Stop()
-		}(p)
-	}
-	wg.Wait()
-}
+// Shutdown stops the app, for a launcher that is exiting (Ctrl+C, SIGTERM,
+// SIGHUP). It returns when the app is gone.
+func (l *Launcher) Shutdown() { l.sup.Stop() }
 
 // CleanupOrphans stops what a killed launcher left running for this install
 // (Linux and macOS; Windows job objects leave nothing). It returns how many
@@ -222,7 +196,7 @@ func (l *Launcher) handleStatus() http.Handler {
 		// The update step asks the archive's published description. The answer is
 		// cached for a minute.
 		upd, updChecking := l.updateStatus()
-		updRunning := l.isStepRunning("update") || l.updateRunning()
+		updRunning := l.updateRunning()
 
 		// A running step is never reported done, so a reload during it shows it
 		// running and keeps the later steps unavailable (R2-3).
@@ -237,30 +211,7 @@ func (l *Launcher) handleStatus() http.Handler {
 	})
 }
 
-// isStepRunning returns true if the subprocess for the given step is alive.
-func (l *Launcher) isStepRunning(step string) bool {
-	l.mu.Lock()
-	p := l.sprocs[step]
-	l.mu.Unlock()
-	if p == nil {
-		return false
-	}
-	return p.Running()
-}
-
 // --- state helpers ---
-
-func (l *Launcher) setProc(step string, p *procs.Proc) {
-	l.mu.Lock()
-	l.sprocs[step] = p
-	l.mu.Unlock()
-}
-
-func (l *Launcher) getProc(step string) *procs.Proc {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.sprocs[step]
-}
 
 func (l *Launcher) setLog(step string, lg *Log) {
 	l.mu.Lock()
@@ -275,71 +226,6 @@ func (l *Launcher) getLog(step string) *Log {
 }
 
 // --- stream handlers ---
-
-// handleProcStream is an SSE handler for subprocess-backed steps.
-// Headers are flushed immediately so EventSource does not hang.
-// Buffered history is replayed for reconnecting clients.
-// Ends with "event: done" carrying the exit code when the process exits.
-func (l *Launcher) handleProcStream(step string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := l.getProc(step)
-		if p == nil {
-			http.Error(w, "no active process for "+step, http.StatusNotFound)
-			return
-		}
-
-		flusher, ok := server.SSEStart(w)
-		if !ok {
-			return
-		}
-
-		// Subscribe before reading history to avoid a race on new lines.
-		live, unsub := p.Subscribe()
-		defer unsub()
-
-		// Replay buffered history.
-		for _, line := range p.Lines() {
-			if r.Context().Err() != nil {
-				return
-			}
-			_, _ = fmt.Fprintf(w, "data: %s\n\n", line)
-		}
-		flusher.Flush()
-
-		// Stream live lines; also watch for process exit.
-		procDone := p.Done()
-		for {
-			select {
-			case <-r.Context().Done():
-				return
-			case line, ok := <-live:
-				if !ok {
-					server.WriteSSEDone(w, flusher, p.ExitCode())
-					return
-				}
-				_, _ = fmt.Fprintf(w, "data: %s\n\n", line)
-				flusher.Flush()
-			case <-procDone:
-				// Drain any lines that arrived just before the channel closed.
-				for {
-					select {
-					case line, ok := <-live:
-						if !ok {
-							goto sendDone
-						}
-						_, _ = fmt.Fprintf(w, "data: %s\n\n", line)
-					default:
-						goto sendDone
-					}
-				}
-			sendDone:
-				flusher.Flush()
-				server.WriteSSEDone(w, flusher, p.ExitCode())
-				return
-			}
-		}
-	})
-}
 
 // --- C3.2: app supervisor HTTP handlers ---
 
@@ -434,7 +320,7 @@ func (l *Launcher) handleLogStream(step string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		lg := l.getLog(step)
 		if lg == nil {
-			http.Error(w, "no active download", http.StatusNotFound)
+			http.Error(w, "no active "+step, http.StatusNotFound)
 			return
 		}
 
@@ -489,16 +375,6 @@ func (l *Launcher) handleLogStream(step string) http.Handler {
 	})
 }
 
-// handleUpdateStream follows the archive update's log. Before an update has been
-// started it falls to the process stream, which answers 404: nothing registers a
-// step process.
-func (l *Launcher) handleUpdateStream() http.Handler {
-	logStream, procStream := l.handleLogStream("update"), l.handleProcStream("update")
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if l.getLog("update") != nil {
-			logStream.ServeHTTP(w, r)
-			return
-		}
-		procStream.ServeHTTP(w, r)
-	})
-}
+// handleUpdateStream follows the archive update's log. It answers 404 before an
+// update has been started.
+func (l *Launcher) handleUpdateStream() http.Handler { return l.handleLogStream("update") }

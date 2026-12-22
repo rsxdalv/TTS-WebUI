@@ -6,7 +6,7 @@
 
 ## #627 add supertonic model
 
-The issue is a bare link to `Supertone/supertonic` (v1, English). Earlier research and a real run: [627-supertonic.md](../core-rewrite/model-requests/627-supertonic.md).
+The issue is a bare link to `Supertone/supertonic` (v1, English). Earlier research and a real run: [627-supertonic.md](../archive/core-rewrite/model-requests/627-supertonic.md).
 
 **Evidence (checked `epic/sfx` and `origin/main`; nothing run today)**
 - `core/internal/platform/audiocpp/models.generated.json`: family `supertonic`, status supported, 31 languages, `voice_id` M1-M5 / F1-F5, `speed`, `seed`, `num_inference_steps`.

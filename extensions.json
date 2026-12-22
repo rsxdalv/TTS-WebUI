@@ -874,6 +874,95 @@
                     }
                 ],
                 "default_models_note": "Other voices are fetched when first used."
+            },
+            {
+                "package_name": "tts_webui_extension.orpheus",
+                "name": "Orpheus TTS",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.orpheus@main",
+                "description": "Orpheus TTS 3B (Canopy Labs): English speech in eight voices with emotion tags such as <laugh> and <sigh>, through llama.cpp and the SNAC decoder, without vLLM. Downloads 2.1 GB (Q4_K_M) or 3.5 GB (Q8_0) on first use. Uses an NVIDIA GPU through CUDA or runs on Apple Silicon; otherwise on the CPU, much slower than real time. Model Apache-2.0, built with Llama 3.2.",
+                "extension_type": "interface",
+                "extension_class": "text-to-speech",
+                "author": "Canopy Labs",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0 (model, built with Llama 3.2); MIT (SNAC)",
+                "website": "https://github.com/canopyai/Orpheus-TTS",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.orpheus",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "openai_model": "orpheus-tts",
+                "requirements_by_gpu": {
+                    "NVIDIA GPU|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=7086b98420cf9cca5e3f14181edc4332038bfb0a0e380370a693806bb527911f"
+                    ],
+                    "NVIDIA GPU|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl#sha256=3d53f94464d8d69028d993033d6120439c994108c04375a46205bd1935bc30ad"
+                    ],
+                    "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=7086b98420cf9cca5e3f14181edc4332038bfb0a0e380370a693806bb527911f"
+                    ],
+                    "NVIDIA GPU, older than Turing (GTX 10xx, 9xx, Volta)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36-cu124/llama_cpp_python-0.3.36-py3-none-manylinux_2_35_x86_64.whl#sha256=3d53f94464d8d69028d993033d6120439c994108c04375a46205bd1935bc30ad"
+                    ],
+                    "NVIDIA GPU, Tesla K80 (Kepler 3.7), experimental|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "NVIDIA GPU, Tesla K80 (Kepler 3.7), experimental|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Intel GPU (XPU)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "Intel GPU (XPU)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "CPU|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "CPU|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Custom (Manual torch install)|windows": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-win_amd64.whl#sha256=ae5e88a2cf464e5a2dde7c8898c2d5c71cc24d03cac6396bf7509456bde0b9fb"
+                    ],
+                    "Custom (Manual torch install)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "AMD GPU (ROCM, Linux only)|linux": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl#sha256=c8a3e98093e950d7a770f794842e36f2db82b2933e8762ed7b5ffd435011e8e4"
+                    ],
+                    "Apple M Series Chip|darwin": [
+                        "https://github.com/abetlen/llama-cpp-python/releases/download/v0.3.36/llama_cpp_python-0.3.36-py3-none-macosx_11_0_arm64.whl#sha256=1bec5e1d9fc7c4919aaece647bbd3e1a7f36ac8fd2714c8cda7e6991a544557b"
+                    ]
+                },
+                "validation": "unvalidated",
+                "default_models": [
+                    {
+                        "repo": "unsloth/orpheus-3b-0.1-ft-GGUF",
+                        "label": "Orpheus 3B Q4_K_M",
+                        "size": 2092569120,
+                        "files": [
+                            "orpheus-3b-0.1-ft-Q4_K_M.gguf"
+                        ]
+                    },
+                    {
+                        "repo": "unsloth/orpheus-3b-0.1-ft-GGUF",
+                        "label": "Orpheus 3B Q8_0",
+                        "optional": true,
+                        "size": 3516431616,
+                        "files": [
+                            "orpheus-3b-0.1-ft-Q8_0.gguf"
+                        ]
+                    },
+                    {
+                        "repo": "hubertsiuzdak/snac_24khz",
+                        "label": "SNAC decoder",
+                        "size": 79488554,
+                        "files": [
+                            "config.json",
+                            "pytorch_model.bin"
+                        ]
+                    }
+                ]
             }
         ],
         "audio-music-generation": [

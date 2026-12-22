@@ -68,6 +68,9 @@ var engineOwners = map[string]string{
 
 	"kyutai_tts_generate": "tts_webui_extension.kyutai_tts",
 
+	"orpheus_tts_generate":     "tts_webui_extension.orpheus",
+	"orpheus_tts_unload_model": "tts_webui_extension.orpheus",
+
 	"ace_step_infer": "tts_webui_extension.ace_step",
 
 	"ace_music_flash_generate": "tts_webui_extension.ace_music_flash",

@@ -1235,6 +1235,9 @@ var gradioEndpoints = map[string]endpointFn{
 
 	"kyutai_tts_generate": simpleEndpoint("/kyutai_tts_generate"),
 
+	"orpheus_tts_generate":     simpleEndpoint("/orpheus_tts_generate"),
+	"orpheus_tts_unload_model": noInputFirst("/orpheus_tts_unload_model"),
+
 	// MMAudio answers the clip and its facts (size, precision, seed): the history item's audio and metadata.
 	"mmaudio_generate":     simpleEndpoint("/mmaudio_generate"),
 	"mmaudio_unload_model": noInputFirst("/mmaudio_unload_model"),

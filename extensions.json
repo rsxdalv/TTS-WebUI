@@ -1047,6 +1047,22 @@
             "extension_website": "https://github.com/rsxdalv/tts_webui_extension.cuda_toolkit",
             "extension_platform_version": "0.0.1",
             "note": "Not a tab: installing the toolkit is a launcher job. The old tab ran micromamba/conda install into the main env, which a uv install does not have. Wants nvcc status plus an install step in the launcher."
+        },
+        {
+            "package_name": "audiocpp_fish_atd",
+            "name": "Fish Realtime1-Mini ATD (audio.cpp)",
+            "tags": ["planned"],
+            "requirements": "audio.cpp GGUF model file (pinned, sha256 checked), from an audio.cpp release that includes fish_atd",
+            "description": "Fish Realtime1-Mini turn detection: per 320 ms chunk, whether the caller is speaking and when the assistant may start or stop playback. Returns decisions as JSON, no audio. Run by the audio.cpp CLI.",
+            "extension_type": "interface",
+            "extension_class": "audiocpp",
+            "author": "Fish Audio",
+            "extension_author": "rsxdalv",
+            "license": "Fish Audio Community License v1.1",
+            "website": "https://huggingface.co/fishaudio/realtime1-mini-atd",
+            "extension_website": "https://github.com/0xShug0/audio.cpp",
+            "extension_platform_version": "0.0.1",
+            "note": "Not installable yet: the pinned audio.cpp release (v0.9.6) does not include fish_atd. Source build recipe and reference check: documentation/audiocpp-fish-atd.md. No studio page yet: frontend/src/audiocpp-ui/families/fish_atd.tsx does not exist."
         }
     ],
     "decorators": [

@@ -1103,6 +1103,23 @@
         ],
         "audio-conversion": [
             {
+                "package_name": "tts_webui_onnx.basic_pitch",
+                "name": "Basic Pitch (audio to MIDI)",
+                "tags": ["onnx", "no-python"],
+                "requirements": "builtin",
+                "description": "Spotify's Basic Pitch turns a recording of singing or an instrument into a MIDI file with pitch bends, on the CPU. No Python or torch: a 230 KB model, checked against its checksum, runs on the ONNX Runtime that comes with the onnx platform. Run it on the Analyze audio (ONNX) page. Windows only.",
+                "extension_type": "interface",
+                "extension_class": "audio-conversion",
+                "author": "Spotify",
+                "extension_author": "rsxdalv",
+                "license": "Apache-2.0",
+                "website": "https://github.com/spotify/basic-pitch",
+                "extension_website": "https://github.com/rsxdalv/TTS-WebUI",
+                "extension_platform_version": "0.0.1",
+                "requires": ["onnx"],
+                "react_page": "/onnx-analyze"
+            },
+            {
                 "package_name": "tts_webui_extension.vocos",
                 "recommended": true,
                 "name": "Vocos",

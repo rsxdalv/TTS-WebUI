@@ -116,6 +116,14 @@ func (p *Platform) exe(program string) string {
 	return program
 }
 
+// sizeText is a download's size for a progress line: MB, or KB under one.
+func sizeText(n int64) string {
+	if n < 1<<20 {
+		return fmt.Sprintf("%d KB", n>>10)
+	}
+	return fmt.Sprintf("%d MB", n>>20)
+}
+
 // logicalName is the name Command knows a runtime program by: "offline-tts" for
 // sherpa-onnx-offline-tts, "online" for sherpa-onnx (the streaming recognizer).
 func logicalName(program string) string {
@@ -289,7 +297,7 @@ func (p *Platform) fetch(ctx context.Context, emit platform.Emit, what string, a
 	if err := download(ctx, p.client, a.URL, a.SHA256, dest, func(done, total int64) {
 		if pc := int(done * 100 / total); pc != last {
 			last = pc
-			emit(fmt.Sprintf("%s: %d%% of %d MB", what, pc, total>>20))
+			emit(fmt.Sprintf("%s: %d%% of %s", what, pc, sizeText(total)))
 		}
 	}); err != nil {
 		return err
@@ -433,6 +441,14 @@ func (p *Platform) Command(e *platform.Entry, argv []string) (platform.Command, 
 	}
 	args := k.Args(p.ModelDir(m), l)
 	prog := filepath.Join(p.EngineDir(m.engine()), "bin", p.exe(k.Program))
+	if k.Self {
+		self, err := os.Executable()
+		if err != nil {
+			return platform.Command{}, err
+		}
+		library := filepath.Join(p.EngineDir(m.engine()), "bin", "onnxruntime.dll")
+		prog, args = self, append([]string{k.Program, "--runtime=" + library}, args...)
+	}
 	if len(p.program) > 0 {
 		prog = p.program[0]
 		args = append(append([]string(nil), p.program[1:]...), args...)
@@ -454,7 +470,7 @@ func (p *Platform) Check(_ context.Context, e platform.Entry, emit platform.Emit
 		emit("Failed: " + e.Package + " is not an onnx entry this version knows")
 		return false
 	}
-	emit(fmt.Sprintf("Would download %s (%d MB)", m.Title, m.Archive.Size>>20))
+	emit(fmt.Sprintf("Would download %s (%s)", m.Title, sizeText(m.Archive.Size)))
 	return true
 }
 

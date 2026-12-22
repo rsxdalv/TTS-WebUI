@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -59,7 +60,7 @@ func hfServer(t *testing.T, cache string) *httptest.Server {
 	root := t.TempDir()
 	h := newHFCache(root, func(string) []string { return []string{"HF_HUB_CACHE=" + cache} })
 	mux := http.NewServeMux()
-	for _, c := range []string{"GET /api/go-data/hf-cache/scan", "POST /api/go-data/hf-cache/delete"} {
+	for _, c := range []string{"GET /api/go-data/hf-cache/scan", "GET /api/go-data/hf-cache/downloading", "POST /api/go-data/hf-cache/delete"} {
 		mux.Handle(c, h)
 	}
 	srv := httptest.NewServer(mux)
@@ -219,5 +220,31 @@ func TestHFCacheClaimIsRegistered(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("go-hf-cache is not a registered claim")
+	}
+}
+
+func TestHFCacheDownloadingRoute(t *testing.T) {
+	cache, repo := hfFixture(t)
+	srv := hfServer(t, cache)
+	code, got := hfDo(t, "GET", srv.URL+"/api/go-data/hf-cache/downloading", "", "")
+	if code != 200 || got["downloading"] != false || len(got["files"].([]any)) != 0 {
+		t.Fatalf("idle cache: %d %v", code, got)
+	}
+	hfWrite(t, filepath.Join(repo, "blobs", "abc.incomplete"), "0123456789")
+	code, got = hfDo(t, "GET", srv.URL+"/api/go-data/hf-cache/downloading", "", "")
+	files, _ := got["files"].([]any)
+	if code != 200 || got["downloading"] != true || got["bytes"] != float64(10) || len(files) != 1 {
+		t.Fatalf("one partial: %d %v", code, got)
+	}
+	if f := files[0].(map[string]any); f["repo"] != "org/tiny" || f["bytes"] != float64(10) {
+		t.Fatalf("file: %v", f)
+	}
+	// a leftover of a killed download stops counting
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(repo, "blobs", "abc.incomplete"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	if _, got = hfDo(t, "GET", srv.URL+"/api/go-data/hf-cache/downloading", "", ""); got["downloading"] != false {
+		t.Fatalf("stale partial counted: %v", got)
 	}
 }

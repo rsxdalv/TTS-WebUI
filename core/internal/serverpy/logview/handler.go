@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -46,12 +48,6 @@ const (
 // log file(s)" (plus "Errors:" lines).
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func (s *Store) fail(w http.ResponseWriter, err error) {
 	code := http.StatusInternalServerError
 	if errors.Is(err, errInvalid) {
@@ -59,7 +55,7 @@ func (s *Store) fail(w http.ResponseWriter, err error) {
 	} else {
 		s.opts.Logf("logview: %v", err)
 	}
-	writeJSON(w, code, map[string]string{"error": err.Error()})
+	httpjson.Error(w, code, err.Error())
 }
 
 func (s *Store) authorized(r *http.Request) bool {
@@ -97,18 +93,18 @@ func allowed(r *http.Request, keys ...string) error {
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	if !s.authorized(r) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	op := strings.TrimPrefix(r.URL.Path, Prefix)
 	want, ok := ops[op]
 	if !ok {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != want {
 		w.Header().Set("Allow", want)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	q := r.URL.Query()
@@ -175,7 +171,7 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	httpjson.Write(w, http.StatusOK, res)
 }
 
 func jsonBody(w http.ResponseWriter, r *http.Request) (map[string]any, error) {

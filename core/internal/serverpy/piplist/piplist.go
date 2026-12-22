@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform"
 	"net"
 	"net/http"
@@ -218,12 +219,6 @@ func (l *limited) Write(p []byte) (int, error) {
 // calls that.
 func (s *Store) Handler() http.Handler { return http.HandlerFunc(s.serve) }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func (s *Store) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -239,30 +234,30 @@ func (s *Store) authorized(r *http.Request) bool {
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	if !s.authorized(r) {
-		writeJSON(w, http.StatusForbidden, map[string]string{"error": "forbidden"})
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	if r.URL.Path != Path {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", http.MethodGet)
-		writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "method not allowed"})
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	list, err := s.List(r.Context())
 	if err != nil {
 		if errors.Is(err, ErrNoPython) {
-			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "no_python"})
+			httpjson.Write(w, http.StatusConflict, map[string]string{"error": err.Error(), "code": "no_python"})
 			return
 		}
 		// err carries pip's stderr, not its stdout: the package list is never logged.
 		s.opts.Logf("piplist: %v", err)
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		httpjson.Error(w, http.StatusBadGateway, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, list)
+	httpjson.Write(w, http.StatusOK, list)
 }
 
 // ErrNoPython is the answer when there is no Python to ask (no environment

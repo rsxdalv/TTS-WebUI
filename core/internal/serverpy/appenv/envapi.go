@@ -10,6 +10,8 @@ import (
 	"net"
 	"net/http"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -60,16 +62,6 @@ func NewAPI(o APIOptions) *API {
 // Handler serves the API under APIPrefix.
 func (a *API) Handler() http.Handler { return http.HandlerFunc(a.serve) }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
-
 func (a *API) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -85,7 +77,7 @@ func (a *API) authorized(r *http.Request) bool {
 
 func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 	if !a.authorized(r) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	if strings.TrimPrefix(r.URL.Path, APIPrefix) == "model-locations" && r.Method == http.MethodGet {
@@ -93,16 +85,16 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimPrefix(r.URL.Path, APIPrefix) != "save-model-locations" {
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-		writeErr(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		httpjson.Error(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
 		return
 	}
 	m, err := parseModelLocations(http.MaxBytesReader(w, r.Body, maxBody))
@@ -115,11 +107,11 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 			code = http.StatusInternalServerError
 			a.opts.Logf("env: save-model-locations: %v", err)
 		}
-		writeErr(w, code, err.Error())
+		httpjson.Error(w, code, err.Error())
 		return
 	}
 	a.opts.Logf("env: .env rewritten with the model locations")
-	writeJSON(w, http.StatusOK, "saved")
+	httpjson.Write(w, http.StatusOK, "saved")
 }
 
 var locationFields = []string{"huggingface_hub_cache", "hf_home", "torch_home", "xdg_cache_home"}
@@ -168,10 +160,10 @@ func (a *API) getModelLocations(w http.ResponseWriter) {
 	m, err := LoadModelLocations(a.opts.Root)
 	if err != nil {
 		a.opts.Logf("env: model-locations: %v", err)
-		writeErr(w, http.StatusInternalServerError, "could not read .env")
+		httpjson.Error(w, http.StatusInternalServerError, "could not read .env")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{
+	httpjson.Write(w, http.StatusOK, map[string]string{
 		"huggingface_hub_cache": m.HuggingFaceHubCache,
 		"hf_home":               m.HFHome,
 		"torch_home":            m.TorchHome,

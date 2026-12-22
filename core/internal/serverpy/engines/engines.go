@@ -25,12 +25,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/json"
 	"errors"
 	"net"
 	"net/http"
 	"strings"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/extcatalog"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/extprocs"
 )
@@ -97,17 +97,6 @@ type Handler struct{ o Options }
 // New returns a Handler.
 func New(o Options) *Handler { return &Handler{o: o} }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
-
 func (h *Handler) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -124,27 +113,27 @@ func (h *Handler) authorized(r *http.Request) bool {
 // ServeHTTP implements http.Handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !h.authorized(r) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		httpjson.ErrorNoStore(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	rest, ok := strings.CutPrefix(r.URL.Path, Prefix)
 	if !ok {
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 		return
 	}
 	pkg, action, _ := strings.Cut(rest, "/")
 	if pkg == "" && action == "" {
 		if r.Method != http.MethodGet {
 			w.Header().Set("Allow", http.MethodGet)
-			writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			httpjson.ErrorNoStore(w, http.StatusMethodNotAllowed, "method not allowed")
 			return
 		}
 		list, err := h.o.Cat.Engines()
 		if err != nil {
-			writeErr(w, http.StatusInternalServerError, err.Error())
+			httpjson.ErrorNoStore(w, http.StatusInternalServerError, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, list)
+		httpjson.WriteNoStore(w, http.StatusOK, list)
 		return
 	}
 	var want string
@@ -154,23 +143,23 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "open":
 		want = http.MethodPost
 	default:
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != want {
 		w.Header().Set("Allow", want)
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.ErrorNoStore(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	if err := extprocs.ValidatePackage(pkg); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
+		httpjson.ErrorNoStore(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	// No ?variant is the engine's default process; "gradio" and "shim" name one.
 	raw := r.URL.Query().Get("variant")
 	variant, err := extprocs.NormalizeVariant(raw)
 	if err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
+		httpjson.ErrorNoStore(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	explicit := raw != ""
@@ -183,7 +172,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, extcatalog.ErrNotInstalled):
 			code = http.StatusConflict
 		}
-		writeErr(w, code, err.Error())
+		httpjson.ErrorNoStore(w, code, err.Error())
 		return
 	}
 	stage := h.o.Cat.UIStage(pkg)
@@ -199,16 +188,16 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			_, err = h.o.Procs.StartDefault(r.Context(), pkg, stage, req)
 		}
 		if err != nil {
-			writeErr(w, http.StatusInternalServerError, err.Error())
+			httpjson.ErrorNoStore(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 	}
 	if explicit {
 		st, found := h.statusOf(pkg, variant)
-		writeJSON(w, http.StatusOK, h.answer(pkg, variant, name, stage, st, found))
+		httpjson.WriteNoStore(w, http.StatusOK, h.answer(pkg, variant, name, stage, st, found))
 		return
 	}
-	writeJSON(w, http.StatusOK, h.defaultAnswer(pkg, name, stage))
+	httpjson.WriteNoStore(w, http.StatusOK, h.defaultAnswer(pkg, name, stage))
 }
 
 // statusOf is the process manager's row of one process of pkg, if it has one.

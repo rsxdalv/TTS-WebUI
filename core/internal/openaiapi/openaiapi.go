@@ -32,6 +32,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -275,14 +277,8 @@ func setCORS(w http.ResponseWriter) {
 	h.Set("Access-Control-Max-Age", "600")
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
 func apiError(w http.ResponseWriter, code int, kind, msg string) {
-	writeJSON(w, code, map[string]any{"error": map[string]any{"message": msg, "type": kind}})
+	httpjson.Write(w, code, map[string]any{"error": map[string]any{"message": msg, "type": kind}})
 }
 
 func sameKey(got, want string) bool {
@@ -313,7 +309,7 @@ func (s *Server) handler() http.Handler {
 		}
 		path := r.URL.Path
 		if r.Method == http.MethodGet && path == "/" {
-			writeJSON(w, http.StatusOK, map[string]any{"info": InfoText, "backend": "tts-webui"})
+			httpjson.Write(w, http.StatusOK, map[string]any{"info": InfoText, "backend": "tts-webui"})
 			return
 		}
 		// Engines register here; they send no key, so a local program may (see registerAPI).

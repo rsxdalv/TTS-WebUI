@@ -139,6 +139,7 @@ flowchart LR
   - `react_ui_backend/apijson/` - the JSON answers and the JSON-only check shared by these packages. No package under `react_ui_backend/` imports `react_ui_backend` itself
 - `internal/serverpy/` also: `appconfig/` (`config.json`), `appenv/` (what must be ready before the app starts), `engines/` (the control API of the engine page), `history/` (generation history folders), `logview/` (Settings > Logs), `piplist/`. The name is historic: all of it is Go
 - `internal/openaiapi/` - the OpenAI-compatible speech API; `internal/audioenc/` - PCM to wav and other formats
+- `internal/httpjson/` - the JSON answers of the control API and the OpenAI API (plain and no-store)
 - `internal/cloud/minimax/` - MiniMax Cloud TTS; `internal/daw/` - the DAW's Go side
 - `internal/hfcache/` - scan and prune the Hugging Face cache; `internal/vramsrc/` - GPU memory per part of the app; `internal/torchrows/` - the torch table
 - `internal/bundle/` - the app files a release exe carries; `internal/uninstall/`; `internal/userfolders/` - where the user finds generated audio

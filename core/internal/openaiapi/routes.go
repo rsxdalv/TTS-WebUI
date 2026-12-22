@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 // Engines is what the listener asks the rest of the app about engine processes
@@ -253,7 +255,7 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	for _, id := range s.modelIDs(r) {
 		items = append(items, map[string]string{"id": id})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"models": items})
+	httpjson.Write(w, http.StatusOK, map[string]any{"models": items})
 }
 
 // modelIDs is every model once: the engines that can be started, and the
@@ -293,7 +295,7 @@ func (s *Server) openAIModels(w http.ResponseWriter, r *http.Request) {
 	for _, id := range s.modelIDs(r) {
 		data = append(data, openAIModel(id))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"object": "list", "data": data})
+	httpjson.Write(w, http.StatusOK, map[string]any{"object": "list", "data": data})
 }
 
 // openAIModelByID serves GET /v1/models/{id}.
@@ -302,7 +304,7 @@ func (s *Server) openAIModelByID(w http.ResponseWriter, r *http.Request) {
 	if err == nil && id != "" {
 		for _, m := range s.modelIDs(r) {
 			if m == id {
-				writeJSON(w, http.StatusOK, openAIModel(id))
+				httpjson.Write(w, http.StatusOK, openAIModel(id))
 				return
 			}
 		}

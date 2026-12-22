@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 // RegisterPath is where an engine process registers the OpenAI-compatible server
@@ -126,7 +128,7 @@ func localPeer(r *http.Request) bool {
 }
 
 func detail(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"detail": msg})
+	httpjson.Write(w, code, map[string]string{"detail": msg})
 }
 
 // registerAPI answers RegisterPath. The harness sends no key, so a program on
@@ -160,13 +162,13 @@ func (s *Server) registerAPI(w http.ResponseWriter, r *http.Request) {
 		}
 		s.reg.Set(reg)
 		s.opts.Logf("openaiapi: registered %q -> %s", reg.Model, reg.URL)
-		writeJSON(w, http.StatusCreated, map[string]string{"registered": reg.Model, "url": reg.URL})
+		httpjson.Write(w, http.StatusCreated, map[string]string{"registered": reg.Model, "url": reg.URL})
 	case r.Method == http.MethodGet && rest == "":
 		list := []map[string]any{}
 		for _, reg := range s.liveRegistrations() {
 			list = append(list, map[string]any{"model": reg.Model, "url": reg.URL, "has_api_key": reg.APIKey != ""})
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"registrations": list})
+		httpjson.Write(w, http.StatusOK, map[string]any{"registrations": list})
 	case r.Method == http.MethodDelete && strings.HasPrefix(rest, "/") && len(rest) > 1:
 		model, err := url.PathUnescape(rest[1:])
 		if err != nil || !s.reg.Remove(model) {
@@ -174,7 +176,7 @@ func (s *Server) registerAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.opts.Logf("openaiapi: unregistered %q", model)
-		writeJSON(w, http.StatusOK, map[string]string{"unregistered": model})
+		httpjson.Write(w, http.StatusOK, map[string]string{"unregistered": model})
 	default:
 		http.NotFound(w, r)
 	}

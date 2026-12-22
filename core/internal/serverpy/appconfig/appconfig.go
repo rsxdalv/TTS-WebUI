@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/serverpy/appenv"
 )
 
@@ -296,16 +297,6 @@ func launchKey(k string) bool {
 	return strings.HasPrefix(k, "ssl_")
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
-
 func (s *Store) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -321,30 +312,30 @@ func (s *Store) authorized(r *http.Request) bool {
 
 func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 	if !s.authorized(r) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	if r.URL.Path != Path {
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	switch r.Method {
 	case http.MethodGet:
 		data, err := s.Load()
 		if err != nil {
-			writeErr(w, http.StatusInternalServerError, err.Error())
+			httpjson.Error(w, http.StatusInternalServerError, err.Error())
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write(data)
 	case http.MethodPut:
 		if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-			writeErr(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+			httpjson.Error(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
 			return
 		}
 		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 		if err != nil {
-			writeErr(w, http.StatusRequestEntityTooLarge, err.Error())
+			httpjson.Error(w, http.StatusRequestEntityTooLarge, err.Error())
 			return
 		}
 		if err := s.Save(body); err != nil {
@@ -353,12 +344,12 @@ func (s *Store) serve(w http.ResponseWriter, r *http.Request) {
 			if errors.As(err, &inv) {
 				code = http.StatusBadRequest
 			}
-			writeErr(w, code, err.Error())
+			httpjson.Error(w, code, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		httpjson.Write(w, http.StatusOK, map[string]bool{"ok": true})
 	default:
 		w.Header().Set("Allow", "GET, PUT")
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 	}
 }

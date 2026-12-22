@@ -41,7 +41,7 @@ func init() {
 	})
 }
 
-// onnxPaths maps a port 3000 route to the control API's.
+// onnxPaths maps a public UI route to the control API's.
 var onnxPaths = map[string]string{
 	"GET /api/go-data/onnx/engines":    "/api/onnx/engines",
 	"POST /api/go-data/onnx/speech":    "/api/onnx/speech",

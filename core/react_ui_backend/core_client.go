@@ -6,7 +6,7 @@ package react_ui_backend
 // client side: the Core handle the launcher fills in once the control API is
 // up, and the helpers the routes share. The browser never sees the token.
 //
-// CSRF / same-origin rule (decided once, here): port 3000 has no token
+// CSRF / same-origin rule (decided once, here): the public UI has no token
 // (CONTRACTS.md section 6). The front door already checks Host on every request
 // and Origin on every /api request and on every request that is not GET or
 // HEAD. On top of that, every route here that changes something requires

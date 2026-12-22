@@ -1182,15 +1182,3 @@ func jsToString(v any) string {
 	}
 	return "[object Object]"
 }
-
-// deepCopy snapshots an event's data. The original hands out shared objects
-// that later diffs change, which [name].tsx works around with a JSON round trip.
-func deepCopy(v any) []any {
-	s, _ := stringifyJSON(v)
-	parsed, err := parseJSON([]byte(s))
-	if err != nil {
-		return nil
-	}
-	arr, _ := parsed.([]any)
-	return arr
-}

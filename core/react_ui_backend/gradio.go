@@ -653,9 +653,6 @@ func resultData(result any) any { return optProp(result, "data") }
 // first is result?.data[0].
 func first(result any) (any, error) { return index(resultData(result), 0) }
 
-// optFirst is result?.data?.[0].
-func optFirst(result any) any { return optProp(resultData(result), "0") }
-
 func (c *gradioCall) resolveFileParams(params any) (*gradioObject, error) {
 	view, err := objectView(params)
 	if err != nil {

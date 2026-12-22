@@ -1,5 +1,6 @@
-// Package react_ui_backend is the Go server for the React UI on port 3000. It
-// serves the static export (frontend/out, built by Vite) and answers the API
+// Package react_ui_backend is the Go server for the React UI. The router mounts
+// it at / on the public port (7770); it listens on its own port 3000 only with
+// TTS_FRONT_IN_ROUTER=0. It serves the static export (frontend/out, built by Vite) and answers the API
 // routes claimed by the files in this package. See
 // documentation/core-rewrite/CONTRACTS.md, sections 4 to 7 and 10.
 package react_ui_backend

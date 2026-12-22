@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"strconv"
@@ -40,25 +39,6 @@ var tlsProbeClient = &http.Client{
 	Timeout:       probeClient.Timeout,
 	CheckRedirect: probeClient.CheckRedirect,
 	Transport:     &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, DisableKeepAlives: true},
-}
-
-func probeScheme(ctx context.Context, port int, useTLS bool, path string) bool {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		publicURLScheme(port, useTLS)+path, nil)
-	if err != nil {
-		return false
-	}
-	client := probeClient
-	if useTLS {
-		client = tlsProbeClient
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return false
-	}
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-	_ = resp.Body.Close()
-	return resp.StatusCode < 500
 }
 
 // publicURLScheme is the URL of the public port, https when the router serves TLS.

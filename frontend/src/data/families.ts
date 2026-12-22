@@ -81,7 +81,7 @@ const LIBRARY_FAMILIES: LibraryRow[] = [
   ["openvoice", "OpenVoice", "text-to-speech", ["openvoice", "openvoice_v2"], ["tone-color-vc"]],
   ["piper", "Piper", "text-to-speech", ["piper_tts"]],
   ["higgs-audio", "Higgs Audio", "text-to-speech", ["higgs_v2"]],
-  ["vibevoice", "VibeVoice", "text-to-speech", ["vibevoice"]],
+  ["vibevoice", "VibeVoice", "text-to-speech", ["vibevoice", "vibevoice_realtime"]],
   ["kitten", "Kitten TTS", "text-to-speech", ["kitten_tts", "tts_webui_onnx.kitten_nano"], ["kitten-tts2"]],
   ["index-tts", "IndexTTS", "text-to-speech", ["index_tts"], ["index-tts2"]],
   ["voxcpm", "VoxCPM", "text-to-speech", ["vox_cpm"]],

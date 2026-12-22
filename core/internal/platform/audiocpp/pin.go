@@ -4,7 +4,7 @@ import "fmt"
 
 // Version is the audio.cpp release this platform installs. It is pinned: a newer
 // release is a reviewed change of this file, never "latest".
-const Version = "v0.9.8-mr3-acemusic"
+const Version = "v0.9.9"
 
 // The builds are rows, like the torch rows of the uv platform: the user picks one
 // when the platform is installed. CPU runs anywhere; Vulkan needs a GPU driver
@@ -17,8 +17,8 @@ const (
 
 // Rows lists the rows with what each costs to download (the zip's size, MB).
 var Rows = []Row{
-	{Name: RowCPU, Label: "CPU", ApproxMB: 38, Detail: "runs on any machine"},
-	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 87, Detail: "needs a GPU driver with Vulkan"},
+	{Name: RowCPU, Label: "CPU", ApproxMB: 40, Detail: "runs on any machine"},
+	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 92, Detail: "needs a GPU driver with Vulkan"},
 }
 
 // Row is one build of the audio.cpp server.
@@ -48,14 +48,14 @@ type Archive struct {
 	Size   int64
 }
 
-// The digests are the `digest` fields of the assets of release v0.9.8-mr3-acemusic
-// (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.8-mr3-acemusic), read on
-// 2026-12-15 and not yet run here. The v0.9.6 digests it replaces are in git history. Only
+// The digests are the `digest` fields of the assets of release v0.9.9
+// (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.9), read on
+// 2026-12-22; the CPU zip was also downloaded and hashed to the same value. The older digests it replaces are in git history. Only
 // the Windows x64 builds are pinned: the Linux and macOS ones were not run, and a
 // pin nobody ran is not offered. CUDA, ROCm and Windows arm64 are not pinned either.
 var archives = map[string]Archive{
-	"windows/amd64/cpu":    {release("windows-x64-cpu.zip"), "870a47a2aab40366185d53fa5b1863f956902b80aa8b25c3de1006a75fdd8888", 39354116},
-	"windows/amd64/vulkan": {release("windows-x64-vulkan.zip"), "e02606410b96defd68504b1d2783acd6599c201f7aabf7a84bca5d8617f7d6d7", 91243277},
+	"windows/amd64/cpu":    {release("windows-x64-cpu.zip"), "a1c073ad7432b6be30cea5c0067faeb474f53464fcc0bbc9a615c4bb1debfd52", 40423811},
+	"windows/amd64/vulkan": {release("windows-x64-vulkan.zip"), "5e85e515f4d0e61bc4ed531633ace5c424e9ff502e826f8a1d202cba3dd91d2b", 92304926},
 }
 
 func release(asset string) string {

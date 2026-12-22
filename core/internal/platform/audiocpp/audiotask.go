@@ -87,7 +87,7 @@ func (m Model) needsReference() bool {
 // itself, or its docs list no rate and the file goes in as it is).
 func (m Model) inputRate() int {
 	switch m.Family {
-	case "htdemucs", "htdemucs_6stems", "bs_roformer", "mel_band_roformer":
+	case "htdemucs", "htdemucs_6stems", "bs_roformer", "mel_band_roformer", "dbs":
 		return 44100
 	case "tone_color_vc":
 		// Its server answers HTTP 500 "Tone Color VC resampling requires libsoxr or 22050 Hz

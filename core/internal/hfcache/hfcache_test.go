@@ -447,3 +447,39 @@ func TestCacheDirFollowsHuggingFaceOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloading(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, body string, age time.Duration) {
+		p := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(-age)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("models--org--name/blobs/aaa.incomplete", "12345", time.Second)
+	write("datasets--org--set/blobs/bbb.incomplete", "12", time.Second)
+	write("models--org--name/blobs/done", "whole", time.Second)             // finished blob: not a download
+	write("models--org--dead/blobs/ccc.incomplete", "x", time.Hour)         // killed download: stale
+	write("models--org--name/snapshots/rev/x.incomplete", "x", time.Second) // not in blobs/
+	write("not-a-repo/blobs/ddd.incomplete", "x", time.Second)              // no "--" in the folder name
+	got := Downloading(dir, time.Now(), 20*time.Second)
+	want := []Partial{{Repo: "datasets/org/set", Bytes: 2}, {Repo: "org/name", Bytes: 5}}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v", got)
+	}
+	for i := range want {
+		if got[i].Repo != want[i].Repo || got[i].Bytes != want[i].Bytes {
+			t.Fatalf("got %+v, want %+v", got, want)
+		}
+	}
+	if got := Downloading(filepath.Join(dir, "missing"), time.Now(), time.Minute); got == nil || len(got) != 0 {
+		t.Fatalf("a missing cache must be an empty, non-nil list: %#v", got)
+	}
+}

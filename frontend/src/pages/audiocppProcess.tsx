@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AudioOutput } from "../components/AudioComponents";
+import { FilePreview } from "../components/audio/FilePreview";
 import { Template } from "../components/Template";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -28,7 +29,7 @@ import {
 import { errorText, goGetJson } from "../functions/goData";
 import { getLauncherInfo, launcherUrl } from "../functions/launcher";
 import { referenceClip } from "../functions/referenceWav";
-import { FilePreview, SEND_TO_WITHOUT_AUDIO } from "./audiocpp";
+import { SEND_TO_WITHOUT_AUDIO } from "../functions/sendTo";
 
 const select =
   "h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";

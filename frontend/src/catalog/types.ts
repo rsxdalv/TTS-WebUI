@@ -19,6 +19,8 @@ export type Extension = {
   extension_platform_version: string;
   recommended?: boolean;
   featured?: boolean;
+  /** The catalog keeps the entry but the page does not list it (its repository is gone). Found by package name only. */
+  hidden?: boolean;
   /** "native": the extension runs in its own venv. */
   proxy?: string;
   /** What the Go side knows about this machine (the Installed page's state), when it says. */

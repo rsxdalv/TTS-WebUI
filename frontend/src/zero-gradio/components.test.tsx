@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Engine, type Config } from "./engine";
-import { Page, labelOf, tableOf, unsupportedTypes } from "./Renderer";
+import { Page, labelOf, tableOf, unsupportedTypes } from "./ConfigRenderer";
 
 // What the shim sends for the components the catalog's tabs use: a counter in a gr.State, examples that fill two inputs, and the
 // output types that were missing (label, dataframe, image, video, download), a checkbox group, code and a color.

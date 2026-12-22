@@ -6,7 +6,7 @@
 
 ## #486 Add Orpheus TTS
 
-Checked this checkout (epic/sfx) and `origin/main`, both with the Go core. Full research: [486-orpheus-tts.md](../core-rewrite/model-requests/486-orpheus-tts.md) (2026-12-07). Nothing was downloaded or run.
+Checked this checkout (epic/sfx) and `origin/main`, both with the Go core. Full research: [486-orpheus-tts.md](../archive/core-rewrite/model-requests/486-orpheus-tts.md) (2026-12-07). Nothing was downloaded or run.
 
 - **Still open:** no Orpheus extension, catalog family or engine in the repo.
 - **audio.cpp:** no Orpheus in code search or in the file list of [v0.9.8](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.8) (2026-12-08, newer than the research).

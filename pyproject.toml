@@ -10,7 +10,7 @@ readme = "README.md"
 authors = [
     {name = "rsxdalv"}
 ]
-requires-python = ">=3.8"
+requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
     "License :: OSI Approved :: MIT License",
@@ -64,7 +64,7 @@ packages = ["tts_webui"]
 dependencies = {file = ["requirements.txt"]}
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "tts_webui"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]

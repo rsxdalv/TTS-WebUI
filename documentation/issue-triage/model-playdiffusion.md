@@ -1,7 +1,7 @@
 # Issue triage: PlayDiffusion
 
 Checked 2026-12-09 against `origin/main` (058345ce, Go rewrite) and release v1.5.2. Nothing was run or downloaded.
-Builds on [515-playdiffusion.md](../core-rewrite/model-requests/515-playdiffusion.md) (2026-12-07).
+Builds on [515-playdiffusion.md](../archive/core-rewrite/model-requests/515-playdiffusion.md) (2026-12-07).
 
 | issue | verdict | effort | one line |
 | --- | --- | --- | --- |

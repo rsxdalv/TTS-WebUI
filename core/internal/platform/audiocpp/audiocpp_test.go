@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"net/http"
@@ -105,6 +106,28 @@ func TestInstallChecksTheArchiveAndWritesTheStateLast(t *testing.T) {
 	}
 }
 
+// The CUDA build is two archives: both are checked and unpacked into one folder.
+func TestAnExtraArchiveIsUnpackedBesideTheFirst(t *testing.T) {
+	data, sha := zipOf(t, map[string]string{"runtime.dll": "y"})
+	extra := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(data) }))
+	t.Cleanup(extra.Close)
+	f := newFixture(t, map[string]string{serverName(): "x"}, func(a *Archive) {
+		a.Extra = []Archive{{URL: extra.URL + "/runtime.zip", SHA256: sha, Size: int64(len(data))}}
+	})
+	f.p.client = &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	if err := f.p.Install(context.Background(), func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{serverName(), "runtime.dll"} {
+		if _, err := os.Stat(filepath.Join(f.p.BinDir(), name)); err != nil {
+			t.Error(err)
+		}
+	}
+	if left, _ := filepath.Glob(filepath.Join(f.p.Dir(), "*.zip*")); len(left) != 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
 func TestAWrongChecksumInstallsNothing(t *testing.T) {
 	f := newFixture(t, map[string]string{serverName(): "x"}, func(a *Archive) { a.SHA256 = strings.Repeat("0", 64) })
 	err := f.p.Install(context.Background(), func(string) {})
@@ -191,8 +214,11 @@ func TestOnlyThePinnedRowsAndPlatformsInstall(t *testing.T) {
 	if _, err := ArchiveFor("linux", "amd64", RowCPU); err == nil || !strings.Contains(err.Error(), "only Windows x64") {
 		t.Errorf("linux: %v", err)
 	}
-	if _, err := ArchiveFor("windows", "amd64", "cuda"); err == nil {
-		t.Error("cuda is not a row")
+	if _, err := ArchiveFor("windows", "amd64", "rocm"); err == nil {
+		t.Error("rocm is not a row")
+	}
+	if a, err := ArchiveFor("windows", "amd64", RowCUDA); err != nil || len(a.Extra) != 1 || !strings.Contains(a.Extra[0].URL, "-cudart-") {
+		t.Errorf("cuda needs its runtime archive: %+v %v", a, err)
 	}
 	sha64 := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for _, r := range Rows {

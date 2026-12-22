@@ -1,6 +1,6 @@
 # Issue triage: UltraSinger (#500)
 
-Checked 2026-12-09 against origin/main, release v1.5.2 and upstream GitHub. Longer research: [500](../core-rewrite/model-requests/500-ultrasinger.md). Nothing installed, built or run.
+Checked 2026-12-09 against origin/main, release v1.5.2 and upstream GitHub. Longer research: [500](../archive/core-rewrite/model-requests/500-ultrasinger.md). Nothing installed, built or run.
 
 | issue | verdict | effort | one line |
 |---|---|---|---|

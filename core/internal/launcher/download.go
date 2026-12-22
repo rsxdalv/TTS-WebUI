@@ -150,6 +150,12 @@ func extractZip(ctx context.Context, zipPath, destDir string, lg *Log) error {
 
 // extractEntries is extractZip for an archive that is already open.
 func extractEntries(ctx context.Context, entries []*zip.File, destDir string, lg *Log) error {
+	// Cleaned and absolute, as the targets it is compared with are.
+	destDir, err := filepath.Abs(destDir)
+	if err != nil {
+		return fmt.Errorf("resolving the destination: %w", err)
+	}
+
 	// Detect the common prefix (strip the top-level zip directory).
 	prefix := commonTopDir(entries)
 
@@ -176,9 +182,8 @@ func extractEntries(ctx context.Context, entries []*zip.File, destDir string, lg
 		if name == "" {
 			continue
 		}
-		// Guard against zip-slip.
-		target := filepath.Join(destDir, filepath.FromSlash(name))
-		if !strings.HasPrefix(target+string(os.PathSeparator), destDir+string(os.PathSeparator)) {
+		target, ok := zipTarget(destDir, name)
+		if !ok {
 			return fmt.Errorf("zip-slip attempt: %q", f.Name)
 		}
 		if f.FileInfo().IsDir() {
@@ -193,6 +198,15 @@ func extractEntries(ctx context.Context, entries []*zip.File, destDir string, lg
 	}
 	lg.AddLine(fmt.Sprintf("Extracted %d entries", len(entries)))
 	return nil
+}
+
+// zipTarget is the path of the zip entry name under destDir, and whether it
+// stays inside (the zip-slip guard). destDir must be a cleaned path, such as
+// filepath.Abs returns; a root ("/", `C:\`) already ends in a separator.
+func zipTarget(destDir, name string) (string, bool) {
+	sep := string(os.PathSeparator)
+	target := filepath.Join(destDir, filepath.FromSlash(name))
+	return target, target == destDir || strings.HasPrefix(target, strings.TrimSuffix(destDir, sep)+sep)
 }
 
 // extractFile writes one zip file entry to disk.

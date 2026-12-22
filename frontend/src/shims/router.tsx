@@ -1,9 +1,8 @@
 /**
  * Router hooks (`useRouter`, `asPath`, `query`) on top of react-router.
  *
- * The 19 call sites of the app use `router.push`, `router.asPath` and
- * `router.query`. This shim gives them the same shape, so the shared sources
- * stay unchanged.
+ * The hook's callers read `asPath`; the modules that navigate outside a
+ * component use the default export's `push`.
  */
 import { useCallback, useMemo } from "react";
 import {
@@ -98,9 +97,9 @@ export const useRouter = (): AppRouter => {
 };
 
 /**
- * The default export is the router itself. The call sites
- * that use it outside a component (the tab helpers) get a proxy that reads
- * the current location and navigates through the history API.
+ * The default export is the router itself, for use outside a component (the
+ * send-to helpers in src/tabs and src/daw): a proxy that reads the current
+ * location and navigates through the navigation bridge.
  */
 const routerProxy = new Proxy({} as AppRouter, {
   get(_target, prop) {

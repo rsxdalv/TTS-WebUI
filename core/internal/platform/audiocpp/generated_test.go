@@ -92,6 +92,7 @@ func TestGeneratedOptionsAndAudioTasks(t *testing.T) {
 		"audiocpp_seed_vc_mlx_q8_0": "vc", "audiocpp_rvc_f16": "vc", "audiocpp_meanvc2_120ms_40ms_f32": "vc",
 		"audiocpp_tone_color_vc_f32": "vc", "audiocpp_htdemucs_q8_0": "sep", "audiocpp_bs_roformer_q8_0": "sep",
 		"audiocpp_mel_band_roformer_q8_0": "sep", "audiocpp_ace_step_turbo_q8_0": "music",
+		"audiocpp_soulx_singer_svc_q8_0": "vc",
 	} {
 		m, ok := byPkg[pkg]
 		if !ok {
@@ -118,6 +119,32 @@ func TestGeneratedOptionsAndAudioTasks(t *testing.T) {
 	}
 	if n < 100 {
 		t.Errorf("only %d request options in the whole list", n)
+	}
+}
+
+// SoulX-Singer is offered as its conversion package only: the app cannot make the metadata
+// files its singing synthesis reads. The server's task for it is "svc", not "vc".
+func TestSoulXSingerIsOfferedForConversionOnly(t *testing.T) {
+	var got []Model
+	for _, m := range Models {
+		if m.Family == "soulx_singer" {
+			got = append(got, m)
+		}
+	}
+	if len(got) != 1 || got[0].Package != "audiocpp_soulx_singer_svc_q8_0" {
+		t.Fatalf("offered SoulX-Singer models = %+v, want the SVC Q8_0 one", got)
+	}
+	m := got[0]
+	if m.task() != "vc" || m.serverTask() != "svc" || !m.needsReference() || m.mode() != "offline" {
+		t.Errorf("task %q, server task %q, needs a reference %v, mode %q", m.task(), m.serverTask(), m.needsReference(), m.mode())
+	}
+	for _, o := range m.Options {
+		if o.Name == "control" {
+			t.Error("control belongs to singing synthesis")
+		}
+	}
+	if (Model{Family: "seed_vc", Task: "vc"}).serverTask() != "vc" {
+		t.Error("another voice conversion family is vc to the server")
 	}
 }
 

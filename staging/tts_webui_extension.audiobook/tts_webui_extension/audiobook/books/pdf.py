@@ -24,8 +24,11 @@ _SENTENCE_END = re.compile(r"[.!?…:。！？][\"'”’)\]»]*$")
 
 
 def _clean(text: str) -> str:
+    # NFKC splits ligatures. Browsers and TeX-like producers write the hyphen as
+    # U+2010, and unmapped glyphs arrive as private-use characters.
     text = unicodedata.normalize("NFKC", text.replace("\u00ad", ""))
-    return re.sub(r"[\x00-\x08\x0b-\x1f]", " ", text)
+    text = text.replace("\u2010", "-").replace("\u2011", "-")
+    return re.sub(r"[\x00-\x08\x0b-\x1f\ue000-\uf8ff]", " ", text)
 
 
 def _page_lines(reader, warnings: list[str]) -> list[list[str]]:
@@ -59,9 +62,12 @@ def strip_page_furniture(pages: list[list[str]]) -> list[list[str]]:
     counts: Counter[str] = Counter()
     for lines in pages:
         counts.update({shape(lines[i]) for i in _edges(lines)})
-    # Facing pages alternate, so a head may be on only half of them.
-    threshold = max(3, int(len(pages) * 0.4))
-    repeated = {s for s, n in counts.items() if n >= threshold}
+    # Facing pages alternate, so a head may be on only half of them; in a document
+    # of two or three pages it has to be on all of them.
+    threshold = max(2, min(len(pages), max(3, int(len(pages) * 0.4))))
+    repeated = {
+        s for s, n in counts.items() if n >= threshold and not _SENTENCE_END.search(s)
+    }
 
     result = []
     seen: set[str] = set()

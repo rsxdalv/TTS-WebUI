@@ -88,3 +88,23 @@ def test_lines_become_paragraphs():
         "The first paragraph runs on for a good long line of text and ends here.",
         "The second one is just as long as the first paragraph was, well-Known as it is, it ends.",
     ]
+
+
+def test_a_short_pdf_loses_its_running_head(tmp_path):
+    two = [
+        [HEAD, "Chapter 1", "The first page has a sentence of its own.", "1"],
+        [HEAD, "Chapter 2", "The second page has another one.", "2"],
+    ]
+
+    book = load_book(make_pdf(tmp_path / "b.pdf", two))
+
+    assert HEAD not in "".join(c.text for c in book.chapters)
+    assert [c.title for c in book.chapters] == ["Chapter 1", "Chapter 2"]
+
+
+def test_the_typographic_hyphen_is_joined():
+    from tts_webui_extension.audiobook.books.pdf import _clean
+
+    lines = _clean("They filled the basket with ap\u2010\nples.").split("\n")
+
+    assert lines_to_paragraphs(lines) == ["They filled the basket with apples."]

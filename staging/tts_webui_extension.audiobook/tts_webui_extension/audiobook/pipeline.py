@@ -16,7 +16,7 @@ from pathlib import Path
 from . import encode, wavio
 from .books import Book
 from .books.structure import comparable
-from .chunking import chunk_paragraph, is_speakable
+from .chunking import chunk_paragraph, is_speakable, pause_tags
 from .files import read_json, safe_name, write_json
 from .jobs import Group, JobRunner, Progress, Segment, clean_segments
 from .speech import SpeechClient
@@ -64,6 +64,7 @@ class Settings:
 def chapter_segments(title: str, paragraphs: list[str], settings: Settings) -> list:
     """The segments of one chapter, with the silence that follows each."""
     segments: list[Segment] = []
+    waiting_tags: list[str] = []  # [pause:...] lines before the first words
 
     def pause_at_least(milliseconds: int) -> None:
         if segments and segments[-1].pause_ms < milliseconds:
@@ -85,11 +86,20 @@ def chapter_segments(title: str, paragraphs: list[str], settings: Settings) -> l
             continue
         chunks = chunk_paragraph(paragraph, settings.max_chars)
         if not any(is_speakable(c) for c in chunks):
-            pause_at_least(settings.paragraph_pause_ms * 2)  # "* * *"
+            tags = pause_tags(paragraph)
+            if not tags:
+                pause_at_least(settings.paragraph_pause_ms * 2)  # "* * *"
+            elif segments:  # a tag on its own line goes with the words before it
+                last = segments[-1]
+                segments[-1] = Segment(f"{last.text} {tags}", last.pause_ms)
+            else:
+                waiting_tags.append(tags)
             continue
         for chunk in chunks:
             if is_speakable(chunk):
-                segments.append(Segment(chunk, settings.sentence_pause_ms))
+                text = " ".join([*waiting_tags, chunk])
+                waiting_tags.clear()
+                segments.append(Segment(text, settings.sentence_pause_ms))
         pause_at_least(
             settings.title_pause_ms if is_title else settings.paragraph_pause_ms
         )

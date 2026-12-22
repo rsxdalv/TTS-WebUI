@@ -1,5 +1,9 @@
 import pytest
-from tts_webui_extension.audiobook.chunking import chunk_paragraph, split_sentences
+from tts_webui_extension.audiobook.chunking import (
+    chunk_paragraph,
+    is_speakable,
+    split_sentences,
+)
 from tts_webui_extension.audiobook.pipeline import Settings, chapter_segments
 
 
@@ -78,3 +82,36 @@ def test_a_title_the_text_spells_over_two_lines_is_not_repeated():
     segments = chapter_segments("A note for Ann. CHAPTER VII.", paragraphs, Settings())
 
     assert [s.text for s in segments] == paragraphs
+
+
+@pytest.mark.parametrize("limit", [12, 20, 300])
+def test_no_chunk_is_only_a_pause_tag(limit):
+    text = "[pause:1s] One two three. [PAUSE: 1.5 s] Four five six. [pause:500]"
+
+    chunks = chunk_paragraph(text, limit)
+
+    assert all(is_speakable(c) for c in chunks)
+    joined = " ".join(chunks)
+    for tag in ("[pause:1s]", "[pause:1.5s]", "[pause:500]"):
+        assert joined.count(tag) == 1
+
+
+def test_a_tag_on_its_own_line_travels_with_the_words_beside_it():
+    paragraphs = ["[pause:250]", "They came.", "[pause:2s]", "They stayed."]
+
+    segments = chapter_segments("", paragraphs, Settings())
+
+    assert [s.text for s in segments] == [
+        "[pause:250] They came. [pause:2s]",
+        "They stayed.",
+    ]
+
+
+@pytest.mark.parametrize("limit", range(20, 60))
+def test_a_long_sentence_never_cuts_a_tag(limit):
+    text = "alpha beta gamma delta [pause:1.5s] epsilon zeta eta theta " * 3
+
+    chunks = chunk_paragraph(text, limit)
+
+    assert " ".join(chunks).count("[pause:1.5s]") == 3
+    assert " ".join(chunks).split() == text.split()

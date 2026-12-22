@@ -44,6 +44,8 @@ tts-webui-audiobook resume "outputs/audiobooks/Book-0123456789"
   producer hyphenated at a line end is joined, so a real compound broken there ("forty-/one") loses its hyphen. An
   AES-encrypted PDF needs the `cryptography` package added to the extension's environment.
 - **Heading detection in plain text is mostly English.** Check the chapter list before starting.
+- **Pause tags** in a book's text, such as `[pause:500]` or `[pause:1.5s]`, are turned into silence by the speech API of
+  app versions after 1.5.2. Version 1.5.2 and earlier read them aloud.
 - **The speech is as good as the engine.** Nothing checks the audio against the text (no ASR verification).
 - One book at a time per running extension. **Stop** takes effect after the current chunk.
 - The extension runs in its own process. If you set `TTS_ENGINE_IDLE_MINUTES`, or run more engines than

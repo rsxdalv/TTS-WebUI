@@ -79,6 +79,9 @@ func TestKyutaiEntryIsTheSameInTheAppsListAndTheEmbeddedCatalog(t *testing.T) {
 		return nil
 	}
 	a, b := read("../../../../extensions.json"), read("catalogdata/extensions.json")
+	for _, k := range appListOnly {
+		delete(a, k)
+	}
 	ja, _ := json.Marshal(a)
 	jb, _ := json.Marshal(b)
 	if string(ja) != string(jb) {

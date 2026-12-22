@@ -1,8 +1,3 @@
-# Example GitHub Actions Workflow for TTS WebUI Tests
-#
-# This is a template workflow that can be used to run tests in CI/CD.
-# To use this, copy it to .github/workflows/tests.yml and adjust as needed.
-
 name: Tests
 
 on:
@@ -13,28 +8,16 @@ on:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        # os: [ubuntu-latest, windows-latest, macos-latest]
-        os: ['ubuntu-latest']
-        # python-version: ['3.8', '3.9', '3.10', '3.11']
-        python-version: ['3.10']
-        # Exclude some combinations to speed up CI
-        # exclude:
-        #   - os: macos-latest
-        #     python-version: '3.8'
-        #   - os: windows-latest
-        #     python-version: '3.8'
+    runs-on: ubuntu-latest
 
     steps:
     - name: Checkout code
       uses: actions/checkout@v3
 
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: Set up Python
       uses: actions/setup-python@v4
       with:
-        python-version: ${{ matrix.python-version }}
+        python-version: '3.10'
         cache: 'pip'
 
     - name: Install dependencies
@@ -43,24 +26,18 @@ jobs:
         pip install torch --index-url https://download.pytorch.org/whl/cpu
         pip install -e .[test]
 
-    - name: Run unit tests
+    # testpaths in pyproject.toml: tests/ and the test_*.py files beside the code in tts_webui/.
+    # -rs lists what was skipped and why.
+    - name: Run tests with coverage
       run: |
-        pytest -m unit -v --tb=short
-
-    - name: Run integration tests
-      run: |
-        pytest -m integration -v --tb=short
-
-    - name: Run all tests with coverage
-      run: |
-        pytest --cov=tts_webui --cov-report=xml --cov-report=term-missing
+        pytest -rs --cov=tts_webui --cov-report=xml --cov-report=term-missing
 
     - name: Upload coverage to Codecov
       uses: codecov/codecov-action@v3
       with:
         file: ./coverage.xml
         flags: unittests
-        name: codecov-${{ matrix.os }}-py${{ matrix.python-version }}
+        name: codecov-ubuntu-latest-py3.10
         fail_ci_if_error: false
 
   lint:
@@ -74,19 +51,14 @@ jobs:
       with:
         python-version: '3.10'
 
-    - name: Install linting tools
+    - name: Install ruff
       run: |
-        pip install ruff mypy
+        pip install ruff==0.17.8
 
     - name: Check code formatting with ruff
       run: |
-        ruff format --check tts_webui tests
+        ruff format --check tts_webui tests conftest.py
 
     - name: Lint with ruff
       run: |
-        ruff check tts_webui tests
-
-    - name: Type check with mypy (optional)
-      continue-on-error: true
-      run: |
-        mypy tts_webui --ignore-missing-imports
+        ruff check tts_webui tests conftest.py

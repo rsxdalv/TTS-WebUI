@@ -3,7 +3,6 @@ Unit tests for tts_webui.config module.
 """
 
 import json
-import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,9 +34,9 @@ class TestLoadConfig:
         assert "extensions" in result
 
     @pytest.mark.unit
-    def test_load_config_reads_existing_file(self, temp_config_file):
+    def test_load_config_reads_existing_file(self, temp_config_file, monkeypatch):
         """Test that load_config reads an existing config file."""
-        os.chdir(temp_config_file.parent)
+        monkeypatch.chdir(temp_config_file.parent)
 
         result = load_config()
 

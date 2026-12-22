@@ -934,11 +934,40 @@ def _dataframe_input(comp: "_Block", v: Any):
     return pd.DataFrame(rows, columns=headers or None)
 
 
-def _valid_file_type(path: str, types) -> bool:
-    """Gradio's file_types: an extension (".npz") or a kind ("image", "audio", "video", "text", "file")."""
+# The host's own type table differs between machines (on Windows it is the registry, where .zip is
+# "application/x-zip-compressed"), and the type decides what the page shows inline, so these are fixed.
+_MIME_TYPES = {
+    ".bmp": "image/bmp",
+    ".flac": "audio/flac",
+    ".gif": "image/gif",
+    ".jpeg": "image/jpeg",
+    ".jpg": "image/jpeg",
+    ".m4a": "audio/mp4",
+    ".mp3": "audio/mpeg",
+    ".mp4": "video/mp4",
+    ".ogg": "audio/ogg",
+    ".opus": "audio/ogg",
+    ".png": "image/png",
+    ".txt": "text/plain",
+    ".wav": "audio/wav",
+    ".webm": "video/webm",
+    ".webp": "image/webp",
+    ".zip": "application/zip",
+}
+
+
+def _mime_type(path: str) -> str | None:
+    known = _MIME_TYPES.get(os.path.splitext(path)[1].lower())
+    if known:
+        return known
     import mimetypes  # noqa: PLC0415
 
-    mime = (mimetypes.guess_type(path)[0] or "").lower()
+    return mimetypes.guess_type(path)[0]
+
+
+def _valid_file_type(path: str, types) -> bool:
+    """Gradio's file_types: an extension (".npz") or a kind ("image", "audio", "video", "text", "file")."""
+    mime = (_mime_type(path) or "").lower()
     for t in types if isinstance(types, (list, tuple)) else [types]:
         t = str(t).lower()
         if t == "file" or (t.startswith(".") and path.lower().endswith(t)):
@@ -1118,15 +1147,13 @@ def _sink(data: bytes, name: str, mime: str) -> dict:
 
 def _file_out(path) -> dict:
     """A file the function made, as a file the page can fetch."""
-    import mimetypes  # noqa: PLC0415
-
     path = os.fspath(path)
     with open(path, "rb") as f:
         data = f.read()
     return _sink(
         data,
         os.path.basename(path),
-        mimetypes.guess_type(path)[0] or "application/octet-stream",
+        _mime_type(path) or "application/octet-stream",
     )
 
 
@@ -1186,9 +1213,9 @@ def _audio_file(v) -> dict:
     import io
     import wave
 
-    import numpy as np
-
     if isinstance(v, (tuple, list)) and len(v) == 2 and not isinstance(v[0], str):
+        import numpy as np  # a path needs no numpy
+
         sr, arr = v
         arr = np.asarray(arr)
         if arr.dtype.kind == "f":

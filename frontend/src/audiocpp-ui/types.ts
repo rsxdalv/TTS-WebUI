@@ -4,7 +4,7 @@
  * id of the platform's status. Nothing else has to be registered (registry.ts finds the files).
  */
 import type React from "react";
-import type { Model, Status } from "../pages/audiocpp";
+import type { Model, Status } from "../functions/audioCppModelOptions";
 import type { Run } from "./useRun";
 
 export type UiModel = Model & {

@@ -13,7 +13,7 @@ import { Slider } from "../components/ui/slider";
 import { Switch } from "../components/ui/switch";
 import { Textarea } from "../components/ui/textarea";
 import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
-import { mustFill, shownOptions, type ModelOption } from "../pages/audiocpp";
+import { mustFill, shownOptions, type ModelOption } from "../functions/audioCppModelOptions";
 import { cn } from "../lib/utils";
 import { DownloadNotice } from "../components/DownloadNotice";
 import { EnhancedAudioInput } from "../components/audio/EnhancedAudioInput";

@@ -4,7 +4,7 @@
  * localStorage per family, so a reload or a change of variant loses nothing.
  */
 import React from "react";
-import { missingOptions, optionValue, shownOptions, type ModelOption } from "../pages/audiocpp";
+import { missingOptions, optionValue, shownOptions, type ModelOption } from "../functions/audioCppModelOptions";
 import { errorText, goSendJson } from "../functions/goData";
 import { referenceClip } from "../functions/referenceWav";
 import { inputAudio } from "../functions/audioInput";

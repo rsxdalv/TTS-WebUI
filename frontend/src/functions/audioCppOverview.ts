@@ -1,4 +1,4 @@
-/** What the /audiocpp listing needs of a model (the platform's status lists it; see pages/audiocpp.tsx). */
+/** What the /audiocpp listing needs of a model (the platform's status lists it; see functions/audioCppModelOptions.ts). */
 export type ListedModel = { id: string; name: string; installed: boolean };
 
 /**

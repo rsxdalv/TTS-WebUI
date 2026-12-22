@@ -28,6 +28,7 @@ package audiocpp
 //     "sample_rate", "channels"}] for a model with several (stems: vocals, drums, bass ...;
 //     BS-RoFormer writes vocals and a derived instrumental). A run answers WAV at the model's
 //     own rate (Tone Color VC 22.05 kHz mono, stems at 44.1 kHz).
+//   - Seed-VC keeps one route per loaded session and runs singing as another task (seedvc.go).
 //   - max_request_body_bytes of the server config bounds the whole JSON body, input audio
 //     and Base64 expansion included (default 2 GiB; this platform's config sets
 //     serverBodyLimit, because the 1 MiB it had for speech cannot hold a song).
@@ -152,7 +153,10 @@ func (s *Server) Process(ctx context.Context, r ProcessRequest) (ProcessOutput, 
 	if err != nil {
 		return ProcessOutput{}, err
 	}
-	body := processBody(m, audio, r, opts)
+	run := m
+	var route string
+	run.ID, route = m.seedVCRun(opts)
+	body := processBody(run, audio, r, opts)
 
 	s.mu.Lock()
 	if s.gen != nil {
@@ -178,7 +182,13 @@ func (s *Server) Process(ctx context.Context, r ProcessRequest) (ProcessOutput, 
 		}
 		return ProcessOutput{}, err
 	}
-	outs, err := s.runTask(gctx, base, body)
+	if route != "" {
+		err = s.useRoute(gctx, base, run.ID, route)
+	}
+	var outs []namedWAV
+	if err == nil {
+		outs, err = s.runTask(gctx, base, body)
+	}
 	if gctx.Err() != nil {
 		// An offline run is not cancelled by closing the request: stop the server.
 		s.Stop()

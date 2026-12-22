@@ -50,7 +50,9 @@ func fakeServer() {
 		}
 	}
 	var busy atomic.Bool
+	seed := &fakeSeedVC{routes: map[string]string{}}
 	mux := http.NewServeMux()
+	mux.HandleFunc("/v1/tasks/unload_models", seed.unload)
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `{"status":"ok"}`) })
 	// POST /v1/tasks/run, as audio.cpp's sfx and music models take it: the configured task must
 	// be "gen", the prompt is request.text, the options are request.options. The clip is
@@ -79,6 +81,12 @@ func fakeServer() {
 		if task == "asr" { // audio in, text out (transcribe_test.go)
 			fakeTranscribe(w, r, raw)
 			return
+		}
+		if family == "seed_vc" { // one route per loaded session (seedvc_test.go)
+			if !seed.prepare(w, req.Model, task, req.Request.Options) {
+				return
+			}
+			task = "vc"
 		}
 		if task == "vc" || task == "sep" { // audio in (audiotask_fake_test.go)
 			fakeAudioTask(w, r, task, raw)

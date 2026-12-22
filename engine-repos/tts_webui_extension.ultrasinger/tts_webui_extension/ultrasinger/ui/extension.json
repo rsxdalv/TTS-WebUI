@@ -11,7 +11,9 @@
       "method": "POST",
       "omit": [
         "files_url",
-        "summary"
+        "summary",
+        "seed",
+        "use_random_seed"
       ]
     }
   },

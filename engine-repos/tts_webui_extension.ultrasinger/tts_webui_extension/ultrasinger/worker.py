@@ -13,7 +13,9 @@ COMPAT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_compat")
 
 def upstream_dir():
     """The folder of UltraSinger.py. The upstream wheel installs its sources as a top-level folder named ``src``."""
-    return os.path.dirname(str(metadata.distribution("UltraSinger").locate_file("src/UltraSinger.py")))
+    return os.path.dirname(
+        str(metadata.distribution("UltraSinger").locate_file("src/UltraSinger.py"))
+    )
 
 
 def prepare_path():

@@ -32,6 +32,16 @@ STAGES = [
 ]
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
+# The line of a traceback or of UltraSinger's own output that says what went wrong.
+_ERROR_LINE = re.compile(r"^[\w.]*(Error|Exception)\b|\bError:")
+
+
+def what_went_wrong(lines) -> str:
+    """The last line that names an error, else the last few lines: the page shows only the start of a message."""
+    for line in reversed(lines):
+        if _ERROR_LINE.search(line):
+            return line[:300]
+    return " | ".join(list(lines)[-3:])[:300]
 
 
 @dataclass
@@ -71,7 +81,9 @@ def check_options(o: Options) -> None:
         if value not in allowed:
             raise ValueError(f"Unknown {what}: {value!r}")
     if o.language != "auto" and not re.fullmatch(r"[a-z]{2,3}", o.language or ""):
-        raise ValueError(f"The language is a 2 or 3 letter code or 'auto', not {o.language!r}")
+        raise ValueError(
+            f"The language is a 2 or 3 letter code or 'auto', not {o.language!r}"
+        )
     if not 1 <= int(o.batch_size) <= 64:
         raise ValueError("The batch size is 1 to 64")
 
@@ -100,14 +112,21 @@ def build_args(input_path: str, out_dir: str, o: Options, gpu=None) -> list:
     """UltraSinger's command line for these options."""
     cuda, rocm, capability = gpu if gpu is not None else gpu_info()
     args = [
-        "-i", input_path,
-        "-o", out_dir,
-        "--whisper", o.whisper_model,
-        "--whisper_batch_size", str(int(o.batch_size)),
-        "--demucs", o.demucs_model,
-        "--format_version", o.format_version,
+        "-i",
+        input_path,
+        "-o",
+        out_dir,
+        "--whisper",
+        o.whisper_model,
+        "--whisper_batch_size",
+        str(int(o.batch_size)),
+        "--demucs",
+        o.demucs_model,
+        "--format_version",
+        o.format_version,
         # "tags" stays on this machine; "auto" looks the song up on musicbrainz.org.
-        "--metadata_source", "auto" if o.online_metadata else "tags",
+        "--metadata_source",
+        "auto" if o.online_metadata else "tags",
     ]
     if o.language != "auto":
         args += ["--language", o.language]
@@ -119,7 +138,9 @@ def build_args(input_path: str, out_dir: str, o: Options, gpu=None) -> list:
         args.append("--force_cpu")
         cuda = False
     elif rocm:
-        args.append("--force_whisper_cpu")  # CTranslate2, which runs Whisper here, has no ROCm build
+        args.append(
+            "--force_whisper_cpu"
+        )  # CTranslate2, which runs Whisper here, has no ROCm build
     compute = o.compute_type
     if compute == "auto" and cuda and not rocm and capability < 7:
         compute = "int8"  # Pascal and Maxwell have no efficient float16 in CTranslate2
@@ -147,7 +168,21 @@ def prepare_input(audio_path: str, work_dir: str, o: Options) -> str:
     if artist or title:
         # The file's own tags would win over the name, so they are left out of the copy.
         done = subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", audio_path, "-map", "0:a", "-map_metadata", "-1", "-c", "copy", target],
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-i",
+                audio_path,
+                "-map",
+                "0:a",
+                "-map_metadata",
+                "-1",
+                "-c",
+                "copy",
+                target,
+            ],
             capture_output=True,
         )
         if done.returncode == 0:
@@ -157,9 +192,15 @@ def prepare_input(audio_path: str, work_dir: str, o: Options) -> str:
 
 
 def run_worker(args: list, work_dir: str, on_progress=None) -> str:
-    """Runs UltraSinger, passing its output to the engine's log. Returns the last lines of it."""
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1", PYANNOTE_METRICS_ENABLED="0", MPLBACKEND="Agg")
-    tail = collections.deque(maxlen=15)
+    """Runs UltraSinger, passing its output to the engine's log. Returns what it last said went wrong."""
+    env = dict(
+        os.environ,
+        PYTHONUTF8="1",
+        PYTHONUNBUFFERED="1",
+        PYANNOTE_METRICS_ENABLED="0",
+        MPLBACKEND="Agg",
+    )
+    tail = collections.deque(maxlen=40)
     process = subprocess.Popen(
         [sys.executable, "-m", "tts_webui_extension.ultrasinger.worker", *args],
         cwd=work_dir,
@@ -184,9 +225,9 @@ def run_worker(args: list, work_dir: str, on_progress=None) -> str:
     finally:
         if process.poll() is None:
             process.kill()
-    said = "\n".join(tail)
+    said = what_went_wrong(tail)
     if code != 0:
-        raise RuntimeError(f"UltraSinger failed (exit code {code}). Its last output:\n{said}")
+        raise RuntimeError(f"UltraSinger failed: {said} (the engine log has the rest)")
     return said
 
 
@@ -224,7 +265,22 @@ def read_audio(path: str):
 
     with tempfile.TemporaryDirectory(prefix="ultrasinger-wav-") as work_dir:
         wav = os.path.join(work_dir, "preview.wav")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-map", "0:a:0", "-acodec", "pcm_s16le", wav], check=True)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-loglevel",
+                "error",
+                "-i",
+                path,
+                "-map",
+                "0:a:0",
+                "-acodec",
+                "pcm_s16le",
+                wav,
+            ],
+            check=True,
+        )
         rate, samples = wavfile.read(wav)
         return rate, samples.copy()
 
@@ -232,14 +288,23 @@ def read_audio(path: str):
 def move_result(result: Result, folder: str) -> Result:
     """Moves a song folder and its zip into another folder (the generation's, in outputs/)."""
     os.makedirs(folder, exist_ok=True)
-    moved = [os.path.join(folder, os.path.basename(p)) for p in (result.song_dir, result.zip_path)]
+    moved = [
+        os.path.join(folder, os.path.basename(p))
+        for p in (result.song_dir, result.zip_path)
+    ]
     shutil.move(result.song_dir, moved[0])
     shutil.move(result.zip_path, moved[1])
 
     def inside(path):
         return os.path.join(moved[0], os.path.relpath(path, result.song_dir))
 
-    return Result(moved[0], inside(result.ultrastar_txt), inside(result.preview_audio), moved[1], result.files)
+    return Result(
+        moved[0],
+        inside(result.ultrastar_txt),
+        inside(result.preview_audio),
+        moved[1],
+        result.files,
+    )
 
 
 def create(audio_path: str, dest_dir: str, o: Options, on_progress=None) -> Result:
@@ -255,7 +320,7 @@ def create(audio_path: str, dest_dir: str, o: Options, on_progress=None) -> Resu
         made, txt = find_song_dir(out_dir)
         if not made:
             # Upstream ends with exit code 0 after some errors.
-            raise RuntimeError(f"UltraSinger wrote no UltraStar file. Its last output:\n{said}")
+            raise RuntimeError(f"UltraSinger wrote no UltraStar file: {said}")
         song_dir = os.path.join(dest_dir, os.path.basename(made))
         shutil.move(made, song_dir)
         preview = pick_preview(song_dir, input_path)
@@ -266,5 +331,15 @@ def create(audio_path: str, dest_dir: str, o: Options, on_progress=None) -> Resu
     # The zip is offered as a link: '#', '?' and '%' in its name would change what the link points at.
     zip_name = re.sub(r"[#?%]", "", os.path.basename(song_dir)) + ".zip"
     zip_path = zip_folder(song_dir, os.path.join(dest_dir, zip_name))
-    files = sorted(os.path.relpath(os.path.join(r, n), song_dir) for r, _, ns in os.walk(song_dir) for n in ns)
-    return Result(song_dir, os.path.join(song_dir, os.path.basename(txt)), preview, zip_path, files)
+    files = sorted(
+        os.path.relpath(os.path.join(r, n), song_dir)
+        for r, _, ns in os.walk(song_dir)
+        for n in ns
+    )
+    return Result(
+        song_dir,
+        os.path.join(song_dir, os.path.basename(txt)),
+        preview,
+        zip_path,
+        files,
+    )

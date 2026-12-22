@@ -62,7 +62,9 @@ def decorator_place_song(fn):
         result_dict = fn(*args, **kwargs)
         result = infer.move_result(result_dict.pop("song"), result_dict["folder_root"])
         result_dict["zip_file"] = result.zip_path
-        result_dict["summary"] = f"UltraStar song folder: {result.song_dir} ({', '.join(result.files)})"
+        result_dict["summary"] = (
+            f"UltraStar song folder: {result.song_dir} ({', '.join(result.files)})"
+        )
         return result_dict
 
     return wrapper
@@ -90,7 +92,10 @@ def generate(
         raise gr.Error("Give a song: upload an audio file first")
     progress = progress or (lambda *a, **k: None)
     staging = tempfile.mkdtemp(prefix="ultrasinger-out-")
-    name = " - ".join(p for p in (artist, title) if p) or os.path.splitext(os.path.basename(audio))[0]
+    name = (
+        " - ".join(p for p in (artist, title) if p)
+        or os.path.splitext(os.path.basename(audio))[0]
+    )
 
     # The path of the uploaded file is not a setting: it is left out of the decorated call, so out of the metadata.
     def ultrasinger_generate(**settings):
@@ -108,7 +113,9 @@ def generate(
             compute_type=compute_type,
             batch_size=int(batch_size),
         )
-        result = infer.create(audio, staging, options, on_progress=lambda f, m: progress(f, desc=m))
+        result = infer.create(
+            audio, staging, options, on_progress=lambda f, m: progress(f, desc=m)
+        )
         return {"audio_out": infer.read_audio(result.preview_audio), "song": result}
 
     decorated = ultrasinger_generate
@@ -146,7 +153,10 @@ def generate(
             compute_type=compute_type,
             batch_size=batch_size,
         )
-    except (ValueError, RuntimeError) as e:  # what UltraSinger or the options said, as it is
+    except (
+        ValueError,
+        RuntimeError,
+    ) as e:  # what UltraSinger or the options said, as it is
         raise gr.Error(str(e)) from e
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -162,21 +172,49 @@ def ui():
     with gr.Row():
         with gr.Column():
             audio = gr.Audio(label="Song", type="filepath")
-            artist = gr.Textbox(label="Artist (optional)", info="Else read from the file's tags or its name, 'Artist - Title'")
+            artist = gr.Textbox(
+                label="Artist (optional)",
+                info="Else read from the file's tags or its name, 'Artist - Title'",
+            )
             title = gr.Textbox(label="Title (optional)")
             generate_btn = gr.Button("Create karaoke files", variant="primary")
         with gr.Column():
-            whisper_model = gr.Dropdown(infer.WHISPER_MODELS, value=infer.DEFAULT_WHISPER_MODEL, label="Whisper model", info="Large models want more than 8 GB of VRAM")
-            language = gr.Dropdown(infer.LANGUAGES, value="auto", label="Language", allow_custom_value=True)
-            separate = gr.Checkbox(value=True, label="Separate the vocals first (turn off for a vocals-only recording)")
-            demucs_model = gr.Dropdown(infer.DEMUCS_MODELS, value="htdemucs", label="Demucs model")
+            whisper_model = gr.Dropdown(
+                infer.WHISPER_MODELS,
+                value=infer.DEFAULT_WHISPER_MODEL,
+                label="Whisper model",
+                info="Large models want more than 8 GB of VRAM",
+            )
+            language = gr.Dropdown(
+                infer.LANGUAGES, value="auto", label="Language", allow_custom_value=True
+            )
+            separate = gr.Checkbox(
+                value=True,
+                label="Separate the vocals first (turn off for a vocals-only recording)",
+            )
+            demucs_model = gr.Dropdown(
+                infer.DEMUCS_MODELS, value="htdemucs", label="Demucs model"
+            )
             hyphenation = gr.Checkbox(value=True, label="Split words into syllables")
-            format_version = gr.Dropdown(infer.FORMAT_VERSIONS, value="1.2.0", label="UltraStar format version")
-            online_metadata = gr.Checkbox(value=False, label="Look the song up on musicbrainz.org (sends artist and title there)")
+            format_version = gr.Dropdown(
+                infer.FORMAT_VERSIONS, value="1.2.0", label="UltraStar format version"
+            )
+            online_metadata = gr.Checkbox(
+                value=False,
+                label="Look the song up on musicbrainz.org (sends artist and title there)",
+            )
             with gr.Row():
                 device = gr.Dropdown(infer.DEVICES, value="auto", label="Device")
-                compute_type = gr.Dropdown(infer.COMPUTE_TYPES, value="auto", label="Whisper precision")
-                batch_size = gr.Slider(1, 64, value=16, step=1, label="Whisper batch size (lower if the GPU runs out of memory)")
+                compute_type = gr.Dropdown(
+                    infer.COMPUTE_TYPES, value="auto", label="Whisper precision"
+                )
+                batch_size = gr.Slider(
+                    1,
+                    64,
+                    value=16,
+                    step=1,
+                    label="Whisper batch size (lower if the GPU runs out of memory)",
+                )
     audio_out = gr.Audio(label="Karaoke track", type="numpy")
     zip_file = gr.File(label="Song folder (zip)")
     summary = gr.Textbox(label="Result")

@@ -163,10 +163,9 @@ func flattenTabs(doc *Obj) []*Obj {
 }
 
 // Interface is the merged interface list: extensions.external.json over the catalog layer (catalogLayer) over
-// extensions.json, then the audio.cpp models; the first entry per package_name wins. What the app decides about how an
-// entry runs ("proxy" and "ui_stage", appFields) is the base file's whenever it says one, whichever layer the entry
-// itself came from: the web catalog lists what exists, and it does not know which engines this app runs in their own
-// environment.
+// extensions.json, then the audio.cpp models; the first entry per package_name wins. What the app decides about an entry
+// (appFields: "proxy", "python" and so on) is the base file's whenever it says one, whichever layer the entry itself came
+// from: the web catalog lists what exists, and it does not know which engines this app runs in their own environment.
 func (s *Store) Interface() []*Obj {
 	base, cat, ext := s.load(baseFile), s.catalogLayer(), s.load(externalFile)
 	all := append(append(flattenTabs(ext), flattenTabs(cat)...), flattenTabs(base)...)

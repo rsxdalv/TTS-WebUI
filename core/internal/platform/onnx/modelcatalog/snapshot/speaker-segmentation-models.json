@@ -1,4 +1,6 @@
-{"tag":"speaker-segmentation-models","fetched_at":"2026-12-08T20:26:09Z","assets":[
+{"tag":"speaker-segmentation-models","fetched_at":"2026-12-22T03:54:26Z","assets":[
+{"name":"sherpa-onnx-nemotron-3-diarization-fp32-2026-12-21.tar.bz2","size":137663605,"digest":"sha256:89b103771df3407cd8f717dddc05c28b798c1942c7f103c5f6412b077e129d5c"},
+{"name":"sherpa-onnx-nemotron-3-diarization-int8-2026-12-21.tar.bz2","size":67813246,"digest":"sha256:cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53"},
 {"name":"sherpa-onnx-pyannote-segmentation-3-0.tar.bz2","size":6958444},
 {"name":"sherpa-onnx-reverb-diarization-v1.tar.bz2","size":10918585},
 {"name":"sherpa-onnx-reverb-diarization-v2.tar.bz2","size":254075989}

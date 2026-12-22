@@ -16,7 +16,7 @@ func TestAsrTailMatches(t *testing.T) {
 	want := map[string]int{
 		"asr-dolphin": 4, "asr-omnilingual": 6, "asr-medasr": 2, "asr-w2v-bert": 1, "asr-telespeech": 2, "asr-zipa": 2,
 		"asr-tdnn": 1, "asr-firered-ctc": 1, "asr-firered": 3, "asr-funasr-nano": 3, "asr-qwen3": 3,
-		"asr-cohere": 1, "asr-icefall": 2,
+		"asr-cohere": 3, "asr-icefall": 2, // 2 of the cohere are 2.0 nano, refused
 	}
 	got, total := map[string]int{}, 0
 	for _, e := range snapshotEntries(t) {

@@ -89,7 +89,9 @@ func SnapshotAssets(tag string) ([]Asset, time.Time, bool) {
 }
 
 // WriteSnapshot reads every model release from GitHub (token may be "") and its
-// checksum.txt, and writes the files of the snapshot folder.
+// checksum.txt, and writes the files of the snapshot folder. A checksum already in
+// that folder is kept for an asset of the same size, so a refresh downloads only
+// what neither GitHub nor checksum.txt nor the folder knows.
 func WriteSnapshot(ctx context.Context, dir, token string, logf func(string, ...any)) error {
 	var tags []string
 	for _, r := range SherpaReleases {
@@ -99,6 +101,7 @@ func WriteSnapshot(ctx context.Context, dir, token string, logf func(string, ...
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
+	known := knownChecksums(dir, tags)
 	extra := map[string]string{}
 	for _, tag := range tags {
 		src := SherpaSource(tag)
@@ -119,6 +122,9 @@ func WriteSnapshot(ctx context.Context, dir, token string, logf func(string, ...
 			f.Assets = append(f.Assets, snapshotAsset{Name: a.Name, Size: a.Size, Digest: a.Digest})
 			if a.Digest == "" {
 				s := sums[a.Name]
+				if s == "" {
+					s = known[assetKey{tag + "/" + a.Name, a.Size}]
+				}
 				if s == "" {
 					// this trusts what GitHub serves on the day the snapshot is made
 					logf("%s/%s: no digest and not in checksum.txt: hashing the download", tag, a.Name)
@@ -141,6 +147,38 @@ func WriteSnapshot(ctx context.Context, dir, token string, logf func(string, ...
 	}
 	logf("checksums.json: %d", len(extra))
 	return os.WriteFile(filepath.Join(dir, "checksums.json"), append(b, '\n'), 0o644)
+}
+
+// assetKey is an asset as a snapshot folder knows it: "<tag>/<name>" and its size.
+type assetKey struct {
+	name string
+	size int64
+}
+
+// knownChecksums are the checksums.json rows of a snapshot folder whose asset it
+// lists, by name and size.
+func knownChecksums(dir string, tags []string) map[assetKey]string {
+	sums := map[string]string{}
+	if b, err := os.ReadFile(filepath.Join(dir, "checksums.json")); err == nil {
+		_ = json.Unmarshal(b, &sums)
+	}
+	out := map[assetKey]string{}
+	for _, tag := range tags {
+		b, err := os.ReadFile(filepath.Join(dir, tag+".json"))
+		if err != nil {
+			continue
+		}
+		var f snapshotFile
+		if json.Unmarshal(b, &f) != nil {
+			continue
+		}
+		for _, a := range f.Assets {
+			if s := sums[tag+"/"+a.Name]; s != "" {
+				out[assetKey{tag + "/" + a.Name, a.Size}] = s
+			}
+		}
+	}
+	return out
 }
 
 // hashAsset streams an asset through sha256 without storing it.

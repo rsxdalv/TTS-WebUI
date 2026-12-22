@@ -4,12 +4,14 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func TestAceMusicFlashMetadataTextBecomesAnObject(t *testing.T) {
 	got := aceMusicFlashMetadata(`{"seed": 7, "caption": "jazz"}`)
-	o, ok := got.(*gradioObject)
-	if !ok || o.get("seed") != float64(7) || o.get("caption") != "jazz" {
+	o, ok := got.(*jsjson.Object)
+	if !ok || o.Get("seed") != float64(7) || o.Get("caption") != "jazz" {
 		t.Fatalf("parsed metadata: %#v", got)
 	}
 	// text that is not JSON, and a value that is not text, stay as they came

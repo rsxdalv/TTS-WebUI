@@ -1,12 +1,16 @@
 package gradio
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
+)
 
 // rvcAudio is the audio a request names: an extension page's audio input holds a local_cache_file ({__type, path}), the
 // built-in page sends the address itself.
 func rvcAudio(audio any) any {
-	if o, ok := audio.(*gradioObject); ok && o.get("__type") == "local_cache_file" {
-		return o.get("path")
+	if o, ok := audio.(*jsjson.Object); ok && o.Get("__type") == "local_cache_file" {
+		return o.Get("path")
 	}
 	return audio
 }
@@ -16,21 +20,21 @@ func rvcAudio(audio any) any {
 // page of the page format copies the metadata keys that are its own settings, so the answer says both. The engine's own
 // keys stay as they are (the built-in page, the workflow graphs and the outputs gallery read them).
 func rvcAnswerStateNames(out any) {
-	o, ok := out.(*gradioObject)
+	o, ok := out.(*jsjson.Object)
 	if !ok {
 		return
 	}
-	m, ok := o.get("metadata").(*gradioObject)
+	m, ok := o.Get("metadata").(*jsjson.Object)
 	if !ok {
 		return
 	}
 	alias := func(to, from string, convert func(any) any) {
-		if m.has(from) && !m.has(to) {
-			v := m.get(from)
+		if m.Has(from) && !m.Has(to) {
+			v := m.Get(from)
 			if convert != nil {
 				v = convert(v)
 			}
-			m.set(to, v)
+			m.Set(to, v)
 		}
 	}
 	// the request names a file by its name without the extension: "voice" for voice.pth and voice.index

@@ -14,13 +14,13 @@ import (
 func vocosNpzFile(next endpointFn) endpointFn {
 	return func(c *gradioCall, params any) (any, error) {
 		if view, err := objectView(params); err == nil {
-			if path, ok := view.get("npz_file").(string); ok && path != "" {
+			if path, ok := view.Get("npz_file").(string); ok && path != "" {
 				// the voice lists name files the way the OS does (voices\Alice.npz on Windows)
 				if name := strings.ReplaceAll(path, "\\", "/"); c != nil && c.selfHost != "" && isGenerationName(name) {
 					path = (&url.URL{Scheme: "http", Host: c.selfHost, Path: "/api/webui-generations/" + name}).String()
 				}
-				v := view.clone()
-				v.set("npz_file", obj("__type", "local_cache_file", "path", path))
+				v := view.Clone()
+				v.Set("npz_file", obj("__type", "local_cache_file", "path", path))
 				params = v
 			}
 		}

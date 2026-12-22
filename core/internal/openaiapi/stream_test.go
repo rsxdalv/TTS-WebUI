@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const streamRequest = `{"model":"mms","input":"hi","stream":true}`
@@ -43,7 +45,7 @@ func TestAStreamThatFailsBeforeAnyAudioIsA502WithTheEnginesError(t *testing.T) {
 		want   string
 	}{
 		"the harness's HTTPException": {func(w http.ResponseWriter, _ *http.Request) {
-			writeJSON(w, 500, map[string]any{"detail": "CUDA out of memory"})
+			httpjson.Write(w, 500, map[string]any{"detail": "CUDA out of memory"})
 		}, "CUDA out of memory"},
 		"an OpenAI-shaped error": {func(w http.ResponseWriter, _ *http.Request) {
 			apiError(w, 503, "server_error", "the model is not loaded")
@@ -92,7 +94,7 @@ func TestAStreamThatFailsBeforeAnyAudioIsA502WithTheEnginesError(t *testing.T) {
 
 func TestAnEnginesRefusalOfAStreamIsPassedOn(t *testing.T) {
 	url := behind(t, func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 422, map[string]any{"detail": "speed is out of range"})
+		httpjson.Write(w, 422, map[string]any{"detail": "speed is out of range"})
 	})
 	if code, body := do(t, "POST", url, streamRequest, nil); code != 422 || !strings.Contains(body, "out of range") {
 		t.Errorf("%d %s", code, body)

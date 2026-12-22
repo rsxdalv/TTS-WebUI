@@ -36,6 +36,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func init() {
@@ -118,7 +120,7 @@ func newDataOutputsPage(deps Deps) http.Handler {
 			nextJSON = string(b)
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		_, _ = w.Write([]byte(`{"items":` + stringifyJS(items) + `,"total":` + strconv.Itoa(total) + `,"next":` + nextJSON + `}`))
+		_, _ = w.Write([]byte(`{"items":` + jsjson.Stringify(items) + `,"total":` + strconv.Itoa(total) + `,"next":` + nextJSON + `}`))
 	})
 }
 
@@ -180,20 +182,20 @@ func outputsPage(root, collection, before string, limit int, imagesOnly bool) (i
 		if err != nil {
 			continue
 		}
-		parsed, err := parseJS(raw)
+		parsed, err := jsjson.Parse(raw)
 		if err != nil {
 			continue
 		}
-		obj, isObj := parsed.(*jsObject)
+		obj, isObj := parsed.(*jsjson.Object)
 		if !isObj {
 			continue
 		}
 		item := generateResult(obj, collection, dirname, filepath.Join(base, dirname))
-		if date, _ := item.get("date"); !truthy(date) {
+		if date, _ := item.Lookup("date"); !truthy(date) {
 			continue
 		}
 		if hasImage {
-			item.set("image", filepath.ToSlash(filepath.Join("api", "webui-generations", collection, dirname, dirname+".png")))
+			item.Set("image", filepath.ToSlash(filepath.Join("api", "webui-generations", collection, dirname, dirname+".png")))
 		}
 		items = append(items, item)
 	}

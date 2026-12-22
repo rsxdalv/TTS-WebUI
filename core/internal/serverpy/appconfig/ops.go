@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 // OpsPrefix is the path prefix of the operations.
@@ -316,34 +318,34 @@ func toast(disabled bool) string {
 
 func (s *Store) serveOps(w http.ResponseWriter, r *http.Request) {
 	if !s.authorized(r) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		httpjson.Error(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	op := strings.TrimPrefix(r.URL.Path, OpsPrefix)
 	switch op {
 	case "extension-enable", "extension-disable", "extension-toggle", "extension-autostart", "extension-ui-stage", "set-value", "replace-section":
 	default:
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	if mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type")); err != nil || mt != "application/json" {
-		writeErr(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+		httpjson.Error(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
 		return
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {
-		writeErr(w, http.StatusRequestEntityTooLarge, err.Error())
+		httpjson.Error(w, http.StatusRequestEntityTooLarge, err.Error())
 		return
 	}
 	v, err := parse(raw)
 	body, ok := v.(*object)
 	if err != nil || !ok {
-		writeErr(w, http.StatusBadRequest, "body must be a JSON object")
+		httpjson.Error(w, http.StatusBadRequest, "body must be a JSON object")
 		return
 	}
 	res, err := s.runOp(op, body)
@@ -355,10 +357,10 @@ func (s *Store) serveOps(w http.ResponseWriter, r *http.Request) {
 		} else {
 			s.opts.Logf("config: %s: %v", op, err)
 		}
-		writeErr(w, code, err.Error())
+		httpjson.Error(w, code, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, res)
+	httpjson.Write(w, http.StatusOK, res)
 }
 
 // fields checks body has exactly the keys in want.

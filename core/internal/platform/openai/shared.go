@@ -41,12 +41,6 @@ func Truncate(s string) string { return truncate(s) }
 // carrying the shared token.
 func Authorized(r *http.Request, token string) bool { return (&Handler{token: token}).authorized(r) }
 
-// WriteJSON answers with v (no-store).
-func WriteJSON(w http.ResponseWriter, code int, v any) { writeJSON(w, code, v) }
-
-// WriteErr answers {"error": msg}.
-func WriteErr(w http.ResponseWriter, code int, msg string) { writeErr(w, code, msg) }
-
 // DecodeJSON reads a strict (no unknown fields, at most 1 MiB) JSON request body.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, v any) error { return decode(w, r, v) }
 

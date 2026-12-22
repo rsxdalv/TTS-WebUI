@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -38,16 +40,6 @@ const (
 // tts_webui/core_bridge/extensions.py is used only by its tests.
 func (m *Manager) Handler() http.Handler { return http.HandlerFunc(m.serve) }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
-
 func (m *Manager) authorized(r *http.Request) (int, string) {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -69,12 +61,12 @@ func (m *Manager) authorized(r *http.Request) (int, string) {
 
 func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 	if code, msg := m.authorized(r); code != 0 {
-		writeErr(w, code, msg)
+		httpjson.Error(w, code, msg)
 		return
 	}
 	p := r.URL.Path
 	if p != apiPrefix && !strings.HasPrefix(p, apiPrefix+"/") {
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	rest := strings.Trim(strings.TrimPrefix(p, apiPrefix), "/")
@@ -82,7 +74,7 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 	if rest != "" {
 		parts := strings.Split(rest, "/")
 		if len(parts) != 2 {
-			writeErr(w, http.StatusNotFound, "not found")
+			httpjson.Error(w, http.StatusNotFound, "not found")
 			return
 		}
 		pkg, action = parts[0], parts[1]
@@ -93,52 +85,52 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 		want = http.MethodGet
 	case "start", "stop":
 	default:
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.Error(w, http.StatusNotFound, "not found")
 		return
 	}
 	if r.Method != want {
 		w.Header().Set("Allow", want)
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.Error(w, http.StatusMethodNotAllowed, "method not allowed")
 		return
 	}
 	if want == http.MethodPost {
 		mt, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil || mt != "application/json" {
-			writeErr(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
+			httpjson.Error(w, http.StatusUnsupportedMediaType, "Content-Type must be application/json")
 			return
 		}
 	}
 	if action != "" {
 		if err := ValidatePackage(pkg); err != nil {
-			writeErr(w, http.StatusBadRequest, err.Error())
+			httpjson.Error(w, http.StatusBadRequest, err.Error())
 			return
 		}
 	}
 	// logs and stop name the variant in the query; start has it in its body.
 	variant := r.URL.Query().Get("variant")
 	if err := ValidateVariant(variant); err != nil {
-		writeErr(w, http.StatusBadRequest, err.Error())
+		httpjson.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
 	switch action {
 	case "":
-		writeJSON(w, http.StatusOK, m.List())
+		httpjson.Write(w, http.StatusOK, m.List())
 	case "logs":
 		lines, err := m.LinesVariant(pkg, variant)
 		if err != nil {
-			writeErr(w, http.StatusNotFound, err.Error())
+			httpjson.Error(w, http.StatusNotFound, err.Error())
 			return
 		}
 		if n, err := strconv.Atoi(r.URL.Query().Get("tail")); err == nil && n >= 0 && n < len(lines) {
 			lines = lines[len(lines)-n:]
 		}
-		writeJSON(w, http.StatusOK, map[string]any{"lines": lines})
+		httpjson.Write(w, http.StatusOK, map[string]any{"lines": lines})
 	case "start":
 		var req StartRequest
 		body := http.MaxBytesReader(w, r.Body, 1<<20)
 		if err := json.NewDecoder(body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
-			writeErr(w, http.StatusBadRequest, "bad JSON body: "+err.Error())
+			httpjson.Error(w, http.StatusBadRequest, "bad JSON body: "+err.Error())
 			return
 		}
 		res, err := m.Start(r.Context(), pkg, req)
@@ -147,19 +139,19 @@ func (m *Manager) serve(w http.ResponseWriter, r *http.Request) {
 			if errors.Is(err, ErrInvalidPackage) || errors.Is(err, ErrInvalidVariant) {
 				code = http.StatusBadRequest
 			}
-			writeErr(w, code, err.Error())
+			httpjson.Error(w, code, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, res)
+		httpjson.Write(w, http.StatusOK, res)
 	case "stop":
 		if err := m.StopVariant(pkg, variant); err != nil {
 			code := http.StatusInternalServerError
 			if errors.Is(err, ErrNotFound) {
 				code = http.StatusNotFound
 			}
-			writeErr(w, code, err.Error())
+			httpjson.Error(w, code, err.Error())
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]bool{"stopped": true})
+		httpjson.Write(w, http.StatusOK, map[string]bool{"stopped": true})
 	}
 }

@@ -16,6 +16,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func TestStringifyMatchesJavaScript(t *testing.T) {
@@ -51,7 +53,7 @@ func TestStringifyMatchesJavaScript(t *testing.T) {
 	if _, ok := stringifyJSON(undefined); ok {
 		t.Error("undefined stringified to a value")
 	}
-	if got := jsNumberString(math.Inf(1)); got != "Infinity" {
+	if got := jsjson.NumberString(math.Inf(1)); got != "Infinity" {
 		t.Errorf("Infinity: %s", got)
 	}
 	for _, bad := range []string{``, `{`, `[1,]`, `{"a":1} x`, `NaN`} {

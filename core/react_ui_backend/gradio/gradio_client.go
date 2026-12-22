@@ -22,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 // errHang marks the cases where the Next route never answers: the client
@@ -64,8 +66,8 @@ type gradioClient struct {
 	root        string // config.root, such as http://127.0.0.1:7770
 	apiPrefix   string
 	cookies     string
-	config      *gradioObject
-	apiInfo     *gradioObject
+	config      *jsjson.Object
+	apiInfo     *jsjson.Object
 	apiMap      map[string]float64
 	sessionHash string
 	stopBeat    context.CancelFunc
@@ -102,11 +104,11 @@ func connectGradio(ctx context.Context, backend string, auth []string) (*gradioC
 		}
 		c.apiInfo = info
 	}
-	deps, _ := c.config.get("dependencies").([]any)
+	deps, _ := c.config.Get("dependencies").([]any)
 	for _, d := range deps {
-		dep, _ := d.(*gradioObject)
-		if name, ok := dep.get("api_name").(string); ok && name != "" {
-			if id, ok := dep.get("id").(float64); ok {
+		dep, _ := d.(*jsjson.Object)
+		if name, ok := dep.Get("api_name").(string); ok && name != "" {
+			if id, ok := dep.Get("id").(float64); ok {
 				c.apiMap[name] = id
 			}
 		}
@@ -234,22 +236,22 @@ func (c *gradioClient) resolveConfig(ctx context.Context, base string) error {
 	if err != nil {
 		return err
 	}
-	config, ok := v.(*gradioObject)
+	config, ok := v.(*jsjson.Object)
 	if !ok {
 		return errors.New(configErrorMsg)
 	}
-	config.set("root", base)
-	if deps, ok := config.get("dependencies").([]any); ok {
+	config.Set("root", base)
+	if deps, ok := config.Get("dependencies").([]any); ok {
 		for i, d := range deps {
-			if dep, ok := d.(*gradioObject); ok && dep.get("id") == undefined {
-				dep.set("id", float64(i))
+			if dep, ok := d.(*jsjson.Object); ok && dep.Get("id") == undefined {
+				dep.Set("id", float64(i))
 			}
 		}
 	}
 	c.config = config
 	c.root = base
-	c.apiPrefix, _ = config.get("api_prefix").(string)
-	if !isTruthy(config.get("auth_required")) {
+	c.apiPrefix, _ = config.Get("api_prefix").(string)
+	if !isTruthy(config.Get("auth_required")) {
 		if info, err := c.viewAPI(ctx); err == nil {
 			c.apiInfo = info
 		}
@@ -259,7 +261,7 @@ func (c *gradioClient) resolveConfig(ctx context.Context, base string) error {
 
 // resolveHeartbeat opens the heartbeat stream when the app asks for one.
 func (c *gradioClient) resolveHeartbeat(ctx context.Context) {
-	if !isTruthy(c.config.get("connect_heartbeat")) {
+	if !isTruthy(c.config.Get("connect_heartbeat")) {
 		return
 	}
 	beatCtx, cancel := context.WithCancel(ctx)
@@ -282,7 +284,7 @@ func (c *gradioClient) resolveHeartbeat(ctx context.Context) {
 }
 
 // viewAPI fetches /info and applies transform_api_info.
-func (c *gradioClient) viewAPI(ctx context.Context) (*gradioObject, error) {
+func (c *gradioClient) viewAPI(ctx context.Context) (*jsjson.Object, error) {
 	fail := func(msg string) error { return errors.New("Could not get API info. " + msg) }
 	target, err := joinURLs(c.root, c.apiPrefix, "info")
 	if err != nil {
@@ -309,56 +311,56 @@ func (c *gradioClient) viewAPI(ctx context.Context) (*gradioObject, error) {
 	if err != nil {
 		return nil, fail(err.Error())
 	}
-	info, ok := v.(*gradioObject)
+	info, ok := v.(*jsjson.Object)
 	if !ok {
 		return nil, fail("bad response")
 	}
-	if api, ok := info.get("api").(*gradioObject); ok && info.has("api") {
+	if api, ok := info.Get("api").(*jsjson.Object); ok && info.Has("api") {
 		info = api
 	}
-	named, _ := info.get("named_endpoints").(*gradioObject)
-	unnamed, _ := info.get("unnamed_endpoints").(*gradioObject)
+	named, _ := info.Get("named_endpoints").(*jsjson.Object)
+	unnamed, _ := info.Get("unnamed_endpoints").(*jsjson.Object)
 	if named == nil || unnamed == nil {
 		return nil, fail("Cannot read properties of undefined")
 	}
-	if p := named.get("/predict"); p != undefined && unnamed.get("0") == undefined {
-		unnamed.set("0", p)
+	if p := named.Get("/predict"); p != undefined && unnamed.Get("0") == undefined {
+		unnamed.Set("0", p)
 	}
 	return c.transformAPIInfo(info), nil
 }
 
 // transformAPIInfo inserts hidden state parameters where the endpoint's
 // dependency has more inputs than the API lists, like transform_api_info.
-func (c *gradioClient) transformAPIInfo(info *gradioObject) *gradioObject {
-	out := obj("named_endpoints", newObject(), "unnamed_endpoints", newObject())
-	deps, _ := c.config.get("dependencies").([]any)
-	for _, category := range info.ownKeys() {
+func (c *gradioClient) transformAPIInfo(info *jsjson.Object) *jsjson.Object {
+	out := obj("named_endpoints", jsjson.NewObject(), "unnamed_endpoints", jsjson.NewObject())
+	deps, _ := c.config.Get("dependencies").([]any)
+	for _, category := range info.OwnKeys() {
 		if category != "named_endpoints" && category != "unnamed_endpoints" {
 			continue
 		}
-		src, _ := info.get(category).(*gradioObject)
-		dst := newObject()
-		out.set(category, dst)
+		src, _ := info.Get(category).(*jsjson.Object)
+		dst := jsjson.NewObject()
+		out.Set(category, dst)
 		if src == nil {
 			continue
 		}
-		for _, endpoint := range src.ownKeys() {
-			entry, _ := src.get(endpoint).(*gradioObject)
-			params, _ := entry.get("parameters").([]any)
+		for _, endpoint := range src.OwnKeys() {
+			entry, _ := src.Get(endpoint).(*jsjson.Object)
+			params, _ := entry.Get("parameters").([]any)
 			params = append([]any(nil), params...)
 			stripped := strings.Replace(endpoint, "/", "", 1)
 
 			index := -1.0
-			if dep := findDep(deps, func(d *gradioObject) bool {
-				return d.get("api_name") == endpoint || d.get("api_name") == stripped
-			}); dep != nil && isTruthy(dep.get("id")) {
-				index, _ = dep.get("id").(float64)
+			if dep := findDep(deps, func(d *jsjson.Object) bool {
+				return d.Get("api_name") == endpoint || d.Get("api_name") == stripped
+			}); dep != nil && isTruthy(dep.Get("id")) {
+				index, _ = dep.Get("id").(float64)
 			} else if id, ok := c.apiMap[stripped]; ok && id != 0 {
 				index = id
 			}
 			if index != -1 {
-				dep := findDep(deps, func(d *gradioObject) bool { return d.get("id") == index })
-				inputs, _ := dep.get("inputs").([]any)
+				dep := findDep(deps, func(d *jsjson.Object) bool { return d.Get("id") == index })
+				inputs, _ := dep.Get("inputs").([]any)
 				if dep != nil && len(inputs) != len(params) {
 					for i, input := range inputs {
 						if c.componentType(input) == "state" {
@@ -372,15 +374,15 @@ func (c *gradioClient) transformAPIInfo(info *gradioObject) *gradioObject {
 					}
 				}
 			}
-			dst.set(endpoint, obj("parameters", params, "returns", entry.get("returns")))
+			dst.Set(endpoint, obj("parameters", params, "returns", entry.Get("returns")))
 		}
 	}
 	return out
 }
 
-func findDep(deps []any, match func(*gradioObject) bool) *gradioObject {
+func findDep(deps []any, match func(*jsjson.Object) bool) *jsjson.Object {
 	for _, d := range deps {
-		if dep, ok := d.(*gradioObject); ok && match(dep) {
+		if dep, ok := d.(*jsjson.Object); ok && match(dep) {
 			return dep
 		}
 	}
@@ -388,10 +390,10 @@ func findDep(deps []any, match func(*gradioObject) bool) *gradioObject {
 }
 
 func (c *gradioClient) componentType(id any) string {
-	comps, _ := c.config.get("components").([]any)
+	comps, _ := c.config.Get("components").([]any)
 	for _, comp := range comps {
-		if o, ok := comp.(*gradioObject); ok && o.get("id") == id {
-			t, _ := o.get("type").(string)
+		if o, ok := comp.(*jsjson.Object); ok && o.Get("id") == id {
+			t, _ := o.Get("type").(string)
 			return t
 		}
 	}
@@ -404,7 +406,7 @@ func (c *gradioClient) componentType(id any) string {
 type gradioEvent struct {
 	kind  string // "data" or "status"
 	stage string // for status events
-	msg   *gradioObject
+	msg   *jsjson.Object
 }
 
 // submit runs one call. publish receives each event and returns true to stop
@@ -417,10 +419,10 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 	if !ok {
 		return false, errSubmitThrow{errors.New("There is no endpoint matching that name of fn_index matching that number.")}
 	}
-	named, _ := c.apiInfo.get("named_endpoints").(*gradioObject)
-	endpointInfo, _ := named.get(strings.TrimSpace(endpoint)).(*gradioObject)
-	deps, _ := c.config.get("dependencies").([]any)
-	dependency := findDep(deps, func(d *gradioObject) bool { return d.get("id") == fnIndex })
+	named, _ := c.apiInfo.Get("named_endpoints").(*jsjson.Object)
+	endpointInfo, _ := named.Get(strings.TrimSpace(endpoint)).(*jsjson.Object)
+	deps, _ := c.config.Get("dependencies").([]any)
+	dependency := findDep(deps, func(d *jsjson.Object) bool { return d.Get("id") == fnIndex })
 
 	resolved, err := mapDataToParams(data, endpointInfo)
 	if err != nil {
@@ -444,7 +446,7 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 	}
 	statusEvent := func(fields ...any) gradioEvent {
 		m := obj(fields...)
-		stage, _ := m.get("stage").(string)
+		stage, _ := m.Get("stage").(string)
 		return gradioEvent{kind: "status", stage: stage, msg: m}
 	}
 
@@ -469,7 +471,7 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 		return false, nil
 	}
 
-	protocol, _ := c.config.get("protocol").(string)
+	protocol, _ := c.config.Get("protocol").(string)
 	switch protocol {
 	case "sse_v1", "sse_v2", "sse_v2.1", "sse_v3":
 	default:
@@ -492,12 +494,12 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 	}
 	eventID := optProp(response, "event_id")
 
-	var complete *gradioObject
+	var complete *jsjson.Object
 	var pendingDiff []any
-	connection, _ := dependency.get("connection").(string)
+	connection, _ := dependency.Get("connection").(string)
 
 	// handle is the per-event callback. It returns true when close() runs.
-	handle := func(raw *gradioObject) (closedNow bool) {
+	handle := func(raw *jsjson.Object) (closedNow bool) {
 		defer func() {
 			if r := recover(); r != nil {
 				fire(statusEvent("type", "status", "stage", "error", "message", "An Unexpected Error Occurred!", "queue", true, "endpoint", endpoint, "fn_index", fnIndex, "time", jsNow()))
@@ -512,28 +514,28 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 		case kind == "update" && status2 != nil && complete == nil:
 			m := obj("type", "status", "endpoint", endpoint, "fn_index", fnIndex, "time", jsNow())
 			if originalMsg != undefined {
-				m.set("original_msg", originalMsg)
+				m.Set("original_msg", originalMsg)
 			}
 			spread(m, status2)
 			fire(statusEventFrom(m))
 		case kind == "complete":
 			complete = status2
 		case kind == "unexpected_error" || kind == "broken_connection":
-			message := status2.get("message")
+			message := status2.Get("message")
 			if !isTruthy(message) {
 				message = "An Unexpected Error Occurred!"
 			}
 			fire(statusEvent("type", "status", "stage", "error", "message", message, "queue", true, "endpoint", endpoint,
-				"broken", kind == "broken_connection", "session_not_found", status2.get("session_not_found"), "fn_index", fnIndex, "time", jsNow()))
+				"broken", kind == "broken_connection", "session_not_found", status2.Get("session_not_found"), "fn_index", fnIndex, "time", jsNow()))
 		case kind == "log":
 			return false
 		case kind == "generating" || kind == "streaming":
 			m := obj("type", "status", "time", jsNow())
 			spread(m, status2)
-			m.set("stage", status2.get("stage"))
-			m.set("queue", true)
-			m.set("endpoint", endpoint)
-			m.set("fn_index", fnIndex)
+			m.Set("stage", status2.Get("stage"))
+			m.Set("queue", true)
+			m.Set("endpoint", endpoint)
+			m.Set("fn_index", fnIndex)
 			fire(statusEventFrom(m))
 			if data2 != nil && connection != "stream" && protocol != "sse_v1" {
 				pendingDiff = applyDiffStream(pendingDiff, data2)
@@ -548,10 +550,10 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 			if complete != nil {
 				m := obj("type", "status", "time", jsNow())
 				spread(m, complete)
-				m.set("stage", status2.get("stage"))
-				m.set("queue", true)
-				m.set("endpoint", endpoint)
-				m.set("fn_index", fnIndex)
+				m.Set("stage", status2.Get("stage"))
+				m.Set("queue", true)
+				m.Set("endpoint", endpoint)
+				m.Set("fn_index", fnIndex)
 				fire(statusEventFrom(m))
 				return true
 			}
@@ -559,11 +561,11 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 		return false
 	}
 
-	streamErr := c.openStream(ctx, func(raw *gradioObject) bool {
-		if raw.get("msg") == "close_stream" {
+	streamErr := c.openStream(ctx, func(raw *jsjson.Object) bool {
+		if raw.Get("msg") == "close_stream" {
 			return true
 		}
-		id := raw.get("event_id")
+		id := raw.Get("event_id")
 		if !isTruthy(id) || id == eventID {
 			if handle(raw) {
 				closed = true
@@ -580,18 +582,18 @@ func (c *gradioClient) submit(ctx context.Context, endpoint string, data any, pu
 	return closed, nil
 }
 
-func statusEventFrom(m *gradioObject) gradioEvent {
-	stage, _ := m.get("stage").(string)
+func statusEventFrom(m *jsjson.Object) gradioEvent {
+	stage, _ := m.Get("stage").(string)
 	return gradioEvent{kind: "status", stage: stage, msg: m}
 }
 
 // spread copies src's keys into dst, like {...dst, ...src}.
-func spread(dst, src *gradioObject) {
+func spread(dst, src *jsjson.Object) {
 	if src == nil {
 		return
 	}
-	for _, k := range src.ownKeys() {
-		dst.set(k, src.vals[k])
+	for _, k := range src.OwnKeys() {
+		dst.Set(k, src.Get(k))
 	}
 }
 
@@ -605,16 +607,16 @@ func ensureSlash(endpoint string) string {
 // jsNow is new Date() as JSON.stringify prints it.
 func jsNow() string { return time.Now().UTC().Format("2006-01-02T15:04:05.000Z") }
 
-func (c *gradioClient) skipQueue(fnIndex float64, dependency *gradioObject) bool {
-	if q := dependency.get("queue"); q != nil && q != undefined {
+func (c *gradioClient) skipQueue(fnIndex float64, dependency *jsjson.Object) bool {
+	if q := dependency.Get("queue"); q != nil && q != undefined {
 		return !isTruthy(q)
 	}
-	return !isTruthy(c.config.get("enable_queue"))
+	return !isTruthy(c.config.Get("enable_queue"))
 }
 
 // postData is post_data: it returns the parsed body and the status, or a
 // broken-connection error with status 500.
-func (c *gradioClient) postData(ctx context.Context, target string, body *gradioObject) (any, int) {
+func (c *gradioClient) postData(ctx context.Context, target string, body *jsjson.Object) (any, int) {
 	text, _ := stringifyJSON(body)
 	req, err := c.newRequest(ctx, http.MethodPost, target, strings.NewReader(text))
 	if err != nil {
@@ -639,7 +641,7 @@ func (c *gradioClient) postData(ctx context.Context, target string, body *gradio
 
 // openStream reads the queue's server-sent events until onMessage returns true,
 // the server ends the stream, or ctx ends.
-func (c *gradioClient) openStream(ctx context.Context, onMessage func(*gradioObject) bool) error {
+func (c *gradioClient) openStream(ctx context.Context, onMessage func(*jsjson.Object) bool) error {
 	target := c.root + c.apiPrefix + "/queue/data?" + url.Values{"session_hash": {c.sessionHash}}.Encode()
 	streamCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -672,7 +674,7 @@ func (c *gradioClient) openStream(ctx context.Context, onMessage func(*gradioObj
 			if data != nil {
 				v, perr := parseJSON([]byte(*data))
 				data = nil
-				if m, ok := v.(*gradioObject); perr == nil && ok && onMessage(m) {
+				if m, ok := v.(*jsjson.Object); perr == nil && ok && onMessage(m) {
 					return nil
 				}
 			}
@@ -727,84 +729,84 @@ func splitSSEField(line string) (string, string, bool) {
 
 // handleMessage is handle_message. It returns the type, status, data and
 // original_msg.
-func handleMessage(d *gradioObject) (string, *gradioObject, *gradioObject, any) {
-	output, _ := d.get("output").(*gradioObject)
-	success := isTruthy(d.get("success"))
-	switch d.get("msg") {
+func handleMessage(d *jsjson.Object) (string, *jsjson.Object, *jsjson.Object, any) {
+	output, _ := d.Get("output").(*jsjson.Object)
+	success := isTruthy(d.Get("success"))
+	switch d.Get("msg") {
 	case "send_data":
 		return "data", nil, nil, undefined
 	case "send_hash":
 		return "hash", nil, nil, undefined
 	case "queue_full":
-		return "update", obj("queue", true, "message", queueFullMsg, "stage", "error", "code", d.get("code"), "success", d.get("success")), nil, undefined
+		return "update", obj("queue", true, "message", queueFullMsg, "stage", "error", "code", d.Get("code"), "success", d.Get("success")), nil, undefined
 	case "heartbeat":
 		return "heartbeat", nil, nil, undefined
 	case "unexpected_error":
-		return "unexpected_error", obj("queue", true, "message", d.get("message"), "session_not_found", d.get("session_not_found"), "stage", "error", "success", false), nil, undefined
+		return "unexpected_error", obj("queue", true, "message", d.Get("message"), "session_not_found", d.Get("session_not_found"), "stage", "error", "success", false), nil, undefined
 	case "broken_connection":
-		return "broken_connection", obj("queue", true, "message", d.get("message"), "stage", "error", "success", false), nil, undefined
+		return "broken_connection", obj("queue", true, "message", d.Get("message"), "stage", "error", "success", false), nil, undefined
 	case "estimation":
-		return "update", obj("queue", true, "stage", "pending", "code", d.get("code"), "size", d.get("queue_size"),
-			"position", d.get("rank"), "eta", d.get("rank_eta"), "success", d.get("success")), nil, undefined
+		return "update", obj("queue", true, "stage", "pending", "code", d.Get("code"), "size", d.Get("queue_size"),
+			"position", d.Get("rank"), "eta", d.Get("rank_eta"), "success", d.Get("success")), nil, undefined
 	case "progress":
-		return "update", obj("queue", true, "stage", "pending", "code", d.get("code"), "progress_data", d.get("progress_data"), "success", d.get("success")), nil, undefined
+		return "update", obj("queue", true, "stage", "pending", "code", d.Get("code"), "progress_data", d.Get("progress_data"), "success", d.Get("success")), nil, undefined
 	case "log":
 		return "log", nil, d, undefined
 	case "process_generating":
 		var message, changed any = nil, undefined
 		stage := "error"
-		var data *gradioObject
+		var data *jsjson.Object
 		if success {
 			stage = "generating"
-			changed = output.get("changed_state_ids")
+			changed = output.Get("changed_state_ids")
 			data = output
 		} else {
 			message = mustProp(output, "error")
 		}
-		return "generating", obj("queue", true, "message", message, "stage", stage, "code", d.get("code"),
-			"progress_data", d.get("progress_data"), "eta", d.get("average_duration"), "changed_state_ids", changed), data, undefined
+		return "generating", obj("queue", true, "message", message, "stage", stage, "code", d.Get("code"),
+			"progress_data", d.Get("progress_data"), "eta", d.Get("average_duration"), "changed_state_ids", changed), data, undefined
 	case "process_streaming":
-		return "streaming", obj("queue", true, "message", mustProp(output, "error"), "stage", "streaming", "time_limit", d.get("time_limit"),
-			"code", d.get("code"), "progress_data", d.get("progress_data"), "eta", d.get("eta")), output, undefined
+		return "streaming", obj("queue", true, "message", mustProp(output, "error"), "stage", "streaming", "time_limit", d.Get("time_limit"),
+			"code", d.Get("code"), "progress_data", d.Get("progress_data"), "eta", d.Get("eta")), output, undefined
 	case "process_completed":
 		if output == nil {
 			panic(typeError("Cannot use 'in' operator to search for 'error'"))
 		}
-		if output.has("error") {
-			return "update", obj("queue", true, "title", output.get("title"), "message", output.get("error"), "visible", output.get("visible"),
-				"duration", output.get("duration"), "stage", "error", "code", d.get("code"), "success", d.get("success")), nil, undefined
+		if output.Has("error") {
+			return "update", obj("queue", true, "title", output.Get("title"), "message", output.Get("error"), "visible", output.Get("visible"),
+				"duration", output.Get("duration"), "stage", "error", "code", d.Get("code"), "success", d.Get("success")), nil, undefined
 		}
 		var message, changed any = undefined, undefined
 		stage := "error"
-		var data *gradioObject
+		var data *jsjson.Object
 		if success {
 			stage = "complete"
-			changed = output.get("changed_state_ids")
+			changed = output.Get("changed_state_ids")
 			data = output
 		} else {
-			message = output.get("error")
+			message = output.Get("error")
 		}
-		return "complete", obj("queue", true, "message", message, "stage", stage, "code", d.get("code"),
-			"progress_data", d.get("progress_data"), "changed_state_ids", changed), data, undefined
+		return "complete", obj("queue", true, "message", message, "stage", stage, "code", d.Get("code"),
+			"progress_data", d.Get("progress_data"), "changed_state_ids", changed), data, undefined
 	case "process_starts":
-		return "update", obj("queue", true, "stage", "pending", "code", d.get("code"), "size", d.get("rank"),
-			"position", 0.0, "success", d.get("success"), "eta", d.get("eta")), nil, "process_starts"
+		return "update", obj("queue", true, "stage", "pending", "code", d.Get("code"), "size", d.Get("rank"),
+			"position", 0.0, "success", d.Get("success"), "eta", d.Get("eta")), nil, "process_starts"
 	}
 	return "none", obj("stage", "error", "queue", true), nil, undefined
 }
 
-func mustProp(o *gradioObject, key string) any {
+func mustProp(o *jsjson.Object, key string) any {
 	if o == nil {
 		panic(typeError("Cannot read properties of undefined (reading '%s')", key))
 	}
-	return o.get(key)
+	return o.Get(key)
 }
 
 // mapDataToParams is map_data_to_params.
-func mapDataToParams(data any, endpointInfo *gradioObject) ([]any, error) {
+func mapDataToParams(data any, endpointInfo *jsjson.Object) ([]any, error) {
 	var params []any
 	if endpointInfo != nil {
-		params, _ = endpointInfo.get("parameters").([]any)
+		params, _ = endpointInfo.Get("parameters").([]any)
 	}
 	if arr, ok := data.([]any); ok {
 		return arr, nil
@@ -818,21 +820,21 @@ func mapDataToParams(data any, endpointInfo *gradioObject) ([]any, error) {
 	}
 	resolved := make([]any, len(params))
 	for i, p := range params {
-		param, _ := p.(*gradioObject)
-		name, _ := param.get("parameter_name").(string)
+		param, _ := p.(*jsjson.Object)
+		name, _ := param.Get("parameter_name").(string)
 		switch {
-		case param.get("parameter_name") != nil && view.has(name):
-			resolved[i] = view.get(name)
-		case isTruthy(param.get("parameter_has_default")):
-			resolved[i] = param.get("parameter_default")
+		case param.Get("parameter_name") != nil && view.Has(name):
+			resolved[i] = view.Get(name)
+		case isTruthy(param.Get("parameter_has_default")):
+			resolved[i] = param.Get("parameter_default")
 		default:
-			return nil, fmt.Errorf("No value provided for required parameter: %v", param.get("parameter_name"))
+			return nil, fmt.Errorf("No value provided for required parameter: %v", param.Get("parameter_name"))
 		}
 	}
-	for _, key := range view.ownKeys() {
+	for _, key := range view.OwnKeys() {
 		found := false
 		for _, p := range params {
-			if param, _ := p.(*gradioObject); param.get("parameter_name") == key {
+			if param, _ := p.(*jsjson.Object); param.Get("parameter_name") == key {
 				found = true
 				break
 			}
@@ -842,9 +844,9 @@ func mapDataToParams(data any, endpointInfo *gradioObject) ([]any, error) {
 		}
 	}
 	for i, v := range resolved {
-		param, _ := params[i].(*gradioObject)
-		if v == undefined && !isTruthy(param.get("parameter_has_default")) {
-			return nil, fmt.Errorf("No value provided for required parameter: %v", param.get("parameter_name"))
+		param, _ := params[i].(*jsjson.Object)
+		if v == undefined && !isTruthy(param.Get("parameter_has_default")) {
+			return nil, fmt.Errorf("No value provided for required parameter: %v", param.Get("parameter_name"))
 		}
 	}
 	return resolved, nil
@@ -860,17 +862,17 @@ type blobRef struct {
 
 // handleBlob uploads every Blob and Buffer in data and replaces it, like
 // handle_blob. data is changed in place and returned.
-func (c *gradioClient) handleBlob(ctx context.Context, data []any, endpointInfo *gradioObject) ([]any, error) {
+func (c *gradioClient) handleBlob(ctx context.Context, data []any, endpointInfo *jsjson.Object) ([]any, error) {
 	var refs []blobRef
 	var params []any
 	if endpointInfo != nil {
-		params, _ = endpointInfo.get("parameters").([]any)
+		params, _ = endpointInfo.Get("parameters").([]any)
 	}
 	for i, v := range data {
 		kind := ""
 		if i < len(params) {
-			if p, ok := params[i].(*gradioObject); ok {
-				kind, _ = p.get("component").(string)
+			if p, ok := params[i].(*jsjson.Object); ok {
+				kind, _ = p.Get("component").(string)
 			}
 		}
 		refs = append(refs, walkBlobs(v, kind, []any{i})...)
@@ -911,10 +913,10 @@ func walkBlobs(v any, kind string, path []any) []blobRef {
 		return []blobRef{{path: path, data: t.data, name: t.name, kind: kind}}
 	case jsBuffer:
 		return []blobRef{{path: path, data: t.data, name: t.name, kind: kind}}
-	case *gradioObject:
+	case *jsjson.Object:
 		var refs []blobRef
-		for _, k := range t.ownKeys() {
-			refs = append(refs, walkBlobs(t.vals[k], "", appendPath(path, k))...)
+		for _, k := range t.OwnKeys() {
+			refs = append(refs, walkBlobs(t.Get(k), "", appendPath(path, k))...)
 		}
 		return refs
 	}
@@ -935,9 +937,9 @@ func updateObject(root any, path []any, value any) any {
 		i := path[0].(int)
 		t[i] = updateObject(t[i], path[1:], value)
 		return t
-	case *gradioObject:
+	case *jsjson.Object:
 		k := path[0].(string)
-		t.set(k, updateObject(t.get(k), path[1:], value))
+		t.Set(k, updateObject(t.Get(k), path[1:], value))
 		return t
 	}
 	return root
@@ -985,12 +987,12 @@ func (c *gradioClient) uploadFiles(ctx context.Context, data []byte, name string
 
 // handlePayload is handle_payload. For outputs without null state, state
 // components are dropped.
-func (c *gradioClient) handlePayload(payload []any, dependency *gradioObject, kind string, withNullState bool) []any {
+func (c *gradioClient) handlePayload(payload []any, dependency *jsjson.Object, kind string, withNullState bool) []any {
 	key := "outputs"
 	if kind == "input" {
 		key = "inputs"
 	}
-	deps, _ := dependency.get(key).([]any)
+	deps, _ := dependency.Get(key).([]any)
 	out := []any{}
 	at := func(i int) any {
 		if i < len(payload) {
@@ -1021,25 +1023,25 @@ func (c *gradioClient) handlePayload(payload []any, dependency *gradioObject, ki
 
 // handlePayloadChecked converts output data for an event. Data that is not an
 // array fails like resolved_payload[i] would.
-func (c *gradioClient) handlePayloadChecked(v any, err error) func(*gradioObject) ([]any, error) {
-	return func(dependency *gradioObject) ([]any, error) {
+func (c *gradioClient) handlePayloadChecked(v any, err error) func(*jsjson.Object) ([]any, error) {
+	return func(dependency *jsjson.Object) ([]any, error) {
 		if err != nil {
 			return nil, err
 		}
 		switch t := v.(type) {
 		case []any:
 			return c.handlePayload(t, dependency, "output", false), nil
-		case nil, undefinedType:
-			outputs, _ := dependency.get("outputs").([]any)
+		case nil, jsjson.UndefinedType:
+			outputs, _ := dependency.Get("outputs").([]any)
 			if len(outputs) == 0 {
 				return []any{}, nil
 			}
 			return nil, typeError("Cannot read properties of %s (reading '0')", jsTypeName(v))
-		case *gradioObject:
+		case *jsjson.Object:
 			var arr []any
-			outputs, _ := dependency.get("outputs").([]any)
+			outputs, _ := dependency.Get("outputs").([]any)
 			for i := range outputs {
-				arr = append(arr, t.get(strconv.Itoa(i)))
+				arr = append(arr, t.Get(strconv.Itoa(i)))
 			}
 			return c.handlePayload(arr, dependency, "output", false), nil
 		}
@@ -1048,8 +1050,8 @@ func (c *gradioClient) handlePayloadChecked(v any, err error) func(*gradioObject
 }
 
 // applyDiffStream is apply_diff_stream for one event.
-func applyDiffStream(pending []any, data *gradioObject) []any {
-	values, _ := data.get("data").([]any)
+func applyDiffStream(pending []any, data *jsjson.Object) []any {
+	values, _ := data.Get("data").([]any)
 	if pending == nil {
 		return append([]any{}, values...)
 	}
@@ -1102,14 +1104,14 @@ func applyEdit(target any, path []any, action string, value any) any {
 	}
 	last := jsKey(path[len(path)-1])
 	switch t := current.(type) {
-	case *gradioObject:
+	case *jsjson.Object:
 		switch action {
 		case "replace", "add":
-			t.set(last, value)
+			t.Set(last, value)
 		case "append":
-			t.set(last, jsAdd(t.get(last), value))
+			t.Set(last, jsAdd(t.Get(last), value))
 		case "delete":
-			t.delete(last)
+			t.Delete(last)
 		default:
 			panic(fmt.Errorf("Unknown action: %s", action))
 		}
@@ -1143,7 +1145,7 @@ func jsKey(k any) string {
 	case string:
 		return t
 	case float64:
-		return jsNumberString(t)
+		return jsjson.NumberString(t)
 	}
 	s, _ := stringifyJSON(k)
 	return s
@@ -1164,12 +1166,12 @@ func jsToString(v any) string {
 	case string:
 		return t
 	case float64:
-		return jsNumberString(t)
+		return jsjson.NumberString(t)
 	case bool:
 		return strconv.FormatBool(t)
 	case nil:
 		return "null"
-	case undefinedType:
+	case jsjson.UndefinedType:
 		return "undefined"
 	case []any:
 		parts := make([]string, len(t))

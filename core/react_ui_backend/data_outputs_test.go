@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
 )
 
 func TestJSNumber(t *testing.T) {
@@ -17,30 +19,30 @@ func TestJSNumber(t *testing.T) {
 		"0.30000000000000004": "0.30000000000000004", "1.5e-10": "1.5e-10", "123456789.125": "123456789.125",
 		"1e999": "null", "5e-324": "5e-324", "1.7976931348623157e308": "1.7976931348623157e+308",
 	} {
-		v, err := parseJS([]byte(in))
+		v, err := jsjson.Parse([]byte(in))
 		if err != nil {
 			t.Fatalf("%s: %v", in, err)
 		}
-		if got := stringifyJS(v); got != want {
+		if got := jsjson.Stringify(v); got != want {
 			t.Errorf("%s -> %s, want %s", in, got, want)
 		}
 	}
 }
 
 func TestJSONKeyOrderAndStrings(t *testing.T) {
-	v, err := parseJS([]byte(`{"b":1,"2":"x","1":"y","a":2,"b":3,"01":4}`))
+	v, err := jsjson.Parse([]byte(`{"b":1,"2":"x","1":"y","a":2,"b":3,"01":4}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := stringifyJS(v); got != `{"1":"y","2":"x","b":3,"a":2,"01":4}` {
+	if got := jsjson.Stringify(v); got != `{"1":"y","2":"x","b":3,"a":2,"01":4}` {
 		t.Errorf("order: %s", got)
 	}
-	v, _ = parseJS([]byte(`"<b>& \u0007\"\\\/é\n"`))
-	if got := stringifyJS(v); got != "\"<b>& \\u0007\\\"\\\\/é\\n\"" {
+	v, _ = jsjson.Parse([]byte(`"<b>& \u0007\"\\\/é\n"`))
+	if got := jsjson.Stringify(v); got != "\"<b>& \\u0007\\\"\\\\/é\\n\"" {
 		t.Errorf("string: %s", got)
 	}
 	for _, bad := range []string{`{`, `{"a":1} x`, string(rune(0xFEFF)) + "{}", ``, `{"a":}`} {
-		if _, err := parseJS([]byte(bad)); err == nil {
+		if _, err := jsjson.Parse([]byte(bad)); err == nil {
 			t.Errorf("%q should not parse", bad)
 		}
 	}
@@ -67,7 +69,7 @@ func TestV8SortMatchesNodeWithNaN(t *testing.T) {
 	// Orders recorded from Node 22 for the comparator (a, b) => b - a with
 	// NaN for the "bad" element: [d1 = 3, bad, d2 = 3, d3 = 1] sorts to d1 bad d4 d2 d3.
 	mk := func(name string, ms int64, ok bool) outputItem {
-		return outputItem{obj: func() *jsObject { o := newJSObject(); o.set("n", name); return o }(), date: time.UnixMilli(ms), ok: ok}
+		return outputItem{obj: func() *jsjson.Object { o := jsjson.NewObject(); o.Set("n", name); return o }(), date: time.UnixMilli(ms), ok: ok}
 	}
 	items := []outputItem{mk("d1", 3, true), mk("bad", 0, false), mk("d2", 3, true), mk("d3", 1, true), mk("d4", 5, true)}
 	v8Sort(items, func(a, b outputItem) float64 {
@@ -78,7 +80,7 @@ func TestV8SortMatchesNodeWithNaN(t *testing.T) {
 	})
 	var got []string
 	for _, it := range items {
-		n, _ := it.obj.get("n")
+		n, _ := it.obj.Lookup("n")
 		got = append(got, n.(string))
 	}
 	if strings.Join(got, " ") != "d1 bad d4 d2 d3" {
@@ -201,8 +203,8 @@ func TestDataOutputsPointsAtTheWavWhenThereIsNoOgg(t *testing.T) {
 	}
 	got := map[string]string{}
 	for _, it := range items {
-		o := it.(*jsObject)
-		f, _ := o.get("filename")
+		o := it.(*jsjson.Object)
+		f, _ := o.Lookup("filename")
 		fn := f.(string)
 		got[fn[strings.LastIndex(fn, "/")+1:]] = fn[strings.LastIndex(fn, "."):]
 	}

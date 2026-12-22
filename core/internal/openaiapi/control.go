@@ -2,6 +2,8 @@ package openaiapi
 
 import (
 	"net/http"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -31,9 +33,9 @@ func (s *Server) Handler(token string) http.Handler {
 		op := r.URL.Path[len(Prefix):]
 		switch {
 		case r.Method == http.MethodGet && op == "status":
-			writeJSON(w, http.StatusOK, s.Status())
+			httpjson.Write(w, http.StatusOK, s.Status())
 		case r.Method == http.MethodPost && op == "stop":
-			writeJSON(w, http.StatusOK, s.Stop())
+			httpjson.Write(w, http.StatusOK, s.Stop())
 		case r.Method == http.MethodPost && (op == "start" || op == "restart"):
 			start := s.Start
 			if op == "restart" {
@@ -41,10 +43,10 @@ func (s *Server) Handler(token string) http.Handler {
 			}
 			st, err := start()
 			if err != nil {
-				writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "status": st})
+				httpjson.Write(w, http.StatusConflict, map[string]any{"error": err.Error(), "status": st})
 				return
 			}
-			writeJSON(w, http.StatusOK, st)
+			httpjson.Write(w, http.StatusOK, st)
 		default:
 			http.NotFound(w, r)
 		}

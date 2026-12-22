@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 // Speaker is an in-process text-to-speech backend.
@@ -72,5 +74,5 @@ func (s *Server) localVoices(w http.ResponseWriter, r *http.Request, model strin
 	for _, v := range s.opts.Speaker.Voices(r.Context(), model) {
 		voices = append(voices, map[string]string{"id": v, "name": "voice " + v})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"voices": voices})
+	httpjson.Write(w, http.StatusOK, map[string]any{"voices": voices})
 }

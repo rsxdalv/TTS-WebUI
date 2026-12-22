@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
 )
 
@@ -34,24 +35,24 @@ func (h *Handler) fail(w http.ResponseWriter, err error) {
 	var ue *openai.UpstreamError
 	switch {
 	case errors.Is(err, openai.ErrInvalid):
-		openai.WriteErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "invalid: "))
+		httpjson.ErrorNoStore(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "invalid: "))
 	case errors.As(err, &ue):
-		openai.WriteErr(w, http.StatusBadGateway, ue.Msg)
+		httpjson.ErrorNoStore(w, http.StatusBadGateway, ue.Msg)
 	default:
 		h.client.o.Logf("minimax: %v", err)
-		openai.WriteErr(w, http.StatusInternalServerError, "MiniMax Cloud TTS failed; see the log")
+		httpjson.ErrorNoStore(w, http.StatusInternalServerError, "MiniMax Cloud TTS failed; see the log")
 	}
 }
 
 // ServeHTTP implements http.Handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !openai.Authorized(r, h.token) {
-		openai.WriteErr(w, http.StatusForbidden, "forbidden")
+		httpjson.ErrorNoStore(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	rest, ok := strings.CutPrefix(r.URL.Path, Prefix)
 	if !ok {
-		openai.WriteErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 		return
 	}
 	method := func(want string) bool {
@@ -59,7 +60,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return true
 		}
 		w.Header().Set("Allow", want)
-		openai.WriteErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.ErrorNoStore(w, http.StatusMethodNotAllowed, "method not allowed")
 		return false
 	}
 	switch rest {
@@ -71,7 +72,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				h.fail(w, err)
 				return
 			}
-			openai.WriteJSON(w, http.StatusOK, set)
+			httpjson.WriteNoStore(w, http.StatusOK, set)
 		case http.MethodPut:
 			var in SettingsIn
 			if err := openai.DecodeJSON(w, r, &in); err != nil {
@@ -83,10 +84,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				h.fail(w, err)
 				return
 			}
-			openai.WriteJSON(w, http.StatusOK, set)
+			httpjson.WriteNoStore(w, http.StatusOK, set)
 		default:
 			w.Header().Set("Allow", "GET, PUT")
-			openai.WriteErr(w, http.StatusMethodNotAllowed, "method not allowed")
+			httpjson.ErrorNoStore(w, http.StatusMethodNotAllowed, "method not allowed")
 		}
 	case "test":
 		if !method(http.MethodPost) {
@@ -97,7 +98,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		openai.WriteJSON(w, http.StatusOK, res)
+		httpjson.WriteNoStore(w, http.StatusOK, res)
 	case "speech":
 		if !method(http.MethodPost) {
 			return
@@ -112,8 +113,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		openai.WriteJSON(w, http.StatusOK, res)
+		httpjson.WriteNoStore(w, http.StatusOK, res)
 	default:
-		openai.WriteErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 	}
 }

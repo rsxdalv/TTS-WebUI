@@ -9,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
 )
 
 const (
@@ -47,17 +49,6 @@ func NewHandler(c *Client, token string) *Handler {
 	return &Handler{store: c.o.Store, client: c, token: token}
 }
 
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(v)
-}
-
-func writeErr(w http.ResponseWriter, code int, msg string) {
-	writeJSON(w, code, map[string]string{"error": msg})
-}
-
 func (h *Handler) authorized(r *http.Request) bool {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -78,14 +69,14 @@ func (h *Handler) fail(w http.ResponseWriter, err error) {
 	var ue *UpstreamError
 	switch {
 	case errors.Is(err, ErrInvalid):
-		writeErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "invalid: "))
+		httpjson.ErrorNoStore(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "invalid: "))
 	case errors.Is(err, ErrNotFound):
-		writeErr(w, http.StatusNotFound, strings.TrimPrefix(err.Error(), "not found: "))
+		httpjson.ErrorNoStore(w, http.StatusNotFound, strings.TrimPrefix(err.Error(), "not found: "))
 	case errors.As(err, &ue):
-		writeErr(w, http.StatusBadGateway, ue.Msg)
+		httpjson.ErrorNoStore(w, http.StatusBadGateway, ue.Msg)
 	default:
 		h.client.o.Logf("openai: %v", err)
-		writeErr(w, http.StatusInternalServerError, "the openai platform failed; see the log")
+		httpjson.ErrorNoStore(w, http.StatusInternalServerError, "the openai platform failed; see the log")
 	}
 }
 
@@ -104,12 +95,12 @@ func decode(w http.ResponseWriter, r *http.Request, v any) error {
 // ServeHTTP implements http.Handler.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !h.authorized(r) {
-		writeErr(w, http.StatusForbidden, "forbidden")
+		httpjson.ErrorNoStore(w, http.StatusForbidden, "forbidden")
 		return
 	}
 	rest, ok := strings.CutPrefix(r.URL.Path, Prefix)
 	if !ok {
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 		return
 	}
 	parts := strings.Split(rest, "/")
@@ -118,7 +109,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return true
 		}
 		w.Header().Set("Allow", want)
-		writeErr(w, http.StatusMethodNotAllowed, "method not allowed")
+		httpjson.ErrorNoStore(w, http.StatusMethodNotAllowed, "method not allowed")
 		return false
 	}
 	switch {
@@ -131,13 +122,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, list)
+		httpjson.WriteNoStore(w, http.StatusOK, list)
 	case len(parts) == 2 && parts[0] == "endpoints" && r.Method == http.MethodDelete:
 		if err := h.store.Delete(parts[1]); err != nil {
 			h.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+		httpjson.WriteNoStore(w, http.StatusOK, map[string]bool{"ok": true})
 	case len(parts) == 2 && parts[0] == "endpoints":
 		if !method(http.MethodPut) {
 			return
@@ -157,7 +148,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, e)
+		httpjson.WriteNoStore(w, http.StatusOK, e)
 	case len(parts) == 3 && parts[0] == "endpoints" && parts[2] == "test":
 		if !method(http.MethodPost) {
 			return
@@ -167,7 +158,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, res)
+		httpjson.WriteNoStore(w, http.StatusOK, res)
 	case rest == "speech":
 		if !method(http.MethodPost) {
 			return
@@ -182,8 +173,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.fail(w, err)
 			return
 		}
-		writeJSON(w, http.StatusOK, res)
+		httpjson.WriteNoStore(w, http.StatusOK, res)
 	default:
-		writeErr(w, http.StatusNotFound, "not found")
+		httpjson.ErrorNoStore(w, http.StatusNotFound, "not found")
 	}
 }

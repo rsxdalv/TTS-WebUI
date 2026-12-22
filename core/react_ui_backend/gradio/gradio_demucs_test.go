@@ -1,6 +1,10 @@
 package gradio
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/jsjson"
+)
 
 func TestDemucsStemsNamesTheEnginesFilesByPosition(t *testing.T) {
 	files := []any{obj("path", "a"), obj("path", "b"), obj("path", "c"), obj("path", "d")}
@@ -13,8 +17,8 @@ func TestDemucsStemsNamesTheEnginesFilesByPosition(t *testing.T) {
 		t.Fatalf("got %d stems", len(list))
 	}
 	for i, want := range []string{"drums", "bass", "other", "vocals"} {
-		item := list[i].(*gradioObject)
-		if item.get("typeName") != want || item.get("audio") != files[i] {
+		item := list[i].(*jsjson.Object)
+		if item.Get("typeName") != want || item.Get("audio") != files[i] {
 			t.Fatalf("stem %d: %v", i, item)
 		}
 	}

@@ -132,7 +132,7 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/rvc_index_reload": true,
 	"POST /api/gradio/rvc_model_open":   true,
 	"POST /api/gradio/rvc_index_open":   true,
-	// open_folder (gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
+	// open_folder (gradio/gradio_open_folders.go): the pages' "open folder" buttons. The path is confined to the install folder and
 	// only a loopback request opens a window.
 	"POST /api/gradio/open_folder": true,
 }

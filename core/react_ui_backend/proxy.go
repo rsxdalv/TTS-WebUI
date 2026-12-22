@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/switches"
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
 // PublicPort is the port the browser uses for the React UI.
@@ -94,7 +95,7 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	}
 
 	deps := newDeps(cfg.Root)
-	files, err := newFileModeSetting(cfg.Root, deps.Lookup)
+	files, err := gradio.NewFileModeSetting(cfg.Root, deps.Lookup)
 	if err != nil {
 		return nil, err
 	}

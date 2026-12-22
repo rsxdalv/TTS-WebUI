@@ -2,8 +2,8 @@ package react_ui_backend
 
 import (
 	"context"
-	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,54 +35,24 @@ func mmsInstall(t *testing.T) string {
 	return root
 }
 
-// A stub engine, not a model: the call the page would make reaches it, and the file its answer
-// names is read from it.
-func TestAnExtensionPageRunsThroughItsEngine(t *testing.T) {
-	stub := newStubGradio(t)
-	wav := "RIFF\x24\x00\x00\x00WAVEfmt stub"
-	core := engineCoreFor(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/gradio_api/file=") {
-			if strings.HasSuffix(r.URL.Path, "missing.wav") {
-				http.NotFound(w, r)
-				return
-			}
-			_, _ = io.WriteString(w, wav)
-			return
-		}
-		stub.srv.Config.Handler.ServeHTTP(w, r)
+// The run itself is the gradio package's (TestAnExtensionPageRunsThroughItsEngine there); here, that a page's run
+// reaches the launcher through the server's Core.
+func TestAnExtensionPageRunAsksTheLauncherForItsEngine(t *testing.T) {
+	var asked []string
+	ctl := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.Method+" "+r.URL.Path+" "+r.Header.Get(coreTokenHeader))
+		w.WriteHeader(http.StatusNotFound)
 	}))
-	backend, err := engineBackend(context.Background(), core, "tts_webui_extension.mms", true)
-	if err != nil {
-		t.Fatal(err)
+	t.Cleanup(ctl.Close)
+	core := &Core{}
+	core.Set(ctl.URL, "tok")
+	provider := mcp.PagesProvider(enginePages{root: mmsInstall(t), core: core})
+	_, err := provider.Run(context.Background(), "mms-tts", mcp.RunRequest{Prompt: "hello"})
+	if err == nil || !strings.Contains(err.Error(), "is not installed as an engine") {
+		t.Fatalf("run: %v", err)
 	}
-	answer := func(url string) {
-		stub.script[1] = []string{stub.completed(`[{"path":"C:/tmp/a.wav","url":"` + url + `","meta":{"_type":"gradio.FileData"}},{},"outputs/x",null]`)}
-	}
-	answer(backend + "gradio_api/file=C:/tmp/a.wav")
-
-	src := enginePages{root: mmsInstall(t), core: core}
-	provider := mcp.PagesProvider(src)
-	ctx := context.Background()
-	caps, err := provider.List(ctx)
-	if err != nil || len(caps) != 1 || caps[0].ID != "mms-tts" || caps[0].Kind != "tts" || !caps[0].Ready {
-		t.Fatalf("list = %+v %v", caps, err)
-	}
-	res, err := provider.Run(ctx, "mms-tts", mcp.RunRequest{Prompt: "hello", Params: map[string]any{"speed": 1.5}})
-	if err != nil || string(res.WAV) != wav {
-		t.Fatalf("run = %q %v", res.WAV, err)
-	}
-	if join := stub.lastJoin(); !strings.HasPrefix(join, `{"data":["hello",1.5,`) {
-		t.Fatalf("the engine got %s", join)
-	}
-
-	// A file that is gone, and an answer that points somewhere else, are errors: nothing foreign is fetched.
-	answer(backend + "gradio_api/file=C:/tmp/missing.wav")
-	if _, err := provider.Run(ctx, "mms-tts", mcp.RunRequest{Prompt: "hello"}); err == nil {
-		t.Fatal("a missing file was taken as audio")
-	}
-	answer("http://example.com/a.wav")
-	if _, err := provider.Run(ctx, "mms-tts", mcp.RunRequest{Prompt: "hello"}); err == nil || !strings.Contains(err.Error(), "no audio file") {
-		t.Fatalf("a foreign address: %v", err)
+	if strings.Join(asked, ",") != "POST /api/engines/tts_webui_extension.mms/open tok" {
+		t.Fatalf("the launcher was asked %v", asked)
 	}
 }
 
@@ -96,24 +66,5 @@ func TestExtensionPagesThatAreNotEngineCallsAreLeftOut(t *testing.T) {
 	empty, err := enginePages{root: t.TempDir()}.Pages(context.Background())
 	if err != nil || len(empty) != 0 {
 		t.Fatalf("%+v %v", empty, err)
-	}
-}
-
-func TestAudioAddressOfAnAnswer(t *testing.T) {
-	file := map[string]any{"url": "u"}
-	for name, answer := range map[string]any{
-		"history item": map[string]any{"audio": file},
-		"envelope":     map[string]any{"history": map[string]any{"audio": file}},
-		"chunks":       []any{map[string]any{"audio": file}, map[string]any{"audio": "other"}},
-		"plain string": map[string]any{"audio": "u"},
-	} {
-		if got := audioAddress(answer); got != "u" {
-			t.Errorf("%s: %q", name, got)
-		}
-	}
-	for _, none := range []any{nil, []any{}, map[string]any{}, "u", map[string]any{"audio": 3.0}} {
-		if got := audioAddress(none); got != "" {
-			t.Errorf("%v: %q", none, got)
-		}
 	}
 }

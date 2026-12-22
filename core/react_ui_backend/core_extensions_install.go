@@ -25,9 +25,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
-	"net"
 	"net/http"
-	"strings"
 )
 
 func init() {
@@ -37,15 +35,6 @@ func init() {
 		Privileged: []string{"POST /api/go-data/extensions/{op}"},
 		Handler:    func(d Deps) http.Handler { return newExtensionInstall(d.Core) },
 	})
-}
-
-func loopbackHost(hostport string) bool {
-	host, _, err := net.SplitHostPort(hostport)
-	if err != nil {
-		host = hostport
-	}
-	host = strings.Trim(host, "[]")
-	return host == "127.0.0.1" || host == "localhost" || host == "::1"
 }
 
 // strictBody decodes a request body that has exactly the one string field.

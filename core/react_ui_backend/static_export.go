@@ -15,6 +15,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
 // ExportClaims are the route claims the static export cannot work without:
@@ -213,15 +215,15 @@ func (s *staticExport) page(w http.ResponseWriter, r *http.Request, file string,
 		h.Set("Cache-Control", cacheNotFound)
 	} else {
 		h.Set("Cache-Control", cachePage)
-		etag := nextETag(string(data))
+		etag := gradio.ETag(string(data))
 		h["ETag"] = []string{etag}
-		if etagFresh(r.Header, etag) {
+		if gradio.ETagFresh(r.Header, etag) {
 			w.WriteHeader(http.StatusNotModified)
 			return
 		}
 	}
 	if len(data) >= 1024 {
-		if enc := negotiateEncoding(r.Header.Get("Accept-Encoding")); enc != "" {
+		if enc := gradio.NegotiateEncoding(r.Header.Get("Accept-Encoding")); enc != "" {
 			h.Set("Content-Encoding", enc)
 			w.WriteHeader(status)
 			if r.Method == http.MethodHead {

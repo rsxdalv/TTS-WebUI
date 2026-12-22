@@ -14,6 +14,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
 
 // Deps is what a claimed route receives.
@@ -25,8 +27,8 @@ type Deps struct {
 	// Core reaches the launcher control API; may be nil or not set yet.
 	Core *Core
 	// Files is how Gradio's result files reach the browser: disk (the default),
-	// proxy or router. See gradio_file_modes.go.
-	Files *fileModeSetting
+	// proxy or router. See gradio/gradio_file_modes.go.
+	Files *gradio.FileModeSetting
 	// Lookup reads a setting: the process environment, then the env files.
 	Lookup func(string) string
 	// Privileged and ControlPort are what the server was started with

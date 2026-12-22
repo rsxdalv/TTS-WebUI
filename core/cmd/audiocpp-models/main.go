@@ -6,11 +6,11 @@
 // Two uses:
 //
 //	# the committed list the platform installs from: TTS families, GGUF packages in the audio.cpp repo
-//	go run ./cmd/audiocpp-models -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/models.generated.json
+//	go run ./cmd/audiocpp-models -tag v0.9.9 -rev <hf commit> -out internal/platform/audiocpp/models.generated.json
 //
 //	# everything: every family and task, every package (any format, any size, several GGUF files,
 //	# community repos), each with tags, for the audio.cpp searcher (internal/platform/audiocpp/modelsearch)
-//	go run ./cmd/audiocpp-models -all -tag v0.9.6 -rev <hf commit> -out internal/platform/audiocpp/modelsearch/catalog.json
+//	go run ./cmd/audiocpp-models -all -tag v0.9.9 -rev <hf commit> -out internal/platform/audiocpp/modelsearch/catalog.json
 //
 // A package is "offered" when the current platform can install and run it without more
 // knowledge than the file list: it is the family's default package, is a GGUF package
@@ -375,7 +375,7 @@ type smallHash struct {
 }
 
 func main() {
-	tag := flag.String("tag", "v0.9.6", "audio.cpp release tag the specs are read at")
+	tag := flag.String("tag", "v0.9.9", "audio.cpp release tag the specs are read at")
 	rev := flag.String("rev", "", "Hugging Face commit of "+hfRepo+" the files are listed at (required)")
 	tasks := flag.String("tasks", "tts", "comma-separated tasks a family must have")
 	match := flag.String("match", "all", "all: a family needs every task of -tasks; any: one is enough")
@@ -534,6 +534,11 @@ func main() {
 				f.Packages[i].Offer, f.Packages[i].Why = true, ""
 			}
 		}
+		if why := notOffered[sp.Family]; why != "" {
+			for i := range f.Packages {
+				f.Packages[i].Offer, f.Packages[i].Why = false, why
+			}
+		}
 		f.Tags = familyTags(f)
 		doc.Families = append(doc.Families, f)
 	}
@@ -582,6 +587,14 @@ func uniq(in []string) []string {
 // matches: every task of want is in have, or (any) at least one.
 // variantWhy is why_not of a package that only is a variant of its family's default.
 const variantWhy = "a variant of the family's default package"
+
+// notOffered are families whose packages the generator would offer but the platform cannot run on
+// every row it installs.
+var notOffered = map[string]string{
+	// docs/models/chotu_tts.md at v0.9.9: "GPU backends ... are not supported by this integration
+	// yet", and the server has one backend for every model (Vulkan on the Vulkan row).
+	"chotu_tts": "audio.cpp runs Chotu-TTS on the CPU backend only, and the Vulkan row runs every model on the GPU",
+}
 
 // licenseOverride is the licence of a family that audio.cpp's docs/model_licenses.md has no row
 // for (at v0.9.6); a row there wins. Each line was read from the model's own card.

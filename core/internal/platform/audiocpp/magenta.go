@@ -99,14 +99,14 @@ func f64(v float64) *float64 { return &v }
 
 // magentaRT3 is Magenta RealTime 3, Q8_0 package. Everything here is read from the family's
 // spec in audio.cpp's main branch (model_specs/magenta_realtime_3.json at commit 7d0b898, read
-// 2026-12-10: no release has it, the latest, v0.9.8, does not) and from the Hugging Face
+// 2026-12-10, before a release had it; v0.9.9 is the first numbered one) and from the Hugging Face
 // listing of audio-cpp/Magenta-RealTime-3-GGUF at the commit below. Q8_0 (3.6 GB) is offered,
 // not the spec's default F16 (5.7 GB): same family, a smaller download and, on a CPU, a faster
 // run. The F16 package is in the searcher's catalog.
 //
-// When a release has the family, regenerate the two lists (core/cmd/audiocpp-models) from that
-// tag, delete this entry and the one in modelsearch/catalog.json, and let the generated package
-// stand in (Source names it): the Engine gate goes with it.
+// The release has the family now, so the searcher's catalog is generated for it. The platform
+// keeps this entry: the generator does not know that the request may carry a track and a style
+// clip, and it would offer the F16 package.
 var magentaRT3 = Model{
 	Package:    "audiocpp_magenta_realtime_3_base_q8_0",
 	ID:         "magenta-realtime-3-base-q8-0",
@@ -120,7 +120,7 @@ var magentaRT3 = Model{
 	Task:       "music",
 	// The server answers the whole clip (tasks/run); nothing is streamed to the browser.
 	Mode:        "offline",
-	Engine:      EngineUnreleased,
+	Engine:      "v0.9.9",
 	Status:      "supported",
 	Languages:   []string{"auto"},
 	Commercial:  "Yes",

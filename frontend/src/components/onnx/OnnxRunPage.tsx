@@ -9,6 +9,7 @@ import type { OnnxEngine } from "../../functions/onnxEngines";
 import { audioForOnnx, onnxOptionFields, onnxOptions, runOnnx, type OnnxResults, type OnnxRunShape } from "../../functions/onnxRun";
 import { Badge, Button, buttonClass, Card, kit, Notice, Page, Section } from "../kit";
 import { OnnxOptions } from "./OnnxOptions";
+import { usePasteFiles } from "../audio/usePasteFiles";
 
 /** The task to pick in the ONNX searcher to find a model for each page. */
 const SEARCH_FOR: Record<OnnxRunShape, string> = {
@@ -23,8 +24,12 @@ const heading = cn("text-sm font-semibold", kit.ink);
 /** A file picker that is also a drop target. The input stays reachable by keyboard: the label around it shows its focus. */
 const FileDrop = ({ file, onFile }: { file: File | null; onFile: (file: File | null) => void }) => {
   const [over, setOver] = React.useState(false);
+  const area = React.useRef<HTMLLabelElement>(null);
+  usePasteFiles(area);
   return (
     <label
+      ref={area}
+      data-paste-area
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -48,11 +53,11 @@ const FileDrop = ({ file, onFile }: { file: File | null; onFile: (file: File | n
       {file ? (
         <>
           <span className={cn("break-all text-sm font-semibold", kit.ink)}>{file.name}</span>
-          <span className={cn("text-xs", kit.muted)}>{formatBytes(file.size)} · click or drop another file to replace it</span>
+          <span className={cn("text-xs", kit.muted)}>{formatBytes(file.size)} · click, drop or paste another file to replace it</span>
         </>
       ) : (
         <>
-          <span className={cn("text-sm font-semibold", kit.ink)}>Drop an audio file here</span>
+          <span className={cn("text-sm font-semibold", kit.ink)}>Drop or paste an audio file here</span>
           <span className={buttonClass("secondary")}>Choose a file</span>
         </>
       )}

@@ -138,7 +138,7 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
       const options = onnxOptions(fields, mineValues);
       let body: Parameters<typeof runOnnx>[1] = { package: engine.package, input: text, options };
       if (!takesText) {
-        const audio = await audioForOnnx(file!, shape);
+        const audio = await audioForOnnx(file!, shape, engine.input_rate);
         if (audio.cut) setNote("The clip is long: only its beginning was sent.");
         body = { package: engine.package, audio: audio.base64, options };
       }

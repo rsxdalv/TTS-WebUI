@@ -172,6 +172,23 @@ var models = []Model{{
 	Rate:     16000,
 	License:  "Apache-2.0 (as tagged by KittenML; converted by a third party)",
 	Language: "en",
+}, {
+	// Basic Pitch: the one file of the model, from the v0.4.0 tag of its repository (the same
+	// bytes as in the 0.4.0 wheel on PyPI, checked on 2026-12-22). It runs on the ONNX Runtime
+	// of the default engine (kind_basic_pitch.go).
+	Package: "tts_webui_onnx.basic_pitch",
+	Dir:     "basic-pitch",
+	Title:   "Basic Pitch (audio to MIDI)",
+	Kind:    "basic-pitch",
+	Archive: Archive{
+		URL:    "https://raw.githubusercontent.com/spotify/basic-pitch/v0.4.0/basic_pitch/saved_models/icassp_2022/nmp.onnx",
+		SHA256: "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+		Size:   230444,
+	},
+	Files:   []string{"nmp.onnx"},
+	Layout:  Layout{RoleModel: "nmp.onnx"},
+	Rate:    22050,
+	License: "Apache-2.0 (model; runtime MIT and Apache-2.0)",
 }}
 
 // ModelFor finds a pinned model by the catalog entry's package name.

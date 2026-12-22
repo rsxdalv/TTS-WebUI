@@ -1,11 +1,13 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { OnnxRunPage } from "../components/onnx/OnnxRunPage";
-import { Badge, kit } from "../components/kit";
+import { Badge, buttonClass, kit } from "../components/kit";
+import { getWebuiURLWithHost } from "../data/getWebuiURL";
 import { cn } from "../lib/utils";
 
 /** What is in a clip: stretches of speech, speakers, tags, languages (/onnx-analyze). */
 const OnnxAnalyzePage = () => (
-  <OnnxRunPage shape="analyze" title="Analyze audio (ONNX)" blurb="Finds speech, speakers or sounds in a clip, on the CPU.">
+  <OnnxRunPage shape="analyze" title="Analyze audio (ONNX)" blurb="Finds speech, speakers, sounds or musical notes in a clip, on the CPU.">
     {(r) => (
       <>
         {r.labels.length > 0 && (
@@ -34,6 +36,16 @@ const OnnxAnalyzePage = () => (
           </ul>
         )}
         {!r.labels.length && !r.segments.length && <p className={kit.prose}>{r.text || "Nothing was found."}</p>}
+        {r.midi && (
+          <p className={cn("flex flex-wrap items-center gap-2 text-sm", kit.muted)}>
+            <a className={buttonClass("primary")} href={getWebuiURLWithHost(r.midi)} download>
+              Download MIDI
+            </a>
+            <span>
+              It opens in <Link className="underline" to="/tools/synth">Tools &gt; Synth</Link>.
+            </span>
+          </p>
+        )}
         <p className={cn("text-sm", kit.muted)}>
           {r.seconds.toFixed(1)} s, saved as <code className={kit.code}>{r.folder}</code>
         </p>

@@ -222,7 +222,7 @@ const Process = ({
 
       <div className="flex flex-col gap-1.5 rounded-md border p-3">
         <Label htmlFor="process-input">
-          {sep ? "The mix to separate" : "The speech to convert"}
+          {sep ? "The mix to separate" : "The recording to convert"}
         </Label>
         <input
           id="process-input"

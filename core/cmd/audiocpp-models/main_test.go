@@ -18,6 +18,8 @@ func TestPackageTask(t *testing.T) {
 		{"some_tts_q8_0", []string{"tts", "clone"}, ""},
 		{"x_music_q8_0", []string{"sfx"}, "sfx"},
 		{"seed_vc_mlx_q8_0", []string{"vc", "svc"}, "vc"},
+		{"soulx_singer_svc_q8_0", []string{"music", "svc"}, "vc"},
+		{"soulx_singer_svs_q8_0", []string{"music", "svc"}, "music"},
 		{"htdemucs_q8_0", []string{"sep"}, "sep"},
 		{"mossformer2_ss_16k_f32", []string{"sep", "s2s"}, "sep"},
 		{"miocodec_q8_0", []string{"vc", "s2s"}, "vc"},

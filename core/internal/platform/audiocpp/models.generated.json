@@ -19878,6 +19878,155 @@
       ]
     },
     {
+      "family": "soulx_singer",
+      "name": "SoulX-Singer",
+      "description": "Reference-conditioned singing synthesis and singing voice conversion.",
+      "status": "supported",
+      "tasks": [
+        "music",
+        "svc"
+      ],
+      "modes": [
+        "offline"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "yue"
+      ],
+      "reference": true,
+      "options": [
+        {
+          "name": "num_steps",
+          "type": "int",
+          "description": "Number of flow-matching Euler steps.",
+          "default": 32,
+          "min": 1
+        },
+        {
+          "name": "guidance_scale",
+          "type": "float",
+          "description": "Classifier-free guidance strength; zero disables guidance.",
+          "default": 3,
+          "min": 0
+        },
+        {
+          "name": "seed",
+          "type": "int",
+          "description": "Sampling seed; -1 selects a random seed.",
+          "default": 2026,
+          "min": -1
+        },
+        {
+          "name": "pitch_shift",
+          "type": "int",
+          "description": "Pitch shift in semitones.",
+          "default": 0,
+          "min": -24,
+          "max": 24
+        },
+        {
+          "name": "auto_pitch_shift",
+          "type": "bool",
+          "description": "Match source median pitch to reference when pitch_shift is zero.",
+          "default": false
+        }
+      ],
+      "license": "Apache-2.0",
+      "commercial_use": "Yes",
+      "weights_source": "https://huggingface.co/Soul-AILab/SoulX-Singer",
+      "third_party": true,
+      "tags": [
+        "supported"
+      ],
+      "packages": [
+        {
+          "id": "soulx_singer_svs_q8_0",
+          "name": "SoulX-Singer SVS Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "default": true,
+          "task": "music",
+          "gguf": "soulx-singer-q8_0.gguf",
+          "files": [
+            {
+              "rel": "soulx-singer-q8_0.gguf",
+              "path": "SoulX-Singer-GGUF/soulx-singer-q8_0.gguf",
+              "sha256": "c146c09427f88202db37a71869cdd498e6c0e92fa2cd08065bd5c2f735eb82fd",
+              "size": 1173681632
+            }
+          ],
+          "size_mb": 1119,
+          "repo": "audio-cpp/SoulX-Singer-GGUF",
+          "revision": "ded36295f789661e590e4bf6ad49a25470cf830d",
+          "offer": false,
+          "why_not": "the app runs SoulX-Singer's voice conversion (SVC Q8_0) only: singing synthesis needs lyric and note metadata files it cannot make"
+        },
+        {
+          "id": "soulx_singer_svs_f16",
+          "name": "SoulX-Singer SVS F16",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "music",
+          "gguf": "soulx-singer-f16.gguf",
+          "files": [
+            {
+              "rel": "soulx-singer-f16.gguf",
+              "path": "SoulX-Singer-GGUF/soulx-singer-f16.gguf",
+              "sha256": "1b346c8b61b0bc2655dfb48ef8b52f58f4692d247c81230808f8addf057edc3b",
+              "size": 1536394464
+            }
+          ],
+          "size_mb": 1465,
+          "repo": "audio-cpp/SoulX-Singer-GGUF",
+          "revision": "ded36295f789661e590e4bf6ad49a25470cf830d",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        },
+        {
+          "id": "soulx_singer_svc_q8_0",
+          "name": "SoulX-Singer SVC Q8_0",
+          "precision": "q8_0",
+          "format": "gguf",
+          "task": "vc",
+          "gguf": "soulx-singer-svc-q8_0.gguf",
+          "files": [
+            {
+              "rel": "soulx-singer-svc-q8_0.gguf",
+              "path": "SoulX-Singer-SVC-GGUF/soulx-singer-svc-q8_0.gguf",
+              "sha256": "1ed47055d338ddaadd7951fd8e19057fb9c367725c91e21b1b3761515db39bbb",
+              "size": 1593903776
+            }
+          ],
+          "size_mb": 1520,
+          "repo": "audio-cpp/SoulX-Singer-GGUF",
+          "revision": "ded36295f789661e590e4bf6ad49a25470cf830d",
+          "offer": true
+        },
+        {
+          "id": "soulx_singer_svc_f16",
+          "name": "SoulX-Singer SVC F16",
+          "precision": "f16",
+          "format": "gguf",
+          "task": "vc",
+          "gguf": "soulx-singer-svc-f16.gguf",
+          "files": [
+            {
+              "rel": "soulx-singer-svc-f16.gguf",
+              "path": "SoulX-Singer-SVC-GGUF/soulx-singer-svc-f16.gguf",
+              "sha256": "8cc3a1ad94426d2d5e6907079dc45d37734c3c03475bf53b08dc3d3e6f59d11e",
+              "size": 1956616608
+            }
+          ],
+          "size_mb": 1865,
+          "repo": "audio-cpp/SoulX-Singer-GGUF",
+          "revision": "ded36295f789661e590e4bf6ad49a25470cf830d",
+          "offer": false,
+          "why_not": "a variant of the family's default package"
+        }
+      ]
+    },
+    {
       "family": "stable_audio",
       "name": "Stable Audio 3",
       "description": "Stability AI generative audio model family for text-to-music, sound effects, audio-to-audio editing, inpainting, continuation, variable-length generation, and LoRA personalization.",

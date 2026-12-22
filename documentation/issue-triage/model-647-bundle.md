@@ -4,6 +4,15 @@
 |---|---|---|---|
 | [#647](https://github.com/rsxdalv/TTS-WebUI/issues/647) | keep (1 of 4 done, unreleased) | SoulX conversion M, EditX M, AudioX M | Fish S2 Pro runs on `main` through audio.cpp; the other three cannot be run from the app. |
 
+## Update, 2026-12-22
+
+The table and draft reply below are the 9 December state. Since then:
+
+- **SoulX-Singer: added, singing voice conversion (SVC Q8_0, 1520 MB) only.** Card "SoulX-Singer SVC Q8_0", studio `/audiocpp-ui/soulx_singer`; the platform gives the server `"task": "svc"`. Run once on a CPU Linux build of audio.cpp v0.9.9 through `POST process`: a synthetic sung melody kept its notes in the new voice, and `pitch_shift=-12` moved them one octave down (6 s of audio took 3 min 51 s at 2 threads, 32 steps). Not run: the Windows app, any GPU, real singing, and nobody listened. Singing synthesis stays out (no way to make its metadata files).
+- **Step-Audio-EditX: not added.** A Python extension is possible (Apache-2.0 code; [the ComfyUI wrapper](https://github.com/Saganaki22/ComfyUI-Step_Audio_EditX_TTS) has an implementation without vLLM, which upstream imports and which has no native Windows build), but it needs a new extension repository and a large NVIDIA GPU to verify (upstream: 12 GB, 16 GB safer). The weights' Hugging Face card states no licence.
+- **AudioX: not added.** Code and weights are CC BY-NC 4.0, it needs a new extension repository with old pins (`gradio==4.44.1`, `pandas==2.0.2`), and Stable Audio 3 small SFX, MMAudio and TangoFlux already do text to sound effects.
+- **Unload:** the sidebar's GPU memory panel now has an eject button for the audio.cpp server.
+
 Checked 2026-12-09 against `origin/main` (058345ce) and release v1.5.2, which has none of the four. Builds on [the 2026-12-07 research](../archive/core-rewrite/model-requests/647-step-audio-editx-fish-s2-soulx-singer-audiox.md) (sizes, VRAM, licences, routes). Nothing was run or downloaded.
 
 | model | today | licence | size / VRAM | languages | upstream last push | add it? |

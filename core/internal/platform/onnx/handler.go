@@ -126,6 +126,8 @@ type Engine struct {
 	Dir string `json:"dir"`
 	// Shape is what it takes and gives (registry.go): which page and route run it.
 	Shape Shape `json:"shape"`
+	// InputRate is the sample rate the model listens at, when it says one.
+	InputRate int `json:"input_rate,omitempty"`
 	// What a run may send besides the usual: for speech, a reference clip (and its
 	// words) and a language; for any shape, named options.
 	Reference     bool     `json:"reference,omitempty"`
@@ -148,7 +150,7 @@ func (p *Platform) Engines(ctx context.Context) []Engine {
 		if m.User {
 			from = m.Archive
 		}
-		out = append(out, Engine{URL: from.URL, SHA256: from.SHA256, Shape: k.Shape, Reference: k.Reference, ReferenceText: k.ReferenceText, Languages: k.Languages, Options: k.Options,
+		out = append(out, Engine{URL: from.URL, SHA256: from.SHA256, Shape: k.Shape, InputRate: k.InputRate, Reference: k.Reference, ReferenceText: k.ReferenceText, Languages: k.Languages, Options: k.Options,
 			Package: m.Package, Name: m.Title, Installed: es.Installed && st.Ready, Voices: m.Voices,
 			Language: m.Language, License: m.License, PlatformOK: st.Ready, Detail: st.Detail,
 			Kind: m.Kind, Engine: m.engine(), User: m.User, Family: FamilyOf(m), Voice: voiceOf(m), Precision: precisionOf(m), Size: sizeOf(m), BuildOf: buildOf(m), Dir: m.Dir})

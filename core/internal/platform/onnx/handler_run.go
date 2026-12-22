@@ -68,6 +68,8 @@ type AnalysisResult struct {
 	Seconds  float64   `json:"seconds"`
 	Folder   string    `json:"folder"`
 	Wav      string    `json:"wav"`
+	// Midi is the MIDI file kept beside the clip, "" for models that write none.
+	Midi string `json:"midi,omitempty"`
 }
 
 // ProcessedFile is one file of a ProcessResult.
@@ -254,6 +256,14 @@ func (h *Handler) listen(w http.ResponseWriter, r *http.Request, shape Shape) {
 	}
 	if res.Labels == nil {
 		res.Labels = []Label{}
+	}
+	if out.Midi != nil {
+		res.Midi = sv.Folder + "/" + path.Base(sv.Folder) + ".mid"
+		if err := os.WriteFile(filepath.Join(h.p.root.Dir(), filepath.FromSlash(res.Midi)), out.Midi, 0o644); err != nil {
+			_ = os.RemoveAll(filepath.Join(h.p.root.Dir(), filepath.FromSlash(sv.Folder)))
+			h.saveFailed(w, out.Model.Package, err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, res)
 }

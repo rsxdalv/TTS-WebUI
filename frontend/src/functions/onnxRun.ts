@@ -17,6 +17,8 @@ export type OnnxAnalysis = {
   seconds: number;
   folder: string;
   wav: string;
+  /** The MIDI file kept beside the clip, from a model that writes one. */
+  midi?: string;
 };
 
 /** POST process. */
@@ -85,11 +87,12 @@ export const encodeWavChannels = (channels: Float32Array[], rate: number): Uint8
 };
 
 /**
- * The picked file as base64 WAV. Listening models get 16 kHz mono; processing
+ * The picked file as base64 WAV. Listening models get mono at 16 kHz, or at the rate
+ * the model says (fewer seconds then, to stay under the same size); processing
  * keeps up to two channels at the browser's rate, as separating stems needs them.
  */
-export const audioForOnnx = async (file: File, shape: OnnxRunShape): Promise<{ base64: string; cut: boolean }> => {
-  if (shape !== "process") return referenceClip(file, LISTEN_SECONDS, 16000);
+export const audioForOnnx = async (file: File, shape: OnnxRunShape, rate = 16000): Promise<{ base64: string; cut: boolean }> => {
+  if (shape !== "process") return referenceClip(file, Math.floor((LISTEN_SECONDS * 16000) / Math.max(16000, rate)), rate);
   const ctx = new AudioContext();
   try {
     const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -153,6 +156,16 @@ const optionField = (kind: string, name: string): OnnxOptionField => {
         type: "lines",
         hint: "One phrase per line, split into the model's own pieces as in its keywords.txt. Empty: the model's example list.",
       };
+    case "onset_threshold":
+      return number("Note start threshold", "0.05 to 0.95. Higher finds fewer note starts. Empty: 0.5.");
+    case "frame_threshold":
+      return number("Note hold threshold", "0.05 to 0.95. Higher ends notes sooner. Empty: 0.3.");
+    case "minimum_note_length":
+      return number("Shortest note (ms)", "Empty: 128.");
+    case "minimum_frequency":
+      return number("Lowest pitch (Hz)", "20 to 5000. Empty: no limit.");
+    case "maximum_frequency":
+      return number("Highest pitch (Hz)", "20 to 5000. Empty: no limit.");
     case "top_k":
       return number("Number of tags", "1 to 50. Empty: 5.");
     default:

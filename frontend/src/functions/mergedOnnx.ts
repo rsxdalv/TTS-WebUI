@@ -37,6 +37,9 @@ const SHAPE_TASK: Partial<Record<OnnxShape, string>> = {
   process: "sep",
 };
 
+/** A family whose task is not its shape's: audio to MIDI turns audio into something else. */
+const FAMILY_TASK: Record<string, string> = { "basic-pitch": "vc" };
+
 /** The engines the page's pickers choose among: the installed ones of the same family, for a family that has pickers. */
 export const familyEngines = (engines: OnnxEngine[], of: OnnxEngine): OnnxEngine[] => {
   const f = folderOf(of);
@@ -104,7 +107,7 @@ export const onnxBuilds = (engines: OnnxEngine[]): PlatformBuild[] => {
   const families = new Map<string, OnnxEngine[]>();
   const out: PlatformBuild[] = [];
   const taskOf = (e: OnnxEngine) => {
-    const task = isSpeech(e) ? undefined : SHAPE_TASK[e.shape!];
+    const task = isSpeech(e) ? undefined : (FAMILY_TASK[folderOf(e) ?? ""] ?? SHAPE_TASK[e.shape!]);
     return task ? { task } : {};
   };
   for (const e of engines) {

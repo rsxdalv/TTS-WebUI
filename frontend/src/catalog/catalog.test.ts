@@ -241,7 +241,6 @@ describe("the downloaded catalog", () => {
   it("hides the entries whose repositories are gone, and keeps them in the data", () => {
     const gone = [
       "extensions.builtin.extension_huggingface_cache_manager",
-      "tts_webui_extension.rvc_training",
       "tts_webui_extension.ebook2audiobook",
       "tts_webui_extension.epub2tts",
       "tts_webui_extension.audiobook_generator",
@@ -252,6 +251,7 @@ describe("the downloaded catalog", () => {
       expect(findExtension(c, pkg)?.hidden).toBe(true);
     }
     expect(listed).toContain("tts_webui_extension.tangoflux");
+    expect(listed).toContain("tts_webui_extension.rvc_training");
   });
   it("finds Chatterbox by search", () => {
     expect(searchExtensions(allExtensions(c, true), "chatterbox").length).toBeGreaterThan(0);

@@ -26,6 +26,10 @@ import (
 var appFields = []string{"proxy", "ui_stage", "torch_cap", "overrides", "python", "torch", "torch_by_gpu", "requirements_by_gpu",
 	"env", "extra_requirements", "openai_model", "openai_stt", "openai_stt_default", "validation", "react_page"}
 
+// appListOnly are keys only the app's list has and nothing lays over the catalog: what an engine downloads on first
+// use, which the Model Downloader reads from that list itself (react_ui_backend/go_default_models.go).
+var appListOnly = []string{"default_models", "default_models_note"}
+
 // appOverlay is what the app's list says about each package under appFields.
 type appOverlay map[string]map[string]any
 

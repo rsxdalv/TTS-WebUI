@@ -50,9 +50,10 @@ import (
 
 func init() {
 	RegisterClaim(Claim{
-		Switch:    "go-model-download",
-		Patterns:  []string{"POST /api/go-data/model-download"},
-		LocalOnly: []string{"POST /api/go-data/model-download"},
+		Switch: "go-model-download",
+		Patterns: []string{"POST /api/go-data/model-download", "GET /api/go-data/default-models",
+			"POST /api/go-data/default-models/download"},
+		LocalOnly: []string{"POST /api/go-data/model-download", "POST /api/go-data/default-models/download"},
 		Handler:   func(d Deps) http.Handler { return newModelDownload(d.Root, appEnvironment, nil) },
 	})
 }
@@ -91,6 +92,11 @@ func hubFileName(name string) (string, bool) {
 type hubSibling struct {
 	Name string `json:"rfilename"`
 	Size *int64 `json:"size"`
+	// The checksums, listed with ?blobs=true: git's blob hash, and for an LFS file the content's sha256.
+	BlobID string `json:"blobId"`
+	LFS    *struct {
+		SHA256 string `json:"sha256"`
+	} `json:"lfs"`
 }
 
 type hubModel struct {
@@ -162,11 +168,38 @@ func newModelDownload(root string, environment func(root string) []string, clien
 	}
 	var busy sync.Mutex
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet { // /api/go-data/default-models
+			listDefaultModels(w, root, environment(root))
+			return
+		}
 		if !requireJSON(w, r) {
 			return
 		}
 		raw, ok := readBody(w, r)
 		if !ok {
+			return
+		}
+		if strings.HasSuffix(r.URL.Path, "/default-models/download") {
+			env := environment(root)
+			engine, models, status, err := chooseDefaultModels(root, raw)
+			if err != nil {
+				writeAPIError(w, status, err.Error())
+				return
+			}
+			endpoint, err := hubEndpoint(env)
+			if err != nil {
+				writeAPIError(w, http.StatusInternalServerError, err.Error())
+				return
+			}
+			if !busy.TryLock() {
+				writeAPIError(w, http.StatusConflict, "a download is already running")
+				return
+			}
+			defer busy.Unlock()
+			out := startStream(w)
+			out.line("Default models of %s", engine.Name)
+			err = downloadDefaults(r.Context(), client, endpoint, root, env, models, out)
+			finishStream(r, out, err, nil)
 			return
 		}
 		var in struct {
@@ -211,25 +244,38 @@ func newModelDownload(root string, environment func(root string) []string, clien
 		}
 		dest = filepath.Join(dest, modelFolderName(in.Repo))
 
-		w.Header().Set("Content-Type", "application/x-ndjson")
-		w.Header().Set("Cache-Control", "no-store")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.WriteHeader(http.StatusOK)
-		out := ndjsonOut{w: w}
-		out.f, _ = w.(http.Flusher)
-
+		out := startStream(w)
 		rel, _ := filepath.Rel(root, dest)
 		err = downloadRepo(r.Context(), client, endpoint, in.Repo, in.Token, dest, out)
-		if r.Context().Err() != nil {
-			return // the page went away; nothing to tell it
-		}
-		if err != nil {
-			out.line("Error: %s", err)
-			out.send(map[string]any{"done": true, "ok": false})
-			return
-		}
-		out.send(map[string]any{"done": true, "ok": true, "path": filepath.ToSlash(rel)})
+		finishStream(r, out, err, map[string]any{"path": filepath.ToSlash(rel)})
 	})
+}
+
+func startStream(w http.ResponseWriter) ndjsonOut {
+	w.Header().Set("Content-Type", "application/x-ndjson")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	out := ndjsonOut{w: w}
+	out.f, _ = w.(http.Flusher)
+	return out
+}
+
+// finishStream sends the last message: {"done": true, "ok": ...}, with extra when it worked.
+func finishStream(r *http.Request, out ndjsonOut, err error, extra map[string]any) {
+	if r.Context().Err() != nil {
+		return // the page went away; nothing to tell it
+	}
+	if err != nil {
+		out.line("Error: %s", err)
+		out.send(map[string]any{"done": true, "ok": false})
+		return
+	}
+	last := map[string]any{"done": true, "ok": true}
+	for k, v := range extra {
+		last[k] = v
+	}
+	out.send(last)
 }
 
 func hubGet(ctx context.Context, client *http.Client, target, token string) (*http.Response, error) {
@@ -250,23 +296,34 @@ func hubStatusError(resp *http.Response, repo string) error {
 		return fmt.Errorf("the Hub refused access to %s (%d): it is private or gated. For a gated model, sign in at https://huggingface.co/%s, accept its terms on that page, then paste a read token of that account into the token field", repo, resp.StatusCode, repo)
 	case http.StatusNotFound:
 		return fmt.Errorf("%s was not found on the Hub: check the name (a private repository also answers this without a token)", repo)
+	case http.StatusTooManyRequests:
+		return errors.New("the Hub is limiting requests from this address: try again in a few minutes")
 	}
 	return fmt.Errorf("the Hub answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
 }
 
-func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token, dest string, out ndjsonOut) error {
-	out.line("Looking up %s", repo)
+// hubListing asks the Hub for the files of a repository at its main revision.
+func hubListing(ctx context.Context, client *http.Client, endpoint, repo, token string) (hubModel, error) {
+	var model hubModel
 	resp, err := hubGet(ctx, client, endpoint+"/api/models/"+repo+"?blobs=true", token)
 	if err != nil {
-		return fmt.Errorf("could not reach the Hub: %w", err)
+		return model, fmt.Errorf("could not reach the Hub: %w", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return hubStatusError(resp, repo)
+		return model, hubStatusError(resp, repo)
 	}
-	var model hubModel
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxHubListing)).Decode(&model); err != nil {
-		return fmt.Errorf("the Hub's file list could not be read: %w", err)
+		return model, fmt.Errorf("the Hub's file list could not be read: %w", err)
+	}
+	return model, nil
+}
+
+func downloadRepo(ctx context.Context, client *http.Client, endpoint, repo, token, dest string, out ndjsonOut) error {
+	out.line("Looking up %s", repo)
+	model, err := hubListing(ctx, client, endpoint, repo, token)
+	if err != nil {
+		return err
 	}
 	if model.SHA == "" || strings.ContainsAny(model.SHA, "/\\?#") {
 		return errors.New("the Hub did not name a revision for this repository")
@@ -353,6 +410,21 @@ func sizeText(n int64) string {
 // partial file when it fails or the request is cancelled. want is the size the
 // Hub gave, or -1.
 func fetchFile(ctx context.Context, client *http.Client, repo, fileURL, token, dest string, want int64, progress func(done int64)) (int64, error) {
+	part := dest + ".part"
+	n, err := fetchPart(ctx, client, repo, fileURL, token, part, want, nil, progress)
+	if err != nil {
+		return n, err
+	}
+	if err := os.Rename(part, dest); err != nil {
+		os.Remove(part)
+		return n, err
+	}
+	return n, nil
+}
+
+// fetchPart downloads fileURL into part, feeding the bytes to sum when it is
+// not nil. When it fails, part is removed.
+func fetchPart(ctx context.Context, client *http.Client, repo, fileURL, token, part string, want int64, sum io.Writer, progress func(done int64)) (int64, error) {
 	resp, err := hubGet(ctx, client, fileURL, token)
 	if err != nil {
 		return 0, err
@@ -361,7 +433,6 @@ func fetchFile(ctx context.Context, client *http.Client, repo, fileURL, token, d
 	if resp.StatusCode != http.StatusOK {
 		return 0, hubStatusError(resp, repo)
 	}
-	part := dest + ".part"
 	f, err := os.Create(part)
 	if err != nil {
 		return 0, err
@@ -373,13 +444,17 @@ func fetchFile(ctx context.Context, client *http.Client, repo, fileURL, token, d
 			os.Remove(part)
 		}
 	}()
+	var dst io.Writer = f
+	if sum != nil {
+		dst = io.MultiWriter(f, sum)
+	}
 	var n int64
 	last := time.Now()
 	buf := make([]byte, 256<<10)
 	for {
 		m, rerr := resp.Body.Read(buf)
 		if m > 0 {
-			if _, werr := f.Write(buf[:m]); werr != nil {
+			if _, werr := dst.Write(buf[:m]); werr != nil {
 				return n, werr
 			}
 			n += int64(m)
@@ -399,9 +474,6 @@ func fetchFile(ctx context.Context, client *http.Client, repo, fileURL, token, d
 		return n, fmt.Errorf("got %d bytes, the Hub says the file has %d", n, want)
 	}
 	if err := f.Close(); err != nil {
-		return n, err
-	}
-	if err := os.Rename(part, dest); err != nil {
 		return n, err
 	}
 	ok = true

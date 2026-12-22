@@ -95,7 +95,7 @@ func TestAudioModelInstallInstallsThePlatformFirstWithTheChosenBuild(t *testing.
 
 func TestAudioInstallRefusesABadRowAndARowThatIsNotUsed(t *testing.T) {
 	s, _, p := audioStore(t, false)
-	if code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"audiocpp_fake","audiocpp_row":"cuda"}`, "tok"); code != 400 || !strings.Contains(body, "cpu, vulkan") {
+	if code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"audiocpp_fake","audiocpp_row":"rocm"}`, "tok"); code != 400 || !strings.Contains(body, "cpu, vulkan, cuda") {
 		t.Errorf("bad row: %d %s", code, body)
 	}
 	if _, err := os.Stat(p.Dir()); err == nil {
@@ -254,5 +254,22 @@ func TestMagentaCardSaysItCannotRunOnThePinnedEngine(t *testing.T) {
 		if e.Str("package_name") == "audiocpp_magenta_realtime_3_base_q8_0" && strings.Contains(e.Str("description"), "Cannot run yet") {
 			t.Errorf("the card still says it cannot run on a build that has it: %q", e.Str("description"))
 		}
+	}
+}
+
+// An install that names no build (an update, a repair) keeps the one that is there.
+func TestAudioReinstallWithoutARowKeepsTheInstalledBuild(t *testing.T) {
+	s, _, p := audioStore(t, false)
+	if code, out, raw := stream(t, s, `install {"package_name":"audiocpp_fake","audiocpp_row":"vulkan"}`); code != 200 || !out.ok {
+		t.Fatalf("install: %d %s", code, raw)
+	}
+	if err := os.Remove(p.ServerPath()); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, raw := stream(t, s, `install {"package_name":"audiocpp"}`); code != 200 || !out.ok {
+		t.Fatalf("reinstall: %d %s", code, raw)
+	}
+	if row := p.RowName(); row != "vulkan" {
+		t.Errorf("row = %q, want the installed vulkan", row)
 	}
 }

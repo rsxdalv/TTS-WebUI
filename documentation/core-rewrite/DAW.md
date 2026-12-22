@@ -2,7 +2,7 @@
 
 A lightweight multitrack editor at `/tools/daw`: put audio on tracks, edit, record, mix
 and save the result to History. Frontend on `waveform-playlist` (MIT), storage and export
-in Go. The comparison with porting SoundCraft and the spike results are in `DAW-PLAN.md`.
+in Go. The comparison with porting SoundCraft and the spike results are in `../archive/core-rewrite/DAW-PLAN.md`.
 Branch `epic/daw`, board LAB-169 (build), licence notes in
 `frontend/THIRD_PARTY_NOTICES.md`.
 

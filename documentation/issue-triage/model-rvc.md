@@ -13,7 +13,7 @@ Checked 2026-12-09 against `origin/main` (058345ce, Go rewrite) and release `v1.
 
 ## #593 Seed-VC
 
-- Earlier research: `documentation/core-rewrite/model-requests/593-seed-vc.md`.
+- Earlier research: `documentation/archive/core-rewrite/model-requests/593-seed-vc.md`.
 - On main: package `audiocpp_seed_vc_mlx_q8_0` (task `vc`, `core/internal/platform/audiocpp/generated_test.go:92`), page `frontend/src/audiocpp-ui/families/seed_vc.tsx`. Neither is in v1.5.2.
 - 2976 MB (Q8), GPL-3.0, VRAM and speed unmeasured. Languages not confirmed.
 - Upstream https://github.com/Plachtaa/seed-vc is now **archived** (last push 2025-04-20), so do not build a Python extension for it. The `not planned` label no longer fits.

@@ -13,13 +13,16 @@ Stages: 1. the data is in the source (done, below). 2. the three pieces (done 20
 ## What is in the source now
 
 `core/internal/serverpy/extcatalog/catalogdata/` is a download of `lib/` from `rsxdalv/tts-webui-extension-catalog`
-(branch `main`, 2026-11-30), unchanged:
+(branch `main`, 2026-11-30), edited here since (entries and keys the app needed):
 
 | File | Bytes | Holds |
 |---|---|---|
 | `extensions.json` | 56738 | `tabsInGroups` (9 groups: extensions, settings, text-to-speech, audio-music-generation, audio-conversion, outputs, tools, conversational-ai, tutorials; `extensions` holds the built-in entries the web catalog hides), `decorators`, `example_extension`, `tabs_not_recomended` |
 | `extensions.external.json` | 6637 | `tabsInGroups` the catalog's own additions; the web catalog merges it over the base |
 | `extensions.broken.json` | 833 | `tabsInGroups.broken`: entries known not to work (not shown by the web catalog) |
+
+An entry with `"hidden": true` stays in the data but the page does not list, count or search it; `findExtension` still
+finds it by package name. It is used for entries whose repository no longer exists.
 
 Entry shape (the catalog's `lib/types.ts`): `package_name, name, requirements, description, extension_type
 ("interface"|"decorator"), extension_class, author, extension_author, license, website, extension_website,
@@ -33,16 +36,16 @@ The binary embeds these files (`catalogdata.go`). They are the last fallback, be
 `core/internal/serverpy/extcatalog/catalog.go`: `Store.load` reads `extensions.json` (base, in the project root),
 `data/extensions-catalog/lib/extensions.json` (`catalogFile`: a git clone of the web catalog's repo that the old
 launcher made; gitignored as `/data/extensions-catalog/`; missing on a fresh install) and `extensions.external.json`;
-`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** `proxy` and `ui_stage` come from the base `extensions.json` whenever it says one, whichever layer the entry came
-from (`appfields.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
+`Interface()` and `Decorators()` merge external > catalog > base and de-duplicate by `package_name`. **The app decides how an entry runs:** the keys of `appFields` (`proxy`, `ui_stage`, `python`, `openai_model` and so on) come from the base `extensions.json` whenever it says one, whichever layer the entry came
+from (`appfields.go`); in every other key the two lists must agree (`lists_test.go`). The web catalog does not know which engines this app runs in their own environment; without this, once the catalog layer was
 embedded and fetched, Kokoro, MMS and about forty other engines lost `"proxy": "native"`: not installed, no engine page. That is what
 Installed, install-by-name and `Resolve` use. See the package documentation of `core/internal/serverpy/extcatalog` (`Store.Resolve`, `Installs.Of`).
 
-Frontend: `frontend/src/pages/tools/extension_catalog.tsx` (the iframe plus Add from JSON via
-`components/ExtensionJsonPanel`), `pages/tools/installed.tsx`, the menu in `components/Header.tsx`, routes in
-`routes.tsx`. The web catalog's own UI is in its repo: `app/page.tsx` (search, categories, grid/list, hide built-ins,
-URL params `search`, `category`, `browse`, `extension`), `components/ExtensionCard.tsx`,
-`ExtensionDetailModal.tsx`, `FeaturedExtensionsGrid.tsx`, `SearchResultsContent.tsx`.
+Frontend: `frontend/src/catalog/` (types, loading, search; no markup) and the Catalog page,
+`pages/tools/merged-catalog.tsx` with `mergedCatalog/`, at `/extensions/catalog`. The web catalog's own UI is in its
+repo: `app/page.tsx` (search, categories, grid/list, hide built-ins, URL params `search`, `category`, `browse`,
+`extension`), `components/ExtensionCard.tsx`, `ExtensionDetailModal.tsx`, `FeaturedExtensionsGrid.tsx`,
+`SearchResultsContent.tsx`.
 
 ## The three pieces
 
@@ -76,11 +79,8 @@ these files). Until step 2 of the backend lands, read the embedded copy through 
 
 ### 3. Match our UI (the page)
 
-Files: `frontend/src/pages/tools/extension_catalog.tsx` and new components under `frontend/src/catalog/ui/`. Draw
-the catalog with our components (cards, badges, the Installed page's look: `pages/tools/installed.tsx`), from piece 2's
-code: search box, category tabs, grid/list, featured row, detail view with the install button, installed state on each
-card, the broken list collapsed at the bottom. Remove the iframe, `useFramedPage` and the cross-origin message code
-from the page; keep Add from JSON and its `ADD_FROM_JSON_ID`. Keep an "open the online catalog" link.
+Done, then replaced by the unified Catalog page (`pages/tools/merged-catalog.tsx`). The page first drawn for this piece
+(`pages/tools/extension_catalog.tsx` with `catalog/ui/`) is removed.
 
 ## The fetch (2b)
 

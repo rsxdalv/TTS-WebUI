@@ -32,7 +32,7 @@ the board only; the UI shows the names.
 | C | ~~Custom~~ | retired: a generated, hand-editable component; `gen-tsx.mjs` now ejects code to start a Bundled page from | |
 
 A stage that cannot be shown right now says why on its page: its backend is not running, or the renderer lacks a
-component type the tab uses (`SUPPORTED_TYPES` in `Renderer.tsx`).
+component type the tab uses (`SUPPORTED_TYPES` in `ConfigRenderer.tsx`).
 
 **`iconbutton` and `file` (Tortoise).** Real Gradio sends `gradio_iconbutton` as type `iconbutton` whose `value` is the name of its icon
 (`refresh`, `folder_open`): the renderer draws it as an icon button (a table of Material names to lucide icons; an unknown name is shown as text).
@@ -131,7 +131,7 @@ request that starts the shim (Kokoro's catalog entry has no `openai_model` yet),
   - `registry.ts`: engines, stages, backend addresses, `stageHref`.
   - `engine.ts`: reads a `/config`, keeps component state, runs the wiring against the call API (SSE `progress` / `info` /
     `complete` / `error`).
-  - `Renderer.tsx`: the table from component type to a primitive of `components/ui`.
+  - `ConfigRenderer.tsx`: the table from component type to a primitive of `components/ui`.
   - `StageView.tsx`: status, Start / Stop, stage links, the Mirror / Lite and Custom views.
   - `stageState.ts`: which stage can be shown and why not. `useBackend.ts`: polls a backend's `/config`.
   - `files.ts` (+ test): a file reference from a backend as a URL on the right base.
@@ -188,7 +188,7 @@ measure the dev server (unbundled modules). The scratch tooling is in `explore/g
 
 1. An entry in `ENGINES` (`frontend/src/zero-gradio/registry.ts`): id, title, package. The menu follows.
 2. Open its Mirror page. If a component type is missing from the renderer, the page says which; add it to
-   `Renderer.tsx` (one case) and `SUPPORTED_TYPES`.
+   `ConfigRenderer.tsx` (one case) and `SUPPORTED_TYPES`.
 3. Start its shim variant. If the extension uses something the shim lacks, the process fails at import with
    `gradio shim has no 'X'`; add `X` to `tts_webui/zero_gradio/shim/gradio/__init__.py`.
 4. Optional, for a hand-made UI (**ejection**): `node scripts/zero-gradio/eject-page.mjs <config.json> --pkg <package> --id <page id> --name <title> --out <dir>`
@@ -205,7 +205,7 @@ never go into the page (see below). The roughly 40 external uv extensions were n
 
 Method: the Python sources of every `proxy: native` engine of `extensions.json` (default branch on GitHub, tests/examples/docs
 folders left out) were read with an AST scan and compared with the shim and `SUPPORTED_TYPES`. Scripts, outputs and how to
-repeat it: [zero-gradio-inventory/](zero-gradio-inventory/README.md). Counts are per whole file, so they are an upper bound (they
+repeat it: [zero-gradio-inventory/](../archive/core-rewrite/zero-gradio-inventory/README.md). Counts are per whole file, so they are an upper bound (they
 include standalone `__main__` demos); the audio-input count is a lower bound (see 2).
 
 **What engines use.** Audio and Button 40 engines, Row/Column 39, Markdown 36, Textbox 35, Dropdown 27, Slider 26, **Tab 25**,
@@ -222,14 +222,14 @@ is acted on was not checked. Generator handlers (the shim keeps the last `yield`
 1. **Tab / Tabs / TabItem: 25 engines. Done (2026-11-29).** The shim recorded `Tab` and `Tabs`, but `SUPPORTED_TYPES` had
    neither, so every one of these engines showed as unsupported. 23 of them have real nested tabs, three (audiocraft, rvc,
    xtts_ft_demo) only wrap the page in one. Now: Gradio 5 names `gr.Tab` `tabitem` in `/config`, and the shim emits that (with
-   `TabItem` as the same class); the renderer draws `tabs` / `tabitem` (`Kids` and `TabGroup` in `Renderer.tsx`: a run of
+   `TabItem` as the same class); the renderer draws `tabs` / `tabitem` (`Kids` and `TabGroup` in `ConfigRenderer.tsx`: a run of
    `tabitem` siblings is one tab bar, so a `gr.Tab` with no `gr.Tabs` around it works too; a tab's `visible`, `interactive`,
    `label` and the tabs' `selected` are read; contents stay mounted, so values and players survive switching) and the
    Custom generator writes a `Tabs` for them. Checked in the browser on a fake extension through the shim (nested tabs, hidden
    and locked tabs, orphan tabs, a value typed in one tab used by a handler run from another). Not checked: a real engine,
    and a handler that changes `selected` or a tab's props.
 2. **Audio as an input: at least 22 engines.** The renderer's `audio` case is a player (`src` only); there is no upload or
-   microphone in `Renderer.tsx` and no upload route in the shim harness or in `engine.ts`. Voice cloning, conversion, separation
+   microphone in `ConfigRenderer.tsx` and no upload route in the shim harness or in `engine.ts`. Voice cloning, conversion, separation
    and enhancement all take a reference or input clip (`type="filepath"` in 23 engines, `type="numpy"` in 13, `sources=` in 8).
    The count only sees `gr.Audio` assigned to a name and listed in `inputs=`; resemble_enhance builds it inline and is not in it.
 3. Smaller, each 1 to 5 engines: `File` (bark, higgs_v2, megatts3, xtts_ft_demo), `HTML` (chatterbox, gpt_sovits, index_tts,
@@ -268,7 +268,7 @@ repo's `tts_webui` first on its path, so by reading, these three fail at import 
 - The renderer never inserts HTML. Markdown goes through `SimpleMarkdown`, which builds elements. An extension's
   `gr.HTML` is untrusted: it is drawn in an iframe with `sandbox=""` (opaque origin, no scripts, no forms) whose document
   carries a policy that loads nothing from outside (`default-src 'none'`, inline styles and `data:` images only), never in this page
-  (`htmlFrameDocument` in `zero-gradio/Renderer.tsx`). The frame cannot size itself without scripts: its height is a guess from the
+  (`htmlFrameDocument` in `zero-gradio/ConfigRenderer.tsx`). The frame cannot size itself without scripts: its height is a guess from the
   markup (24px per block tag, 48 to 480px) and the frame can be dragged taller. Mirror and Lite both draw it, so Chatterbox's banner no longer blocks them.
 - The shim listens on 127.0.0.1 and is reached through the router, like any engine route. Cross-origin access is off
   unless `TTS_SHIM_CORS_ORIGINS` names origins (development).

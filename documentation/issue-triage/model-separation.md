@@ -1,6 +1,6 @@
 # Issue triage: audio separation (#398 UVR5, #596 KaraFan)
 
-Checked 2026-12-09 against origin/main (058345ce) and release v1.5.2. Longer research: [398](../core-rewrite/model-requests/398-uvr5-audio-separator.md), [596](../core-rewrite/model-requests/596-karafan.md). Nothing installed, downloaded or run for this triage.
+Checked 2026-12-09 against origin/main (058345ce) and release v1.5.2. Longer research: [398](../archive/core-rewrite/model-requests/398-uvr5-audio-separator.md), [596](../archive/core-rewrite/model-requests/596-karafan.md). Nothing installed, downloaded or run for this triage.
 
 | issue | verdict | effort | one line |
 |---|---|---|---|

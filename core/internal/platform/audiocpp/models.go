@@ -150,7 +150,7 @@ func (m Model) sessionOptions(backend string) map[string]any {
 	// one. The option is named after the family (src/community_models/parakeet_tdt/session.cpp;
 	// not run).
 	switch m.Family {
-	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3":
+	case "parakeet_tdt", "haas_asr", "phonon2_asr", "underdog_bark3", "fluid_speech":
 		return map[string]any{m.Family + ".offline_mode": "auto"}
 	}
 	return nil

@@ -90,6 +90,7 @@ func within(got, want float64) bool { return math.Abs(got-want) < 0.01 }
 
 func TestMagentaEngineGate(t *testing.T) {
 	m := magentaRT3
+	m.Engine = EngineUnreleased
 	for _, c := range []struct {
 		engine string
 		want   bool
@@ -100,9 +101,8 @@ func TestMagentaEngineGate(t *testing.T) {
 			t.Errorf("unreleased family on %q: runs = %v, want %v", c.engine, got, c.want)
 		}
 	}
-	// Once a release has it, the gate says that release and every later one: a version bump is
-	// all it takes (Engine is then "v0.9.9", or the entry is deleted and the generated one stands).
-	m.Engine = "v0.9.9"
+	// Once a release has it (v0.9.9 for Magenta), the gate says that release and every later one.
+	m.Engine = magentaRT3.Engine
 	for _, c := range []struct {
 		engine string
 		want   bool
@@ -122,16 +122,21 @@ func TestMagentaEngineGate(t *testing.T) {
 // cannot run, and is kept out of the server's config: a family the server does not know would
 // stop the server from starting, and with it every other model.
 func TestMagentaIsKeptOutOfTheServerOfAnEngineThatLacksIt(t *testing.T) {
-	p := New(Options{Root: mustRoot(t)})
-	m, ok := p.modelFor("audiocpp_magenta_realtime_3_base_q8_0")
+	pinned := New(Options{Root: mustRoot(t)})
+	m, ok := pinned.modelFor("audiocpp_magenta_realtime_3_base_q8_0")
 	if !ok {
 		t.Fatal("the app has no Magenta RealTime 3 model")
 	}
+	if !pinned.Runnable(m) {
+		t.Fatalf("it does not run on the pinned %s, which has the family", Version)
+	}
+	// v0.9.8 has no Magenta RealTime 3: the note says what is missing.
+	p := New(Options{Root: mustRoot(t), Engine: "v0.9.8"})
 	if p.Runnable(m) {
-		t.Fatalf("it runs on the pinned %s", Version)
+		t.Fatal("it runs on v0.9.8, which lacks the family")
 	}
 	note := p.EngineNote(m)
-	for _, want := range []string{"Magenta RealTime 3", "newer than the ones that exist", "pins audio.cpp " + Version, "Installing the files is allowed"} {
+	for _, want := range []string{"Magenta RealTime 3", "audio.cpp v0.9.9 or newer", "pins audio.cpp v0.9.8", "Installing the files is allowed"} {
 		if !strings.Contains(note, want) {
 			t.Errorf("the note %q lacks %q", note, want)
 		}
@@ -140,14 +145,15 @@ func TestMagentaIsKeptOutOfTheServerOfAnEngineThatLacksIt(t *testing.T) {
 		t.Error("a build of audio.cpp's main branch does not run it")
 	}
 
-	// Installed, on the pinned engine: not served.
+	// Installed, on an engine without the family: not served.
 	s, fm := serverFixtureFor(t, "", rt3())
+	s.Engine = "v0.9.8"
 	if got := s.platform().installedModels(context.Background()); len(got) != 0 {
 		t.Fatalf("an installed model the engine lacks is served: %v", got)
 	}
 	if _, err := s.Speak(context.Background(), SpeakRequest{Model: fm.ID, Input: "x"}); err == nil || !strings.Contains(err.Error(), "Magenta RealTime 3 Base Q8_0 needs") {
-		t.Errorf("Speak on the pinned engine: %v", err)
-	} else if !strings.Contains(err.Error(), "newer than the ones that exist") {
+		t.Errorf("Speak on v0.9.8: %v", err)
+	} else if !strings.Contains(err.Error(), "audio.cpp v0.9.9 or newer") {
 		t.Errorf("Speak does not say what is missing: %v", err)
 	}
 	// And it is on the status page with the reason, for the page to say it plainly.
@@ -155,7 +161,7 @@ func TestMagentaIsKeptOutOfTheServerOfAnEngineThatLacksIt(t *testing.T) {
 	for _, mi := range Status(context.Background(), s.root).Models {
 		if mi.ID == "magenta-realtime-3-base-q8-0" {
 			found = true
-			if mi.NeedsEngine == "" || !mi.Accompanies || mi.Task != "music" || mi.Family != "magenta_realtime_3" {
+			if mi.NeedsEngine != "" || !mi.Accompanies || mi.Task != "music" || mi.Family != "magenta_realtime_3" {
 				t.Errorf("status of the model: %+v", mi)
 			}
 		}
@@ -299,7 +305,7 @@ func TestTheSpeechRouteTakesATrackForMagentaOnly(t *testing.T) {
 // both were written by hand from one listing, and a wrong hash would fail the install.
 func TestMagentaAppModelMatchesWhatTheInstallPlatformPins(t *testing.T) {
 	m := magentaRT3
-	if m.Package != "audiocpp_magenta_realtime_3_base_q8_0" || m.Task != "music" || !m.accompanies() || m.Engine != EngineUnreleased {
+	if m.Package != "audiocpp_magenta_realtime_3_base_q8_0" || m.Task != "music" || !m.accompanies() || m.Engine != "v0.9.9" {
 		t.Fatalf("model: %+v", m)
 	}
 	f := m.Files[0]

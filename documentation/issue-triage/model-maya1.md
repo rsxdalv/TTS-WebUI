@@ -19,7 +19,7 @@ Model: Apache-2.0 (SNAC codec MIT), English only, no voice cloning, 24 kHz. Weig
 
 Upstream is active: [maya2-native](https://huggingface.co/maya-research/maya2-native) (Apache-2.0, streaming Indic + English, October 2026) is newer. Its audio.cpp support was not checked.
 
-`documentation/core-rewrite/model-requests/615-maya1.md` and its README still say Maya1 was never run; the validation report supersedes that.
+`documentation/archive/core-rewrite/model-requests/615-maya1.md` and its README still say Maya1 was never run; the validation report supersedes that.
 
 Draft reply:
 

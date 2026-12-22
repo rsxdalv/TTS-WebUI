@@ -22,4 +22,4 @@ Checked by reading code only. Dia was not installed or run.
 > Closing as fixed. Since v1.5.0, DIA installs into its own virtual environment, so installing it no longer changes the PyTorch or xformers used by Chatterbox and other models. If an older install is still showing the `_C_flashattention` DLL error, either do a fresh install of the latest release, or run `pip uninstall xformers` inside the app's own environment (not the system Python). Please reopen if it still happens on a current version.
 
 ## Noticed, outside this issue
-- The extension still loads the older `nari-labs/Dia-1.6B` and its metadata still says `extension_dia` (already in `documentation/core-rewrite/ABOUT-FINDINGS.md:53,61`).
+- The extension still loads the older `nari-labs/Dia-1.6B` and its metadata still says `extension_dia` (already in `documentation/archive/core-rewrite/ABOUT-FINDINGS.md:53,61`).

@@ -313,7 +313,7 @@ func languageFor(family, v string) string {
 	}
 	if strings.EqualFold(v, "auto") {
 		switch family {
-		case "canary_asr", "cohere_asr", "hviske_asr", "granite5asr", "granite_speech5", "whistle_asr", "vibevoice_asr", "vibevoice_asr_streaming":
+		case "canary_asr", "cohere_asr", "cohere_asr2", "hviske_asr", "granite5asr", "granite_speech5", "whistle_asr", "vibevoice_asr", "vibevoice_asr_streaming":
 			return "" // they have no "auto": leaving it out is their own default
 		case "qwen3_asr", "confucius4_r2t2":
 			return "Auto"

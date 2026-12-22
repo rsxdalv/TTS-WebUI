@@ -1,3 +1,4 @@
+// Copied in examples/ext-page-mms-react/page.tsx (a page cannot import it); src/ext-pages/mms.test.ts checks they match.
 export const MMS_LANGUAGE_DATA = [
   ["Abidji", "abi"],
   ["Achinese", "ace"],

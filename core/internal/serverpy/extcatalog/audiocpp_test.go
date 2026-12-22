@@ -95,7 +95,7 @@ func TestAudioModelInstallInstallsThePlatformFirstWithTheChosenBuild(t *testing.
 
 func TestAudioInstallRefusesABadRowAndARowThatIsNotUsed(t *testing.T) {
 	s, _, p := audioStore(t, false)
-	if code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"audiocpp_fake","audiocpp_row":"cuda"}`, "tok"); code != 400 || !strings.Contains(body, "cpu, vulkan") {
+	if code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"audiocpp_fake","audiocpp_row":"rocm"}`, "tok"); code != 400 || !strings.Contains(body, "cpu, vulkan, cuda") {
 		t.Errorf("bad row: %d %s", code, body)
 	}
 	if _, err := os.Stat(p.Dir()); err == nil {
@@ -224,12 +224,12 @@ func TestGeneratedAudioModelsGetCardsWithoutAnExtensionsJSONEntry(t *testing.T) 
 	}
 }
 
-// Magenta RealTime 3 is in no audio.cpp release: its card says so before the person downloads 3.6 GB, still
-// lets them install it (a later engine finds it ready), and describes what it does, not "a text prompt".
+// Magenta RealTime 3 needs audio.cpp v0.9.9: on an older one its card says so before the person downloads
+// 3.6 GB and still lets them install it. It describes what it does, not "a text prompt".
 func TestMagentaCardSaysItCannotRunOnThePinnedEngine(t *testing.T) {
 	s, root, _ := audioStore(t, false)
 	pr, _ := paths.New(root)
-	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64"})
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64", Engine: "v0.9.8"})
 	var card *Obj
 	for _, e := range s.Interface() {
 		if e.Str("package_name") == "audiocpp_magenta_realtime_3_base_q8_0" {
@@ -240,7 +240,7 @@ func TestMagentaCardSaysItCannotRunOnThePinnedEngine(t *testing.T) {
 		t.Fatal("no card for Magenta RealTime 3")
 	}
 	d := card.Str("description")
-	for _, want := range []string{"Plays along with a recording", "Cannot run yet", "newer than the ones that exist", "3428 MB", "CC-BY-4.0"} {
+	for _, want := range []string{"Plays along with a recording", "Cannot run yet", "audio.cpp v0.9.9 or newer", "3428 MB", "CC-BY-4.0"} {
 		if !strings.Contains(d, want) {
 			t.Errorf("description %q lacks %q", d, want)
 		}
@@ -248,11 +248,28 @@ func TestMagentaCardSaysItCannotRunOnThePinnedEngine(t *testing.T) {
 	if strings.Contains(d, "from a text prompt") {
 		t.Errorf("the card describes it as a prompt-only music model: %q", d)
 	}
-	// An engine that has the family: no warning.
-	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64", Engine: audiocpp.EngineMain})
+	// The pinned engine has the family: no warning.
+	s.opts.AudioCpp = audiocpp.New(audiocpp.Options{Root: pr, GOOS: "windows", GOARCH: "amd64"})
 	for _, e := range s.Interface() {
 		if e.Str("package_name") == "audiocpp_magenta_realtime_3_base_q8_0" && strings.Contains(e.Str("description"), "Cannot run yet") {
 			t.Errorf("the card still says it cannot run on a build that has it: %q", e.Str("description"))
 		}
+	}
+}
+
+// An install that names no build (an update, a repair) keeps the one that is there.
+func TestAudioReinstallWithoutARowKeepsTheInstalledBuild(t *testing.T) {
+	s, _, p := audioStore(t, false)
+	if code, out, raw := stream(t, s, `install {"package_name":"audiocpp_fake","audiocpp_row":"vulkan"}`); code != 200 || !out.ok {
+		t.Fatalf("install: %d %s", code, raw)
+	}
+	if err := os.Remove(p.ServerPath()); err != nil {
+		t.Fatal(err)
+	}
+	if code, out, raw := stream(t, s, `install {"package_name":"audiocpp"}`); code != 200 || !out.ok {
+		t.Fatalf("reinstall: %d %s", code, raw)
+	}
+	if row := p.RowName(); row != "vulkan" {
+		t.Errorf("row = %q, want the installed vulkan", row)
 	}
 }

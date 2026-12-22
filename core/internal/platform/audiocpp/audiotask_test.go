@@ -16,7 +16,7 @@ import (
 )
 
 func vcModel() Model {
-	return Model{Package: "audiocpp_fakevc", ID: "fakevc", Dir: "fakevc", GGUF: "m.gguf", Family: "seed_vc", Task: "vc", Mode: "offline",
+	return Model{Package: "audiocpp_fakevc", ID: "fakevc", Dir: "fakevc", GGUF: "m.gguf", Family: "meanvc2", Task: "vc", Mode: "offline",
 		ReferenceText: "optional",
 		Files:         []File{{"m.gguf", "https://x/m.gguf", strings.Repeat("a", 64), 3}},
 		Options: []Option{

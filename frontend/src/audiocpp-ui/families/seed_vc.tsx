@@ -118,9 +118,7 @@ const Singing = ({ run }: { run: Run }) => {
       options={
         <>
           <div className="rounded-md border border-amber-300 p-3 text-sm text-amber-700">
-            Not checked: upstream runs singing conversion (<code>v1_svc</code>) as the task <code>svc</code>, while this
-            app runs Seed-VC as <code>vc</code> and only asks for the route. The server may refuse it or take another
-            route, so listen before you rely on it.
+            Only run with a spoken clip so far, not with singing: listen before you rely on it.
           </div>
           <Panel title="Pitch">
             <PitchTracking run={run} />

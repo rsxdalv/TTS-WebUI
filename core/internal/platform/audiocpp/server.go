@@ -69,6 +69,8 @@ type Server struct {
 	port   int
 	models string // the sorted ids the running config holds
 	espeak string // the eSpeak folder the running server was started with, "" for none
+	// routes is the route each Seed-VC entry of the running server last loaded (seedvc.go).
+	routes map[string]string
 	// gen is the running generation, nil when there is none.
 	gen *generation
 	// rates are the sample rates read from a first clip, by model id.
@@ -208,6 +210,11 @@ func (p *Platform) config(models []Model, port int) ([]byte, error) {
 			mc.Preset = map[string]any{"voice_id": m.DefaultVoice}
 		}
 		ms = append(ms, mc)
+		if m.Family == seedVCFamily {
+			singing := mc
+			singing.ID, singing.Task = m.singingID(), "svc"
+			ms = append(ms, singing)
+		}
 		if m.AlsoASR {
 			mc.ID, mc.Task, mc.Mode, mc.Preset = m.asrID(), "asr", "offline", nil
 			ms = append(ms, mc)
@@ -307,7 +314,7 @@ func (s *Server) ensure(ctx context.Context) (string, error) {
 			return "", fmt.Errorf("the audio.cpp server did not answer within %s: %s", wait, tail(proc.Lines(), 4))
 		}
 	}
-	s.proc, s.port, s.models, s.espeak = proc, port, key, espeak
+	s.proc, s.port, s.models, s.espeak, s.routes = proc, port, key, espeak, nil
 	return base, nil
 }
 

@@ -907,7 +907,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "extensions.builtin.extension_model_downloader",
@@ -963,7 +964,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.bark_voice_clone",
@@ -991,7 +993,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.ebook2audiobook",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.epub2tts",
@@ -1005,7 +1008,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.epub2tts",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.audiobook_generator",
@@ -1019,7 +1023,8 @@
                 "license": "MIT",
                 "website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
                 "extension_website": "https://github.com/rsxdalv/tts_webui_extension.audiobook_generator",
-                "extension_platform_version": "0.0.1"
+                "extension_platform_version": "0.0.1",
+                "hidden": true
             },
             {
                 "package_name": "tts_webui_extension.cuda_toolkit",

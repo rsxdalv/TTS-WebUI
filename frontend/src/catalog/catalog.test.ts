@@ -123,6 +123,17 @@ describe("categories, built-ins and search", () => {
   });
 });
 
+describe("hidden entries", () => {
+  const h = parseCatalog({
+    tabsInGroups: { tools: [entry("a.tool"), entry("a.gone", { hidden: true })] },
+  });
+  it("are left out of the lists, the counts and the search, but found by package name", () => {
+    expect(allExtensions(h, false).map((e) => e.package_name)).toEqual(["a.tool"]);
+    expect(categoryCounts(h, false).all).toBe(1);
+    expect(findExtension(h, "a.gone")?.hidden).toBe(true);
+  });
+});
+
 describe("address parameters", () => {
   it("reads search, category, browse and extension", () => {
     expect(parseParams("?search=bark&category=tools&extension=a.tool")).toEqual({
@@ -226,6 +237,21 @@ describe("the downloaded catalog", () => {
   it("keeps the broken list apart", () => {
     expect(broken.broken.length).toBeGreaterThan(0);
     expect(allExtensions(broken, false)).toEqual([]);
+  });
+  it("hides the entries whose repositories are gone, and keeps them in the data", () => {
+    const gone = [
+      "extensions.builtin.extension_huggingface_cache_manager",
+      "tts_webui_extension.rvc_training",
+      "tts_webui_extension.ebook2audiobook",
+      "tts_webui_extension.epub2tts",
+      "tts_webui_extension.audiobook_generator",
+    ];
+    const listed = allExtensions(c, false).map((e) => e.package_name);
+    for (const pkg of gone) {
+      expect(listed).not.toContain(pkg);
+      expect(findExtension(c, pkg)?.hidden).toBe(true);
+    }
+    expect(listed).toContain("tts_webui_extension.tangoflux");
   });
   it("finds Chatterbox by search", () => {
     expect(searchExtensions(allExtensions(c, true), "chatterbox").length).toBeGreaterThan(0);

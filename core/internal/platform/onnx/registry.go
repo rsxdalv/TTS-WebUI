@@ -107,6 +107,8 @@ type Result struct {
 	Segments []Segment
 	Labels   []Label
 	Files    []string
+	// Midi is the path of a MIDI file the program wrote, "" = none.
+	Midi string
 }
 
 // Kind is what the platform knows about one model family.
@@ -130,6 +132,9 @@ type Kind struct {
 
 	// Program is the runtime program, "sherpa-onnx-offline" (no .exe).
 	Program string
+	// Self says Program is a subcommand of this executable, not a file of the engine;
+	// it gets the engine's ONNX Runtime library as --runtime.
+	Self bool
 	// Engines the kind runs on, best first; empty = RuntimeVersion. Only versions
 	// somebody ran it on.
 	Engines []string
@@ -157,8 +162,10 @@ type Kind struct {
 	// Parse reads the program's output lines (stdout and stderr together). Nil for
 	// speech and process kinds, whose result is the files written to OutDir.
 	Parse func(output []string, in RunInput) (Result, error)
-	// Options are the names a request may put in "options".
-	Options []string
+	// Options are the names a request may put in "options"; CheckOptions, when set,
+	// refuses their values before the run.
+	Options      []string
+	CheckOptions func(options map[string]string) error
 
 	// Speech only. Voices is the speaker count of a model installed from the
 	// catalog (0 = not known: the page takes a number). SpeedFlag takes a length

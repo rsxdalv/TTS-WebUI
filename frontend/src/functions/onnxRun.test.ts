@@ -29,6 +29,13 @@ describe("onnx run", () => {
     expect(onnxOptionFields({ ...nemo, package: "onnx:sherpa-onnx-nemo-canary-180m" })).toHaveLength(2);
   });
 
+  it("has a number field for each Basic Pitch option", () => {
+    const options = ["onset_threshold", "frame_threshold", "minimum_note_length", "minimum_frequency", "maximum_frequency"];
+    const fields = onnxOptionFields({ kind: "basic-pitch", package: "tts_webui_onnx.basic_pitch", options });
+    expect(fields.map((f) => [f.name, f.type])).toEqual(options.map((o) => [o, "number"]));
+    expect(fields.every((f) => f.label !== f.name)).toBe(true);
+  });
+
   it("links an installed model to the page of its shape", () => {
     expect(onnxModelHref({ package: "onnx:piper" } as OnnxEngine)).toBe("/onnx/onnx%3Apiper");
     expect(onnxModelHref({ package: "onnx:vad", shape: "analyze" } as OnnxEngine)).toBe("/onnx-analyze?model=onnx%3Avad");

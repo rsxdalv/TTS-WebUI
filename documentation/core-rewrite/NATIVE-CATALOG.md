@@ -21,6 +21,9 @@ Stages: 1. the data is in the source (done, below). 2. the three pieces (done 20
 | `extensions.external.json` | 6637 | `tabsInGroups` the catalog's own additions; the web catalog merges it over the base |
 | `extensions.broken.json` | 833 | `tabsInGroups.broken`: entries known not to work (not shown by the web catalog) |
 
+An entry with `"hidden": true` stays in the data but the page does not list, count or search it; `findExtension` still
+finds it by package name. It is used for entries whose repository no longer exists.
+
 Entry shape (the catalog's `lib/types.ts`): `package_name, name, requirements, description, extension_type
 ("interface"|"decorator"), extension_class, author, extension_author, license, website, extension_website,
 extension_platform_version`, optional `recommended`, `featured`, `proxy` (`"native"` = own venv).

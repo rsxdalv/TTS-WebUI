@@ -17,6 +17,15 @@ const RoleEmbedding = "Embedding"
 // "0.318 -- 6.865 speaker_00"
 var diarizationLineRe = regexp.MustCompile(`(\d+(?:\.\d+)?)\s+--\s+(\d+(?:\.\d+)?)\s+(speaker_\d+)\b`)
 
+// refuseNemotronDiarization: Nemotron 3 Diarization is a streaming model of its own, not a
+// pyannote segmentation; its support came after sherpa-onnx v2.0.4.
+func refuseNemotronDiarization(e modelcatalog.Entry) string {
+	if strings.Contains(e.Name, "nemotron") {
+		return "Nemotron 3 Diarization needs a newer sherpa-onnx than " + runtimeV204 + ": support is not in a release yet"
+	}
+	return ""
+}
+
 // diarization: who spoke when, with a pyannote-style segmentation model (the
 // speaker-segmentation-models release: pyannote 3.0 and the two Reverb builds)
 // and a speaker embedding model installed beside it. Each speaker turn is a
@@ -29,6 +38,7 @@ func init() {
 		Match: func(e modelcatalog.Entry) bool {
 			return strings.Contains(e.Name, "pyannote-segmentation") || strings.Contains(e.Name, "diarization")
 		},
+		Refuse:      refuseNemotronDiarization,
 		Program:     "sherpa-onnx-offline-speaker-diarization",
 		ThreadsFlag: "--segmentation.num-threads",
 		InputRate:   16000,

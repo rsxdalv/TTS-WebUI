@@ -5,7 +5,12 @@ package react_ui_backend
 // file is the HTTP side:
 //
 //	GET  /api/go-data/hf-cache/scan    -> {headers, rows, cache_dir, exists, size_on_disk, size_on_disk_str, warnings}
+//	GET  /api/go-data/hf-cache/downloading -> {downloading, bytes, files: [{repo, bytes, modified}]}
 //	POST /api/go-data/hf-cache/delete  -> {deleted, not_found, expected_freed_size, expected_freed_size_str, removed, errors}
+//
+// downloading is what the generate pages poll: the *.incomplete blobs written to in
+// the last hfDownloadWindow, i.e. a first-use download in progress (any engine, any
+// process, as long as it uses this cache). It reads names and sizes, nothing else.
 //
 // scan answers the same {headers, rows} the Gradio endpoint scan_huggingface_cache_api
 // answered (the keys of scan_cache.get_rows_json), plus what the page can show.
@@ -35,7 +40,7 @@ import (
 func init() {
 	RegisterClaim(Claim{
 		Switch:    "go-hf-cache",
-		Patterns:  []string{"GET /api/go-data/hf-cache/scan", "POST /api/go-data/hf-cache/delete"},
+		Patterns:  []string{"GET /api/go-data/hf-cache/scan", "GET /api/go-data/hf-cache/downloading", "POST /api/go-data/hf-cache/delete"},
 		LocalOnly: []string{"POST /api/go-data/hf-cache/delete"},
 		Handler:   func(d Deps) http.Handler { return newHFCache(d.Root, appEnvironment) },
 	})
@@ -52,6 +57,9 @@ func appEnvironment(root string) []string {
 }
 
 const maxHFCacheSelectors = 500
+
+// hfDownloadWindow: a download that writes to its .incomplete file less often than this counts as stopped.
+const hfDownloadWindow = 20 * time.Second
 
 func newHFCache(root string, environment func(root string) []string) http.Handler {
 	var mu sync.Mutex // a delete does not run beside another delete or a scan
@@ -74,6 +82,15 @@ func newHFCache(root string, environment func(root string) []string) http.Handle
 			"size_on_disk_str": hfcache.FormatSize(info.SizeOnDisk),
 			"warnings":         info.Warnings,
 		})
+	}
+
+	downloading := func(w http.ResponseWriter, _ *http.Request) {
+		files := hfcache.Downloading(cacheDir(), time.Now(), hfDownloadWindow)
+		var total int64
+		for _, f := range files {
+			total += f.Bytes
+		}
+		writeJSONStatus(w, http.StatusOK, map[string]any{"downloading": len(files) > 0, "bytes": total, "files": files})
 	}
 
 	del := func(w http.ResponseWriter, r *http.Request) {
@@ -135,6 +152,8 @@ func newHFCache(root string, environment func(root string) []string) http.Handle
 		switch r.Method + " " + r.URL.Path {
 		case "GET /api/go-data/hf-cache/scan":
 			scan(w, r)
+		case "GET /api/go-data/hf-cache/downloading":
+			downloading(w, r)
 		case "POST /api/go-data/hf-cache/delete":
 			del(w, r)
 		default:

@@ -2,24 +2,15 @@ package launcher
 
 import "net/http"
 
-// installSteps change the install. Only one of them runs at a time (R2-3).
-var installSteps = []string{"download", "update"}
-
-// runningStep returns the install step that is running, or "".
+// runningStep returns the install step that is running, or "". The install
+// steps (download and update) change the install, so only one of them runs at a
+// time (R2-3).
 func (l *Launcher) runningStep() string {
-	for _, s := range installSteps {
-		if s == "download" {
-			if l.downloadRunning() {
-				return s
-			}
-			continue
-		}
-		if s == "update" && l.updateRunning() {
-			return s
-		}
-		if l.isStepRunning(s) {
-			return s
-		}
+	if l.downloadRunning() {
+		return "download"
+	}
+	if l.updateRunning() {
+		return "update"
 	}
 	return ""
 }

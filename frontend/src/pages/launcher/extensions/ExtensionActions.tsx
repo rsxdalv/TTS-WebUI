@@ -61,6 +61,13 @@ export function ExtensionActions({ entry: e, store, showOpen = true, className }
   );
 }
 
+/** "Vulkan (GPU) (59 MB, needs a GPU driver with Vulkan)"; sizes from 1000 MB in GB. */
+const buildLabel = (r: ExtensionsStore["audioRows"][number]) => {
+  const size = !r.approx_mb ? "" : r.approx_mb < 1000 ? `${r.approx_mb} MB` : `${(r.approx_mb / 1000).toFixed(1)} GB`;
+  const notes = [size, r.detail].filter(Boolean).join(", ");
+  return notes ? `${r.label} (${notes})` : r.label;
+};
+
 /** Which audio.cpp build an install brings; drawn only on an entry whose install brings one. */
 export function AudioCppBuildPicker({ entry: e, store }: { entry: Ext; store: ExtensionsStore }) {
   if (e.installed || !store.canManage || !store.installsAudio(e)) return null;
@@ -68,8 +75,11 @@ export function AudioCppBuildPicker({ entry: e, store }: { entry: Ext; store: Ex
     <div className="flex flex-wrap items-center gap-2 text-xs">
       <label htmlFor={`audio-row-${e.package_name}`}>audio.cpp build to install:</label>
       <select id={`audio-row-${e.package_name}`} className={cn(kit.field, "py-1 text-xs")} value={store.audioRow} onChange={(ev) => store.setAudioRow(ev.target.value)}>
-        <option value="cpu">CPU (34 MB, runs anywhere)</option>
-        <option value="vulkan">Vulkan (84 MB, needs a GPU driver with Vulkan)</option>
+        {store.audioRows.map((r) => (
+          <option key={r.name} value={r.name}>
+            {buildLabel(r)}
+          </option>
+        ))}
       </select>
     </div>
   );

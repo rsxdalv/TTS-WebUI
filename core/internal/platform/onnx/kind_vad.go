@@ -11,6 +11,15 @@ import (
 
 var vadSegmentRe = regexp.MustCompile(`^(\d+(?:\.\d+)?) -- (\d+(?:\.\d+)?)$`)
 
+// refuseFireRedVad: FireRedVAD has its own option (--fire-red-vad-model), which no
+// released sherpa-onnx has; passed as a Silero model it would not load.
+func refuseFireRedVad(e modelcatalog.Entry) string {
+	if strings.Contains(e.Name, "fire_red") {
+		return "FireRedVAD needs a newer sherpa-onnx than " + runtimeV204 + ": support is not in a release yet"
+	}
+	return ""
+}
+
 // vad: voice activity detection with Silero or TEN. The assets are bare .onnx
 // files in the asr-models release; the program prints one "start -- end" line per
 // stretch of speech.
@@ -20,6 +29,7 @@ func init() {
 		Shape:       ShapeAnalyze,
 		Releases:    []string{"asr-models"},
 		Match:       func(e modelcatalog.Entry) bool { return e.Task == modelcatalog.TaskVAD },
+		Refuse:      refuseFireRedVad,
 		Program:     "sherpa-onnx-vad",
 		ThreadsFlag: "--vad-num-threads",
 		InputRate:   16000,

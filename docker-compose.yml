@@ -9,6 +9,9 @@ services:
       # One port: the React UI is at /, engine pages are under /<package>/
       - ${BIND_HOST:-127.0.0.1}:${TTS_PORT:-7770}:7770
       - ${BIND_HOST:-127.0.0.1}:${OPENAI_API_PORT:-7778}:7778
+      # The control port: installing engines and changing server settings. Off until you turn it on (README,
+      # "Installing engines in Docker"). It has no password: keep it on 127.0.0.1, whatever BIND_HOST says.
+      # - 127.0.0.1:7999:7999
     container_name: tts-webui
     # The app runs as uid 1000 (appuser), not as root. Files that an older image created as root in
     # these folders are handed to appuser on the first start. A folder that belongs to another user

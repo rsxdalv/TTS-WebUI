@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { buildPage } from "../../packages/ui-json/bin/ui-json.mjs";
 import { makeActions, type ActionDeps } from "../schema-ui/runtime";
 import type { Page } from "../schema-ui/contract";
+import { MMS_LANGUAGE_DATA } from "../components/MMS_LANGUAGE_DATA";
 import { initialMMSParams } from "../tabs/MMSParams";
 import { prepareExtPage, type ExtPageEntry } from "./prepare";
 
@@ -64,8 +65,8 @@ describe("the MMS extension page", () => {
 
   it("offers the built-in page's languages and slider ranges", () => {
     const select = find(built.page.root, (n) => n.type === "Select" && n.props?.bind === "language");
-    expect(select.props.options.length).toBeGreaterThan(1000);
-    expect(select.props.options).toContainEqual({ value: "eng", label: "English" });
+    // the page cannot import the app's list, so it holds a copy: this is what keeps the two the same
+    expect(select.props.options).toEqual(MMS_LANGUAGE_DATA.map(([label, value]) => ({ value, label })));
     const range = (bind: string) => { const n = find(built.page.root, (x) => x.type === "Slider" && x.props?.bind === bind); return [n.props.min, n.props.max, n.props.step, n.props.decimals]; };
     expect(range("speaking_rate")).toEqual([0.1, 10, 0.1, 1]);
     expect(range("noise_scale")).toEqual([-2.5, 2.5, 0.05, 2]);

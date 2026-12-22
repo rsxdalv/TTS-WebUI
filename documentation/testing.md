@@ -31,22 +31,14 @@ CI: `.github/workflows/test-react-ui.yaml`.
 ```sh
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .[test]
+pytest                                          # tests/ and the test_*.py files under tts_webui/
 pytest tests/test_config.py                     # one file
-pytest                                          # tests/ only
+pytest tts_webui/zero_gradio/test_shim.py       # the Gradio shim that draws the engine pages
 pytest --cov=tts_webui                          # with coverage
 ```
 
-CI: `.github/workflows/tests.yaml`, which also runs `ruff format --check` and `ruff check` on `tts_webui` and `tests`.
+CI: `.github/workflows/tests.yaml`, which also runs `ruff format --check` and `ruff check` (the version pinned there).
 
-`pytest` collects `tests/` only (`testpaths` in `pyproject.toml`). The tests that sit beside the code are **not run by
-CI**; run them by hand when you change that code:
-
-```sh
-python -m unittest tts_webui.zero_gradio.test_shim          # needs numpy; some tests need gradio
-python -m unittest tts_webui.core_bridge.test_core_bridge   # needs gradio
-python -m unittest tts_webui.utils.test_split_text
-python -m unittest tts_webui.decorators.test_save_metadata  # needs numpy
-python -m unittest tts_webui.config.test_config_utils
-```
+`pytest` collects `tests/` and `tts_webui/` (`testpaths` in `pyproject.toml`): put a test in either place.
 
 Importing `tts_webui.config.config` writes a default `config.json` into the current directory if there is none.

@@ -9,8 +9,8 @@ import (
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx/modelcatalog"
 )
 
-// The kind takes exactly the three assets of the speaker-segmentation-models
-// release, and none of the embedding models next to it.
+// The kind runs exactly the three pyannote-style assets of the speaker-segmentation-models
+// release (the two Nemotron builds are listed, refused), and none of the embedding models.
 func TestDiarizationMatches(t *testing.T) {
 	var took, runnable []string
 	for _, e := range snapshotEntries(t) {
@@ -21,13 +21,13 @@ func TestDiarizationMatches(t *testing.T) {
 			}
 		}
 	}
-	slices.Sort(took)
+	slices.Sort(runnable)
 	want := []string{
 		"sherpa-onnx-pyannote-segmentation-3-0.tar.bz2",
 		"sherpa-onnx-reverb-diarization-v1.tar.bz2",
 		"sherpa-onnx-reverb-diarization-v2.tar.bz2",
 	}
-	if !slices.Equal(took, want) || len(runnable) != 3 {
+	if !slices.Equal(runnable, want) || len(took) != 5 {
 		t.Fatalf("matched %v, runnable %v", took, runnable)
 	}
 	t.Logf("diarization takes %d: %v", len(took), took)

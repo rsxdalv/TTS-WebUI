@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/httpjson"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/pausetags"
 )
 
 // Engines is what the listener asks the rest of the app about engine processes
@@ -174,7 +175,8 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 // speech serves POST /v1/audio/speech: to the engine that registered the model,
 // started on demand, and otherwise a 404. For flac, opus, pcm, mp3
 // and aac (and no streaming) the answer is made here: the engine is asked for WAV
-// and the WAV that comes back is converted (see convert.go).
+// and the WAV that comes back is converted (see convert.go). An input with
+// [pause:500] tags is spoken in stretches and joined here (pauses.go).
 func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSpeechBody))
 	if err != nil {
@@ -185,9 +187,23 @@ func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 		Model  string `json:"model"`
 		Format string `json:"response_format"`
 		Stream bool   `json:"stream"`
+		Input  any    `json:"input"`
 	}
 	if json.Unmarshal(body, &req) != nil {
-		req.Model, req.Format, req.Stream = "", "", false // not JSON: no model, so noModel refuses it
+		req.Model, req.Format, req.Stream, req.Input = "", "", false, nil // not JSON: no model, so noModel refuses it
+	}
+	input, _ := req.Input.(string)
+	if parts, tagged, err := pausetags.Split(input); tagged {
+		var doc map[string]json.RawMessage
+		switch {
+		case err != nil:
+			apiError(w, http.StatusBadRequest, "invalid_request_error", err.Error())
+		case json.Unmarshal(body, &doc) != nil:
+			apiError(w, http.StatusBadRequest, "invalid_request_error", "the request is not valid JSON")
+		default:
+			s.speechWithPauses(w, r, req.Model, req.Format, req.Stream, doc, parts)
+		}
+		return
 	}
 	if f, ok := formatToConvert(req.Format, req.Stream); ok {
 		if wavBody, ok := withWAVFormat(body); ok {

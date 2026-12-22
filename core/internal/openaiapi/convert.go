@@ -110,10 +110,19 @@ func (s *Server) speechConverted(w http.ResponseWriter, r *http.Request, model s
 		apiError(w, http.StatusBadGateway, "server_error", "the engine's answer is too large to convert")
 		return
 	}
+	c.replay(w)
+}
+
+// replay answers what was captured, as it came.
+func (c *capture) replay(w http.ResponseWriter) {
 	for k, v := range c.h {
 		w.Header()[k] = v
 	}
-	w.WriteHeader(c.code)
+	code := c.code
+	if code == 0 {
+		code = http.StatusOK
+	}
+	w.WriteHeader(code)
 	_, _ = w.Write(c.buf.Bytes())
 }
 

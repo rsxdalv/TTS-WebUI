@@ -294,6 +294,8 @@ To update an installed extension, press Check update, then Update, on its entry 
 
 Using the instructions above, you can start the built-in OpenAI compatible API, and use it with Silly Tavern or other OpenAI compatible clients.
 
+`[pause:500]` in the input adds 500 ms of silence (`[pause:1.5s]` is in seconds) with any model the API serves; see [Pause tags](./documentation/core-rewrite/OPENAI-API.md#pause-tags).
+
 ## Compatibility / Errors
 
 ### Red messages in console

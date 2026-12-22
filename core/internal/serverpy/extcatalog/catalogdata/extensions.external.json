@@ -47,7 +47,7 @@
         "package_name": "tts_webui_extension.srt_tools",
         "name": "SRT Tools",
         "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.srt_tools@main",
-        "description": "Import and parse multiple SRT files into JSON segments for later TTS batching.",
+        "description": "Turn multiple SRT subtitle files into speech, one audio file per SRT.",
         "extension_type": "interface",
         "extension_class": "tools",
         "author": "rsxdalv",

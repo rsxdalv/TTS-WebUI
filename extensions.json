@@ -1413,6 +1413,23 @@
                 "proxy": "native"
             },
             {
+                "package_name": "tts_webui_extension.rvc_training",
+                "name": "RVC Training",
+                "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc@main#subdirectory=training",
+                "description": "Train an RVC voice from your own recordings (runs Applio)",
+                "extension_type": "interface",
+                "extension_class": "tools",
+                "author": "AI Hispano (Applio)",
+                "extension_author": "rsxdalv",
+                "license": "MIT",
+                "website": "https://github.com/IAHispano/Applio",
+                "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc/tree/main/training",
+                "extension_platform_version": "0.0.1",
+                "proxy": "native",
+                "python": "3.12",
+                "ui_stage": "classic"
+            },
+            {
                 "package_name": "extensions.builtin.extension_huggingface_cache_manager",
                 "name": "Huggingface Cache Manager",
                 "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.huggingface_cache_manager@main",
@@ -1625,22 +1642,6 @@
         ]
     },
     "planned": [
-        {
-            "package_name": "tts_webui_extension.rvc_training",
-            "name": "RVC Training",
-            "tags": ["planned"],
-            "requirements": "git+https://github.com/rsxdalv/tts_webui_extension.rvc_training@main",
-            "description": "RVC Training",
-            "extension_type": "interface",
-            "extension_class": "tools",
-            "author": "rsxdalv",
-            "extension_author": "rsxdalv",
-            "license": "MIT",
-            "website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-            "extension_website": "https://github.com/rsxdalv/tts_webui_extension.rvc_training",
-            "extension_platform_version": "0.0.1",
-            "note": "The extension repository does not exist yet."
-        },
         {
             "package_name": "tts_webui_extension.ebook2audiobook",
             "name": "Ebook2Audiobook",

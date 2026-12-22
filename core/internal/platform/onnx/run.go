@@ -53,6 +53,7 @@ type Output struct {
 	Segments []Segment
 	Labels   []Label
 	Files    []OutputFile // speech and process; the first is the main one
+	Midi     []byte       // a MIDI file, for kinds that write one
 	// Input is the input clip as the program got it, and Seconds its length
 	// (audio shapes).
 	Input   []byte
@@ -103,6 +104,11 @@ func (p *Platform) check(r Request) (Model, Kind, error) {
 		}
 		if !utf8.ValidString(v) || strings.ContainsRune(v, 0) || len(v) > MaxText {
 			return m, k, invalidf("option %q is not usable text", name)
+		}
+	}
+	if k.CheckOptions != nil {
+		if err := k.CheckOptions(r.Options); err != nil {
+			return m, k, invalidf("%v", err)
 		}
 	}
 	switch {
@@ -254,6 +260,11 @@ func (p *Platform) Run(ctx context.Context, r Request) (Output, error) {
 	}
 	out := Output{Model: m, Shape: k.Shape, Text: res.Text, Segments: res.Segments, Labels: res.Labels, Input: input, Seconds: in.Seconds,
 		RunSeconds: stats.Wall.Seconds(), PeakMemMB: float64(stats.PeakMemKB) / 1024}
+	if res.Midi != "" {
+		if out.Midi, err = os.ReadFile(res.Midi); err != nil {
+			return Output{}, fmt.Errorf("the onnx runtime wrote no MIDI file: %s", trimTail(lines, 3))
+		}
+	}
 	if k.Shape == ShapeSpeech || k.Shape == ShapeProcess {
 		files := res.Files
 		if len(files) == 0 {

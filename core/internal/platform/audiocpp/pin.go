@@ -4,7 +4,7 @@ import "fmt"
 
 // Version is the audio.cpp release this platform installs. It is pinned: a newer
 // release is a reviewed change of this file, never "latest".
-const Version = "v0.9.6"
+const Version = "v0.9.9"
 
 // The builds are rows, like the torch rows of the uv platform: the user picks one
 // when the platform is installed. CPU runs anywhere; Vulkan needs a GPU driver
@@ -17,8 +17,8 @@ const (
 
 // Rows lists the rows with what each costs to download (the zip's size, MB).
 var Rows = []Row{
-	{Name: RowCPU, Label: "CPU", ApproxMB: 34, Detail: "runs on any machine"},
-	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 84, Detail: "needs a GPU driver with Vulkan"},
+	{Name: RowCPU, Label: "CPU", ApproxMB: 42, Detail: "runs on any machine"},
+	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 59, Detail: "needs a GPU driver with Vulkan"},
 }
 
 // Row is one build of the audio.cpp server.
@@ -48,14 +48,19 @@ type Archive struct {
 	Size   int64
 }
 
-// The digests are the `digest` fields of the assets of release v0.9.6
-// (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.6), read on
-// 2026-11-25; the CPU zip was also downloaded and hashed to the same value. Only
-// the Windows x64 builds are pinned: the Linux and macOS ones were not run, and a
+// The digests are the `digest` fields of the assets of release v0.9.9
+// (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.9), read on
+// 2026-12-22. Both zips were also downloaded, hashed to the same values and run on a CPU
+// without AVX-512, the Vulkan one on a GTX 1070. The older digests are in git history.
+//
+// These are the "-portable" builds, which pick the CPU instructions at run time. The plain
+// ones are built for the CPU of the release runner: the v0.9.9 CPU server executes AVX-512
+// and dies with an illegal instruction on a CPU without it (seen on a real run).
+// Only the Windows x64 builds are pinned: the Linux and macOS ones were not run, and a
 // pin nobody ran is not offered. CUDA, ROCm and Windows arm64 are not pinned either.
 var archives = map[string]Archive{
-	"windows/amd64/cpu":    {release("windows-x64-cpu.zip"), "9f4d9956400e9510b0ca48ce4fe576c887673ad6f6feeadc82ee679f27d794f7", 35341052},
-	"windows/amd64/vulkan": {release("windows-x64-vulkan.zip"), "94c6e1df6d98176eb5f0e3ad6c16e419f548bce3c65ccd8da97abf4c3966a7aa", 87148788},
+	"windows/amd64/cpu":    {release("windows-x64-cpu-portable.zip"), "ff5bd6f59d5ab11b765f0b1253df74da63b4edf153845d68064ddfa2decc410f", 42075187},
+	"windows/amd64/vulkan": {release("windows-x64-vulkan-portable.zip"), "99e8a05111441e504b9c3df7a4f8c4a3d79abc3fd2c4ea14e50d09e11718295f", 59411087},
 }
 
 func release(asset string) string {

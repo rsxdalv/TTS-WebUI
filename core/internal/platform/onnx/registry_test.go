@@ -2,6 +2,7 @@ package onnx
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/onnx/modelcatalog"
@@ -23,6 +24,35 @@ func snapshotEntries(t *testing.T) []modelcatalog.Entry {
 		}
 	}
 	return out
+}
+
+// Assets whose family no released sherpa-onnx can load yet are listed with the reason,
+// not offered; their older siblings still run.
+func TestFamiliesAfterTheLastReleaseAreRefused(t *testing.T) {
+	refused := map[string]bool{"fire_red_vad": false, "nemotron-3-diarization": false, "cohere-transcribe-2.": false}
+	for _, e := range snapshotEntries(t) {
+		for part := range refused {
+			if !strings.Contains(e.Name, part) {
+				continue
+			}
+			refused[part] = true
+			if n := NeedForEntry(e); n.Runnable || !strings.Contains(n.Reason, "not in a release yet") {
+				t.Errorf("%s: %+v", e.Name, n)
+			}
+		}
+		for _, older := range []string{"silero_vad.onnx", "cohere-transcribe-14-lang", "pyannote-segmentation-3-0"} {
+			if strings.Contains(e.Name, older) && !strings.Contains(e.Name, "-fp16") {
+				if n := NeedForEntry(e); !n.Runnable {
+					t.Errorf("%s no longer runs: %s", e.Name, n.Reason)
+				}
+			}
+		}
+	}
+	for part, seen := range refused {
+		if !seen {
+			t.Errorf("the committed lists have no %s", part)
+		}
+	}
 }
 
 // No asset may belong to two kinds: which one ran it would depend on their names.

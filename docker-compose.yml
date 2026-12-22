@@ -18,6 +18,13 @@ services:
       - ./outputs:/app/tts-webui/outputs
       - ./favorites:/app/tts-webui/favorites
       # - ./voices:/app/tts-webui/voices
+      # Keep what you install and download when the container is recreated (an image update). Uncomment these and
+      # the volumes: block at the end of this file. They take a lot of disk space. config.json, .env and .env.user
+      # are already kept, in ./data/config.
+      # - engines:/app/tts-webui/.venvs
+      # - platforms:/app/tts-webui/platforms
+      # - python-user:/home/appuser/.local   # extensions without their own environment (the OpenAI API)
+      # - model-cache:/home/appuser/.cache   # downloaded models
     environment:
       # The React UI is served on the public port, and its Host check accepts only this machine's own addresses
       # unless LAN mode is on (D17, D20). It is on here, with these names: add the name or address you open the UI
@@ -41,3 +48,9 @@ services:
 
   # SQLite is used as the database - no separate container needed
   # Database files are stored in ./data/sqlite/
+
+# volumes:
+#   engines:
+#   platforms:
+#   python-user:
+#   model-cache:

@@ -173,6 +173,15 @@ The container will take some time to generate the first output while models are 
 docker logs tts-webui
 ```
 
+#### Updating, and what is kept
+
+```
+docker compose pull
+docker compose up -d
+```
+
+This recreates the container. `data/` (with `config.json`, `.env` and `.env.user` in `data/config/`), `outputs/` and `favorites/` are folders on your machine and stay. Installed engines, installed extensions and the Hugging Face download cache are inside the container and are removed with it, unless you uncomment the named volumes in `docker-compose.yml`.
+
 #### Building the image yourself
 If you wish to build your own docker container, you can use the included Dockerfile:
 

@@ -1,14 +1,20 @@
 import pytest
 from fixtures import CHAPTERS, make_docx
-
 from tts_webui_extension.audiobook.books import BookError, load_book
 from tts_webui_extension.audiobook.books.structure import is_heading
 
 
 @pytest.mark.parametrize(
     "line",
-    ["Chapter 1", "CHAPTER IV.", "Chapter Twenty-One: The End", "Part two",
-     "Prologue", "Epilogue - After", "Chapter 3 The Road"],
+    [
+        "Chapter 1",
+        "CHAPTER IV.",
+        "Chapter Twenty-One: The End",
+        "Part two",
+        "Prologue",
+        "Epilogue - After",
+        "Chapter 3 The Road",
+    ],
 )
 def test_headings(line):
     assert is_heading(line)
@@ -16,15 +22,30 @@ def test_headings(line):
 
 @pytest.mark.parametrize(
     "line",
-    ["Chapter 2 of the report says so.", "Part of the problem", "Introductions were made.",
-     "Book a table", "I", "He left."],
+    [
+        "Chapter 2 of the report says so.",
+        "Part of the problem",
+        "Introductions were made.",
+        "Book a table",
+        "I",
+        "He left.",
+    ],
 )
 def test_prose_is_not_a_heading(line):
     assert not is_heading(line)
 
 
 def novel():
-    out = ["The Island Year", "", "Contents", "", "Chapter 1", "Chapter 2", "Chapter 3", ""]
+    out = [
+        "The Island Year",
+        "",
+        "Contents",
+        "",
+        "Chapter 1",
+        "Chapter 2",
+        "Chapter 3",
+        "",
+    ]
     for number, (_, paragraphs) in enumerate(CHAPTERS, 1):
         out += [f"Chapter {number}", ""]
         for paragraph in paragraphs:
@@ -46,7 +67,10 @@ def test_text_chapters_and_wrapped_lines(tmp_path):
     book = load_book(path)
 
     assert [c.title for c in book.chapters] == [
-        "Front matter", "Chapter 1", "Chapter 2", "Chapter 3",
+        "Front matter",
+        "Chapter 1",
+        "Chapter 2",
+        "Chapter 3",
     ]
     assert book.chapters[1].paragraphs == ["Chapter 1", *CHAPTERS[0][1]]
     assert [c.selected for c in book.chapters] == [True, True, True, True]
@@ -58,7 +82,9 @@ def test_a_windows_1252_file(tmp_path):
 
     book = load_book(path)
 
-    assert book.chapters[0].paragraphs == ["The café was “closed” for the winter – again."]
+    assert book.chapters[0].paragraphs == [
+        "The café was “closed” for the winter – again."
+    ]
 
 
 def test_text_without_headings_is_split_into_parts(tmp_path):
@@ -73,7 +99,9 @@ def test_text_without_headings_is_split_into_parts(tmp_path):
 
 def test_markdown(tmp_path):
     path = tmp_path / "a.md"
-    path.write_text("# First\n\nSome words in the first.\n\n# Second\nSome more words here.\n")
+    path.write_text(
+        "# First\n\nSome words in the first.\n\n# Second\nSome more words here.\n"
+    )
 
     assert [c.title for c in load_book(path).chapters] == ["First", "Second"]
 

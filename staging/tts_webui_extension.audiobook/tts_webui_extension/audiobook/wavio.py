@@ -51,8 +51,13 @@ def _to_int16(raw: bytes, kind: int, bits: int) -> bytes:
             "h",
             # NaN fails both comparisons and becomes silence.
             (
-                int(x * 32767) if -1.0 <= x <= 1.0 else
-                32767 if x > 1.0 else -32767 if x < -1.0 else 0
+                int(x * 32767)
+                if -1.0 <= x <= 1.0
+                else 32767
+                if x > 1.0
+                else -32767
+                if x < -1.0
+                else 0
                 for x in source
             ),
         )
@@ -83,7 +88,9 @@ def parse_wav(blob: bytes) -> Audio:
         if chunk == b"fmt ":
             if size < 16 or start + 16 > len(blob):
                 raise WavError("broken WAV format block")
-            kind, channels, rate, _, _, bits = struct.unpack_from("<HHIIHH", blob, start)
+            kind, channels, rate, _, _, bits = struct.unpack_from(
+                "<HHIIHH", blob, start
+            )
             if kind == _EXTENSIBLE and size >= 40:
                 (kind,) = struct.unpack_from("<H", blob, start + 24)
             fmt = (kind, channels, rate, bits)

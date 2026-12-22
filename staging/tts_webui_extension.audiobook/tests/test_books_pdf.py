@@ -1,6 +1,5 @@
 import pytest
 from fixtures import make_pdf
-
 from tts_webui_extension.audiobook.books import BookError, load_book
 from tts_webui_extension.audiobook.books.pdf import lines_to_paragraphs
 
@@ -54,7 +53,10 @@ def test_headings_are_used_when_there_are_no_bookmarks(tmp_path):
 
 
 def test_plain_pages_are_split_into_ranges(tmp_path):
-    text = [[f"This is the only sentence on page number {i}, more or less."] for i in range(1, 13)]
+    text = [
+        [f"This is the only sentence on page number {i}, more or less."]
+        for i in range(1, 13)
+    ]
 
     book = load_book(make_pdf(tmp_path / "b.pdf", text))
 

@@ -10,9 +10,7 @@ _ABBREVIATIONS = frozenset(
 )
 # A sentence ends at a terminator with any closing quotes, followed by space, or
 # directly at a CJK terminator, which is not followed by one.
-_BOUNDARY = re.compile(
-    r"(?:[.!?…।؟]+[\"'”’)\]»]*(?=\s))|(?:[。！？]+[\"'”’)\]」』»]*)"
-)
+_BOUNDARY = re.compile(r"(?:[.!?…।؟]+[\"'”’)\]»]*(?=\s))|(?:[。！？]+[\"'”’)\]」』»]*)")
 
 
 def _is_abbreviation(before: str) -> bool:

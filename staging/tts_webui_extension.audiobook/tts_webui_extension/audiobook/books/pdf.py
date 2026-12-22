@@ -164,7 +164,9 @@ def _starts_from_outline(
         for i, line in enumerate(pages[page]):
             found = comparable(line)
             # The printed heading may be only the start of the bookmark's title.
-            if found and (found == wanted or (len(found) > 5 and wanted.startswith(found))):
+            if found and (
+                found == wanted or (len(found) > 5 and wanted.startswith(found))
+            ):
                 index = offsets[page] + i
                 break
         starts.setdefault(index, title)

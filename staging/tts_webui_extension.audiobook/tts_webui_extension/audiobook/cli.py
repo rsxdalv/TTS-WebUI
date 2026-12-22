@@ -1,8 +1,8 @@
 """The same jobs from a command line, without the web page.
 
-    tts-webui-audiobook chapters book.epub
-    tts-webui-audiobook make book.epub --model kokoro --voice af_heart
-    tts-webui-audiobook resume "outputs/audiobooks/Book-0123456789"
+tts-webui-audiobook chapters book.epub
+tts-webui-audiobook make book.epub --model kokoro --voice af_heart
+tts-webui-audiobook resume "outputs/audiobooks/Book-0123456789"
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from .wavio import WavError
 
 
 def parse_selection(text: str, count: int) -> list[int]:
-    """"1,3-5" (counted from 1) as indexes."""
+    """ "1,3-5" (counted from 1) as indexes."""
     indexes: set[int] = set()
     for part in text.split(","):
         part = part.strip()
@@ -42,8 +42,11 @@ def _print_progress(progress: Progress) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="tts-webui-audiobook", description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="tts-webui-audiobook",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
 
     listing = commands.add_parser("chapters", help="show what a book contains")
@@ -67,8 +70,11 @@ def _parser() -> argparse.ArgumentParser:
     for command in (make, resume):
         command.add_argument("--url", default="", help="speech API address")
         command.add_argument("--api-key", default="")
-        command.add_argument("--delete-chunks", action="store_true",
-                             help="delete the chunk audio when finished")
+        command.add_argument(
+            "--delete-chunks",
+            action="store_true",
+            help="delete the chunk audio when finished",
+        )
     return parser
 
 
@@ -85,7 +91,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{book.title}" + (f" - {book.author}" if book.author else ""))
             for number, chapter in enumerate(book.chapters, 1):
                 tick = "x" if chapter.selected else " "
-                print(f"[{tick}] {number:3d}. {chapter.title} ({chapter.chars:,} characters)")
+                print(
+                    f"[{tick}] {number:3d}. {chapter.title} ({chapter.chars:,} characters)"
+                )
             for warning in book.warnings:
                 print(f"warning: {warning}", file=sys.stderr)
             return 0
@@ -125,8 +133,16 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         print("Stopped.", file=sys.stderr)
         code = 130
-    except (BookError, JobFailed, SpeechError, EncodeError, WavError, Locked,
-            ValueError, OSError) as exc:
+    except (
+        BookError,
+        JobFailed,
+        SpeechError,
+        EncodeError,
+        WavError,
+        Locked,
+        ValueError,
+        OSError,
+    ) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         code = 1
     if folder:

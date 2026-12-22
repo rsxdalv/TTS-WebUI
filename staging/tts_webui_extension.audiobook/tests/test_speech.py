@@ -2,7 +2,6 @@ import json
 
 import pytest
 from fixtures import FakeSpeechApi
-
 from tts_webui_extension.audiobook.speech import (
     SpeechClient,
     SpeechError,
@@ -21,8 +20,14 @@ def test_the_request_is_an_openai_speech_request():
 
     assert audio.startswith(b"RIFF")
     assert api.requests == [
-        {"model": "fake", "input": "Hello", "response_format": "wav",
-         "speed": 1.25, "voice": "a", "params": {"seed": 1}}
+        {
+            "model": "fake",
+            "input": "Hello",
+            "response_format": "wav",
+            "speed": 1.25,
+            "voice": "a",
+            "params": {"seed": 1},
+        }
     ]
 
 
@@ -72,3 +77,5 @@ def test_addresses():
     assert normalise_url("localhost:7778/v1") == "http://localhost:7778"
     with pytest.raises(SpeechError):
         normalise_url("file:///etc/passwd")
+    with pytest.raises(SpeechError):
+        normalise_url("http://127.0.0.1:port")

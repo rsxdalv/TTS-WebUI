@@ -1,12 +1,11 @@
 import pytest
-
 from tts_webui_extension.audiobook.chunking import chunk_paragraph, split_sentences
 from tts_webui_extension.audiobook.pipeline import Settings, chapter_segments
 
 
 def test_sentences_keep_abbreviations_initials_and_quotes():
     text = (
-        "Mr. Ode met J. R. Hale at 3.5 miles. \"Stop!\" she cried. "
+        'Mr. Ode met J. R. Hale at 3.5 miles. "Stop!" she cried. '
         "'Go.' Then I ran... and so did I. Fin"
     )
 
@@ -20,7 +19,11 @@ def test_sentences_keep_abbreviations_initials_and_quotes():
 
 
 def test_cjk_sentences_have_no_space_between_them():
-    assert split_sentences("雨が降る。風が吹く！終わり") == ["雨が降る。", "風が吹く！", "終わり"]
+    assert split_sentences("雨が降る。風が吹く！終わり") == [
+        "雨が降る。",
+        "風が吹く！",
+        "終わり",
+    ]
     assert chunk_paragraph("雨が降る。風が吹く。", 20) == ["雨が降る。風が吹く。"]
 
 
@@ -67,3 +70,11 @@ def test_titles_can_be_left_out():
     segments = chapter_segments("Arrival", ["Arrival", "They came."], settings)
 
     assert [s.text for s in segments] == ["They came."]
+
+
+def test_a_title_the_text_spells_over_two_lines_is_not_repeated():
+    paragraphs = ["A note for Ann.", "CHAPTER VII.", "The morning was fine."]
+
+    segments = chapter_segments("A note for Ann. CHAPTER VII.", paragraphs, Settings())
+
+    assert [s.text for s in segments] == paragraphs

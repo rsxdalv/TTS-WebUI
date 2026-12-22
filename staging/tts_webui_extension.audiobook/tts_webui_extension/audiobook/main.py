@@ -107,8 +107,21 @@ def follow():
     yield _status()
 
 
-def start(book, chapters, url, key, model, voice, speed, params, max_chars,
-          read_titles, paragraph_pause, output_format, keep_chunks):
+def start(
+    book,
+    chapters,
+    url,
+    key,
+    model,
+    voice,
+    speed,
+    params,
+    max_chars,
+    read_titles,
+    paragraph_pause,
+    output_format,
+    keep_chunks,
+):
     try:
         if book is None:
             raise ValueError("Open a book first.")
@@ -186,19 +199,26 @@ def audiobook_ui():
             )
             with gr.Row():
                 model = gr.Dropdown(
-                    label="Model", choices=["kokoro"], value="kokoro",
+                    label="Model",
+                    choices=["kokoro"],
+                    value="kokoro",
                     allow_custom_value=True,
                 )
                 voice = gr.Dropdown(
-                    label="Voice (blank: the engine's default)", choices=[],
-                    value="", allow_custom_value=True,
+                    label="Voice (blank: the engine's default)",
+                    choices=[],
+                    value="",
+                    allow_custom_value=True,
                 )
             with gr.Row():
                 models_button = gr.Button("List models", size="sm")
                 voices_button = gr.Button("List voices", size="sm")
             speed = gr.Slider(0.5, 2.0, value=1.0, step=0.05, label="Speed")
             max_chars = gr.Slider(
-                50, 2000, value=300, step=10,
+                50,
+                2000,
+                value=300,
+                step=10,
                 label="Characters per chunk (lower it if the engine cuts text off)",
             )
             paragraph_pause = gr.Slider(
@@ -211,7 +231,8 @@ def audiobook_ui():
             output_format = gr.Radio(
                 choices=list(pipeline.FORMATS) if find_ffmpeg() else ["wav"],
                 value="wav",
-                label="Output format" + ("" if find_ffmpeg() else " (mp3 and m4b need ffmpeg)"),
+                label="Output format"
+                + ("" if find_ffmpeg() else " (mp3 and m4b need ffmpeg)"),
             )
             keep_chunks = gr.Checkbox(
                 label="Keep chunk audio (re-making files needs no new speech)",
@@ -222,7 +243,9 @@ def audiobook_ui():
                 stop_button = gr.Button("Stop", variant="stop")
             status = gr.Markdown()
             refresh_button = gr.Button("Show progress", size="sm")
-            files = gr.File(label="Audio files", file_count="multiple", interactive=False)
+            files = gr.File(
+                label="Audio files", file_count="multiple", interactive=False
+            )
             with gr.Accordion("Resume an earlier job", open=False):
                 job = gr.Dropdown(label="Job", choices=[])
                 with gr.Row():
@@ -241,8 +264,21 @@ def audiobook_ui():
     voices_button.click(refresh_voices, [url, key, model], [voice])
     start_button.click(
         start,
-        [book_state, chapters, url, key, model, voice, speed, params, max_chars,
-         read_titles, paragraph_pause, output_format, keep_chunks],
+        [
+            book_state,
+            chapters,
+            url,
+            key,
+            model,
+            voice,
+            speed,
+            params,
+            max_chars,
+            read_titles,
+            paragraph_pause,
+            output_format,
+            keep_chunks,
+        ],
         [status, files],
         api_name="make_audiobook",
     )

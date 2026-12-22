@@ -117,6 +117,10 @@ def read_txt(path: Path) -> Book:
     if license_text.strip():
         paragraphs = [b.text for b in text_to_blocks(license_text)]
         chapters.append(make_chapter("Project Gutenberg license", paragraphs))
-    if len(chapters) > 1 and all(c.title.startswith("Part ") for c in chapters if c.selected):
-        warnings.append("No chapter headings were found; the text was split into parts.")
+    if len(chapters) > 1 and all(
+        c.title.startswith("Part ") for c in chapters if c.selected
+    ):
+        warnings.append(
+            "No chapter headings were found; the text was split into parts."
+        )
     return Book(title=title, chapters=chapters, warnings=warnings)

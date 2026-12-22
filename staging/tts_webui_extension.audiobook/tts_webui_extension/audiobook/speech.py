@@ -33,7 +33,12 @@ def normalise_url(url: str) -> str:
         url = "http://" + url
     if url.endswith("/v1"):
         url = url[:-3]
-    if urllib.parse.urlsplit(url).scheme not in ("http", "https"):
+    try:
+        parts = urllib.parse.urlsplit(url)
+        parts.port  # noqa: B018 - raises for a port that is not a number
+    except ValueError as exc:
+        raise SpeechError(f"Not a valid API address: {url}") from exc
+    if parts.scheme not in ("http", "https"):
         raise SpeechError("The API address must start with http:// or https://")
     return url
 

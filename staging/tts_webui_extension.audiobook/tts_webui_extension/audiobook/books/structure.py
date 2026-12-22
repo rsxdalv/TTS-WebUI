@@ -161,8 +161,10 @@ def chapters_from_blocks(blocks: list[Block], book_title: str) -> list[Chapter]:
         romans = sum(1 for b in blocks if is_roman_numeral_line(b.text))
 
         def starts(block: Block) -> bool:
-            return block.heading or is_heading(block.text) or (
-                romans >= 2 and is_roman_numeral_line(block.text)
+            return (
+                block.heading
+                or is_heading(block.text)
+                or (romans >= 2 and is_roman_numeral_line(block.text))
             )
 
     sections: list[tuple[str, list[str]]] = []

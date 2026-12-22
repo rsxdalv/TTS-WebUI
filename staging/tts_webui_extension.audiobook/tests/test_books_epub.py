@@ -1,6 +1,5 @@
 import pytest
 from fixtures import CHAPTERS, chapter_body, make_epub, simple_epub
-
 from tts_webui_extension.audiobook.books import BookError, load_book
 
 
@@ -8,7 +7,11 @@ from tts_webui_extension.audiobook.books import BookError, load_book
 def test_chapters_follow_the_table_of_contents(tmp_path, style):
     book = load_book(simple_epub(tmp_path / "b.epub", style=style))
 
-    assert (book.title, book.author, book.language) == ("The Island Year", "A. Tester", "en")
+    assert (book.title, book.author, book.language) == (
+        "The Island Year",
+        "A. Tester",
+        "en",
+    )
     assert [c.title for c in book.chapters] == [t for t, _ in CHAPTERS]
     assert book.chapters[1].paragraphs == [CHAPTERS[1][0], *CHAPTERS[1][1]]
     assert all(c.selected for c in book.chapters)
@@ -27,7 +30,10 @@ def test_several_chapters_in_one_document_and_one_chapter_over_two(tmp_path):
     book = load_book(path)
 
     assert [c.title for c in book.chapters] == ["One", "Two"]
-    assert book.chapters[0].paragraphs == ["One", "The first chapter starts and ends here."]
+    assert book.chapters[0].paragraphs == [
+        "One",
+        "The first chapter starts and ends here.",
+    ]
     assert book.chapters[1].paragraphs == [
         "Two",
         "The second one starts here.",
@@ -90,8 +96,12 @@ def test_encrypted_text_is_refused_and_obfuscated_fonts_are_not(tmp_path):
         }
 
     documents = [("a.xhtml", "<p>Some words to read out loud, more than a few.</p>")]
-    drm = make_epub(tmp_path / "a.epub", documents, extra=encryption("OEBPS/text/a.xhtml"))
-    fonts = make_epub(tmp_path / "b.epub", documents, extra=encryption("OEBPS/font.otf"))
+    drm = make_epub(
+        tmp_path / "a.epub", documents, extra=encryption("OEBPS/text/a.xhtml")
+    )
+    fonts = make_epub(
+        tmp_path / "b.epub", documents, extra=encryption("OEBPS/font.otf")
+    )
 
     with pytest.raises(BookError, match="DRM"):
         load_book(drm)

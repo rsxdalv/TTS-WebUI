@@ -3,15 +3,21 @@ import struct
 
 import pytest
 from fixtures import tone
-
 from tts_webui_extension.audiobook import wavio
 from tts_webui_extension.audiobook.files import safe_name
 
 
 def wav(kind, bits, data, rate=8000, channels=1, extensible=False, size=None):
     block = channels * bits // 8
-    fmt = struct.pack("<HHIIHH", 0xFFFE if extensible else kind, channels, rate,
-                      rate * block, block, bits)
+    fmt = struct.pack(
+        "<HHIIHH",
+        0xFFFE if extensible else kind,
+        channels,
+        rate,
+        rate * block,
+        block,
+        bits,
+    )
     if extensible:
         fmt += struct.pack("<HHIH", 22, bits, 0, kind) + b"\x00" * 14
     body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt

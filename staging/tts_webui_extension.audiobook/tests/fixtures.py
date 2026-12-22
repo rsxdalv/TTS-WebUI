@@ -196,7 +196,9 @@ def make_pdf(path, pages, bookmarks=(), title=""):
         ).encode()
         for i, (name, page) in enumerate(bookmarks):
             item = b"<< /Title " + string(name)
-            item += f" /Parent {outline_id} 0 R /Dest [{page_ids[page]} 0 R /Fit]".encode()
+            item += (
+                f" /Parent {outline_id} 0 R /Dest [{page_ids[page]} 0 R /Fit]".encode()
+            )
             if i:
                 item += f" /Prev {item_ids[i - 1]} 0 R".encode()
             if i + 1 < len(bookmarks):

@@ -2,7 +2,6 @@ import threading
 
 import pytest
 from fixtures import tone
-
 from tts_webui_extension.audiobook.jobs import (
     Cancelled,
     Group,
@@ -86,8 +85,9 @@ def test_busy_engines_and_damaged_audio_are_retried(tmp_path):
         return answer
 
     messages = []
-    runner = JobRunner(tmp_path, [Group("a", [Segment("x")])], synthesize, {},
-                       retry_delays=(0, 0))
+    runner = JobRunner(
+        tmp_path, [Group("a", [Segment("x")])], synthesize, {}, retry_delays=(0, 0)
+    )
 
     runner.run(on_progress=lambda p: messages.append(p.message))
 

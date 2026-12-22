@@ -4,7 +4,6 @@ import subprocess
 
 import pytest
 from fixtures import CHAPTERS, FakeSpeechApi, make_pdf, simple_epub
-
 from tts_webui_extension.audiobook import pipeline, wavio
 from tts_webui_extension.audiobook.books import load_book
 from tts_webui_extension.audiobook.cli import main, parse_selection
@@ -34,7 +33,9 @@ def test_chapter_files_and_a_whole_book(tmp_path):
     assert not any("letter" in r["input"] for r in api.requests)
     # title, then text; 10 frames a character plus the pauses, at 8 kHz
     job_ = pipeline.load_job(folder)
-    spoken = sum(len(s.text) * 10 + s.pause_ms * 8 for g in job_.groups for s in g.segments)
+    spoken = sum(
+        len(s.text) * 10 + s.pause_ms * 8 for g in job_.groups for s in g.segments
+    )
     assert whole.frames == spoken
 
 
@@ -70,12 +71,17 @@ def test_more_chapters_reuse_the_audio_and_replace_the_files(tmp_path):
     with FakeSpeechApi() as api:
         old = pipeline.run_job(folder, SpeechClient(api.url))
         first = len(api.requests)
-        again = pipeline.create_job(book, [0, 1], pipeline.Settings(model="fake"), tmp_path / "out")
+        again = pipeline.create_job(
+            book, [0, 1], pipeline.Settings(model="fake"), tmp_path / "out"
+        )
         files = pipeline.run_job(again, SpeechClient(api.url))
 
     assert again == folder
     assert len(api.requests) - first == len(chapter_requests(folder, 0))
-    assert [p.name for p in files][1:] == ["001 - The Lighthouse.wav", "002 - The Letter.wav"]
+    assert [p.name for p in files][1:] == [
+        "001 - The Lighthouse.wav",
+        "002 - The Letter.wav",
+    ]
     assert not old[1].exists()  # "001 - The Letter.wav" of the first run
     assert (folder / "chapters" / "mine.txt").exists()
 
@@ -105,7 +111,9 @@ def test_encoded_books(tmp_path, kind):
     if kind == "m4b" and shutil.which("ffprobe"):
         out = subprocess.run(
             ["ffprobe", "-v", "error", "-show_chapters", "-of", "json", str(files[0])],
-            capture_output=True, encoding="utf-8", check=True,
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
         ).stdout
         chapters = json.loads(out)["chapters"]
         assert [c["tags"]["title"] for c in chapters] == [t for t, _ in CHAPTERS]
@@ -159,14 +167,29 @@ def test_manager_runs_stops_and_resumes(tmp_path):
 def test_command_line(tmp_path, capsys):
     path = make_pdf(
         tmp_path / "b.pdf",
-        [["Chapter 1", "The first page has a sentence."], ["Chapter 2", "So has the second."]],
+        [
+            ["Chapter 1", "The first page has a sentence."],
+            ["Chapter 2", "So has the second."],
+        ],
     )
     assert main(["chapters", str(path)]) == 0
     assert "2. Chapter 2" in capsys.readouterr().out
 
     with FakeSpeechApi() as api:
-        code = main(["make", str(path), "--model", "fake", "--chapters", "2",
-                     "--url", api.url, "--out", str(tmp_path / "out")])
+        code = main(
+            [
+                "make",
+                str(path),
+                "--model",
+                "fake",
+                "--chapters",
+                "2",
+                "--url",
+                api.url,
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
     assert code == 0
     assert "Chapter 2" in capsys.readouterr().out
     assert main(["resume", str(tmp_path / "nothing")]) == 1

@@ -36,7 +36,9 @@ class Archive:
             with self.zip.open(info) as member:
                 data = member.read(MAX_MEMBER_BYTES + 1)
         except (RuntimeError, NotImplementedError, zipfile.BadZipFile, OSError) as exc:
-            raise BookError(f"Cannot read {name} in the {self.kind} file: {exc}") from exc
+            raise BookError(
+                f"Cannot read {name} in the {self.kind} file: {exc}"
+            ) from exc
         self.total += len(data)
         if len(data) > MAX_MEMBER_BYTES or self.total > MAX_TOTAL_BYTES:
             raise BookError(f"The {self.kind} file unpacks to an unreasonable size.")

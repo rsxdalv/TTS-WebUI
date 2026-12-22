@@ -75,4 +75,6 @@ def read_docx(path: Path) -> Book:
     if not blocks:
         raise BookError("The document has no text.")
     title = title or path.stem
-    return Book(title=title, author=author, chapters=chapters_from_blocks(blocks, title))
+    return Book(
+        title=title, author=author, chapters=chapters_from_blocks(blocks, title)
+    )

@@ -69,17 +69,21 @@ def chapter_segments(title: str, paragraphs: list[str], settings: Settings) -> l
         if segments and segments[-1].pause_ms < milliseconds:
             segments[-1] = Segment(segments[-1].text, milliseconds)
 
-    if settings.read_titles:
-        # Do not say the heading twice when the text already starts with it.
-        first = comparable(paragraphs[0]) if paragraphs else ""
-        if comparable(title) and first != comparable(title):
-            for chunk in chunk_paragraph(title, settings.max_chars):
-                segments.append(Segment(chunk, settings.title_pause_ms))
+    # The text often starts with the heading, sometimes as two or three lines.
+    heading_lines, opening = 0, ""
+    for number, paragraph in enumerate(paragraphs[:3], 1):
+        opening += comparable(paragraph)
+        if opening and opening == comparable(title):
+            heading_lines = number
+            break
+    if settings.read_titles and not heading_lines and comparable(title):
+        for chunk in chunk_paragraph(title, settings.max_chars):
+            segments.append(Segment(chunk, settings.title_pause_ms))
     for number, paragraph in enumerate(paragraphs):
-        is_title = number == 0 and comparable(paragraph) == comparable(title)
+        is_title = number < heading_lines
         if is_title and not settings.read_titles:
             continue
-        chunks = [c for c in chunk_paragraph(paragraph, settings.max_chars)]
+        chunks = chunk_paragraph(paragraph, settings.max_chars)
         if not any(is_speakable(c) for c in chunks):
             pause_at_least(settings.paragraph_pause_ms * 2)  # "* * *"
             continue

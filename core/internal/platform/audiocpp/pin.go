@@ -17,8 +17,8 @@ const (
 
 // Rows lists the rows with what each costs to download (the zip's size, MB).
 var Rows = []Row{
-	{Name: RowCPU, Label: "CPU", ApproxMB: 40, Detail: "runs on any machine"},
-	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 92, Detail: "needs a GPU driver with Vulkan"},
+	{Name: RowCPU, Label: "CPU", ApproxMB: 42, Detail: "runs on any machine"},
+	{Name: RowVulkan, Label: "Vulkan (GPU)", ApproxMB: 59, Detail: "needs a GPU driver with Vulkan"},
 }
 
 // Row is one build of the audio.cpp server.
@@ -50,12 +50,16 @@ type Archive struct {
 
 // The digests are the `digest` fields of the assets of release v0.9.9
 // (https://api.github.com/repos/0xShug0/audio.cpp/releases/tags/v0.9.9), read on
-// 2026-12-22; the CPU zip was also downloaded and hashed to the same value. The older digests it replaces are in git history. Only
-// the Windows x64 builds are pinned: the Linux and macOS ones were not run, and a
+// 2026-12-22; not yet downloaded or run here. The older digests are in git history.
+//
+// These are the "-portable" builds, which pick the CPU instructions at run time. The plain
+// ones are built for the CPU of the release runner: the v0.9.9 CPU server executes AVX-512
+// and dies with an illegal instruction on a CPU without it (seen on a real run).
+// Only the Windows x64 builds are pinned: the Linux and macOS ones were not run, and a
 // pin nobody ran is not offered. CUDA, ROCm and Windows arm64 are not pinned either.
 var archives = map[string]Archive{
-	"windows/amd64/cpu":    {release("windows-x64-cpu.zip"), "a1c073ad7432b6be30cea5c0067faeb474f53464fcc0bbc9a615c4bb1debfd52", 40423811},
-	"windows/amd64/vulkan": {release("windows-x64-vulkan.zip"), "5e85e515f4d0e61bc4ed531633ace5c424e9ff502e826f8a1d202cba3dd91d2b", 92304926},
+	"windows/amd64/cpu":    {release("windows-x64-cpu-portable.zip"), "ff5bd6f59d5ab11b765f0b1253df74da63b4edf153845d68064ddfa2decc410f", 42075187},
+	"windows/amd64/vulkan": {release("windows-x64-vulkan-portable.zip"), "99e8a05111441e504b9c3df7a4f8c4a3d79abc3fd2c4ea14e50d09e11718295f", 59411087},
 }
 
 func release(asset string) string {

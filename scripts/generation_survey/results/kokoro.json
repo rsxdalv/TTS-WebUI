@@ -1,0 +1,136 @@
+{
+ "engine": "kokoro",
+ "commit": "7528367e38af78f38e161a29ab67c010f4595baa",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_formula": "ok",
+    "tokenize": "ok",
+    "engine_adapter": "ok",
+    "engine_adapter_voices": "ok",
+    "api_extension_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json",
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.wav",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.wav"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_formula": "ok",
+    "tokenize": "ok",
+    "engine_adapter": "ok",
+    "engine_adapter_voices": "ok",
+    "api_extension_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json",
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.wav",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.wav"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_formula": "ok",
+    "tokenize": "ok",
+    "engine_adapter": "ok",
+    "engine_adapter_voices": "ok",
+    "api_extension_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json",
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.wav",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.wav"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/kokoro/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_formula": "ok",
+    "tokenize": "ok",
+    "engine_adapter": "ok",
+    "engine_adapter_voices": "ok",
+    "api_extension_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json",
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.wav",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.wav"
+   ],
+   "engine_changes": [
+    "kokoro-0002-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_formula": "ok",
+    "tokenize": "ok",
+    "engine_adapter": "ok",
+    "engine_adapter_voices": "ok",
+    "api_extension_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.json",
+    "outputs/<date>__kokoro__Hello_there_/<date>__kokoro__Hello_there_.wav",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.json",
+    "outputs/<date>__kokoro__Second_one_Two_/<date>__kokoro__Second_one_Two_.wav"
+   ],
+   "engine_changes": [
+    "kokoro-0002-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

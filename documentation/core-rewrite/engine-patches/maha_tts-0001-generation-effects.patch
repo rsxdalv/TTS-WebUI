@@ -1,0 +1,61 @@
+From c85bb3d55f1c8218c41ddf78146a616bd327d739 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:38:21 +0000
+Subject: [PATCH] refactor: drop the generate-function decorators; the host
+ saves generations
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/maha_tts/main.py | 28 ++--------------------------
+ 1 file changed, 2 insertions(+), 26 deletions(-)
+
+diff --git a/tts_webui_extension/maha_tts/main.py b/tts_webui_extension/maha_tts/main.py
+index 35be1a5..505edbe 100644
+--- a/tts_webui_extension/maha_tts/main.py
++++ b/tts_webui_extension/maha_tts/main.py
+@@ -6,31 +6,7 @@ from tts_webui.utils.OpenFolderButton import OpenFolderButton
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from .api import tts, VOICES_DIR, get_voices
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
+-
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("maha_tts")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def generate_audio_maha_tts(
+-    text,
+-    model_name,
+-    text_language,
+-    speaker_name,
+-    device="auto",
+-    **kwargs,
+-):
+-    return tts(text, model_name, text_language, speaker_name, device, **kwargs)
++from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ 
+ 
+ # from maha_tts.config import config
+@@ -150,7 +126,7 @@ def maha_tts_ui():
+             **randomize_seed_callback,
+         ).then(
+             **dictionarize(
+-                fn=generate_audio_maha_tts,
++                fn=tts,
+                 inputs=input_dict,
+                 outputs=output_dict,
+             ),
+-- 
+2.43.0
+

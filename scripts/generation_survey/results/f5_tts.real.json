@@ -1,0 +1,68 @@
+{
+ "engine": "f5_tts",
+ "commit": "1ca4445c5e8fe95cbdcca2b6552d2f44a3de2b3e",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_ui": "ok",
+    "adapter_seed": "ok"
+   },
+   "files": [
+    "outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.json",
+    "outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.wav",
+    "outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.json",
+    "outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.wav",
+    "tmp/1.png",
+    "tmp/2.png",
+    "voices/f5-tts/alice.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": false,
+   "callable": false,
+   "calls": {},
+   "files": [],
+   "crash": "timeout after 1500s",
+   "matches_A": false,
+   "differences": [
+    "only in A: /calls/adapter_seed",
+    "only in A: /calls/tts_ui",
+    "only in A: /files/outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.json",
+    "only in A: /files/outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.wav",
+    "only in A: /files/outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.json",
+    "only in A: /files/outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.wav",
+    "only in A: /files/tmp/1.png",
+    "only in A: /files/tmp/2.png",
+    "only in A: /files/voices/f5-tts/alice.wav"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_ui": "ok",
+    "adapter_seed": "ok"
+   },
+   "files": [
+    "outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.json",
+    "outputs/<date>__f5_tts__Api_call_/<date>__f5_tts__Api_call_.wav",
+    "outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.json",
+    "outputs/<date>__f5_tts__Hello_there_/<date>__f5_tts__Hello_there_.wav",
+    "tmp/1.png",
+    "tmp/2.png",
+    "voices/f5-tts/alice.wav"
+   ],
+   "engine_changes": [
+    "f5_tts-0002-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

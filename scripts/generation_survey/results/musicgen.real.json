@@ -1,0 +1,90 @@
+{
+ "engine": "musicgen",
+ "commit": "7114ee16008d79c0f6324c76d3f92d8b3ca735e4",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "with_melody": "ok"
+   },
+   "files": [
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.wav",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "with_melody": "ok"
+   },
+   "files": [
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.wav",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.wav"
+   ],
+   "engine_changes": [
+    "musicgen-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/text/yields[0][1]/value/_source",
+    "only in B: /calls/with_melody/yields[0][1]/value/_source",
+    "only in B: /files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json/json/_source",
+    "/files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz/npz/metadata/json/_source",
+    "/files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz/npz/metadata/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json/json/_source",
+    "/files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz/npz/metadata/json/_source",
+    "/files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz/npz/metadata/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "with_melody": "ok"
+   },
+   "files": [
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz",
+    "outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.wav",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz",
+    "outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.wav"
+   ],
+   "engine_changes": [
+    "musicgen-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/text/yields[0][1]/value/_source",
+    "only in B: /calls/with_melody/yields[0][1]/value/_source",
+    "only in B: /files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json/json/_source",
+    "/files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz/npz/metadata/json/_source",
+    "/files/outputs/<date>__musicgen__Follow_the_tune/<date>__musicgen__Follow_the_tune.npz/npz/metadata/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json/json/_source",
+    "/files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp",
+    "only in B: /files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz/npz/metadata/json/_source",
+    "/files/outputs/<date>__musicgen__Lofi_beats/<date>__musicgen__Lofi_beats.npz/npz/metadata/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_audiocraft_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\" B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"melody\", null], [\"model_name\", null], [\"duration\", null], [\"topk\", null], [\"topp\", null], [\"temp"
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": true
+}

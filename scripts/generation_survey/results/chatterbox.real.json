@@ -1,0 +1,116 @@
+{
+ "engine": "chatterbox",
+ "commit": "789e6e425bcf2c4d7df23304e9d6c0ec4cac5f43",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_stream": "ok",
+    "vc": "ok",
+    "vc_batch": "ok"
+   },
+   "files": [
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json #2",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav #2",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.wav",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_stream": "ok",
+    "vc": "ok",
+    "vc_batch": "ok"
+   },
+   "files": [
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json #2",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav #2",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.wav",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json #2",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav #2"
+   ],
+   "engine_changes": [
+    "chatterbox-0002-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/vc/yields[0][0]/value[1]/ndarray: A=\"8ed3de0efeea7f34\" B=\"a6046067f998fc2d\"",
+    "/calls/vc/yields[0][1]/value/hash: A=\"8ed3de0efeea7f344b00775158ac3a4e55c49f59a31c7f6f4da0a00680aaea61\" B=\"a6046067f998fc2d29b60fe83c4c9adfe8437d43ee805b739ca72dc98a897950\"",
+    "/calls/vc_batch/yields[0][1]/value[1]/ndarray: A=\"3d92dab8a39cee60\" B=\"27f687c48fbbb94f\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/json/hash: A=\"8ed3de0efeea7f344b00775158ac3a4e55c49f59a31c7f6f4da0a00680aaea61\" B=\"a6046067f998fc2d29b60fe83c4c9adfe8437d43ee805b739ca72dc98a897950\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/key_order[4][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/key_order[4][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/key_order[5][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/key_order[5][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json #2/json/hash: A=\"3d92dab8a39cee60afa15d49fcf3e6dd71edeb00342a3693cc7c21bf4c660672\" B=\"27f687c48fbbb94f6f798b70123e9de4697b575aca2466806806cb0169ae811c\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav/sha: A=\"fd485317714629cc\" B=\"5a0408fd00d1a109\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav #2/sha: A=\"26be3ec179133f9c\" B=\"c21761e71d579816\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json/key_order[22][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json/key_order[22][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json/key_order[23][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json/key_order[23][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/json/hash: A=\"b95f4ada9cc1640cfede9402b6ec3f65a9889894e89ea3935e6c4223b370596b\" B=\"17744bb6a4ed1d9d51d85d7eb645cde30352530d494233c434027f9e3193bae4\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/key_order[22][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/key_order[22][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/key_order[23][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/key_order[23][1]: A=[[\"package\", null]] B=null",
+    "only in B: /files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json #2",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav/sha: A=\"902ae5bb24005f02\" B=\"68f64384ab0c0eca\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav/size: A=149818 B=19258",
+    "only in B: /files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav #2"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_stream": "ok",
+    "vc": "ok",
+    "vc_batch": "ok"
+   },
+   "files": [
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json #2",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav",
+    "outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav #2",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.json",
+    "outputs/<date>__chatterbox__Hello_there_/<date>__chatterbox__Hello_there_.wav",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json",
+    "outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.wav"
+   ],
+   "engine_changes": [
+    "chatterbox-0002-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/vc/yields[0][0]/value[1]/ndarray: A=\"8ed3de0efeea7f34\" B=\"a6046067f998fc2d\"",
+    "/calls/vc/yields[0][1]/value/hash: A=\"8ed3de0efeea7f344b00775158ac3a4e55c49f59a31c7f6f4da0a00680aaea61\" B=\"a6046067f998fc2d29b60fe83c4c9adfe8437d43ee805b739ca72dc98a897950\"",
+    "/calls/vc_batch/yields[0][1]/value[1]/ndarray: A=\"3d92dab8a39cee60\" B=\"27f687c48fbbb94f\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json/json/hash: A=\"8ed3de0efeea7f344b00775158ac3a4e55c49f59a31c7f6f4da0a00680aaea61\" B=\"a6046067f998fc2d29b60fe83c4c9adfe8437d43ee805b739ca72dc98a897950\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.json #2/json/hash: A=\"3d92dab8a39cee60afa15d49fcf3e6dd71edeb00342a3693cc7c21bf4c660672\" B=\"27f687c48fbbb94f6f798b70123e9de4697b575aca2466806806cb0169ae811c\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav/sha: A=\"fd485317714629cc\" B=\"5a0408fd00d1a109\"",
+    "/files/outputs/<date>__chatterbox-vc__/<date>__chatterbox-vc__.wav #2/sha: A=\"26be3ec179133f9c\" B=\"c21761e71d579816\"",
+    "/files/outputs/<date>__chatterbox__Hello_there_[pa/<date>__chatterbox__Hello_there_[pa.json/json/hash: A=\"b95f4ada9cc1640cfede9402b6ec3f65a9889894e89ea3935e6c4223b370596b\" B=\"26327789c8bcd63e714a9e9759cdf13fc684be2a34419f9f50248cef5304fc9b\""
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": false
+}

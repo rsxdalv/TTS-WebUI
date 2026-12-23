@@ -1,0 +1,47 @@
+{
+ "engine": "audiocraft_mac",
+ "commit": "631fb5bcc66311ccb1560443cecb5c2f0066aec2",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "published_imports": "ok",
+    "musicgen": "cient_compat()\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/modules/transformer.py\", line 722, in _verify_xformers_memory_efficient_compat\n    raise ImportError(\nImportError: xformers is not installed. Please install it and try again.\nTo install on AWS and Azure, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='8.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\nTo install on FAIR Cluster, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='6.0;7.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\n\n"
+   },
+   "files": []
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "published_imports": "ok",
+    "musicgen": "cient_compat()\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/modules/transformer.py\", line 722, in _verify_xformers_memory_efficient_compat\n    raise ImportError(\nImportError: xformers is not installed. Please install it and try again.\nTo install on AWS and Azure, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='8.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\nTo install on FAIR Cluster, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='6.0;7.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\n\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "audiocraft_mac-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "published_imports": "ok",
+    "musicgen": "cient_compat()\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/modules/transformer.py\", line 722, in _verify_xformers_memory_efficient_compat\n    raise ImportError(\nImportError: xformers is not installed. Please install it and try again.\nTo install on AWS and Azure, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='8.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\nTo install on FAIR Cluster, run \nFORCE_CUDA=1 TORCH_CUDA_ARCH_LIST='6.0;7.0'\\\npip install -U git+https://git@github.com/fairinternal/xformers.git#egg=xformers\n\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "audiocraft_mac-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": null
+}

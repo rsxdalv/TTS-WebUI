@@ -1,0 +1,76 @@
+From 136cc888cf2212725f7d57c6c1aee7f2ee137a41 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:41:29 +0000
+Subject: [PATCH] refactor: drop the system A decorators; tokens .npz is an
+ artifacts entry
+
+Needs a host with tts_webui/generation (TTS-WebUI PR 815).
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/magnet/magnet_tab.py | 34 +++++++-----------------
+ 1 file changed, 9 insertions(+), 25 deletions(-)
+
+diff --git a/tts_webui_extension/magnet/magnet_tab.py b/tts_webui_extension/magnet/magnet_tab.py
+index cd58785..bf3e75a 100644
+--- a/tts_webui_extension/magnet/magnet_tab.py
++++ b/tts_webui_extension/magnet/magnet_tab.py
+@@ -9,19 +9,7 @@ from tts_webui.utils.list_dir_models import model_select_ui, unload_model_button
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.manage_model_state import manage_model_state, unload_model
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
++from tts_webui.utils.pack_metadata import pack_metadata
+ 
+ 
+ AUDIOCRAFT_VERSION = version("tts-webui.audiocraft")
+@@ -48,17 +36,6 @@ def get_model(model):
+     return MAGNeT.get_pretrained(model)
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_musicgen_npz
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("magnet")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def generate(
+     model_name: str,
+     text: str,
+@@ -96,7 +73,14 @@ def generate(
+     if stereo:
+         audio_array = np.transpose(audio_array)
+ 
+-    return {"audio_out": (model_inst.sample_rate, audio_array), "tokens": tokens}
++    def save_tokens(path, metadata):
++        np.savez(path, tokens=tokens.cpu().numpy(), metadata=pack_metadata(metadata))
++
++    return {
++        "audio_out": (model_inst.sample_rate, audio_array),
++        "tokens": tokens,
++        "artifacts": {".npz": save_tokens},
++    }
+ 
+ 
+ def magnet_tab():
+-- 
+2.43.0
+

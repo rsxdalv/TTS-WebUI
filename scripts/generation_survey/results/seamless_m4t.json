@@ -1,0 +1,157 @@
+{
+ "engine": "seamless_m4t",
+ "commit": "7e000df24bff90d4a39c113b0f8420fda025f750",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "audio_mono": "ok",
+    "audio_stereo": "ok",
+    "direct_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__seamless__/<date>__seamless__.json",
+    "outputs/<date>__seamless__/<date>__seamless__.json #2",
+    "outputs/<date>__seamless__/<date>__seamless__.wav",
+    "outputs/<date>__seamless__/<date>__seamless__.wav #2",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.json",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.wav",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.wav"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "audio_mono": "ok",
+    "audio_stereo": "ok",
+    "direct_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__seamless__/<date>__seamless__.json",
+    "outputs/<date>__seamless__/<date>__seamless__.json #2",
+    "outputs/<date>__seamless__/<date>__seamless__.wav",
+    "outputs/<date>__seamless__/<date>__seamless__.wav #2",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.json",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.wav",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.wav"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "audio_mono": "ok",
+    "audio_stereo": "ok",
+    "direct_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.json",
+    "outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.json #2",
+    "outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.wav",
+    "outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.wav #2",
+    "outputs/<date>__seamless_m4t__Hello_there_/<date>__seamless_m4t__Hello_there_.json",
+    "outputs/<date>__seamless_m4t__Hello_there_/<date>__seamless_m4t__Hello_there_.wav"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/seamless_m4t/main.py": 20
+   },
+   "matches_A": false,
+   "differences": [
+    "only in A: /calls/direct_python/returned/filename",
+    "only in A: /calls/direct_python/returned/folder_root",
+    "only in A: /calls/direct_python/returned/metadata",
+    "only in A: /files/outputs/<date>__seamless__/<date>__seamless__.json",
+    "only in A: /files/outputs/<date>__seamless__/<date>__seamless__.json #2",
+    "only in A: /files/outputs/<date>__seamless__/<date>__seamless__.wav",
+    "only in A: /files/outputs/<date>__seamless__/<date>__seamless__.wav #2",
+    "only in A: /files/outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.json",
+    "only in A: /files/outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.wav",
+    "only in A: /files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json",
+    "only in A: /files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.wav",
+    "only in B: /files/outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.json",
+    "only in B: /files/outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.json #2",
+    "only in B: /files/outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.wav",
+    "only in B: /files/outputs/<date>__seamless_m4t__/<date>__seamless_m4t__.wav #2",
+    "only in B: /files/outputs/<date>__seamless_m4t__Hello_there_/<date>__seamless_m4t__Hello_there_.json",
+    "only in B: /files/outputs/<date>__seamless_m4t__Hello_there_/<date>__seamless_m4t__Hello_there_.wav"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "audio_mono": "ok",
+    "audio_stereo": "ok",
+    "direct_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__seamless__/<date>__seamless__.json",
+    "outputs/<date>__seamless__/<date>__seamless__.json #2",
+    "outputs/<date>__seamless__/<date>__seamless__.wav",
+    "outputs/<date>__seamless__/<date>__seamless__.wav #2",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.json",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.wav",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "seamless_m4t-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json/key_order[4][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json/key_order[4][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json/key_order[5][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json/key_order[5][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json #2/key_order[4][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json #2/key_order[4][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json #2/key_order[5][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__seamless__/<date>__seamless__.json #2/key_order[5][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json/key_order[7][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text": "ok",
+    "audio_mono": "ok",
+    "audio_stereo": "ok",
+    "direct_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__seamless__/<date>__seamless__.json",
+    "outputs/<date>__seamless__/<date>__seamless__.json #2",
+    "outputs/<date>__seamless__/<date>__seamless__.wav",
+    "outputs/<date>__seamless__/<date>__seamless__.wav #2",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.json",
+    "outputs/<date>__seamless__Direct_call_/<date>__seamless__Direct_call_.wav",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.json",
+    "outputs/<date>__seamless__Hello_there_/<date>__seamless__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "seamless_m4t-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

@@ -1,0 +1,53 @@
+From 45f97cc90ecae2328fe0ac8f76ca7539ddf08382 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:37:24 +0000
+Subject: [PATCH] feat: save generations with tts_webui.generation instead of
+ the decorator stack
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/ace_step/gradio_app.py | 19 +++----------------
+ 1 file changed, 3 insertions(+), 16 deletions(-)
+
+diff --git a/tts_webui_extension/ace_step/gradio_app.py b/tts_webui_extension/ace_step/gradio_app.py
+index 23d4d96..d7637f1 100644
+--- a/tts_webui_extension/ace_step/gradio_app.py
++++ b/tts_webui_extension/ace_step/gradio_app.py
+@@ -1,11 +1,7 @@
+ import gradio as gr
+ from tts_webui.utils.manage_model_state import manage_model_state, is_model_loaded
+ from tts_webui.utils.list_dir_models import unload_model_button
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.generation import generation
+ import functools
+ 
+ REPO_ID = "ACE-Step/ACE-Step-v1-3.5B"
+@@ -157,18 +153,9 @@ def from_dict_decorator(fn):
+ # @functools.wraps(ace_step_infer)
+ @decorator_ace_step_adapter
+ @from_dict_decorator  # This will run last, converting dict back to list
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("ace_step")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
++@generation("ace_step")
+ @to_dict_decorator  # This will run first, converting list to dict
+-@log_function_time
+-def ace_step_infer_decorated(*args, _type, text, **kwargs):
++def ace_step_infer_decorated(*args, text, **kwargs):
+     from acestep.pipeline_ace_step import ACEStepPipeline
+ 
+     model_demo: ACEStepPipeline = get_model(REPO_ID)
+-- 
+2.43.0
+

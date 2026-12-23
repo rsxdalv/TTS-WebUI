@@ -1,0 +1,130 @@
+{
+ "engine": "ultrasinger",
+ "commit": "ba64567356ed882f19610580d85731fcd0cae927",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "direct_generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "direct_generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.wav"
+   ],
+   "engine_changes": [
+    "ultrasinger-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/defaults/yields[0][0]/value[1]/ndarray: A=\"29f0d1aab771fb47\" B=\"801c140f981516c5\"",
+    "/calls/defaults/yields[0][1]/value/hash: A=\"29f0d1aab771fb4702193fb3e67e283193658a442c7c1fc0ba283da61fc63b09\" B=\"801c140f981516c5dd9fb63060d02c7636fe5c10759a7778a169d330dbf4c3ed\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip/sha: A=\"38d47cddb1c7ca64\" B=\"cda9b0606081dbac\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip/size: A=137144 B=137126",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid/sha: A=\"18453252ea9cb11e\" B=\"1a7e9454f2bf266e\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid/size: A=253 B=242",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt/sha: A=\"e9bfacb68e044bdc\" B=\"48d4d4c8f62a70c2\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt/size: A=519 B=508",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json/json/hash: A=\"29f0d1aab771fb4702193fb3e67e283193658a442c7c1fc0ba283da61fc63b09\" B=\"801c140f981516c5dd9fb63060d02c7636fe5c10759a7778a169d330dbf4c3ed\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav/sha: A=\"6f1bed4116e0f9df\" B=\"f1cd5946c18fed01\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip/sha: A=\"2e49c9e3160b953d\" B=\"4807cba2074861c2\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip/size: A=1384405 B=1385150",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav/sha: A=\"7fd0bfe9b1fdb939\" B=\"ecddcea9269c875c\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav/sha: A=\"9ead2b8630ddba14\" B=\"25ab1eb0861d8d35\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid/sha: A=\"d28b879d83c95d6a\" B=\"3a406ea181a93fe8\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid/size: A=280 B=301",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt/sha: A=\"f9d96ab05a4f542a\" B=\"031db49eb0537755\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt/size: A=670 B=692"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "direct_generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.wav"
+   ],
+   "engine_changes": [
+    "ultrasinger-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/defaults/yields[0][0]/value[1]/ndarray: A=\"29f0d1aab771fb47\" B=\"aa709281554808e8\"",
+    "/calls/defaults/yields[0][1]/value/hash: A=\"29f0d1aab771fb4702193fb3e67e283193658a442c7c1fc0ba283da61fc63b09\" B=\"aa709281554808e8cac29c1449f065b0c1b46b547ca5a1fa6e5aca5ac305be9d\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip/sha: A=\"38d47cddb1c7ca64\" B=\"f3216050c2c66ae4\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip/size: A=137144 B=137127",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid/sha: A=\"18453252ea9cb11e\" B=\"2e60de95b55d095c\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid/size: A=253 B=242",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt/sha: A=\"e9bfacb68e044bdc\" B=\"9654d55db447de55\"",
+    "/files/outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt/size: A=519 B=508",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json/json/hash: A=\"29f0d1aab771fb4702193fb3e67e283193658a442c7c1fc0ba283da61fc63b09\" B=\"aa709281554808e8cac29c1449f065b0c1b46b547ca5a1fa6e5aca5ac305be9d\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav/sha: A=\"6f1bed4116e0f9df\" B=\"996504e48a24506e\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip/sha: A=\"2e49c9e3160b953d\" B=\"3112f5c43dc75ba6\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip/size: A=1384405 B=1383055",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav/sha: A=\"7fd0bfe9b1fdb939\" B=\"439aa156a500dce6\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav/sha: A=\"9ead2b8630ddba14\" B=\"790dc8ea13e99854\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid/sha: A=\"d28b879d83c95d6a\" B=\"ba5303cf28905596\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid/size: A=280 B=279",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt/sha: A=\"f9d96ab05a4f542a\" B=\"f41fb0203732e01a\"",
+    "/files/outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt/size: A=670 B=665"
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": false
+}

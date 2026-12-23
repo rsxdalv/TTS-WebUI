@@ -1,0 +1,121 @@
+From b69d786e20700c35f097ed8bebb52f1a071afa05 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 09:55:14 +0000
+Subject: [PATCH] refactor(ultrasinger): host generation effects instead of the
+ decorator list
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/ultrasinger/main.py | 56 ++++++-------------------
+ 1 file changed, 13 insertions(+), 43 deletions(-)
+
+diff --git a/tts_webui_extension/ultrasinger/main.py b/tts_webui_extension/ultrasinger/main.py
+index 006a8c6..c4942fb 100644
+--- a/tts_webui_extension/ultrasinger/main.py
++++ b/tts_webui_extension/ultrasinger/main.py
+@@ -1,6 +1,6 @@
+ """UltraSinger in TTS WebUI: the Gradio page (the engine's route is ``/ultrasinger_generate``) and the call behind it.
+ 
+-The work is in ``infer.py`` and ``worker.py``; this file is the app's side: the page and the decorators that save the
++The work is in ``infer.py`` and ``worker.py``; this file is the app's side: the page and the call that saves the
+ result under outputs/ with its history entry. Layout as the Kyutai TTS extension.
+ """
+ 
+@@ -12,18 +12,8 @@ import tempfile
+ 
+ import gradio as gr
+ 
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.generation import with_effects
+ 
+ from . import infer
+ 
+@@ -55,19 +45,14 @@ def extension__tts_generation_webui():
+     }
+ 
+ 
+-def decorator_place_song(fn):
++def place_song(result_dict):
+     """The song is made in a temporary folder; this moves it and its zip into the generation's folder in outputs/."""
+-
+-    def wrapper(*args, **kwargs):
+-        result_dict = fn(*args, **kwargs)
+-        result = infer.move_result(result_dict.pop("song"), result_dict["folder_root"])
+-        result_dict["zip_file"] = result.zip_path
+-        result_dict["summary"] = (
+-            f"UltraStar song folder: {result.song_dir} ({', '.join(result.files)})"
+-        )
+-        return result_dict
+-
+-    return wrapper
++    result = infer.move_result(result_dict.pop("song"), result_dict["folder_root"])
++    result_dict["zip_file"] = result.zip_path
++    result_dict["summary"] = (
++        f"UltraStar song folder: {result.song_dir} ({', '.join(result.files)})"
++    )
++    return result_dict
+ 
+ 
+ def generate(
+@@ -97,7 +82,7 @@ def generate(
+         or os.path.splitext(os.path.basename(audio))[0]
+     )
+ 
+-    # The path of the uploaded file is not a setting: it is left out of the decorated call, so out of the metadata.
++    # The path of the uploaded file is not a setting: it is left out of the saved call, so out of the metadata.
+     def ultrasinger_generate(**settings):
+         options = infer.Options(
+             artist=artist or "",
+@@ -118,27 +103,11 @@ def generate(
+         )
+         return {"audio_out": infer.read_audio(result.preview_audio), "song": result}
+ 
+-    decorated = ultrasinger_generate
+-    # Applied from the bottom up, as a stack of @ lines read from the top down would be.
+-    for decorator in reversed(
+-        [
+-            decorator_extension_outer,
+-            decorator_save_metadata,
+-            decorator_save_wav,
+-            decorator_place_song,
+-            decorator_add_model_type("ultrasinger"),
+-            decorator_add_base_filename,
+-            decorator_add_date,
+-            decorator_log_generation,
+-            decorator_extension_inner,
+-            log_function_time,
+-        ]
+-    ):
+-        decorated = decorator(decorated)
++    save_generation = with_effects(ultrasinger_generate, "ultrasinger")
+ 
+     try:
+         progress(0, desc="Starting UltraSinger...")
+-        return decorated(
++        result_dict = save_generation(
+             text=name,
+             artist=artist,
+             title=title,
+@@ -153,6 +122,7 @@ def generate(
+             compute_type=compute_type,
+             batch_size=batch_size,
+         )
++        return place_song(result_dict)
+     except (
+         ValueError,
+         RuntimeError,
+-- 
+2.43.0
+

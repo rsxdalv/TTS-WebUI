@@ -1,0 +1,81 @@
+From 6f80fedb3802c39ed92679dc476361cc71a2caa5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:36:17 +0000
+Subject: [PATCH] Drop the generate-function decorators; save through
+ generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/piper_tts/api.py        |  2 +-
+ tts_webui_extension/piper_tts/gradio_app.py | 27 +++------------------
+ 2 files changed, 4 insertions(+), 25 deletions(-)
+
+diff --git a/tts_webui_extension/piper_tts/api.py b/tts_webui_extension/piper_tts/api.py
+index 30d0185..b13c8c8 100644
+--- a/tts_webui_extension/piper_tts/api.py
++++ b/tts_webui_extension/piper_tts/api.py
+@@ -24,7 +24,7 @@ def synthesize_numpy(voice, text, synthesize_args):
+     return (voice.config.sample_rate, audio)
+ 
+ 
+-def tts(voice_name, text, length_scale, noise_scale, noise_w, sentence_silence):
++def tts(voice_name, text, length_scale, noise_scale, noise_w, sentence_silence, **kwargs):
+     voice = setup_voice_model(voice_name)
+     synthesize_args = {
+         "speaker_id": None,
+diff --git a/tts_webui_extension/piper_tts/gradio_app.py b/tts_webui_extension/piper_tts/gradio_app.py
+index 236c682..32b4268 100644
+--- a/tts_webui_extension/piper_tts/gradio_app.py
++++ b/tts_webui_extension/piper_tts/gradio_app.py
+@@ -2,11 +2,8 @@ import os
+ import gradio as gr
+ import numpy as np
+ 
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.decorators.gradio_dict_decorator import dictionarize
++from tts_webui.generation import with_effects
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ 
+@@ -52,24 +49,6 @@ def download_voice(voice_name):
+     return voice_model, config_path
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("piper")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def piper_tts_decorated(
+-    voice_name, text, length_scale, noise_scale, noise_w, sentence_silence, **kwargs
+-):
+-    return tts(
+-        voice_name, text, length_scale, noise_scale, noise_w, sentence_silence
+-    )
+-
+-
+ def ui():
+     gr.Markdown("# Piper TTS")
+     with gr.Tabs():
+@@ -95,7 +74,7 @@ def ui():
+                     **seed_randomize,
+                 ).then(
+                     **dictionarize(
+-                        piper_tts_decorated,
++                        with_effects(tts, "piper"),
+                         {
+                             voice_name: "voice_name",
+                             text: "text",
+-- 
+2.43.0
+

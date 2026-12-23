@@ -1,0 +1,65 @@
+{
+ "engine": "magnet",
+ "commit": "050e396e0f7f7cd37594297110a28dad171134f0",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.wav"
+   ],
+   "engine_changes": [
+    "magnet-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz/npz/metadata/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz/npz/metadata/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz/npz/metadata/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz/npz/metadata/key_order[17][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.json",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.npz",
+    "outputs/<date>__magnet__Calm_piano_melo/<date>__magnet__Calm_piano_melo.wav"
+   ],
+   "engine_changes": [
+    "magnet-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

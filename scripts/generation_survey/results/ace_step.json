@@ -1,0 +1,254 @@
+{
+ "engine": "ace_step",
+ "commit": "565d50951c27292308e52d8f7e315e6de0a991a6",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text2music": "ok",
+    "retake": "ok",
+    "repaint": "ok",
+    "edit": "ok",
+    "extend": "ok",
+    "from_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.json",
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.wav",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.json",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.wav",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.json",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.wav",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.json",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.wav",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.json",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.wav",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.json",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.wav",
+    "outputs/output_edit_edit_tags_0.wav",
+    "outputs/output_edit_edit_tags_0_input_params.json",
+    "outputs/output_extend_extend_tags_0.wav",
+    "outputs/output_extend_extend_tags_0_input_params.json",
+    "outputs/output_repaint_repaint_tags_0.wav",
+    "outputs/output_repaint_repaint_tags_0_input_params.json",
+    "outputs/output_retake_retake_tags_0.wav",
+    "outputs/output_retake_retake_tags_0_input_params.json",
+    "outputs/output_text2music_music_tags_0.wav",
+    "outputs/output_text2music_music_tags_0_input_params.json",
+    "outputs/output_text2music_python_tags_0.wav",
+    "outputs/output_text2music_python_tags_0_input_params.json"
+   ],
+   "stubbed": [
+    "acestep",
+    "librosa",
+    "soundfile"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text2music": "ok",
+    "retake": "ok",
+    "repaint": "ok",
+    "edit": "ok",
+    "extend": "ok",
+    "from_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.json",
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.wav",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.json",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.wav",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.json",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.wav",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.json",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.wav",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.json",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.wav",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.json",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.wav",
+    "outputs/output_edit_edit_tags_0.wav",
+    "outputs/output_edit_edit_tags_0_input_params.json",
+    "outputs/output_extend_extend_tags_0.wav",
+    "outputs/output_extend_extend_tags_0_input_params.json",
+    "outputs/output_repaint_repaint_tags_0.wav",
+    "outputs/output_repaint_repaint_tags_0_input_params.json",
+    "outputs/output_retake_retake_tags_0.wav",
+    "outputs/output_retake_retake_tags_0_input_params.json",
+    "outputs/output_text2music_music_tags_0.wav",
+    "outputs/output_text2music_music_tags_0_input_params.json",
+    "outputs/output_text2music_python_tags_0.wav",
+    "outputs/output_text2music_python_tags_0_input_params.json"
+   ],
+   "stubbed": [
+    "acestep",
+    "librosa",
+    "soundfile"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "text2music": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n",
+    "retake": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n",
+    "repaint": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n",
+    "edit": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n",
+    "extend": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n",
+    "from_python": "ms, text=prompt[:20])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 148, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/claude-0/s/184478658366/scratchpad/all/survey-ace_step-jmg49sx5/engine-B_plain/tts_webui_extension/ace_step/gradio_app.py\", line 132, in wrapper\n    result = fn(*args, **kwargs)\n             ^^^^^^^^^^^^^^^^^^^\nTypeError: ace_step_infer_decorated() missing 1 required keyword-only argument: '_type'\n"
+   },
+   "files": [],
+   "stubbed": [
+    "librosa",
+    "soundfile"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/ace_step/gradio_app.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/calls/edit/ok: A=true B=false",
+    "only in A: /calls/edit/yields",
+    "/calls/extend/ok: A=true B=false",
+    "only in A: /calls/extend/yields",
+    "/calls/from_python/ok: A=true B=false",
+    "only in A: /calls/from_python/returned",
+    "/calls/repaint/ok: A=true B=false",
+    "only in A: /calls/repaint/yields",
+    "/calls/retake/ok: A=true B=false",
+    "only in A: /calls/retake/yields",
+    "/calls/text2music/ok: A=true B=false",
+    "only in A: /calls/text2music/yields",
+    "only in A: /files/outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.wav",
+    "only in A: /files/outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.wav",
+    "only in A: /files/outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.wav",
+    "only in A: /files/outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.wav",
+    "only in A: /files/outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.wav",
+    "only in A: /files/outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.json",
+    "only in A: /files/outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.wav",
+    "only in A: /files/outputs/output_edit_edit_tags_0.wav",
+    "only in A: /files/outputs/output_edit_edit_tags_0_input_params.json",
+    "only in A: /files/outputs/output_extend_extend_tags_0.wav",
+    "only in A: /files/outputs/output_extend_extend_tags_0_input_params.json",
+    "only in A: /files/outputs/output_repaint_repaint_tags_0.wav",
+    "only in A: /files/outputs/output_repaint_repaint_tags_0_input_params.json",
+    "only in A: /files/outputs/output_retake_retake_tags_0.wav",
+    "only in A: /files/outputs/output_retake_retake_tags_0_input_params.json",
+    "only in A: /files/outputs/output_text2music_music_tags_0.wav",
+    "only in A: /files/outputs/output_text2music_music_tags_0_input_params.json",
+    "only in A: /files/outputs/output_text2music_python_tags_0.wav",
+    "only in A: /files/outputs/output_text2music_python_tags_0_input_params.json"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text2music": "ok",
+    "retake": "ok",
+    "repaint": "ok",
+    "edit": "ok",
+    "extend": "ok",
+    "from_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.json",
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.wav",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.json",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.wav",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.json",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.wav",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.json",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.wav",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.json",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.wav",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.json",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.wav",
+    "outputs/output_edit_edit_tags_0.wav",
+    "outputs/output_edit_edit_tags_0_input_params.json",
+    "outputs/output_extend_extend_tags_0.wav",
+    "outputs/output_extend_extend_tags_0_input_params.json",
+    "outputs/output_repaint_repaint_tags_0.wav",
+    "outputs/output_repaint_repaint_tags_0_input_params.json",
+    "outputs/output_retake_retake_tags_0.wav",
+    "outputs/output_retake_retake_tags_0_input_params.json",
+    "outputs/output_text2music_music_tags_0.wav",
+    "outputs/output_text2music_music_tags_0_input_params.json",
+    "outputs/output_text2music_python_tags_0.wav",
+    "outputs/output_text2music_python_tags_0_input_params.json"
+   ],
+   "stubbed": [
+    "acestep",
+    "librosa",
+    "soundfile"
+   ],
+   "engine_changes": [
+    "ace_step-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "text2music": "ok",
+    "retake": "ok",
+    "repaint": "ok",
+    "edit": "ok",
+    "extend": "ok",
+    "from_python": "ok"
+   },
+   "files": [
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.json",
+    "outputs/<date>__ace_step__edit_tags/<date>__ace_step__edit_tags.wav",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.json",
+    "outputs/<date>__ace_step__extend_tags/<date>__ace_step__extend_tags.wav",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.json",
+    "outputs/<date>__ace_step__music_tags/<date>__ace_step__music_tags.wav",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.json",
+    "outputs/<date>__ace_step__python_tags/<date>__ace_step__python_tags.wav",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.json",
+    "outputs/<date>__ace_step__repaint_tags/<date>__ace_step__repaint_tags.wav",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.json",
+    "outputs/<date>__ace_step__retake_tags/<date>__ace_step__retake_tags.wav",
+    "outputs/output_edit_edit_tags_0.wav",
+    "outputs/output_edit_edit_tags_0_input_params.json",
+    "outputs/output_extend_extend_tags_0.wav",
+    "outputs/output_extend_extend_tags_0_input_params.json",
+    "outputs/output_repaint_repaint_tags_0.wav",
+    "outputs/output_repaint_repaint_tags_0_input_params.json",
+    "outputs/output_retake_retake_tags_0.wav",
+    "outputs/output_retake_retake_tags_0_input_params.json",
+    "outputs/output_text2music_music_tags_0.wav",
+    "outputs/output_text2music_music_tags_0_input_params.json",
+    "outputs/output_text2music_python_tags_0.wav",
+    "outputs/output_text2music_python_tags_0_input_params.json"
+   ],
+   "stubbed": [
+    "acestep",
+    "librosa",
+    "soundfile"
+   ],
+   "engine_changes": [
+    "ace_step-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

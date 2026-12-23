@@ -1,0 +1,138 @@
+From d6c0adc80ec92001abaf2ffcbfcdf444626285b1 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:43:01 +0000
+Subject: [PATCH] refactor: drop the generate-function decorators for host-side
+ generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/chatterbox/gradio_app.py | 69 +++-----------------
+ 1 file changed, 10 insertions(+), 59 deletions(-)
+
+diff --git a/tts_webui_extension/chatterbox/gradio_app.py b/tts_webui_extension/chatterbox/gradio_app.py
+index 9037327..9f871dc 100644
+--- a/tts_webui_extension/chatterbox/gradio_app.py
++++ b/tts_webui_extension/chatterbox/gradio_app.py
+@@ -1,18 +1,9 @@
+-import functools
+ import os
+ import gradio as gr
+ from gradio_iconbutton import IconButton
+ 
+-from tts_webui.decorators import *
+-from tts_webui.decorators.decorator_save_wav import (
+-    decorator_save_wav_generator_accumulated,
+-)
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-    decorator_extension_inner_generator,
+-    decorator_extension_outer_generator,
+-)
++from tts_webui.decorators.gradio_dict_decorator import dictionarize_wraps
++from tts_webui.generation import generation, with_effects
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.OpenFolderButton import OpenFolderButton
+@@ -29,35 +20,10 @@ from .api import (
+ from .memory import get_chatterbox_memory_usage
+ from .SUPPORTED_LANGUAGES import SUPPORTED_LANGUAGES
+ 
+-@functools.wraps(tts)
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("chatterbox")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def tts_decorated(*args, _type=None, **kwargs):
+-    return tts(*args, **kwargs)
+-
+-
+-@functools.wraps(tts_stream)
+-# @decorator_convert_audio_output_generator  # <-- This goes first/top
+-@decorator_extension_outer_generator
+-@decorator_apply_torch_seed_generator
+-@decorator_save_metadata_generator
+-@decorator_save_wav_generator_accumulated
+-@decorator_add_model_type_generator("chatterbox")
+-@decorator_add_base_filename_generator_accumulated
+-@decorator_add_date_generator
+-@decorator_log_generation_generator
+-@decorator_extension_inner_generator
+-@log_generator_time
+-def tts_generator_decorated(*args, **kwargs):
+-    yield from tts_stream(*args, **kwargs)
++# saved once, the chunks joined, when the stream ends
++tts_stream_saved = generation("chatterbox", accumulate=True)(tts_stream)
++# wrapped here and not only by dictionarize: the batch conversion calls it too
++vc_saved = with_effects(vc, "chatterbox-vc")
+ 
+ 
+ def ui():
+@@ -303,7 +269,7 @@ def chatterbox_tts():
+ 
+     btn.click(**randomize_seed_callback).then(**generation_start).then(
+         **dictionarize_wraps(
+-            tts_decorated,
++            tts,
+             inputs=inputs,
+             outputs={
+                 "audio_out": audio_out,
+@@ -316,7 +282,7 @@ def chatterbox_tts():
+ 
+     btn_stream.click(**randomize_seed_callback).then(**generation_start).then(
+         **dictionarize_wraps(
+-            tts_generator_decorated,
++            tts_stream_saved,
+             inputs=inputs,
+             outputs={
+                 "audio_out": streaming_audio_output,
+@@ -328,21 +294,6 @@ def chatterbox_tts():
+     ).then(**generation_end)
+ 
+ 
+-@functools.wraps(vc)
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("chatterbox-vc")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def vc_decorated(*args, **kwargs):
+-    return vc(*args, **kwargs)
+-
+-
+ def chatterbox_vc():
+     with gr.Column():
+         audio_in = gr.Audio(label="Input Audio", type="filepath", value=None)
+@@ -354,7 +305,7 @@ def chatterbox_vc():
+ 
+     btn.click(fn=lambda: gr.Button("Converting..."), outputs=[btn]).then(
+         **dictionarize_wraps(
+-            vc_decorated,
++            vc_saved,
+             inputs={audio_in: "audio_in", audio_ref: "audio_ref"},
+             outputs={
+                 "audio_out": audio_out,
+@@ -389,7 +340,7 @@ def chatterbox_vc():
+             for i, path in enumerate(progress.tqdm(paths, desc="Batch VC")):
+                 name = os.path.basename(path)
+                 try:
+-                    result = vc_decorated(audio_in=path, audio_ref=audio_ref)
++                    result = vc_saved(audio_in=path, audio_ref=audio_ref)
+                     last_audio = result["audio_out"]
+                     log.append(
+                         f"[{i + 1}/{len(paths)}] OK: {name} -> "
+-- 
+2.43.0
+

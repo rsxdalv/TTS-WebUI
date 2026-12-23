@@ -1,0 +1,91 @@
+From 1a316ad6c962fb7141c474f5d7e429260aac0295 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:38:55 +0000
+Subject: [PATCH] refactor: leave saving to the host's generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/rvc/rvc_tab.py | 41 ++++++------------------------
+ 1 file changed, 8 insertions(+), 33 deletions(-)
+
+diff --git a/tts_webui_extension/rvc/rvc_tab.py b/tts_webui_extension/rvc/rvc_tab.py
+index 87f0c2f..a7781f6 100644
+--- a/tts_webui_extension/rvc/rvc_tab.py
++++ b/tts_webui_extension/rvc/rvc_tab.py
+@@ -1,4 +1,3 @@
+-import functools
+ import os
+ import gradio as gr
+ import glob
+@@ -17,11 +16,7 @@ from .get_and_load_hubert import download_rmvpe
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.list_dir_models import unload_model_button
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
++from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ 
+ hubert_path = ""
+ 
+@@ -52,14 +47,6 @@ def get_vc(model_path):
+     return vc
+ 
+ 
+-def decorator_rvc_use_model_name_as_text(fn):
+-    def wrapper(*args, **kwargs):
+-        kwargs["text"] = kwargs["model_path"]
+-        return fn(*args, **kwargs)
+-
+-    return wrapper
+-
+-
+ def run_rvc(
+     pitch_up_key: str,
+     original_audio_path: str,
+@@ -96,24 +83,12 @@ def run_rvc(
+     )
+     if error:  # rvc hands the traceback back instead of raising it
+         raise RuntimeError(error)
+-    return {"audio_out": (tgt_sr, audio_opt)}
+-
+-
+-# add f0_file
+-@functools.wraps(run_rvc)
+-@decorator_extension_outer
+-@decorator_rvc_use_model_name_as_text
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("rvc")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def run_rvc_decorated(**kwargs):
+-    return run_rvc(**kwargs)
++    return {
++        "audio_out": (tgt_sr, audio_opt),
++        # there is no prompt: the model name stands in for it
++        "title": model_path,
++        "metadata_extra": {"text": model_path},
++    }
+ 
+ 
+ RVC_LOCAL_MODELS_DIR = get_path_from_root("data", "models", "rvc", "checkpoints")
+@@ -262,7 +237,7 @@ def rvc_ui():
+ 
+     button.click(
+         **dictionarize(
+-            fn=run_rvc_decorated,
++            fn=run_rvc,
+             inputs=inputs_dict,
+             outputs=outputs_dict,
+         ),
+-- 
+2.43.0
+

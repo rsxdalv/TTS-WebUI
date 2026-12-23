@@ -1,0 +1,155 @@
+{
+ "engine": "magenta_rt3",
+ "commit": "393f88d3aced235f7b702c82bbf06c3f5d7d1de9",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_other_settings": "ok",
+    "unload": "ok"
+   },
+   "files": [
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json",
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.wav",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.wav"
+   ],
+   "stubbed": [
+    "magenta_rt"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_other_settings": "ok",
+    "unload": "ok"
+   },
+   "files": [
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json",
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.wav",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.wav"
+   ],
+   "stubbed": [
+    "magenta_rt"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_other_settings": "ok",
+    "unload": "ok"
+   },
+   "files": [
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json",
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.wav",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.wav"
+   ],
+   "stubbed": [
+    "magenta_rt"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/magenta_rt3/main.py": 9
+   },
+   "matches_A": false,
+   "differences": [
+    "/calls/generate/yields[0][1]/value/_hash_version: A=\"0.0.3\" B=\"0.0.2\"",
+    "only in B: /calls/generate/yields[0][1]/value/_source",
+    "only in A: /calls/generate/yields[0][1]/value/_type",
+    "only in A: /calls/generate/yields[0][1]/value/license",
+    "only in A: /calls/generate/yields[0][1]/value/models",
+    "/calls/generate_other_settings/yields[0][1]/value/_hash_version: A=\"0.0.3\" B=\"0.0.2\"",
+    "only in B: /calls/generate_other_settings/yields[0][1]/value/_source",
+    "only in A: /calls/generate_other_settings/yields[0][1]/value/_type",
+    "only in A: /calls/generate_other_settings/yields[0][1]/value/license",
+    "only in A: /calls/generate_other_settings/yields[0][1]/value/models",
+    "/files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/_hash_version: A=\"0.0.3\" B=\"0.0.2\"",
+    "only in B: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/_source",
+    "only in A: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/_type",
+    "only in A: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/license",
+    "only in A: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/models",
+    "/files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper",
+    "/files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/_hash_version: A=\"0.0.3\" B=\"0.0.2\"",
+    "only in B: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/_source",
+    "only in A: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/_type",
+    "only in A: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/license",
+    "only in A: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/models",
+    "/files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_other_settings": "ok",
+    "unload": "ok"
+   },
+   "files": [
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json",
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.wav",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.wav"
+   ],
+   "stubbed": [
+    "magenta_rt"
+   ],
+   "engine_changes": [
+    "magenta_rt3-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/generate/yields[0][1]/value/_source",
+    "only in B: /calls/generate_other_settings/yields[0][1]/value/_source",
+    "only in B: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/_source",
+    "/files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper",
+    "only in B: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/_source",
+    "/files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_other_settings": "ok",
+    "unload": "ok"
+   },
+   "files": [
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json",
+    "outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.wav",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json",
+    "outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.wav"
+   ],
+   "stubbed": [
+    "magenta_rt"
+   ],
+   "engine_changes": [
+    "magenta_rt3-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/generate/yields[0][1]/value/_source",
+    "only in B: /calls/generate_other_settings/yields[0][1]/value/_source",
+    "only in B: /files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/json/_source",
+    "/files/outputs/<date>__magenta_rt3__Hello_there_/<date>__magenta_rt3__Hello_there_.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper",
+    "only in B: /files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/json/_source",
+    "/files/outputs/<date>__magenta_rt3__Warm_bass_brush/<date>__magenta_rt3__Warm_bass_brush.json/key_order: A=[[\"_version\", null], [\"_hash_version\", null], [\"_type\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", nu B=[[\"_version\", null], [\"_hash_version\", null], [\"text\", null], [\"duration\", null], [\"temperature\", null], [\"top_k\", null], [\"guidance_scale\", null], [\"use_mapper"
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ }
+}

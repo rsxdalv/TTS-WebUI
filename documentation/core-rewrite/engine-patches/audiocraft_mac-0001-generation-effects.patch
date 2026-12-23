@@ -1,0 +1,98 @@
+From a33db9b13ccd852967b1689c40d119d2d5c343d6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:41:51 +0000
+Subject: [PATCH] Drop the tts_webui.decorators import and fix the two imports
+ that stop the engine working
+
+save_npz_musicgen was never called (tokens was always None), so the dead branch goes with it.
+audio_array_to_sha256 was bound to the submodule (TypeError on every generation), and
+tts_webui.history_tab no longer exists in the app (ImportError at start).
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/audiocraft_mac/main.py | 24 +++++++++++-----------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/tts_webui_extension/audiocraft_mac/main.py b/tts_webui_extension/audiocraft_mac/main.py
+index 935f271..2dce3e4 100644
+--- a/tts_webui_extension/audiocraft_mac/main.py
++++ b/tts_webui_extension/audiocraft_mac/main.py
+@@ -8,10 +8,8 @@ import torch
+ from scipy.io.wavfile import write as write_wav
+ import numpy as np
+ from typing import Union
+-from tts_webui.utils import audio_array_to_sha256
++from tts_webui.utils.audio_array_to_sha256 import audio_array_to_sha256
+ from tts_webui.utils.set_seed import set_seed
+-from tts_webui.decorators.decorator_save_musicgen_npz import save_npz_musicgen
+-from tts_webui.history_tab.save_to_favorites import save_to_favorites
+ from tts_webui.utils.create_base_filename import create_base_filename
+ from tts_webui.utils.date import get_date_string
+ from tts_webui.utils.list_dir_models import unload_model_button
+@@ -19,6 +17,15 @@ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.save_waveform_plot import middleware_save_waveform_plot
+ from tts_webui.utils.set_seed import set_seed
+ 
++try:
++    from tts_webui.history_tab.save_to_favorites import save_to_favorites
++except ImportError:  # the Go-core app has no tts_webui.history_tab
++
++    def save_to_favorites(folder_root):
++        from tts_webui.core_bridge import bridge
++
++        return bridge.history.copy(folder_root, "favorites")
++
+ 
+ def extension__tts_generation_webui():
+     generation_tab_musicgen()
+@@ -110,7 +117,6 @@ def save_generation(
+     audio_array: np.ndarray,
+     SAMPLE_RATE: int,
+     params: MusicGenGeneration,
+-    tokens: Optional[torch.Tensor] = None,
+ ):
+     prompt = params["text"]
+     date = get_date_string()
+@@ -121,10 +127,9 @@ def save_generation(
+         filename = f"{base_filename}.wav"
+         filename_png = f"{base_filename}.png"
+         filename_json = f"{base_filename}.json"
+-        filename_npz = f"{base_filename}.npz"
+-        return filename, filename_png, filename_json, filename_npz
++        return filename, filename_png, filename_json
+ 
+-    filename, filename_png, filename_json, filename_npz = get_filenames(base_filename)
++    filename, filename_png, filename_json = get_filenames(base_filename)
+     stereo = audio_array.shape[0] == 2
+     if stereo:
+         audio_array = np.transpose(audio_array)
+@@ -138,8 +143,6 @@ def save_generation(
+         params=params,
+         audio_array=audio_array,
+     )
+-    if tokens is not None:
+-        save_npz_musicgen(filename_npz, tokens, metadata)
+ 
+     return filename, plot, metadata
+ 
+@@ -178,8 +181,6 @@ def generate(params: MusicGenGeneration, melody_in: Optional[Tuple[int, np.ndarr
+         duration=params["duration"],
+     )
+ 
+-    tokens = None
+-
+     import time
+ 
+     start = time.time()
+@@ -217,7 +218,6 @@ def generate(params: MusicGenGeneration, melody_in: Optional[Tuple[int, np.ndarr
+         audio_array=output,
+         SAMPLE_RATE=MODEL.sample_rate,
+         params=params,
+-        tokens=tokens,
+     )
+ 
+     return [
+-- 
+2.43.0
+

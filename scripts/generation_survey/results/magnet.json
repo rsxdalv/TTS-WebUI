@@ -1,0 +1,154 @@
+{
+ "engine": "magnet",
+ "commit": "050e396e0f7f7cd37594297110a28dad171134f0",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_stereo": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.wav",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.wav"
+   ],
+   "stubbed": [
+    "audiocraft",
+    "xformers"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_stereo": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.wav",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.wav"
+   ],
+   "stubbed": [
+    "audiocraft",
+    "xformers"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_stereo": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.wav",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.wav"
+   ],
+   "stubbed": [
+    "audiocraft",
+    "xformers"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/magnet/magnet_tab.py": 11
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "only in A: /files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "only in A: /files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_stereo": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.wav",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.wav"
+   ],
+   "stubbed": [
+    "audiocraft",
+    "xformers"
+   ],
+   "engine_changes": [
+    "magnet-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz/npz/metadata/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz/npz/metadata/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz/npz/metadata/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz/npz/metadata/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json/key_order[17][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz/npz/metadata/key_order[16][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz/npz/metadata/key_order[16][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz/npz/metadata/key_order[17][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz/npz/metadata/key_order[17][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_stereo": "ok"
+   },
+   "files": [
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.json",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.npz",
+    "outputs/<date>__magnet__Hello_there_/<date>__magnet__Hello_there_.wav",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.json",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.npz",
+    "outputs/<date>__magnet__Rain_falls_/<date>__magnet__Rain_falls_.wav"
+   ],
+   "stubbed": [
+    "audiocraft",
+    "xformers"
+   ],
+   "engine_changes": [
+    "magnet-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

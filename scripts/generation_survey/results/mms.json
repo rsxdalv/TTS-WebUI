@@ -1,0 +1,161 @@
+{
+ "engine": "mms",
+ "commit": "2ff2f73435d2dc6b16b36cf06f70d77f54db2472",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "mms": "ok",
+    "mms_non_default": "ok",
+    "openai_adapter": "ok",
+    "openai_adapter_language": "ok"
+   },
+   "files": [
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json",
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.wav",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "iso639",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "mms": "ok",
+    "mms_non_default": "ok",
+    "openai_adapter": "ok",
+    "openai_adapter_language": "ok"
+   },
+   "files": [
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json",
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.wav",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "iso639",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "mms": "ok",
+    "mms_non_default": "ok",
+    "openai_adapter": "ok",
+    "openai_adapter_language": "ok"
+   },
+   "files": [
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json",
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.wav",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "iso639",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/mms/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[9][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "mms": "ok",
+    "mms_non_default": "ok",
+    "openai_adapter": "ok",
+    "openai_adapter_language": "ok"
+   },
+   "files": [
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json",
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.wav",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "iso639",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": [
+    "mms-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json/key_order[9][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "mms": "ok",
+    "mms_non_default": "ok",
+    "openai_adapter": "ok",
+    "openai_adapter_language": "ok"
+   },
+   "files": [
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.json",
+    "outputs/<date>__mms__Guten_Tag_/<date>__mms__Guten_Tag_.wav",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.json",
+    "outputs/<date>__mms__Hello_there_/<date>__mms__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "iso639",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": [
+    "mms-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

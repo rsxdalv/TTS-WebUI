@@ -1,0 +1,78 @@
+From 9ce0b20c44100bd9f136bd5299a42a9e068f8b7f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:37:51 +0000
+Subject: [PATCH] Replace the generate decorator stack with
+ generation("tortoise", accumulate=True)
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/tortoise_tts/api.py | 24 +++---------------------
+ tts_webui_extension/tortoise_tts/ui.py  |  4 ++--
+ 2 files changed, 5 insertions(+), 23 deletions(-)
+
+diff --git a/tts_webui_extension/tortoise_tts/api.py b/tts_webui_extension/tortoise_tts/api.py
+index 59410f2..6ccac01 100644
+--- a/tts_webui_extension/tortoise_tts/api.py
++++ b/tts_webui_extension/tortoise_tts/api.py
+@@ -3,15 +3,8 @@ import os
+ 
+ import gradio as gr
+ import numpy as np
+-from tts_webui.decorators import *
+ from tts_webui.decorators.decorator_interrupt import interruptible
+-from tts_webui.decorators.decorator_save_wav import (
+-    decorator_save_wav_generator_accumulated,
+-)
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner_generator,
+-    decorator_extension_outer_generator,
+-)
++from tts_webui.generation import generation
+ from tts_webui.utils.get_path_from_root import get_path_from_root
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.split_text_functions import split_by_lines
+@@ -172,16 +165,5 @@ def tts(*args, **kwargs):
+         raise gr.Error(f"Error: {e}")
+ 
+ 
+-@functools.wraps(tts_stream)
+-@decorator_extension_outer_generator
+-@decorator_apply_torch_seed_generator
+-@decorator_save_metadata_generator
+-@decorator_save_wav_generator_accumulated
+-@decorator_add_model_type_generator("tortoise")
+-@decorator_add_base_filename_generator_accumulated
+-@decorator_add_date_generator
+-@decorator_log_generation_generator
+-@decorator_extension_inner_generator
+-@log_generator_time
+-def tts_decorated_stream(*args, **kwargs):
+-    yield from tts_stream(*args, **kwargs)
++# one saved generation for the whole run, the chunks joined
++tts_generation_stream = generation("tortoise", accumulate=True)(tts_stream)
+diff --git a/tts_webui_extension/tortoise_tts/ui.py b/tts_webui_extension/tortoise_tts/ui.py
+index 4c5b949..2508575 100644
+--- a/tts_webui_extension/tortoise_tts/ui.py
++++ b/tts_webui_extension/tortoise_tts/ui.py
+@@ -11,7 +11,7 @@ from .api import (
+     TORTOISE_VOICE_DIR_ABS,
+     get_model_list,
+     get_voice_list,
+-    tts_decorated_stream,
++    tts_generation_stream,
+ )
+ from .presets import presets
+ 
+@@ -168,7 +168,7 @@ def tortoise_tts_ui():
+     metadata = gr.JSON(visible=False)
+     generate_button.click(**randomize_seed_callback).then(
+         **dictionarize_wraps(
+-            fn=tts_decorated_stream,
++            fn=tts_generation_stream,
+             inputs={
+                 text: "text",
+                 voice: "voice",
+-- 
+2.43.0
+

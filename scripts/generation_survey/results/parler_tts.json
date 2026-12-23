@@ -1,0 +1,133 @@
+{
+ "engine": "parler_tts",
+ "commit": "827ff056d9e1ad2ce2556b4d1b8f03c7430dda1b",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json",
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "parler_tts",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json",
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "parler_tts",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json",
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "parler_tts",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/parler_tts/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json",
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "parler_tts",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": [
+    "parler_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.json",
+    "outputs/<date>__parler_tts__Hello_there_/<date>__parler_tts__Hello_there_.wav"
+   ],
+   "stubbed": [
+    "parler_tts",
+    "transformers",
+    "tts_webui_extension.openai_tts_api",
+    "tts_webui_extension.openai_tts_api.services",
+    "tts_webui_extension.openai_tts_api.services.tts_adapter_registry"
+   ],
+   "engine_changes": [
+    "parler_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

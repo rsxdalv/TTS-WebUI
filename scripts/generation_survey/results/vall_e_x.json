@@ -1,0 +1,148 @@
+{
+ "engine": "vall_e_x",
+ "commit": "ad0c91b1bbdcc7e98e2729c798baeb5a026e0f80",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_long": "ok",
+    "tokenize": "ok",
+    "split": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json",
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.wav",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.wav"
+   ],
+   "stubbed": [
+    "valle_x"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_long": "ok",
+    "tokenize": "ok",
+    "split": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json",
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.wav",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.wav"
+   ],
+   "stubbed": [
+    "valle_x"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_long": "ok",
+    "tokenize": "ok",
+    "split": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__vall_e_x__Hello_there_/<date>__vall_e_x__Hello_there_.json",
+    "outputs/<date>__vall_e_x__Hello_there_/<date>__vall_e_x__Hello_there_.wav",
+    "outputs/<date>__vall_e_x__Second_one_Two_/<date>__vall_e_x__Second_one_Two_.json",
+    "outputs/<date>__vall_e_x__Second_one_Two_/<date>__vall_e_x__Second_one_Two_.wav"
+   ],
+   "stubbed": [
+    "valle_x"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/vall_e_x/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/calls/generate/yields[0][2]/value: A=\"outputs/<date>__valle_x__Hello_there_\" B=\"outputs/<date>__vall_e_x__Hello_there_\"",
+    "/calls/generate_long/yields[0][2]/value: A=\"outputs/<date>__valle_x__Second_one_Two_\" B=\"outputs/<date>__vall_e_x__Second_one_Two_\"",
+    "only in B: /files/outputs/<date>__vall_e_x__Hello_there_/<date>__vall_e_x__Hello_there_.json",
+    "only in B: /files/outputs/<date>__vall_e_x__Hello_there_/<date>__vall_e_x__Hello_there_.wav",
+    "only in B: /files/outputs/<date>__vall_e_x__Second_one_Two_/<date>__vall_e_x__Second_one_Two_.json",
+    "only in B: /files/outputs/<date>__vall_e_x__Second_one_Two_/<date>__vall_e_x__Second_one_Two_.wav",
+    "only in A: /files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json",
+    "only in A: /files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.wav",
+    "only in A: /files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json",
+    "only in A: /files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.wav"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_long": "ok",
+    "tokenize": "ok",
+    "split": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json",
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.wav",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.wav"
+   ],
+   "stubbed": [
+    "valle_x"
+   ],
+   "engine_changes": [
+    "vall_e_x-0002-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json/key_order[9][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "generate": "ok",
+    "generate_long": "ok",
+    "tokenize": "ok",
+    "split": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.json",
+    "outputs/<date>__valle_x__Hello_there_/<date>__valle_x__Hello_there_.wav",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.json",
+    "outputs/<date>__valle_x__Second_one_Two_/<date>__valle_x__Second_one_Two_.wav"
+   ],
+   "stubbed": [
+    "valle_x"
+   ],
+   "engine_changes": [
+    "vall_e_x-0002-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

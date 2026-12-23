@@ -1,0 +1,71 @@
+{
+ "engine": "bark",
+ "commit": "82e416ba6015f220256fd69115934fe26a1d8a44",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "short": "ok",
+    "continuation": "ok",
+    "read_back": "ok"
+   },
+   "files": [
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.json",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.npz",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.wav",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.json",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.npz",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "short": "ok",
+    "continuation": "ok",
+    "read_back": "ok"
+   },
+   "files": [
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.json",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.npz",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.wav",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.json",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.npz",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "bark-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "short": "ok",
+    "continuation": "ok",
+    "read_back": "ok"
+   },
+   "files": [
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.json",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.npz",
+    "outputs/<date>__bark__Continued_/<date>__bark__Continued_.wav",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.json",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.npz",
+    "outputs/<date>__bark__Hello_there_/<date>__bark__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "bark-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

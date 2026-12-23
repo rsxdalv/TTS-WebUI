@@ -1,0 +1,164 @@
+{
+ "engine": "openvoice",
+ "commit": "0cc5e9d65d5327a4c6353a2c193e8b9f41ae5335",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok",
+    "tts_en_style": "ok",
+    "tts_zh": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json",
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.wav",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.wav",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav"
+   ],
+   "stubbed": [
+    "langid"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok",
+    "tts_en_style": "ok",
+    "tts_zh": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json",
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.wav",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.wav",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav"
+   ],
+   "stubbed": [
+    "langid"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok",
+    "tts_en_style": "ok",
+    "tts_zh": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json",
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.wav",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.wav",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav"
+   ],
+   "stubbed": [
+    "langid"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/openvoice/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[7][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[7][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[7][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok",
+    "tts_en_style": "ok",
+    "tts_zh": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json",
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.wav",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.wav",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav"
+   ],
+   "stubbed": [
+    "langid"
+   ],
+   "engine_changes": [
+    "openvoice-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json/key_order[7][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json/key_order[7][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json/key_order[7][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok",
+    "tts_en_style": "ok",
+    "tts_zh": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.json",
+    "outputs/<date>__openvoice__Good_morning_to/<date>__openvoice__Good_morning_to.wav",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.json",
+    "outputs/<date>__openvoice__Hello_there_/<date>__openvoice__Hello_there_.wav",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.json",
+    "outputs/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002/<date>__openvoice__\u4f60\u597d\uff0c\u4eca\u5929\u5929\u6c14\u5f88\u597d\u3002.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav"
+   ],
+   "stubbed": [
+    "langid"
+   ],
+   "engine_changes": [
+    "openvoice-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

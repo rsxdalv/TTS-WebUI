@@ -1,0 +1,75 @@
+From 510144a5386d85017ff58df69ad674a70dd02eae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:37:01 +0000
+Subject: [PATCH] refactor: drop the generate-function decorators; the host
+ saves generations
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/mms/main.py | 35 +--------------------------------
+ 1 file changed, 1 insertion(+), 34 deletions(-)
+
+diff --git a/tts_webui_extension/mms/main.py b/tts_webui_extension/mms/main.py
+index 5efd8e4..d6cac0c 100644
+--- a/tts_webui_extension/mms/main.py
++++ b/tts_webui_extension/mms/main.py
+@@ -7,18 +7,6 @@ import importlib.resources as pkg_resources
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from .api import tts
+ from tts_webui.utils.list_dir_models import unload_model_button
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ 
+ from typing import TYPE_CHECKING
+@@ -27,27 +15,6 @@ if TYPE_CHECKING:
+     from transformers import VitsTokenizer, VitsModel
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("mms")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def generate_audio_with_mms(
+-    text,
+-    language="eng",
+-    speaking_rate=1.0,
+-    noise_scale=0.667,
+-    noise_scale_duration=0.8,
+-    **kwargs,
+-):
+-    return tts(text, language, speaking_rate, noise_scale, noise_scale_duration, **kwargs)
+-
+-
+ def get_mms_languages():
+     # Get the path to the languages file in the resources directory
+     try:
+@@ -141,7 +108,7 @@ def ui():
+         **randomize_seed_callback,
+     ).then(
+         **dictionarize(
+-            fn=generate_audio_with_mms,
++            fn=tts,
+             inputs=input_dict,
+             outputs=output_dict,
+         ),
+-- 
+2.43.0
+

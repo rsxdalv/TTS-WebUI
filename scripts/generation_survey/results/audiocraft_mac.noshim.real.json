@@ -1,0 +1,51 @@
+{
+ "engine": "audiocraft_mac",
+ "commit": "631fb5bcc66311ccb1560443cecb5c2f0066aec2",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": false,
+   "callable": false,
+   "calls": {},
+   "files": [],
+   "import_error": "Traceback (most recent call last):\n  File \"/home/user/TTS-WebUI/scripts/generation_survey/child.py\", line 272, in main\n    module = importlib.import_module(spec.MODULE)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.11/importlib/__init__.py\", line 126, in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<frozen importlib._bootstrap>\", line 1204, in _gcd_import\n  File \"<frozen importlib._bootstrap>\", line 1176, in _find_and_load\n  File \"<frozen importlib._bootstrap>\", line 1147, in _find_and_load_unlocked\n  File \"<frozen importlib._bootstrap>\", line 690, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 940, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 241, in _call_with_frames_removed\n  File \"/tmp/claude-0/s/184478658366/scratchpad/audiocraft_mac/tmp/survey-audiocraft_mac-pbw6z5fq/engine-A/tts_webui_extension/audiocraft_mac/main.py\", line 14, in <module>\n    from tts_webui.history_tab.save_to_favorites import save_to_favorites\nModuleNotFoundError: No module named 'tts_webui.history_tab'\n"
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "published_imports": "ok",
+    "musicgen": "les, models\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/__init__.py\", line 8, in <module>\n    from .musicgen import MusicGen\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/musicgen.py\", line 19, in <module>\n    from .builders import get_debug_compression_model, get_debug_lm_model\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/builders.py\", line 15, in <module>\n    import audiocraft\nModuleNotFoundError: No module named 'audiocraft'\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "audiocraft_mac-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/musicgen",
+    "only in B: /calls/published_imports"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "published_imports": "ok",
+    "musicgen": "les, models\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/__init__.py\", line 8, in <module>\n    from .musicgen import MusicGen\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/musicgen.py\", line 19, in <module>\n    from .builders import get_debug_compression_model, get_debug_lm_model\n  File \"/home/user/venvs/audiocraft_mac/lib/python3.11/site-packages/audiocraft_apple_silicon/models/builders.py\", line 15, in <module>\n    import audiocraft\nModuleNotFoundError: No module named 'audiocraft'\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "audiocraft_mac-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "only in B: /calls/musicgen",
+    "only in B: /calls/published_imports"
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": null
+}

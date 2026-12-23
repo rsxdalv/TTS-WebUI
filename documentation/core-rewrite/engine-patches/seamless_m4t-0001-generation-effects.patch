@@ -1,0 +1,74 @@
+From cfff12a28b9019d2df4f07940519d4a1ba739fa8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:43:09 +0000
+Subject: [PATCH] Use @generation instead of the decorator stack
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/seamless_m4t/main.py | 35 ++----------------------
+ 1 file changed, 3 insertions(+), 32 deletions(-)
+
+diff --git a/tts_webui_extension/seamless_m4t/main.py b/tts_webui_extension/seamless_m4t/main.py
+index 5fd278a..9a1a0aa 100644
+--- a/tts_webui_extension/seamless_m4t/main.py
++++ b/tts_webui_extension/seamless_m4t/main.py
+@@ -13,18 +13,7 @@ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.list_dir_models import unload_model_button
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
++from tts_webui.generation import generation
+ 
+ 
+ @manage_model_state("seamless")
+@@ -42,16 +31,7 @@ def get_model(model_name="", device=torch.device("cpu"), quantize=False):
+     ).to(device), AutoProcessor.from_pretrained(model_name)
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("seamless")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
++@generation("seamless")
+ def seamless_translate(text, src_lang_name, tgt_lang_name, **kwargs):
+     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+ 
+@@ -69,16 +49,7 @@ def seamless_translate(text, src_lang_name, tgt_lang_name, **kwargs):
+     return {"audio_out": (sample_rate, audio_array_from_text.numpy())}
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("seamless")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
++@generation("seamless")
+ def seamless_translate_audio(audio, tgt_lang_name, **kwargs):
+     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+ 
+-- 
+2.43.0
+

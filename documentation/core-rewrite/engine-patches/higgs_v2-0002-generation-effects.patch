@@ -1,0 +1,55 @@
+From cdb269c466d83590bb95e9d0f8a6594539c20a24 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:38:18 +0000
+Subject: [PATCH] refactor: drop the unused decorator stack around tts
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/higgs_v2/gradio_app.py | 23 ----------------------
+ 1 file changed, 23 deletions(-)
+
+diff --git a/tts_webui_extension/higgs_v2/gradio_app.py b/tts_webui_extension/higgs_v2/gradio_app.py
+index 864ba15..263f3e9 100644
+--- a/tts_webui_extension/higgs_v2/gradio_app.py
++++ b/tts_webui_extension/higgs_v2/gradio_app.py
+@@ -1,36 +1,13 @@
+-import functools
+ import os
+ import tempfile
+ import gradio as gr
+ 
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
+-
+ from .api import (
+-    tts,
+     get_engine,
+     get_whisper_model,
+ )
+ 
+ 
+-@functools.wraps(tts)
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("higgs_v2")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def tts_decorated(*args, _type=None, **kwargs):
+-    return tts(*args, **kwargs)
+-
+-
+ def ui():
+     with gr.Row():
+         higgs_v2_tts()
+-- 
+2.43.0
+

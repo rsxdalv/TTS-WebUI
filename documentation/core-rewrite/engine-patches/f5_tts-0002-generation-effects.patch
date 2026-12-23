@@ -1,0 +1,63 @@
+From bbe7765d42496f200b8d886be9551cfdb81de9fb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:41:52 +0000
+Subject: [PATCH] refactor: use tts_webui.generation instead of the decorator
+ stack
+
+infer_decorated keeps its name and still saves when called directly: the OpenAI API
+adapters (here and in openai_tts_api) import it. Needs a tts-webui that has
+tts_webui.generation.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/f5_tts/gradio_app.py | 25 +++---------------------
+ 1 file changed, 3 insertions(+), 22 deletions(-)
+
+diff --git a/tts_webui_extension/f5_tts/gradio_app.py b/tts_webui_extension/f5_tts/gradio_app.py
+index 0df9b76..b4e2825 100644
+--- a/tts_webui_extension/f5_tts/gradio_app.py
++++ b/tts_webui_extension/f5_tts/gradio_app.py
+@@ -35,19 +35,8 @@ import torchaudio
+ from cached_path import cached_path
+ from pydub import AudioSegment
+ 
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.generation import generation
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+@@ -139,16 +128,8 @@ def load_custom(model_name, vocab_path="", model_cfg=None):
+     return load_model(DiT, model_cfg, ckpt_path, vocab_file=vocab_path)
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("f5_tts")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
++# Also called directly by the OpenAI API adapters, which expect it to save.
++@generation("f5_tts")
+ def infer_decorated(
+     ref_audio_orig,
+     ref_text,
+-- 
+2.43.0
+

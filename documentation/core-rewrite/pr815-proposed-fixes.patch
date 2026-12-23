@@ -1,0 +1,95 @@
+diff --git a/tts_webui/generation/__init__.py b/tts_webui/generation/__init__.py
+index 11f57b0..1a589e1 100644
+--- a/tts_webui/generation/__init__.py
++++ b/tts_webui/generation/__init__.py
+@@ -13,6 +13,15 @@ from .effects import (
+ 
+ __all__ = ["generation", "with_effects", "finish"]
+ 
++# Set on a function that already applies the effects, so that the call boundary
++# (dictionarize) does not apply them a second time around it.
++APPLIED = "__tts_effects__"
++
++
++def _mark(fn):
++    setattr(fn, APPLIED, True)
++    return fn
++
+ 
+ def generation(model_type, *, accumulate=False):
+     """Fused replacement for the nine-decorator stack.
+@@ -35,13 +44,13 @@ def generation(model_type, *, accumulate=False):
+                     fn, args, kwargs, model_type, package, accumulate=accumulate
+                 )
+ 
+-            return gen_wrapper
++            return _mark(gen_wrapper)
+ 
+         @functools.wraps(fn)
+         def wrapper(*args, **kwargs):
+             return run(fn, args, kwargs, model_type, package)
+ 
+-        return wrapper
++        return _mark(wrapper)
+ 
+     return decorator
+ 
+@@ -50,8 +59,11 @@ def with_effects(fn, model_type=None):
+     """The same effects for a plain function, applied where the UI/API calls it (dictionarize).
+ 
+     The model name comes from the engine package of the process unless given.
+-    Results that are not audio, or are already finished by a legacy stack, pass through.
++    Results that are not audio, or are already finished by a legacy stack, pass through,
++    and so does a function that @generation or with_effects already wraps.
+     """
++    if getattr(fn, APPLIED, False):
++        return fn
+     package = package_of(fn)
+ 
+     def name():
+@@ -65,10 +77,10 @@ def with_effects(fn, model_type=None):
+                 fn, args, kwargs, name(), package or package_of(), only_audio=True
+             )
+ 
+-        return gen_wrapper
++        return _mark(gen_wrapper)
+ 
+     @functools.wraps(fn)
+     def wrapper(*args, **kwargs):
+         return run(fn, args, kwargs, name(), package or package_of(), only_audio=True)
+ 
+-    return wrapper
++    return _mark(wrapper)
+diff --git a/tts_webui/generation/effects.py b/tts_webui/generation/effects.py
+index e305a6b..cb2552f 100644
+--- a/tts_webui/generation/effects.py
++++ b/tts_webui/generation/effects.py
+@@ -79,7 +79,7 @@ def finish(result, kwargs, model_type, package=None, *, makedirs=True, save=True
+     if not save:
+         return result
+     _save_wav(result)
+-    params = {k: v for k, v in kwargs.items() if k not in ("_type", "outputs")}
++    params = {k: v for k, v in kwargs.items() if k != "_type"}
+     _add_metadata(result, params, package)
+     result["metadata"].update(result.get("metadata_extra") or {})
+     for ext, write in (result.get("artifacts") or {}).items():
+@@ -144,6 +144,10 @@ def run_generator(fn, args, kwargs, model_type, package, *, seed=True, accumulat
+                 else:
+                     for k in ("date", "filename", "folder_root"):
+                         result[k] = last[k]
++                _add_metadata(
++                    result, {k: v for k, v in kwargs.items() if k != "_type"}, package
++                )
++                result["metadata"].update(result.get("metadata_extra") or {})
+                 chunks.append(result["audio_out"][1])
+                 last = result
+                 yield result
+@@ -152,7 +156,7 @@ def run_generator(fn, args, kwargs, model_type, package, *, seed=True, accumulat
+         whole = {**last, "audio_out": (sr, np.concatenate(chunks))}
+         _make_dirs(whole)
+         _save_wav(whole)
+-        params = {k: v for k, v in kwargs.items() if k not in ("_type", "outputs")}
++        params = {k: v for k, v in kwargs.items() if k != "_type"}
+         _add_metadata(whole, params, package)
+         whole["metadata"].update(whole.get("metadata_extra") or {})
+         _save_metadata_to_result(whole, params)

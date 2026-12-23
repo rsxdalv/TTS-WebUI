@@ -1,0 +1,35 @@
+{
+ "engine": "maha_tts",
+ "commit": "9cc9c8075cd54a569ecead90b330208cf8591996",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": false,
+   "callable": false,
+   "calls": {},
+   "files": [],
+   "crash": "timeout after 1500s"
+  },
+  "B_patch": {
+   "import_ok": false,
+   "callable": false,
+   "calls": {},
+   "files": [],
+   "crash": "timeout after 1500s",
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": false,
+   "callable": false,
+   "calls": {},
+   "files": [],
+   "crash": "timeout after 1500s",
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": null
+}

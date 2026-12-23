@@ -1,0 +1,85 @@
+{
+ "engine": "openvoice",
+ "commit": "0cc5e9d65d5327a4c6353a2c193e8b9f41ae5335",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json",
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/se.pth",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg0.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg1.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg2.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg3.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg4.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg5.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json",
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/se.pth",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg0.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg1.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg2.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg3.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg4.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg5.wav"
+   ],
+   "engine_changes": [
+    "openvoice-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json/key_order[7][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts_en": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.json",
+    "outputs/<date>__openvoice__Hello_there_thi/<date>__openvoice__Hello_there_thi.wav",
+    "outputs/output.wav",
+    "outputs/tmp.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/se.pth",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg0.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg1.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg2.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg3.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg4.wav",
+    "processed/reference_v1_eoglhqPxQZ+j3NU0/wavs/reference_v1_eoglhqPxQZ+j3NU0_seg5.wav"
+   ],
+   "engine_changes": [
+    "openvoice-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

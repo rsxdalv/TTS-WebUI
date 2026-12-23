@@ -1,0 +1,62 @@
+From 03eceb6ff55e2b59fa2c46ac1a7bd87a118dff2a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:37:52 +0000
+Subject: [PATCH] refactor: drop the decorator stack, use the host's generation
+ effects (model name valle_x)
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/vall_e_x/main.py | 25 ++-----------------------
+ 1 file changed, 2 insertions(+), 23 deletions(-)
+
+diff --git a/tts_webui_extension/vall_e_x/main.py b/tts_webui_extension/vall_e_x/main.py
+index 1022ec7..912a5cf 100644
+--- a/tts_webui_extension/vall_e_x/main.py
++++ b/tts_webui_extension/vall_e_x/main.py
+@@ -3,32 +3,11 @@ import gradio as gr
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.list_dir_models import unload_model_button
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
++from tts_webui.generation import with_effects
+ 
+ from .api import tts, preprocess_text
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("valle_x")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def generate_audio_gradio(text, prompt, language, accent, mode, **kwargs):
+     return tts(text=text, prompt=prompt, language=language, accent=accent, mode=mode)
+ 
+@@ -130,7 +109,7 @@ def inner_ui():
+             **randomize_seed_callback,
+         ).then(
+             **dictionarize(
+-                fn=generate_audio_gradio,
++                fn=with_effects(generate_audio_gradio, "valle_x"),
+                 inputs=input_dict,
+                 outputs=output_dict,
+             ),
+-- 
+2.43.0
+

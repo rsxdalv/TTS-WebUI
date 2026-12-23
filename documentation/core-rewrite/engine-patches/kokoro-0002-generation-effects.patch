@@ -1,0 +1,68 @@
+From c2e65b7cfa0861426490e3abe461c5775a325c28 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:36:19 +0000
+Subject: [PATCH] refactor: drop the generate-function decorators, the host
+ applies generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/kokoro/main.py | 24 ++----------------------
+ 1 file changed, 2 insertions(+), 22 deletions(-)
+
+diff --git a/tts_webui_extension/kokoro/main.py b/tts_webui_extension/kokoro/main.py
+index 3ed0d41..77fe44b 100644
+--- a/tts_webui_extension/kokoro/main.py
++++ b/tts_webui_extension/kokoro/main.py
+@@ -1,4 +1,3 @@
+-import functools
+ from typing import TYPE_CHECKING
+ import gradio as gr
+ import torch
+@@ -7,11 +6,7 @@ import numpy as np
+ from .CHOICES import CHOICES
+ from .download_unidic import download_ui, ensure_unidic
+ from .safetensors_loading import load_kmodel, prefetch_voices
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+@@ -258,21 +253,6 @@ def tts(
+     }
+ 
+ 
+-@functools.wraps(tts)
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("kokoro")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def tts_decorated(*args, **kwargs):
+-    return tts(*args, **kwargs)
+-
+-
+ def tokenize_first(text, voice="af_heart"):
+     """Get tokens for the text using the specified voice"""
+     voice = resolve_voice(voice)
+@@ -372,7 +352,7 @@ def ui():
+         **randomize_seed_callback,
+     ).then(
+         **dictionarize(
+-            fn=tts_decorated,
++            fn=tts,
+             inputs={
+                 text: "text",
+                 voice: "voice",
+-- 
+2.43.0
+

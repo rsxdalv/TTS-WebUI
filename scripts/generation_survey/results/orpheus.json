@@ -1,0 +1,128 @@
+{
+ "engine": "orpheus",
+ "commit": "30178a76e72c2c086f548d33e84fb146d4424cb3",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_long": "ok",
+    "openai_adapter": "ok",
+    "progress": "ok"
+   },
+   "files": [
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json",
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.wav",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.wav"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_long": "ok",
+    "openai_adapter": "ok",
+    "progress": "ok"
+   },
+   "files": [
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json",
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.wav",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.wav"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_long": "ok",
+    "openai_adapter": "ok",
+    "progress": "ok"
+   },
+   "files": [
+    "outputs/<date>__orpheus__<sigh>_This_fir/<date>__orpheus__<sigh>_This_fir.json",
+    "outputs/<date>__orpheus__<sigh>_This_fir/<date>__orpheus__<sigh>_This_fir.wav",
+    "outputs/<date>__orpheus__Hello_there_/<date>__orpheus__Hello_there_.json",
+    "outputs/<date>__orpheus__Hello_there_/<date>__orpheus__Hello_there_.wav"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/orpheus/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/calls/tts/yields[0][2]/value: A=\"outputs/<date>__orpheus_tts__Hello_there_\" B=\"outputs/<date>__orpheus__Hello_there_\"",
+    "/calls/tts_long/yields[0][2]/value: A=\"outputs/<date>__orpheus_tts__<sigh>_This_fir\" B=\"outputs/<date>__orpheus__<sigh>_This_fir\"",
+    "only in B: /files/outputs/<date>__orpheus__<sigh>_This_fir/<date>__orpheus__<sigh>_This_fir.json",
+    "only in B: /files/outputs/<date>__orpheus__<sigh>_This_fir/<date>__orpheus__<sigh>_This_fir.wav",
+    "only in B: /files/outputs/<date>__orpheus__Hello_there_/<date>__orpheus__Hello_there_.json",
+    "only in B: /files/outputs/<date>__orpheus__Hello_there_/<date>__orpheus__Hello_there_.wav",
+    "only in A: /files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json",
+    "only in A: /files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.wav",
+    "only in A: /files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json",
+    "only in A: /files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.wav"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_long": "ok",
+    "openai_adapter": "ok",
+    "progress": "ok"
+   },
+   "files": [
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json",
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.wav",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "orpheus-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json/key_order[10][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json/key_order[10][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json/key_order[11][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json/key_order[11][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json/key_order[10][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json/key_order[10][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json/key_order[11][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json/key_order[11][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "tts_long": "ok",
+    "openai_adapter": "ok",
+    "progress": "ok"
+   },
+   "files": [
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.json",
+    "outputs/<date>__orpheus_tts__<sigh>_This_fir/<date>__orpheus_tts__<sigh>_This_fir.wav",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.json",
+    "outputs/<date>__orpheus_tts__Hello_there_/<date>__orpheus_tts__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "orpheus-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

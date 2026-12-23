@@ -1,0 +1,69 @@
+{
+ "engine": "rvc",
+ "commit": "80a5699187e3755e0a429d552dcb7741f7bb99d6",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "convert": "ok",
+    "openai_rvc_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.json",
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "convert": "ok",
+    "openai_rvc_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.json",
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.wav"
+   ],
+   "engine_changes": [
+    "rvc-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[12][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[12][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[13][0]: A=\"text\" B=\"outputs\"",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[14][0]: A=\"_source\" B=\"hash\"",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[14][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[15][0]: A=\"hash\" B=\"text\""
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "convert": "ok",
+    "openai_rvc_adapter": "ok"
+   },
+   "files": [
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.json",
+    "outputs/<date>__rvc__voice/<date>__rvc__voice.wav"
+   ],
+   "engine_changes": [
+    "rvc-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[13][0]: A=\"text\" B=\"_source\"",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[13][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[14][0]: A=\"_source\" B=\"hash\"",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[14][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__rvc__voice/<date>__rvc__voice.json/key_order[15][0]: A=\"hash\" B=\"text\""
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": true
+}

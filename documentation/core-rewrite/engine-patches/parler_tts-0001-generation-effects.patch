@@ -1,0 +1,104 @@
+From 2ad4de1504e1c3ced5c7fc4f6ca47621021972cf Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:36:38 +0000
+Subject: [PATCH] refactor: pass plain tts to dictionarize, drop generation
+ decorators
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/parler_tts/api.py  |  9 +++++-
+ tts_webui_extension/parler_tts/main.py | 43 +-------------------------
+ 2 files changed, 9 insertions(+), 43 deletions(-)
+
+diff --git a/tts_webui_extension/parler_tts/api.py b/tts_webui_extension/parler_tts/api.py
+index 7f24097..9ae4913 100644
+--- a/tts_webui_extension/parler_tts/api.py
++++ b/tts_webui_extension/parler_tts/api.py
+@@ -48,7 +48,14 @@ def get_tokenizer(model_name=repo_id):
+     return AutoTokenizer.from_pretrained(model_name, cache_dir=LOCAL_MODEL_DIR)
+ 
+ 
+-def tts(text, description, model_name, attn_implementation=None, compile_mode=None):
++def tts(
++    text,
++    description,
++    model_name,
++    attn_implementation=None,
++    compile_mode=None,
++    **kwargs,  # seed and outputs from the UI; the host applies the seed
++):
+     tokenizer = get_tokenizer(repo_id)
+     inputs = tokenizer(description.strip(), return_tensors="pt").to(device)
+     prompt = tokenizer(text, return_tensors="pt").to(device)
+diff --git a/tts_webui_extension/parler_tts/main.py b/tts_webui_extension/parler_tts/main.py
+index 2790c64..5d3dbe3 100644
+--- a/tts_webui_extension/parler_tts/main.py
++++ b/tts_webui_extension/parler_tts/main.py
+@@ -3,20 +3,6 @@ import gradio as gr
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.list_dir_models import model_select_ui, unload_model_button
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
+-
+ from .api import tts
+ 
+ 
+@@ -57,33 +43,6 @@ repo_id = "parler-tts/parler-tts-mini-v1"
+ repo_id_large = "ylacombe/parler-large-v1-og"
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("parler_tts")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+-def generate_parler_tts(
+-    text,
+-    description,
+-    model_name,
+-    attn_implementation=None,
+-    compile_mode=None,
+-    **kwargs,
+-):
+-    return tts(
+-        text=text,
+-        description=description,
+-        model_name=model_name,
+-        attn_implementation=attn_implementation,
+-        compile_mode=compile_mode,
+-    )
+-
+-
+ def parler_tts_params_ui():
+     text = gr.Textbox(
+         label="Text",
+@@ -186,7 +145,7 @@ def inner_ui():
+ 
+     generate_button.click(**randomize_seed_callback).then(
+         **dictionarize(
+-            fn=generate_parler_tts,
++            fn=tts,
+             inputs={
+                 **parler_tts_params,
+                 seed: "seed",
+-- 
+2.43.0
+

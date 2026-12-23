@@ -1,0 +1,223 @@
+{
+ "engine": "tortoise_tts",
+ "commit": "252064568f2d6130cf5af4544879e85241f9040b",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok",
+    "three_chunks": "ok",
+    "interrupted": "ok",
+    "candidate_list": "ok",
+    "concat_wrapper_direct": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.json",
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.wav",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.wav",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.wav"
+   ],
+   "stubbed": [
+    "tortoise"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok",
+    "three_chunks": "ok",
+    "interrupted": "ok",
+    "candidate_list": "ok",
+    "concat_wrapper_direct": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.json",
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.wav",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.wav",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.wav"
+   ],
+   "stubbed": [
+    "tortoise"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok",
+    "three_chunks": "ok",
+    "interrupted": "ok",
+    "candidate_list": "ok",
+    "concat_wrapper_direct": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.json",
+    "outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.wav",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json #2",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav #2",
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #2",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #3",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #2",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #3"
+   ],
+   "stubbed": [
+    "tortoise"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/tortoise_tts/api.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/calls/candidate_list/yields[0][1]/value: A=\"outputs/<date>__tortoise__CANDIDATES_plea\" B=\"outputs/<date>__tortoise_tts__CANDIDATES_plea\"",
+    "/calls/interrupted/yields[0][1]/value: A=\"outputs/<date>__tortoise__First_STOP_here\" B=\"outputs/<date>__tortoise_tts__First_STOP_here\"",
+    "/calls/interrupted/yields[1][1]/value: A=\"outputs/<date>__tortoise__First_STOP_here\" B=\"outputs/<date>__tortoise_tts__First_STOP_here\"",
+    "/calls/one_chunk/yields[0][1]/value: A=\"outputs/<date>__tortoise__Hello_there_\" B=\"outputs/<date>__tortoise_tts__Hello_there_\"",
+    "/calls/three_chunks/yields[0][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "/calls/three_chunks/yields[1][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "/calls/three_chunks/yields[2][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "only in A: /files/outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.json",
+    "only in A: /files/outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.wav",
+    "only in A: /files/outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json",
+    "only in A: /files/outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.wav",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "only in A: /files/outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json",
+    "only in A: /files/outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #3",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #3"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok",
+    "three_chunks": "ok",
+    "interrupted": "ok",
+    "candidate_list": "ok",
+    "concat_wrapper_direct": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.json",
+    "outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.wav",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json #2",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav",
+    "outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav #2",
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #2",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #3",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #2",
+    "outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #3"
+   ],
+   "stubbed": [
+    "tortoise"
+   ],
+   "engine_changes": [
+    "tortoise_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/candidate_list/yields[0][1]/value: A=\"outputs/<date>__tortoise__CANDIDATES_plea\" B=\"outputs/<date>__tortoise_tts__CANDIDATES_plea\"",
+    "/calls/interrupted/yields[0][1]/value: A=\"outputs/<date>__tortoise__First_STOP_here\" B=\"outputs/<date>__tortoise_tts__First_STOP_here\"",
+    "/calls/interrupted/yields[1][1]/value: A=\"outputs/<date>__tortoise__First_STOP_here\" B=\"outputs/<date>__tortoise_tts__First_STOP_here\"",
+    "/calls/one_chunk/yields[0][1]/value: A=\"outputs/<date>__tortoise__Hello_there_\" B=\"outputs/<date>__tortoise_tts__Hello_there_\"",
+    "/calls/three_chunks/yields[0][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "/calls/three_chunks/yields[1][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "/calls/three_chunks/yields[2][1]/value: A=\"outputs/<date>__tortoise__One_Two_Three_\" B=\"outputs/<date>__tortoise_tts__One_Two_Three_\"",
+    "only in A: /files/outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.json",
+    "only in A: /files/outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.wav",
+    "only in A: /files/outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json",
+    "only in A: /files/outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.wav",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "only in A: /files/outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json",
+    "only in A: /files/outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__CANDIDATES_plea/<date>__tortoise_tts__CANDIDATES_plea.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.json #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__First_STOP_here/<date>__tortoise_tts__First_STOP_here.wav #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.json #3",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #2",
+    "only in B: /files/outputs/<date>__tortoise_tts__One_Two_Three_/<date>__tortoise_tts__One_Two_Three_.wav #3"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok",
+    "three_chunks": "ok",
+    "interrupted": "ok",
+    "candidate_list": "ok",
+    "concat_wrapper_direct": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.json",
+    "outputs/<date>__tortoise__CANDIDATES_plea/<date>__tortoise__CANDIDATES_plea.wav",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json",
+    "outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.wav",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json",
+    "outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.wav"
+   ],
+   "stubbed": [
+    "tortoise"
+   ],
+   "engine_changes": [
+    "tortoise_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__tortoise__First_STOP_here/<date>__tortoise__First_STOP_here.json/json/hash: A=\"cb737900b717e8e30c023c9e4a96c7db42b397949d0b32f24b5109f95fecc3ba\" B=\"f2f7757a8f6a854037e869e0800556c2482c87b45dea730934dc3837cac25009\"",
+    "/files/outputs/<date>__tortoise__One_Two_Three_/<date>__tortoise__One_Two_Three_.json/json/hash: A=\"faee7e62c6c8a069dbac6a4a2b4f5e5f651c95df4581decc13e360baeea26d3b\" B=\"322d04794257fef95b8a9fb6d21d9087c4c4011a8f4e630cacefecc1a8d8ca42\""
+   ],
+   "matches_A_but_outputs_position": false
+  }
+ }
+}

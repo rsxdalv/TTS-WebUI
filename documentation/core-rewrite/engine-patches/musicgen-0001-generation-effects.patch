@@ -1,0 +1,122 @@
+From 2c91565b48dca824b7be5197621863aa22473e89 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:42:14 +0000
+Subject: [PATCH] Drop the generate decorator stack; metadata and npz through
+ generation effects
+
+Needs a host with tts_webui/generation (PR 815): on an older host generate() saves nothing.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/musicgen/musicgen_tab.py | 66 ++++++--------------
+ 1 file changed, 18 insertions(+), 48 deletions(-)
+
+diff --git a/tts_webui_extension/musicgen/musicgen_tab.py b/tts_webui_extension/musicgen/musicgen_tab.py
+index 1295bad..c77dde3 100644
+--- a/tts_webui_extension/musicgen/musicgen_tab.py
++++ b/tts_webui_extension/musicgen/musicgen_tab.py
+@@ -13,21 +13,7 @@ from tts_webui.utils.list_dir_models import model_select_ui, unload_model_button
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+-from tts_webui.decorators.decorator_add_base_filename import (
+-    decorator_add_base_filename,
+-)
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_outer,
+-    decorator_extension_inner,
+-)
+-from tts_webui.utils.save_json_result import save_json_result
++from tts_webui.utils.pack_metadata import pack_metadata
+ 
+ AUDIOCRAFT_VERSION = version("tts-webui.audiocraft")
+ 
+@@ -39,27 +25,6 @@ def melody_to_sha256(melody: Optional[Tuple[int, np.ndarray]]) -> Optional[str]:
+     return audio_array_to_sha256(audio_array)
+ 
+ 
+-def _decorator_musicgen_save_metadata(fn):
+-    def wrapper(*args, **kwargs):
+-        result_dict = fn(*args, **kwargs)
+-        audio_array = result_dict["audio_out"][1]
+-        result_dict["metadata"] = {
+-            "_version": "0.0.1",
+-            "_hash_version": "0.0.3",
+-            "_audiocraft_version": AUDIOCRAFT_VERSION,
+-            **kwargs,
+-            "outputs": None,
+-            "models": {},
+-            "hash": audio_array_to_sha256(audio_array),
+-            "date": str(result_dict["date"]),
+-            "melody": melody_to_sha256(kwargs.get("melody", None)),
+-        }
+-        save_json_result(result_dict, result_dict["metadata"])
+-        return result_dict
+-
+-    return wrapper
+-
+-
+ @manage_model_state("musicgen_audiogen")
+ def load_model(version):
+     from audiocraft.models.musicgen import MusicGen
+@@ -73,17 +38,6 @@ def load_model(version):
+     return MusicGen.get_pretrained(version)
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_musicgen_npz
+-@_decorator_musicgen_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("musicgen")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def generate(
+     text,
+     melody,
+@@ -97,6 +51,8 @@ def generate(
+     **kwargs,
+ ):
+     model_inst = load_model(model_name)
++    # before `melody` is turned into a tensor below
++    melody_hash = melody_to_sha256(melody)
+ 
+     model_inst.set_generation_params(
+         use_sampling=True,
+@@ -169,7 +125,21 @@ def generate(
+     if audio_array.shape[0] == 2:
+         audio_array = np.transpose(audio_array)
+ 
+-    return {"audio_out": (model_inst.sample_rate, audio_array), "tokens": tokens}
++    def save_npz(path, metadata):
++        np.savez(path, tokens=tokens.cpu().numpy(), metadata=pack_metadata(metadata))
++
++    return {
++        "audio_out": (model_inst.sample_rate, audio_array),
++        "tokens": tokens,
++        "metadata_extra": {
++            "_hash_version": "0.0.3",
++            "_audiocraft_version": AUDIOCRAFT_VERSION,
++            "models": {},
++            "melody": melody_hash,
++        },
++        # AudioGen returns no tokens
++        "artifacts": {} if tokens is None else {".npz": save_npz},
++    }
+ 
+ 
+ def musicgen_tab():
+-- 
+2.43.0
+

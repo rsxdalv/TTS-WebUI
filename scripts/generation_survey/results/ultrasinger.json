@@ -1,0 +1,190 @@
+{
+ "engine": "ultrasinger",
+ "commit": "ba64567356ed882f19610580d85731fcd0cae927",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "named": "ok",
+    "direct_generate": "ok",
+    "direct_no_audio": "ok",
+    "direct_worker_fails": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Vocals].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.json",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.mid",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title 1.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "named": "ok",
+    "direct_generate": "ok",
+    "direct_no_audio": "ok",
+    "direct_worker_fails": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Vocals].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.json",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.mid",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title 1.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "named": "ok",
+    "direct_generate": "ok",
+    "direct_no_audio": "ok",
+    "direct_worker_fails": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Vocals].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.json",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.mid",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title 1.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "named": "ok",
+    "direct_generate": "ok",
+    "direct_no_audio": "ok",
+    "direct_worker_fails": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Vocals].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.json",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.mid",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title 1.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt"
+   ],
+   "engine_changes": [
+    "ultrasinger-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "defaults": "ok",
+    "named": "ok",
+    "direct_generate": "ok",
+    "direct_no_audio": "ok",
+    "direct_worker_fails": "ok"
+   },
+   "files": [
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.json",
+    "outputs/<date>__ultrasinger__Direct/<date>__ultrasinger__Direct.wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct.zip",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct [Vocals].wav",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.mid",
+    "outputs/<date>__ultrasinger__Direct/Test Artist - Direct/Test Artist - Direct.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.json",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/<date>__ultrasinger__Some_One_-_A_ti.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.mid",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.txt",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title #1/Some One - A title #1.wav",
+    "outputs/<date>__ultrasinger__Some_One_-_A_ti/Some One - A title 1.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.json",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/<date>__ultrasinger__Test_Artist_-_T.wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song.zip",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Instrumental].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song [Vocals].wav",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.mid",
+    "outputs/<date>__ultrasinger__Test_Artist_-_T/Test Artist - Test Song/Test Artist - Test Song.txt"
+   ],
+   "engine_changes": [
+    "ultrasinger-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

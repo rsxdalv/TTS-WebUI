@@ -1,0 +1,59 @@
+{
+ "engine": "tortoise_tts",
+ "commit": "252064568f2d6130cf5af4544879e85241f9040b",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "tortoise_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/calls/one_chunk/yields[0][1]/value: A=\"outputs/<date>__tortoise__Hello_there_\" B=\"outputs/<date>__tortoise_tts__Hello_there_\"",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "only in A: /files/outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.json",
+    "only in B: /files/outputs/<date>__tortoise_tts__Hello_there_/<date>__tortoise_tts__Hello_there_.wav"
+   ],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "one_chunk": "ok"
+   },
+   "files": [
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.json",
+    "outputs/<date>__tortoise__Hello_there_/<date>__tortoise__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "tortoise_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

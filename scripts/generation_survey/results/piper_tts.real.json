@@ -1,0 +1,73 @@
+{
+ "engine": "piper_tts",
+ "commit": "a0b3d965b74426f2331a34e7cd951f89cb62ec73",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "link_voice": "ok",
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "data/models/piper/en_US-lessac-medium.onnx",
+    "data/models/piper/en_US-lessac-medium.onnx.json",
+    "data/models/piper/voices.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "link_voice": "ok",
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "data/models/piper/en_US-lessac-medium.onnx",
+    "data/models/piper/en_US-lessac-medium.onnx.json",
+    "data/models/piper/voices.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "piper_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json/key_order[9][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json/key_order[9][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json/key_order[10][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json/key_order[10][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "link_voice": "ok",
+    "tts": "ok",
+    "openai_adapter": "ok"
+   },
+   "files": [
+    "data/models/piper/en_US-lessac-medium.onnx",
+    "data/models/piper/en_US-lessac-medium.onnx.json",
+    "data/models/piper/voices.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.json",
+    "outputs/<date>__piper__Hello_there_/<date>__piper__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "piper_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

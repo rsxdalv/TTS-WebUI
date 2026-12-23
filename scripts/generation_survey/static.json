@@ -1,0 +1,2791 @@
+{
+ "ace_music_flash": {
+  "commit": "d12b8a0378be6d9b4d3f1d71f90e93f1cc3bce7c",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/ace_music_flash/gradio_app.py:143",
+    "fn": "generate_ui"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "ace_step": {
+  "commit": "565d50951c27292308e52d8f7e315e6de0a991a6",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/ace_step/gradio_app.py:171",
+    "function": "ace_step_infer_decorated",
+    "generator": false,
+    "model_type": "ace_step",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "decorator_ace_step_adapter"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/ace_step/gradio_app.py:78 decorator_ace_step_adapter"
+  ],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/ace_step/components.py:957",
+    "fn": "text2music_process_func"
+   },
+   {
+    "at": "tts_webui_extension/ace_step/components.py:928",
+    "fn": "load_data"
+   },
+   {
+    "at": "tts_webui_extension/ace_step/components.py:384",
+    "fn": "retake_process_func"
+   },
+   {
+    "at": "tts_webui_extension/ace_step/components.py:509",
+    "fn": "repaint_process_func"
+   },
+   {
+    "at": "tts_webui_extension/ace_step/components.py:685",
+    "fn": "edit_process_func"
+   },
+   {
+    "at": "tts_webui_extension/ace_step/components.py:832",
+    "fn": "extend_process_func"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/ace_step/gradio_app.py:4 from tts_webui.decorators import *",
+   "tts_webui_extension/ace_step/gradio_app.py:5 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "acestep15": {
+  "commit": "05c965c39d827060c8cd9e83f15b31434d45d6fe",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "ap_bwe": {
+  "commit": "c0ce0a9d6fc02be24cd3a4240365553ac1d35f3c",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/ap_bwe/gradio_app.py:54",
+    "fn": "process_with_model_type"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "audio_separator": {
+  "commit": "3a1bf639daa340212c54b51a243fbc572019cfaa",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/audio_separator/main.py:92",
+    "fn": "separate"
+   },
+   {
+    "at": "tts_webui_extension/audio_separator/main.py:90",
+    "fn": "open_output_folder"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "audiocraft": {
+  "commit": "106e3e75b28506c8c0483fb21156b414656a80f9",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/audiocraft/magnet/magnet_tab.py:60",
+    "function": "generate",
+    "generator": false,
+    "model_type": "magnet",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_musicgen_npz",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   },
+   {
+    "at": "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:85",
+    "function": "generate",
+    "generator": false,
+    "model_type": "musicgen",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_musicgen_npz",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "_decorator_musicgen_save_metadata"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:43 _decorator_musicgen_save_metadata"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/audiocraft/magnet/magnet_tab.py:206",
+    "via": "dictionarize",
+    "fn": "generate"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:266",
+    "via": "dictionarize",
+    "fn": "generate"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/audiocraft/magnet/magnet_tab.py:174",
+    "fn": "save_to_favorites"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:232",
+    "fn": "save_to_favorites"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:238",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:12 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:13 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:14 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:15 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:16 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:17 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:18 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:19 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:20 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:21 from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz",
+   "tts_webui_extension/audiocraft/magnet/magnet_tab.py:22 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:9 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:16 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:17 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:18 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:19 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:20 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:23 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:24 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:25 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:26 from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz",
+   "tts_webui_extension/audiocraft/musicgen/musicgen_tab.py:27 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "audiocraft_mac": {
+  "commit": "631fb5bcc66311ccb1560443cecb5c2f0066aec2",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:386",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:392",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:240",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:331",
+    "fn": "save_to_favorites"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:337",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_mac/main.py:249",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/audiocraft_mac/main.py:13 from tts_webui.decorators.decorator_save_musicgen_npz import save_npz_musicgen"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "audiocraft_plus": {
+  "commit": "3bbd73660009571935d6a22080b464de75e52d63",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:84",
+    "fn": "refresh"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1710",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1711",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1717",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1718",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1105",
+    "fn": "interrupt"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1356",
+    "fn": "interrupt"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1061",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/audiocraft_plus/main.py:1317",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "bark": {
+  "commit": "82e416ba6015f220256fd69115934fe26a1d8a44",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:120",
+    "function": "bark_generate_long",
+    "generator": true,
+    "model_type": "bark",
+    "system_a": [
+     "decorator_add_model_type_generator",
+     "decorator_extension_outer_generator",
+     "decorator_apply_torch_seed_generator",
+     "decorator_save_wav_generator",
+     "decorator_add_base_filename_generator",
+     "decorator_add_date_generator",
+     "decorator_log_generation_generator",
+     "decorator_extension_inner_generator",
+     "log_generator_time"
+    ],
+    "private": [
+     "_decorator_bark_save_metadata_generator"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/bark/bark_tab.py:51 _decorator_bark_save_metadata_generator"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:374",
+    "via": "dictionarize",
+    "fn": "bark_generate_long"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:195",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:201",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:206",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:260",
+    "fn": "unload_models"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:329",
+    "fn": "save_to_favorites"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:336",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/bark_tab.py:342",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/settings_tab_bark.py:102",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/bark/vocos_tab_bark.py:70",
+    "fn": "vocos_predict"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/edit_metadata_ui.py:28",
+    "fn": "save_metadata"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/voices_tab.py:177",
+    "fn": "rename_voice"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/voices_tab.py:182",
+    "fn": "delete_voice"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/voices_tab.py:245",
+    "fn": "update_voices_tab"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/voices_tab.py:235",
+    "fn": "crop_voice"
+   },
+   {
+    "at": "tts_webui_extension/bark/voices/voices_tab.py:41",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/bark/bark_tab.py:23 from tts_webui.decorators import *",
+   "tts_webui_extension/bark/bark_tab.py:24 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner_generator, decorator_extension_outer_generator"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "bark_legacy": {
+  "commit": "19b0ad24734c8b49b831c8ae347917814bb18a9f",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "extension_bark_legacy/clone/tab_voice_clone.py:247",
+    "fn": "generate_voice"
+   },
+   {
+    "at": "extension_bark_legacy/clone/tab_voice_clone.py:206",
+    "fn": "clear_models"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:718",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:719",
+    "fn": "generate_multi(...)"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:726",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:505",
+    "fn": "unload_models"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:700",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:701",
+    "fn": "generate_multi(...)"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:751",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:765",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:841",
+    "fn": "save_to_favorites"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:848",
+    "fn": "lambda"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:854",
+    "fn": "insert_npz_file"
+   },
+   {
+    "at": "extension_bark_legacy/main.py:860",
+    "fn": "insert_npz_file"
+   },
+   {
+    "at": "extension_bark_legacy/settings_tab_bark.py:192",
+    "fn": "set_to_reload"
+   },
+   {
+    "at": "extension_bark_legacy/settings_tab_bark.py:193",
+    "fn": "load_models"
+   },
+   {
+    "at": "extension_bark_legacy/setup_seed_ui_bark.py:13",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "bark_voice_clone": {
+  "commit": "1b47200cd0d7a65d266043c928557b75e52f7561",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/bark_voice_clone/main.py:264",
+    "fn": "generate_voice"
+   },
+   {
+    "at": "tts_webui_extension/bark_voice_clone/main.py:225",
+    "fn": "clear_models"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "chatterbox": {
+  "commit": "789e6e425bcf2c4d7df23304e9d6c0ec4cac5f43",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:43",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "chatterbox",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:59",
+    "function": "tts_generator_decorated",
+    "generator": true,
+    "model_type": "chatterbox",
+    "system_a": [
+     "decorator_extension_outer_generator",
+     "decorator_apply_torch_seed_generator",
+     "decorator_save_metadata_generator",
+     "decorator_save_wav_generator_accumulated",
+     "decorator_add_model_type_generator",
+     "decorator_add_base_filename_generator_accumulated",
+     "decorator_add_date_generator",
+     "decorator_log_generation_generator",
+     "decorator_extension_inner_generator",
+     "log_generator_time"
+    ],
+    "private": []
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:342",
+    "function": "vc_decorated",
+    "generator": false,
+    "model_type": "chatterbox-vc",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/chatterbox/decorator_convert_audio_output_generator.py:29 decorator_convert_audio_output_generator"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:305",
+    "via": "dictionarize_wraps",
+    "fn": "tts_decorated"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:318",
+    "via": "dictionarize_wraps",
+    "fn": "tts_generator_decorated"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:356",
+    "via": "dictionarize_wraps",
+    "fn": "vc_decorated"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:402",
+    "fn": "vc_batch"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:105",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:253",
+    "fn": "get_chatterbox_memory_usage"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:96",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:355",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/chatterbox/gradio_app.py:204",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/chatterbox/gradio_app.py:6 from tts_webui.decorators import *",
+   "tts_webui_extension/chatterbox/gradio_app.py:7 from tts_webui.decorators.decorator_save_wav import decorator_save_wav_generator_accumulated",
+   "tts_webui_extension/chatterbox/gradio_app.py:10 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer, decorator_extension_inner_generator, decorator_extension_outer_generator"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/chatterbox/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "cosyvoice": {
+  "commit": "db6a5193678f7b5d9f26231a4fbaef181aae537d",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/cosyvoice/gradio_app.py:436",
+    "fn": "download_models"
+   },
+   {
+    "at": "tts_webui_extension/cosyvoice/gradio_app.py:446",
+    "fn": "run_conda_install"
+   },
+   {
+    "at": "tts_webui_extension/cosyvoice/gradio_app.py:451",
+    "fn": "run_pip_install"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "cuda_toolkit": {
+  "commit": "bddf74ab65d5c939288abdfad0859b916bfd1d50",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/cuda_toolkit/main.py:88",
+    "fn": "install_cuda_toolkit"
+   },
+   {
+    "at": "tts_webui_extension/cuda_toolkit/main.py:97",
+    "fn": "check_cuda_version"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "demucs": {
+  "commit": "1e38a0c26ca06be545fde4737d9c97813950a810",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/demucs/main.py:66",
+    "fn": "demucs_audio"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "dia": {
+  "commit": "41b4303fae736be5598903b2124400be450d2119",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/dia/main.py:249",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "dia",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/dia/main.py:343",
+    "via": "dictionarize",
+    "fn": "tts_decorated"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/dia/main.py:12 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/dia/main.py:13 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/dia/main.py:14 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/dia/main.py:15 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/dia/main.py:16 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/dia/main.py:17 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/dia/main.py:18 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/dia/main.py:19 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/dia/main.py:20 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/dia/main.py:21 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "dramabox": {
+  "commit": "04bf2ab851197c9d54d950ae08d9357ecefee268",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/dramabox/main.py:20",
+    "fn": "tts_wrapper"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/dramabox/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "f5_tts": {
+  "commit": "1ca4445c5e8fe95cbdcca2b6552d2f44a3de2b3e",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/f5_tts/gradio_app.py:152",
+    "function": "infer_decorated",
+    "generator": false,
+    "model_type": "f5_tts",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/f5_tts/gradio_app.py:522",
+    "via": "dictionarize",
+    "fn": "infer_decorated"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/f5_tts/gradio_app.py:38 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/f5_tts/gradio_app.py:39 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/f5_tts/gradio_app.py:40 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/f5_tts/gradio_app.py:41 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/f5_tts/gradio_app.py:42 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/f5_tts/gradio_app.py:43 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/f5_tts/gradio_app.py:44 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/f5_tts/gradio_app.py:45 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/f5_tts/gradio_app.py:46 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/f5_tts/gradio_app.py:47 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/f5_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "fireredtts2": {
+  "commit": "0ba2bc58781b7a3c14e7798967141f629cef8db8",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/fireredtts2/dialogue_ui.py:121",
+    "fn": "dialogue_synthesis_function"
+   },
+   {
+    "at": "tts_webui_extension/fireredtts2/tts_ui.py:40",
+    "fn": "tts_decorated"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/fireredtts2/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "foundation1": {
+  "commit": "f595177dc9d5bdc2a21a62721cddccf458874214",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "gpt_sovits": {
+  "commit": "ac8e560c725883867c22a62c4fcc1257d997bc56",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/gpt_sovits/gradio_app.py:259",
+    "fn": "download_gpt_sovits_models"
+   },
+   {
+    "at": "tts_webui_extension/gpt_sovits/gradio_app.py:269",
+    "fn": "download_trained_models"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "higgs_v2": {
+  "commit": "282d2a223035af0f0209dd9a1967d1769b32ba6d",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/higgs_v2/gradio_app.py:30",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "higgs_v2",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/higgs_v2/gradio_app.py:362",
+    "fn": "generate_audio"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/higgs_v2/gradio_app.py:6 from tts_webui.decorators import *",
+   "tts_webui_extension/higgs_v2/gradio_app.py:7 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/higgs_v2/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "index_tts": {
+  "commit": "5112f85cb0f4615cc303065e70e48ffadad61e9f",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "karafan": {
+  "commit": "c04216fb3b2b0d9627d01e0db80fe9dadb0a13fd",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/karafan/main.py:42",
+    "fn": "_separate"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "kimi_audio": {
+  "commit": "760dd11cfd5cee73c799c436ac66cba639ebd2c8",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/kimi_audio/main.py:57",
+    "function": "generate_speech",
+    "generator": false,
+    "model_type": "kimi_audio",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/kimi_audio/main.py:265",
+    "via": "dictionarize",
+    "fn": "generate_speech"
+   },
+   {
+    "at": "tts_webui_extension/kimi_audio/main.py:335",
+    "via": "dictionarize",
+    "fn": "audio_to_text"
+   },
+   {
+    "at": "tts_webui_extension/kimi_audio/main.py:342",
+    "via": "dictionarize",
+    "fn": "audio_to_text_conversation"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/kimi_audio/main.py:399",
+    "fn": "download_model"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/kimi_audio/main.py:4 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/kimi_audio/main.py:5 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/kimi_audio/main.py:6 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/kimi_audio/main.py:7 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/kimi_audio/main.py:8 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/kimi_audio/main.py:9 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/kimi_audio/main.py:10 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/kimi_audio/main.py:11 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/kimi_audio/main.py:12 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/kimi_audio/main.py:13 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "kitten_asr": {
+  "commit": "2dd70487246874a8c4419f68851e5261925cac0c",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/kitten_asr/main.py:68",
+    "fn": "transcribe"
+   },
+   {
+    "at": "tts_webui_extension/kitten_asr/main.py:69",
+    "fn": "unload"
+   },
+   {
+    "at": "tts_webui_extension/kitten_asr/main.py:80",
+    "fn": "transcribe_detailed"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "kitten_tts": {
+  "commit": "36c01233b051bc66d61667fc9963942e756a64e3",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/kitten_tts/main.py:37",
+    "fn": "tts"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/kitten_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "kokoro": {
+  "commit": "7528367e38af78f38e161a29ab67c010f4595baa",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/kokoro/main.py:272",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "kokoro",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/kokoro/main.py:374",
+    "via": "dictionarize",
+    "fn": "tts_decorated"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/kokoro/download_unidic.py:88",
+    "fn": "download_unidic"
+   },
+   {
+    "at": "tts_webui_extension/kokoro/main.py:369",
+    "fn": "tokenize_first"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/kokoro/main.py:10 from tts_webui.decorators import *",
+   "tts_webui_extension/kokoro/main.py:11 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/kokoro/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "kyutai_tts": {
+  "commit": "6a062a21d6be35e7c30515dd51cbd7638e0777d5",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/kyutai_tts/main.py:130",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "kyutai_tts",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/kyutai_tts/main.py:192",
+    "via": "dictionarize",
+    "fn": "tts_decorated"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/kyutai_tts/main.py:11 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/kyutai_tts/main.py:12 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/kyutai_tts/main.py:13 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/kyutai_tts/main.py:14 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/kyutai_tts/main.py:15 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/kyutai_tts/main.py:16 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/kyutai_tts/main.py:17 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/kyutai_tts/main.py:18 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/kyutai_tts/main.py:19 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/kyutai_tts/main.py:20 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/kyutai_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "log_viewer": {
+  "commit": "ea4e6195bdeb439311e870be74b1ac881b28b17c",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/log_viewer/tab_all_logs.py:79",
+    "fn": "refresh_all"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_all_logs.py:98",
+    "fn": "read_log_file"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_all_logs.py:104",
+    "fn": "read_log_file"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_all_logs.py:115",
+    "fn": "handle_delete"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_all_logs.py:130",
+    "fn": "handle_delete_all"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_install.py:68",
+    "fn": "refresh_pip"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_install.py:87",
+    "fn": "read_log_file"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_install.py:93",
+    "fn": "read_log_file"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_uninstall.py:68",
+    "fn": "refresh_uninstall"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_uninstall.py:87",
+    "fn": "read_log_file"
+   },
+   {
+    "at": "tts_webui_extension/log_viewer/tab_pip_uninstall.py:93",
+    "fn": "read_log_file"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "magenta_rt3": {
+  "commit": "393f88d3aced235f7b702c82bbf06c3f5d7d1de9",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/magenta_rt3/main.py:57",
+    "function": "generate",
+    "generator": false,
+    "model_type": "magenta_rt3",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "_decorator_save_metadata"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/magenta_rt3/main.py:28 _decorator_save_metadata"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/magenta_rt3/main.py:102",
+    "via": "dictionarize",
+    "fn": "generate"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/magenta_rt3/main.py:105",
+    "fn": "unload"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/magenta_rt3/main.py:3 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/magenta_rt3/main.py:4 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/magenta_rt3/main.py:5 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/magenta_rt3/main.py:6 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/magenta_rt3/main.py:7 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/magenta_rt3/main.py:8 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/magenta_rt3/main.py:9 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/magenta_rt3/main.py:10 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "magnet": {
+  "commit": "050e396e0f7f7cd37594297110a28dad171134f0",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/magnet/magnet_tab.py:62",
+    "function": "generate",
+    "generator": false,
+    "model_type": "magnet",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_musicgen_npz",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/magnet/magnet_tab.py:201",
+    "via": "dictionarize",
+    "fn": "generate"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/magnet/magnet_tab.py:11 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/magnet/magnet_tab.py:12 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/magnet/magnet_tab.py:13 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/magnet/magnet_tab.py:14 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/magnet/magnet_tab.py:15 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/magnet/magnet_tab.py:16 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/magnet/magnet_tab.py:17 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/magnet/magnet_tab.py:18 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/magnet/magnet_tab.py:19 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/magnet/magnet_tab.py:20 from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz",
+   "tts_webui_extension/magnet/magnet_tab.py:21 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "maha_tts": {
+  "commit": "9cc9c8075cd54a569ecead90b330208cf8591996",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/maha_tts/main.py:25",
+    "function": "generate_audio_maha_tts",
+    "generator": false,
+    "model_type": "maha_tts",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/maha_tts/main.py:152",
+    "via": "dictionarize",
+    "fn": "generate_audio_maha_tts"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/maha_tts/main.py:83",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/maha_tts/main.py:9 from tts_webui.decorators import *",
+   "tts_webui_extension/maha_tts/main.py:10 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/maha_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "mars5": {
+  "commit": "41b08f7e8ee8eca7804a3f23eb74cddb29b0b53f",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/mars5/main.py:58",
+    "function": "tts",
+    "generator": false,
+    "model_type": "mars5",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/mars5/main.py:151",
+    "via": "dictionarize",
+    "fn": "tts"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/mars5/main.py:5 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/mars5/main.py:6 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/mars5/main.py:7 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/mars5/main.py:8 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/mars5/main.py:9 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/mars5/main.py:10 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/mars5/main.py:11 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/mars5/main.py:12 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/mars5/main.py:13 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/mars5/main.py:14 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "megatts3": {
+  "commit": "a2e9d3c8268091c6ae99696d0c0d87fdacb1fab5",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/megatts3/ui.py:38",
+    "fn": "tts_decorated"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/megatts3/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "mimo_audio": {
+  "commit": "3d2c7d18b206ab9949c7de32b88cb3aa3e347287",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:632",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:639",
+    "fn": "generate_audio_understanding_response"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:645",
+    "fn": "Constant"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:651",
+    "fn": "generate_tts_audio"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:657",
+    "fn": "generate_spoken_dialogue_response"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:665",
+    "fn": "clear_spoken_dialogue_history"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:671",
+    "fn": "generate_speech2text_dialogue_response"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:679",
+    "fn": "clear_speech2text_dialogue_history"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:685",
+    "fn": "generate_text_dialogue_response"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:692",
+    "fn": "clear_text_dialogue_history"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:700",
+    "fn": "clear_audio_understanding_results"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:710",
+    "fn": "generate_tts_audio"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:717",
+    "fn": "generate_audio_understanding_response"
+   },
+   {
+    "at": "tts_webui_extension/mimo_audio/run_mimo_audio.py:723",
+    "fn": "generate_text_dialogue_response"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "mmaudio": {
+  "commit": "fc56bce1bdb015d969ba2bad03db3ffe2803b348",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "mms": {
+  "commit": "2ff2f73435d2dc6b16b36cf06f70d77f54db2472",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/mms/main.py:40",
+    "function": "generate_audio_with_mms",
+    "generator": false,
+    "model_type": "mms",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/mms/main.py:143",
+    "via": "dictionarize",
+    "fn": "generate_audio_with_mms"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/mms/main.py:7 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/mms/main.py:10 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/mms/main.py:11 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/mms/main.py:12 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/mms/main.py:13 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/mms/main.py:14 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/mms/main.py:15 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/mms/main.py:16 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/mms/main.py:17 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/mms/main.py:18 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [
+   "tests/test_openai_api_adapter.py",
+   "tts_webui_extension/mms/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "musicgen": {
+  "commit": "7114ee16008d79c0f6324c76d3f92d8b3ca735e4",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/musicgen/musicgen_tab.py:87",
+    "function": "generate",
+    "generator": false,
+    "model_type": "musicgen",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_musicgen_npz",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "_decorator_musicgen_save_metadata"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/musicgen/musicgen_tab.py:42 _decorator_musicgen_save_metadata"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/musicgen/musicgen_tab.py:261",
+    "via": "dictionarize",
+    "fn": "generate"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/musicgen/musicgen_tab.py:233",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/musicgen/musicgen_tab.py:9 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/musicgen/musicgen_tab.py:15 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/musicgen/musicgen_tab.py:16 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/musicgen/musicgen_tab.py:17 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/musicgen/musicgen_tab.py:18 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/musicgen/musicgen_tab.py:19 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/musicgen/musicgen_tab.py:22 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/musicgen/musicgen_tab.py:23 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/musicgen/musicgen_tab.py:24 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/musicgen/musicgen_tab.py:25 from tts_webui.decorators.decorator_save_musicgen_npz import decorator_save_musicgen_npz",
+   "tts_webui_extension/musicgen/musicgen_tab.py:26 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "omnivoice": {
+  "commit": "5c675bddf0fe5622f8bf9c436124bea72b04702f",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/omnivoice/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "openai_tts_api": {
+  "commit": "8fb044cc319a6b270d798427d70d86d7a1ea6ec8",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/openai_tts_api/api_caller_ui.py:128",
+    "fn": "_call"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/extra_functions_ui.py:17",
+    "fn": "get_chatterbox_voices"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/extra_functions_ui.py:29",
+    "fn": "test_api_with_open_ai"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/inspection_ui.py:130",
+    "fn": "_refresh"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/inspection_ui.py:115",
+    "fn": "_get_voices_for_model"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/main.py:135",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/main.py:141",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/main.py:217",
+    "fn": "activate_api"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/main.py:255",
+    "fn": "test_api"
+   },
+   {
+    "at": "tts_webui_extension/openai_tts_api/main.py:290",
+    "fn": "test_api_with_open_ai"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "openvoice": {
+  "commit": "0cc5e9d65d5327a4c6353a2c193e8b9f41ae5335",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/openvoice/main.py:157",
+    "function": "tts",
+    "generator": false,
+    "model_type": "openvoice",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/openvoice/main.py:328",
+    "via": "dictionarize",
+    "fn": "tts"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/openvoice/main.py:8 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/openvoice/main.py:9 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/openvoice/main.py:10 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/openvoice/main.py:11 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/openvoice/main.py:12 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/openvoice/main.py:13 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/openvoice/main.py:14 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/openvoice/main.py:15 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/openvoice/main.py:16 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/openvoice/main.py:17 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "openvoice_v2": {
+  "commit": "4b4822ccdf4cf6a7fae97c634ffdabbb9a864419",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:278",
+    "function": "tts_v1",
+    "generator": false,
+    "model_type": "openvoice",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   },
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:395",
+    "function": "tts_v2",
+    "generator": false,
+    "model_type": "openvoice_v2",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:814",
+    "via": "dictionarize",
+    "fn": "tts_v1"
+   },
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:835",
+    "via": "dictionarize",
+    "fn": "tts_v2"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:699",
+    "fn": "download_unidic"
+   },
+   {
+    "at": "tts_webui_extension/openvoice_v2/main.py:718",
+    "fn": "download_nltk"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/openvoice_v2/main.py:8 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/openvoice_v2/main.py:9 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/openvoice_v2/main.py:10 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/openvoice_v2/main.py:11 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/openvoice_v2/main.py:12 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/openvoice_v2/main.py:13 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/openvoice_v2/main.py:14 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/openvoice_v2/main.py:15 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/openvoice_v2/main.py:16 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/openvoice_v2/main.py:17 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "orpheus": {
+  "commit": "30178a76e72c2c086f548d33e84fb146d4424cb3",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/orpheus/main.py:126",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "orpheus_tts",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/orpheus/main.py:157",
+    "via": "dictionarize",
+    "fn": "tts_decorated"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/orpheus/main.py:11 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/orpheus/main.py:12 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/orpheus/main.py:13 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/orpheus/main.py:14 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/orpheus/main.py:15 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/orpheus/main.py:16 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/orpheus/main.py:17 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/orpheus/main.py:18 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/orpheus/main.py:19 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/orpheus/main.py:20 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/orpheus/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "parler_tts": {
+  "commit": "827ff056d9e1ad2ce2556b4d1b8f03c7430dda1b",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/parler_tts/main.py:70",
+    "function": "generate_parler_tts",
+    "generator": false,
+    "model_type": "parler_tts",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/parler_tts/main.py:188",
+    "via": "dictionarize",
+    "fn": "generate_parler_tts"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/parler_tts/main.py:3 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/parler_tts/main.py:6 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/parler_tts/main.py:7 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/parler_tts/main.py:8 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/parler_tts/main.py:9 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/parler_tts/main.py:10 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/parler_tts/main.py:11 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/parler_tts/main.py:12 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/parler_tts/main.py:13 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/parler_tts/main.py:15 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/parler_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "pip_install_ui": {
+  "commit": "4f94320aca487b19d01520fcd93f7a177a22d1b0",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/pip_install_ui/main.py:89",
+    "fn": "install_package"
+   },
+   {
+    "at": "tts_webui_extension/pip_install_ui/main.py:96",
+    "fn": "uninstall_package"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "piper_tts": {
+  "commit": "a0b3d965b74426f2331a34e7cd951f89cb62ec73",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/piper_tts/gradio_app.py:65",
+    "function": "piper_tts_decorated",
+    "generator": false,
+    "model_type": "piper",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/piper_tts/gradio_app.py:97",
+    "via": "dictionarize",
+    "fn": "piper_tts_decorated"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/piper_tts/gradio_app.py:126",
+    "fn": "download_voice"
+   },
+   {
+    "at": "tts_webui_extension/piper_tts/gradio_app.py:79",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/piper_tts/gradio_app.py:5 from tts_webui.decorators import *",
+   "tts_webui_extension/piper_tts/gradio_app.py:6 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/piper_tts/openai_api_adapter.py",
+   "tts_webui_extension/piper_tts/test_openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "playdiffusion": {
+  "commit": "e3bf071103d935ce54e5dd8703cf46d64775ff54",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/playdiffusion/main.py:84",
+    "fn": "transcribe"
+   },
+   {
+    "at": "tts_webui_extension/playdiffusion/main.py:87",
+    "fn": "edit"
+   },
+   {
+    "at": "tts_webui_extension/playdiffusion/main.py:96",
+    "fn": "playdiffusion_edit"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "pyrnnoise": {
+  "commit": "73efa3097c71b1b2b872adb8c17b643d6286e9e8",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/pyrnnoise/main.py:22",
+    "fn": "process_audio"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "pyvideotrans_api": {
+  "commit": "a5d09cc6bbcf249bbc9ae6a0694213f08f4d4d0d",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/pyvideotrans_api/main.py:73",
+    "fn": "_on_start"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "qwen3_tts": {
+  "commit": "d50aa18f332507e46941f6a85167634dfe6ec557",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/qwen3_tts/main.py:39",
+    "fn": "tts_wrapper"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [
+   "tts_webui_extension/qwen3_tts/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "resemble_enhance": {
+  "commit": "08a095bc28fc1848f2048636b16f42b3a6b7ea48",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/resemble_enhance/main.py:94",
+    "fn": "_denoise_enhance"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "riffusion": {
+  "commit": "06ed2dd9cb614972008e75981c95ca7c934143be",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/riffusion/main.py:271",
+    "fn": "unload_models"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "rvc": {
+  "commit": "80a5699187e3755e0a429d552dcb7741f7bb99d6",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/rvc/rvc_tab.py:115",
+    "function": "run_rvc_decorated",
+    "generator": false,
+    "model_type": "rvc",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "decorator_rvc_use_model_name_as_text"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/rvc/rvc_tab.py:55 decorator_rvc_use_model_name_as_text"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/rvc/rvc_tab.py:264",
+    "via": "dictionarize",
+    "fn": "run_rvc_decorated"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/rvc/rvc_tab.py:169",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/rvc/rvc_tab.py:20 from tts_webui.decorators import *",
+   "tts_webui_extension/rvc/rvc_tab.py:21 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "seamless_m4t": {
+  "commit": "7e000df24bff90d4a39c113b0f8420fda025f750",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/seamless_m4t/main.py:55",
+    "function": "seamless_translate",
+    "generator": false,
+    "model_type": "seamless",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   },
+   {
+    "at": "tts_webui_extension/seamless_m4t/main.py:82",
+    "function": "seamless_translate_audio",
+    "generator": false,
+    "model_type": "seamless",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/seamless_m4t/main.py:189",
+    "via": "dictionarize",
+    "fn": "seamless_translate"
+   },
+   {
+    "at": "tts_webui_extension/seamless_m4t/main.py:200",
+    "via": "dictionarize",
+    "fn": "seamless_translate_audio"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/seamless_m4t/main.py:12 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/seamless_m4t/main.py:16 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/seamless_m4t/main.py:17 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/seamless_m4t/main.py:18 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/seamless_m4t/main.py:19 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/seamless_m4t/main.py:20 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/seamless_m4t/main.py:21 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/seamless_m4t/main.py:22 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/seamless_m4t/main.py:23 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/seamless_m4t/main.py:24 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "songbloom": {
+  "commit": "fed3a81d22ba2cbf29cee8ba78b8a26bd4939c68",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/songbloom/gradio_ui.py:325",
+    "fn": "generate_music"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "srt_tools": {
+  "commit": "9e16cf8bdbded2f44f2d7d6410b77ece6da2f417",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/srt_tools/main.py:490",
+    "fn": "generate_speech"
+   },
+   {
+    "at": "tts_webui_extension/srt_tools/main.py:507",
+    "fn": "request_stop"
+   },
+   {
+    "at": "tts_webui_extension/srt_tools/main.py:508",
+    "fn": "list_voices"
+   },
+   {
+    "at": "tts_webui_extension/srt_tools/main.py:519",
+    "fn": "multi_srt_import"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "stable_audio": {
+  "commit": "286412b7460b033f40f63112e0ebc52a44826b20",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:725",
+    "fn": "generate_uncond"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:531",
+    "fn": "load_model_helper"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:538",
+    "fn": "status"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:717",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:987",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:503",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:510",
+    "fn": "unload_model"
+   },
+   {
+    "at": "tts_webui_extension/stable_audio/main.py:999",
+    "fn": "randomize_seed"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "styletts2": {
+  "commit": "3dc3d8dc355b7bc72c5f198b66acad892819ef54",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/styletts2/main.py:169",
+    "function": "generate_audio_styleTTS2",
+    "generator": false,
+    "model_type": "style_tts2",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/styletts2/main.py:290",
+    "via": "dictionarize",
+    "fn": "generate_audio_styleTTS2"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/styletts2/main.py:225",
+    "fn": "preview_phonemization"
+   },
+   {
+    "at": "tts_webui_extension/styletts2/main.py:251",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/styletts2/main.py:210",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/styletts2/main.py:8 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/styletts2/main.py:14 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/styletts2/main.py:15 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/styletts2/main.py:16 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/styletts2/main.py:17 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/styletts2/main.py:18 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/styletts2/main.py:19 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/styletts2/main.py:20 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/styletts2/main.py:21 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/styletts2/main.py:22 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/styletts2/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "tangoflux": {
+  "commit": "69421b9bae096698e8de2f2ce9bea5e25ec450f0",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/tangoflux/tangoflux_tab.py:64",
+    "function": "generate",
+    "generator": false,
+    "model_type": "tangoflux",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": [
+     "_decorator_tangoflux_save_metadata"
+    ]
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:29 _decorator_tangoflux_save_metadata"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/tangoflux/tangoflux_tab.py:107",
+    "via": "dictionarize",
+    "fn": "generate"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:3 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:6 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:7 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:8 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:9 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:10 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:11 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:12 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/tangoflux/tangoflux_tab.py:13 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "tortoise_tts": {
+  "commit": "252064568f2d6130cf5af4544879e85241f9040b",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/tortoise_tts/api.py:186",
+    "function": "tts_decorated_stream",
+    "generator": true,
+    "model_type": "tortoise",
+    "system_a": [
+     "decorator_extension_outer_generator",
+     "decorator_apply_torch_seed_generator",
+     "decorator_save_metadata_generator",
+     "decorator_save_wav_generator_accumulated",
+     "decorator_add_model_type_generator",
+     "decorator_add_base_filename_generator_accumulated",
+     "decorator_add_date_generator",
+     "decorator_log_generation_generator",
+     "decorator_extension_inner_generator",
+     "log_generator_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/tortoise_tts/ui.py:170",
+    "via": "dictionarize_wraps",
+    "fn": "tts_decorated_stream"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/tortoise_tts/ui.py:30",
+    "fn": "lambda"
+   },
+   {
+    "at": "tts_webui_extension/tortoise_tts/ui.py:98",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/tortoise_tts/api.py:6 from tts_webui.decorators import *",
+   "tts_webui_extension/tortoise_tts/api.py:7 from tts_webui.decorators.decorator_interrupt import interruptible",
+   "tts_webui_extension/tortoise_tts/api.py:8 from tts_webui.decorators.decorator_save_wav import decorator_save_wav_generator_accumulated",
+   "tts_webui_extension/tortoise_tts/api.py:11 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner_generator, decorator_extension_outer_generator",
+   "tts_webui_extension/tortoise_tts/ui.py:3 from tts_webui.decorators.decorator_interrupt import InterruptButton",
+   "tts_webui_extension/tortoise_tts/ui.py:4 from tts_webui.decorators.gradio_dict_decorator import dictionarize_wraps"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "ultrasinger": {
+  "commit": "ba64567356ed882f19610580d85731fcd0cae927",
+  "decorated": [],
+  "composed_in_code": [
+   "tts_webui_extension/ultrasinger/main.py:125 decorator_extension_outer",
+   "tts_webui_extension/ultrasinger/main.py:126 decorator_save_metadata",
+   "tts_webui_extension/ultrasinger/main.py:127 decorator_save_wav",
+   "tts_webui_extension/ultrasinger/main.py:130 decorator_add_base_filename",
+   "tts_webui_extension/ultrasinger/main.py:131 decorator_add_date",
+   "tts_webui_extension/ultrasinger/main.py:132 decorator_log_generation",
+   "tts_webui_extension/ultrasinger/main.py:133 decorator_extension_inner",
+   "tts_webui_extension/ultrasinger/main.py:134 log_function_time",
+   "tts_webui_extension/ultrasinger/main.py:129 decorator_add_model_type"
+  ],
+  "private_definitions": [
+   "tts_webui_extension/ultrasinger/main.py:58 decorator_place_song"
+  ],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/ultrasinger/main.py:223",
+    "via": "dictionarize",
+    "fn": "generate_with_progress"
+   }
+  ],
+  "direct_click": [],
+  "host_imports": [
+   "tts_webui_extension/ultrasinger/main.py:15 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/ultrasinger/main.py:16 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/ultrasinger/main.py:17 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/ultrasinger/main.py:18 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/ultrasinger/main.py:19 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/ultrasinger/main.py:20 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/ultrasinger/main.py:21 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/ultrasinger/main.py:22 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/ultrasinger/main.py:23 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "vall_e_x": {
+  "commit": "ad0c91b1bbdcc7e98e2729c798baeb5a026e0f80",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/vall_e_x/main.py:32",
+    "function": "generate_audio_gradio",
+    "generator": false,
+    "model_type": "valle_x",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/vall_e_x/main.py:132",
+    "via": "dictionarize",
+    "fn": "generate_audio_gradio"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/vall_e_x/main.py:107",
+    "fn": "preprocess_text"
+   },
+   {
+    "at": "tts_webui_extension/vall_e_x/main.py:63",
+    "fn": "split_text_into_sentences"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/vall_e_x/main.py:3 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "tts_webui_extension/vall_e_x/main.py:6 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "tts_webui_extension/vall_e_x/main.py:7 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "tts_webui_extension/vall_e_x/main.py:8 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "tts_webui_extension/vall_e_x/main.py:9 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "tts_webui_extension/vall_e_x/main.py:10 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "tts_webui_extension/vall_e_x/main.py:11 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "tts_webui_extension/vall_e_x/main.py:12 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "tts_webui_extension/vall_e_x/main.py:13 from tts_webui.decorators.log_function_time import log_function_time",
+   "tts_webui_extension/vall_e_x/main.py:14 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [
+   "tts_webui_extension/vall_e_x/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "vibevoice": {
+  "commit": "7b8ef68ed160c49c10df14e39d9fe7a5131caee1",
+  "decorated": [
+   {
+    "at": "realtime/tts_webui_extension/vibevoice_realtime/main.py:106",
+    "function": "tts_decorated",
+    "generator": false,
+    "model_type": "vibevoice_realtime",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "realtime/tts_webui_extension/vibevoice_realtime/main.py:132",
+    "via": "dictionarize",
+    "fn": "tts_decorated"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/vibevoice/main.py:403",
+    "fn": "load_random_example"
+   },
+   {
+    "at": "tts_webui_extension/vibevoice/main.py:126",
+    "fn": "download_voices"
+   },
+   {
+    "at": "tts_webui_extension/vibevoice/main.py:340",
+    "fn": "clear_audio_outputs"
+   },
+   {
+    "at": "tts_webui_extension/vibevoice/main.py:360",
+    "fn": "stop_generation_handler"
+   }
+  ],
+  "host_imports": [
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:12 from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:13 from tts_webui.decorators.decorator_add_date import decorator_add_date",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:14 from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:15 from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:16 from tts_webui.decorators.decorator_log_generation import decorator_log_generation",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:17 from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:18 from tts_webui.decorators.decorator_save_wav import decorator_save_wav",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:19 from tts_webui.decorators.gradio_dict_decorator import dictionarize",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:20 from tts_webui.decorators.log_function_time import log_function_time",
+   "realtime/tts_webui_extension/vibevoice_realtime/main.py:21 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_inner, decorator_extension_outer"
+  ],
+  "openai_api_adapter": [
+   "realtime/tts_webui_extension/vibevoice_realtime/openai_api_adapter.py",
+   "tts_webui_extension/vibevoice/openai_api_adapter.py"
+  ],
+  "syntax_errors": []
+ },
+ "vocos": {
+  "commit": "a1093ecd0ce53e36bb480306a5da03d2695facf5",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/vocos/main.py:48",
+    "fn": "vocos_predict"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "voice_manager": {
+  "commit": "41f911f67076f436a9be8b06f8972339da30b38d",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/voice_manager/main.py:148",
+    "fn": "refresh_all"
+   },
+   {
+    "at": "tts_webui_extension/voice_manager/main.py:173",
+    "fn": "upload_voices"
+   },
+   {
+    "at": "tts_webui_extension/voice_manager/main.py:191",
+    "fn": "delete_voice"
+   },
+   {
+    "at": "tts_webui_extension/voice_manager/main.py:163",
+    "fn": "create_subdirectory"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "vox_cpm": {
+  "commit": "1f55ccb5d634f6b1451b261c08a5f8847596f453",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/vox_cpm/ui.py:193",
+    "fn": "generate_tts_audio"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "whisper": {
+  "commit": "2ae6713efc67d162a2185e3136953fdb5e10a1a4",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/whisper/main.py:177",
+    "fn": "transcribe"
+   },
+   {
+    "at": "tts_webui_extension/whisper/main.py:190",
+    "fn": "transcribe_detailed"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "xtts_ft_demo": {
+  "commit": "e350dc635715481f40e99fe20e2942b0b03072ea",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/xtts_ft_demo/main.py:369",
+    "fn": "preprocess_dataset"
+   },
+   {
+    "at": "tts_webui_extension/xtts_ft_demo/main.py:383",
+    "fn": "train_model"
+   },
+   {
+    "at": "tts_webui_extension/xtts_ft_demo/main.py:404",
+    "fn": "load_model"
+   },
+   {
+    "at": "tts_webui_extension/xtts_ft_demo/main.py:410",
+    "fn": "run_tts"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "xtts_rvc_ui": {
+  "commit": "9c6a8db67993076a60d7764ec21aff4a25408bfe",
+  "decorated": [],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [],
+  "direct_click": [
+   {
+    "at": "extension_xtts_rvc_ui/main.py:121",
+    "fn": "runtts"
+   },
+   {
+    "at": "extension_xtts_rvc_ui/main.py:122",
+    "fn": "runtts_only"
+   },
+   {
+    "at": "extension_xtts_rvc_ui/main.py:129",
+    "fn": "refresh_dropdowns"
+   }
+  ],
+  "host_imports": [],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ },
+ "xtts_simple": {
+  "commit": "29d06d75ea4263ec62e97031bfc1d646dec0afde",
+  "decorated": [
+   {
+    "at": "tts_webui_extension/xtts_simple/main.py:86",
+    "function": "run_xtts",
+    "generator": false,
+    "model_type": "xtts_simple",
+    "system_a": [
+     "decorator_extension_outer",
+     "decorator_apply_torch_seed",
+     "decorator_save_metadata",
+     "decorator_save_wav",
+     "decorator_add_model_type",
+     "decorator_add_base_filename",
+     "decorator_add_date",
+     "decorator_log_generation",
+     "decorator_extension_inner",
+     "log_function_time"
+    ],
+    "private": []
+   }
+  ],
+  "composed_in_code": [],
+  "private_definitions": [],
+  "wiring": [
+   {
+    "at": "tts_webui_extension/xtts_simple/main.py:180",
+    "via": "dictionarize",
+    "fn": "run_xtts"
+   }
+  ],
+  "direct_click": [
+   {
+    "at": "tts_webui_extension/xtts_simple/main.py:162",
+    "fn": "lambda"
+   }
+  ],
+  "host_imports": [
+   "tts_webui_extension/xtts_simple/main.py:8 from tts_webui.decorators import decorator_apply_torch_seed, decorator_log_generation, decorator_save_metadata, decorator_save_wav, decorator_add_base_filename, decorator_add_date, decorator_add_model_type, log_function_time, dictionarize",
+   "tts_webui_extension/xtts_simple/main.py:19 from tts_webui.extensions_loader.decorator_extensions import decorator_extension_outer, decorator_extension_inner"
+  ],
+  "openai_api_adapter": [],
+  "syntax_errors": []
+ }
+}

@@ -1,0 +1,61 @@
+{
+ "engine": "kyutai_tts",
+ "commit": "6a062a21d6be35e7c30515dd51cbd7638e0777d5",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_api": "ok"
+   },
+   "files": [
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json",
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_api": "ok"
+   },
+   "files": [
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json",
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "kyutai_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json/key_order[14][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json/key_order[14][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json/key_order[15][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json/key_order[15][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "tts": "ok",
+    "openai_api": "ok"
+   },
+   "files": [
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.json",
+    "outputs/<date>__kyutai_tts__Hello_there_/<date>__kyutai_tts__Hello_there_.wav"
+   ],
+   "engine_changes": [
+    "kyutai_tts-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

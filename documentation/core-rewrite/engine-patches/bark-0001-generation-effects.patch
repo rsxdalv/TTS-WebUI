@@ -1,0 +1,147 @@
+From 842d6b605506e5bb7c59c313a7bf7f12c88b9d70 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:39:22 +0000
+Subject: [PATCH] feat: leave saving to the host's generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/bark/bark_tab.py | 77 ++++++++++++----------------
+ 1 file changed, 32 insertions(+), 45 deletions(-)
+
+diff --git a/tts_webui_extension/bark/bark_tab.py b/tts_webui_extension/bark/bark_tab.py
+index 06ebc0f..508713e 100644
+--- a/tts_webui_extension/bark/bark_tab.py
++++ b/tts_webui_extension/bark/bark_tab.py
+@@ -16,16 +16,10 @@ from .generation_settings import (
+ 
+ from .history_compat import save_to_favorites
+ 
+-from tts_webui.utils.save_json_result import save_json_result
+ from tts_webui.utils.get_dict_props import get_dict_props
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+ 
+-from tts_webui.decorators import *
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner_generator,
+-    decorator_extension_outer_generator,
+-)
+-from tts_webui.utils.outputs.path import get_relative_output_path_ext
++from tts_webui.decorators.gradio_dict_decorator import dictionarize
+ from gradio_iconbutton import IconButton
+ 
+ # from bark import SAMPLE_RATE
+@@ -48,35 +42,30 @@ SUPPORTED_LANGS = [
+ ]
+ 
+ 
+-def _decorator_bark_save_metadata_generator(fn):
+-    def _save_metadata_and_npz(kwargs, result_dict):
++def _bark_result(result_dict, params):
++    """Bark keeps its own metadata JSON, and the voice in an .npz next to it."""
++
++    def write_npz(npz_path, metadata):
+         from .generate_and_save_metadata import generate_bark_metadata
+ 
+-        metadata = generate_bark_metadata(
+-            date=format_date_for_file(result_dict["date"]),
+-            full_generation=result_dict["full_generation"],
+-            params=kwargs,
++        # The host calls this once "date" is set and before it writes the JSON.
++        metadata.clear()
++        metadata.update(
++            generate_bark_metadata(
++                date=result_dict["date"].strftime("%Y-%m-%d_%H-%M-%S"),
++                full_generation=result_dict["full_generation"],
++                params=params,
++            )
+         )
+-
+-        save_json_result(result_dict, metadata)
+-
+-        npz_path = get_relative_output_path_ext(result_dict, ".npz")
+         save_npz(
+             filename=npz_path,
+             full_generation=result_dict["full_generation"],
+             metadata=metadata,
+         )
+-        result_dict["metadata"] = metadata
+         result_dict["npz_path"] = npz_path
+-        return result_dict
+ 
+-    def wrapper(*args, **kwargs):
+-        for result_dict in fn(*args, **kwargs):
+-            if result_dict is None:
+-                continue
+-            yield _save_metadata_and_npz(kwargs, result_dict)
+-
+-    return wrapper
++    result_dict["artifacts"] = {".npz": write_npz}
++    return result_dict
+ 
+ 
+ def _bark_get_prompts(text, long_prompt_radio):
+@@ -107,16 +96,6 @@ def _get_long_gen_history_prompt(
+     return switcher.get(long_prompt_history_radio, None)
+ 
+ 
+-@decorator_add_model_type_generator("bark")
+-@decorator_extension_outer_generator
+-@decorator_apply_torch_seed_generator
+-@_decorator_bark_save_metadata_generator
+-@decorator_save_wav_generator
+-@decorator_add_base_filename_generator
+-@decorator_add_date_generator
+-@decorator_log_generation_generator
+-@decorator_extension_inner_generator
+-@log_generator_time
+ def bark_generate_long(
+     text,
+     history_prompt,
+@@ -130,6 +109,8 @@ def bark_generate_long(
+ 
+     pieces = []
+     original_history_prompt = history_prompt
++    # what the metadata records: the request, not the per-piece prompt
++    params = {**kwargs, "_type": "bark", "text": text, "history_prompt": history_prompt}
+     last_generation = history_prompt
+     for prompt_piece in _bark_get_prompts(text, long_prompt_radio):
+         history_prompt = _get_long_gen_history_prompt(
+@@ -160,19 +141,25 @@ def bark_generate_long(
+ 
+         pieces += [audio_array]
+ 
+-        yield {
+-            "audio_out": (SAMPLE_RATE, audio_array),
+-            "full_generation": full_generation,
+-        }
++        yield _bark_result(
++            {
++                "audio_out": (SAMPLE_RATE, audio_array),
++                "full_generation": full_generation,
++            },
++            params,
++        )
+ 
+     if len(pieces) == 1:
+         return
+ 
+-    yield {
+-        "audio_out": (SAMPLE_RATE, np.concatenate(pieces)),
+-        "full_generation": full_generation,
+-        "long": True,
+-    }
++    yield _bark_result(
++        {
++            "audio_out": (SAMPLE_RATE, np.concatenate(pieces)),
++            "full_generation": full_generation,
++            "long": True,
++        },
++        params,
++    )
+     return
+ 
+ 
+-- 
+2.43.0
+

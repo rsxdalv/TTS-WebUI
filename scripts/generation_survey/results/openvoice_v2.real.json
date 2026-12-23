@@ -1,0 +1,107 @@
+{
+ "engine": "openvoice_v2",
+ "commit": "4b4822ccdf4cf6a7fae97c634ffdabbb9a864419",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "v2_as_published": "ok",
+    "v1": "ok",
+    "v2_after_v1_unload": "ok",
+    "v2": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json",
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.wav",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.wav",
+    "temp/openvoice/output.wav",
+    "temp/openvoice/tmp.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2/output.wav",
+    "temp/openvoice_v2/tmp.wav"
+   ]
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "v2_as_published": "ok",
+    "v1": "ok",
+    "v2_after_v1_unload": "ok",
+    "v2": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json",
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.wav",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.wav",
+    "temp/openvoice/output.wav",
+    "temp/openvoice/tmp.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2/output.wav",
+    "temp/openvoice_v2/tmp.wav"
+   ],
+   "engine_changes": [
+    "openvoice_v2-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json/key_order[6][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json/key_order[6][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json/key_order[7][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json/key_order[7][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json/key_order[8][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json/key_order[8][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json/key_order[9][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json/key_order[9][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "v2_as_published": "ok",
+    "v1": "ok",
+    "v2_after_v1_unload": "ok",
+    "v2": "ok"
+   },
+   "files": [
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.json",
+    "outputs/<date>__openvoice__Hello_from_vers/<date>__openvoice__Hello_from_vers.wav",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.json",
+    "outputs/<date>__openvoice_v2__Hello_from_vers/<date>__openvoice_v2__Hello_from_vers.wav",
+    "temp/openvoice/output.wav",
+    "temp/openvoice/tmp.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v1_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v1_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/se.pth",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg0.wav",
+    "temp/openvoice_v2.ref_v2_bj2NuFFt42qF06wh/wavs/openvoice_v2.ref_v2_bj2NuFFt42qF06wh_seg1.wav",
+    "temp/openvoice_v2/output.wav",
+    "temp/openvoice_v2/tmp.wav"
+   ],
+   "engine_changes": [
+    "openvoice_v2-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ },
+ "a_is_deterministic": true
+}

@@ -1,0 +1,55 @@
+From 7381209d32a9258d3d488ce9f821ee5fd80b9ceb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:37:14 +0000
+Subject: [PATCH] Drop the generate-function decorators; the host applies them
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/kimi_audio/main.py | 22 ----------------------
+ 1 file changed, 22 deletions(-)
+
+diff --git a/tts_webui_extension/kimi_audio/main.py b/tts_webui_extension/kimi_audio/main.py
+index a66a938..a07ad02 100644
+--- a/tts_webui_extension/kimi_audio/main.py
++++ b/tts_webui_extension/kimi_audio/main.py
+@@ -1,19 +1,7 @@
+ import gradio as gr
+ from typing import Dict, Any
+ 
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+@@ -44,16 +32,6 @@ def get_kimi_audio_model(
+     return KimiAudio(model_path=model_path, load_detokenizer=load_detokenizer)
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("kimi_audio")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def generate_speech(
+     audio: str,
+     text: str,
+-- 
+2.43.0
+

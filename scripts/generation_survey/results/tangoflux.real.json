@@ -1,0 +1,44 @@
+{
+ "engine": "tangoflux",
+ "commit": "69421b9bae096698e8de2f2ce9bea5e25ec450f0",
+ "mode": "real",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "upstream_import_only": "\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/__init__.py\", line 17, in <module>\n    from .arrow_dataset import Dataset\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/arrow_dataset.py\", line 60, in <module>\n    import pyarrow as pa\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/pyarrow/__init__.py\", line 59, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,\n  File \"pyarrow/lib.pyx\", line 42, in init pyarrow.lib\nImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4\n"
+   },
+   "files": []
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "upstream_import_only": "\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/__init__.py\", line 17, in <module>\n    from .arrow_dataset import Dataset\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/arrow_dataset.py\", line 60, in <module>\n    import pyarrow as pa\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/pyarrow/__init__.py\", line 59, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,\n  File \"pyarrow/lib.pyx\", line 42, in init pyarrow.lib\nImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "tangoflux-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": false,
+   "calls": {
+    "upstream_import_only": "\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/__init__.py\", line 17, in <module>\n    from .arrow_dataset import Dataset\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/datasets/arrow_dataset.py\", line 60, in <module>\n    import pyarrow as pa\n  File \"/home/user/venvs/tangoflux/lib/python3.11/site-packages/pyarrow/__init__.py\", line 59, in <module>\n    from pyarrow.lib import (BuildInfo, CppBuildInfo, RuntimeInfo, set_timezone_db_path,\n  File \"pyarrow/lib.pyx\", line 42, in init pyarrow.lib\nImportError: pyarrow requires NumPy 2.0 or newer, found 1.26.4\n"
+   },
+   "files": [],
+   "engine_changes": [
+    "tangoflux-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [],
+   "matches_A_but_outputs_position": false
+  }
+ },
+ "a_is_deterministic": null
+}

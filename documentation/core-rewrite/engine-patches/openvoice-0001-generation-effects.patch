@@ -1,0 +1,56 @@
+From fdf18fc1260ac6251ab4d3391ae276fb9777646d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:35:53 +0000
+Subject: [PATCH] Drop the system A decorators; dictionarize applies the
+ generation effects
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/openvoice/main.py | 22 ----------------------
+ 1 file changed, 22 deletions(-)
+
+diff --git a/tts_webui_extension/openvoice/main.py b/tts_webui_extension/openvoice/main.py
+index b95a049..5e19c55 100644
+--- a/tts_webui_extension/openvoice/main.py
++++ b/tts_webui_extension/openvoice/main.py
+@@ -5,19 +5,7 @@ import langid
+ import time
+ from pathlib import Path
+ 
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+@@ -144,16 +132,6 @@ def get_openvoice_models(model_name="camenduru/OpenVoice"):
+         raise
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("openvoice")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def tts(text: str, style: str, reference_audio: str, **kwargs):
+     """Run OpenVoice text-to-speech generation"""
+     models = get_openvoice_models(model_name="camenduru/OpenVoice")
+-- 
+2.43.0
+

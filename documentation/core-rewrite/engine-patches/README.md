@@ -93,3 +93,51 @@ bumps, no releases.
   once installs have the registrar and the dependency (installs come from `@main`), as in "Adding an
   engine" in `OPENAI-API.md`: before that, a stopped engine would be started on request and the request
   would wait 90 seconds and fail.
+
+## 2026-12-23: replace the decorator stack with host generation effects (NOT pushed)
+
+One patch per engine that carries system A, for the cutover in
+[`GENERATION-CUTOVER-SURVEY.md`](../GENERATION-CUTOVER-SURVEY.md). Each removes the engine's decorator lines and passes
+the plain function, adding only what parity needs. Made in scratch copies; **none is pushed or released**.
+
+- **Do not push any of them before the hosts in use have [PR 815](https://github.com/rsxdalv/TTS-WebUI/pull/815).**
+  On an older host a patched engine saves nothing and fails, and installs come from the engine's `@main`.
+- Apply with `git am --keep-cr <patch>` in a clone of the named repository: several engines have CRLF files and plain
+  `git am` fails on them.
+- No version bumps and no releases.
+- Checked with [`scripts/generation_survey/`](../../../scripts/generation_survey/README.md) (variants `B_patch` and
+  `B_fixed`); what each comparison showed, and what ran on real models, is in the survey.
+
+| Patch | Repository | Base | |
+|---|---|---|---|
+| `ace_step-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.ace_step` | `565d509` | |
+| `audiocraft-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.audiocraft` | `106e3e7` | |
+| `audiocraft_mac-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.audiocraft_mac` | `631fb5b` | |
+| `bark-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.bark` | `82e416b` | |
+| `chatterbox-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.chatterbox` | `789e6e4` | Needs `pr815-proposed-fixes.patch` first. |
+| `dia-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.dia` | `41b4303` | |
+| `f5_tts-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.f5_tts` | `1ca4445` | |
+| `higgs_v2-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.higgs_v2` | `282d2a2` | |
+| `kimi_audio-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.kimi_audio` | `760dd11` | |
+| `kokoro-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.kokoro` | `7528367` | |
+| `kyutai_tts-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.kyutai_tts` | `6a062a2` | |
+| `magenta_rt3-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.magenta_rt3` | `393f88d` | |
+| `magnet-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.magnet` | `050e396` | |
+| `maha_tts-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.maha_tts` | `9cc9c80` | |
+| `mars5-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.mars5` | `41b08f7` | |
+| `mms-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.mms` | `2ff2f73` | |
+| `musicgen-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.musicgen` | `7114ee1` | |
+| `openvoice-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.openvoice` | `0cc5e9d` | |
+| `openvoice_v2-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.openvoice_v2` | `4b4822c` | |
+| `orpheus-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.orpheus` | `30178a7` | |
+| `parler_tts-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.parler_tts` | `827ff05` | |
+| `piper_tts-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.piper_tts` | `a0b3d96` | |
+| `rvc-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.rvc` | `80a5699` | |
+| `seamless_m4t-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.seamless_m4t` | `7e000df` | |
+| `styletts2-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.styletts2` | `3dc3d8d` | |
+| `tangoflux-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.tangoflux` | `69421b9` | |
+| `tortoise_tts-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.tortoise_tts` | `2520645` | Needs `pr815-proposed-fixes.patch` first. |
+| `ultrasinger-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.ultrasinger` | `ba64567` | |
+| `vall_e_x-0002-generation-effects.patch` | `rsxdalv/tts_webui_extension.vall_e_x` | `ad0c91b` | |
+| `vibevoice-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.vibevoice` | `7b8ef68` | |
+| `xtts_simple-0001-generation-effects.patch` | `rsxdalv/tts_webui_extension.xtts_rvc_ui` (branch `simple`) | `29d06d7` | |

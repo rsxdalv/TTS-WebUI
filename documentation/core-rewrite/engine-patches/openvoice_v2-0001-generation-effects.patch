@@ -1,0 +1,84 @@
+From 53d661d39921511451e8e0567e481745474f493e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 22:36:54 +0000
+Subject: [PATCH] Use host generation effects instead of the decorator stack
+
+tts_v1 keeps its "openvoice" model name through with_effects.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Tvf3XN5ebLbhT7A9TRT2sz
+---
+ tts_webui_extension/openvoice_v2/main.py | 35 ++----------------------
+ 1 file changed, 2 insertions(+), 33 deletions(-)
+
+diff --git a/tts_webui_extension/openvoice_v2/main.py b/tts_webui_extension/openvoice_v2/main.py
+index be8c7c5..3515476 100644
+--- a/tts_webui_extension/openvoice_v2/main.py
++++ b/tts_webui_extension/openvoice_v2/main.py
+@@ -5,19 +5,8 @@ import langid
+ import time
+ from pathlib import Path
+ 
+-from tts_webui.decorators.decorator_add_base_filename import decorator_add_base_filename
+-from tts_webui.decorators.decorator_add_date import decorator_add_date
+-from tts_webui.decorators.decorator_add_model_type import decorator_add_model_type
+-from tts_webui.decorators.decorator_apply_torch_seed import decorator_apply_torch_seed
+-from tts_webui.decorators.decorator_log_generation import decorator_log_generation
+-from tts_webui.decorators.decorator_save_metadata import decorator_save_metadata
+-from tts_webui.decorators.decorator_save_wav import decorator_save_wav
+ from tts_webui.decorators.gradio_dict_decorator import dictionarize
+-from tts_webui.decorators.log_function_time import log_function_time
+-from tts_webui.extensions_loader.decorator_extensions import (
+-    decorator_extension_inner,
+-    decorator_extension_outer,
+-)
++from tts_webui.generation import with_effects
+ from tts_webui.utils.list_dir_models import unload_model_button
+ from tts_webui.utils.manage_model_state import manage_model_state
+ from tts_webui.utils.randomize_seed import randomize_seed_ui
+@@ -265,16 +254,6 @@ def get_openvoice_models(model_name="camenduru/OpenVoice", use_v2=True):
+         raise
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("openvoice")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def tts_v1(
+     text: str, style: str, reference_audio: str, language_code: str = "en", **kwargs
+ ):
+@@ -382,16 +361,6 @@ def tts_v1(
+     }
+ 
+ 
+-@decorator_extension_outer
+-@decorator_apply_torch_seed
+-@decorator_save_metadata
+-@decorator_save_wav
+-@decorator_add_model_type("openvoice_v2")
+-@decorator_add_base_filename
+-@decorator_add_date
+-@decorator_log_generation
+-@decorator_extension_inner
+-@log_function_time
+ def tts_v2(
+     text: str,
+     reference_audio: str,
+@@ -812,7 +781,7 @@ def ui():
+         **randomize_seed_callback,
+     ).then(
+         **dictionarize(
+-            fn=tts_v1,
++            fn=with_effects(tts_v1, "openvoice"),
+             inputs={
+                 text: "text",
+                 style: "style",
+-- 
+2.43.0
+

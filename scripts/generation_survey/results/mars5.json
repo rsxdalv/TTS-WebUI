@@ -1,0 +1,131 @@
+{
+ "engine": "mars5",
+ "commit": "41b08f7e8ee8eca7804a3f23eb74cddb29b0b53f",
+ "mode": "stubbed",
+ "variants": {
+  "A": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "deep_clone": "ok",
+    "shallow_clone": "ok"
+   },
+   "files": [
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json",
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.wav",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.wav"
+   ],
+   "stubbed": [
+    "librosa"
+   ]
+  },
+  "B_legacy": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "deep_clone": "ok",
+    "shallow_clone": "ok"
+   },
+   "files": [
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json",
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.wav",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.wav"
+   ],
+   "stubbed": [
+    "librosa"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  },
+  "B_plain": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "deep_clone": "ok",
+    "shallow_clone": "ok"
+   },
+   "files": [
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json",
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.wav",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.wav"
+   ],
+   "stubbed": [
+    "librosa"
+   ],
+   "engine_changes": {
+    "tts_webui_extension/mars5/main.py": 10
+   },
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[27][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[27][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[28][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[28][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[27][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[27][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[28][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[28][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_patch": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "deep_clone": "ok",
+    "shallow_clone": "ok"
+   },
+   "files": [
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json",
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.wav",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.wav"
+   ],
+   "stubbed": [
+    "librosa"
+   ],
+   "engine_changes": [
+    "mars5-0001-generation-effects.patch"
+   ],
+   "matches_A": false,
+   "differences": [
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[27][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[27][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[28][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json/key_order[28][1]: A=[[\"package\", null]] B=null",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[27][0]: A=\"outputs\" B=\"_source\"",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[27][1]: A=null B=[[\"package\", null]]",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[28][0]: A=\"_source\" B=\"outputs\"",
+    "/files/outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json/key_order[28][1]: A=[[\"package\", null]] B=null"
+   ],
+   "matches_A_but_outputs_position": true
+  },
+  "B_fixed": {
+   "import_ok": true,
+   "callable": true,
+   "calls": {
+    "deep_clone": "ok",
+    "shallow_clone": "ok"
+   },
+   "files": [
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.json",
+    "outputs/<date>__mars5__Hello_there_/<date>__mars5__Hello_there_.wav",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.json",
+    "outputs/<date>__mars5__Second_sentence/<date>__mars5__Second_sentence.wav"
+   ],
+   "stubbed": [
+    "librosa"
+   ],
+   "engine_changes": [
+    "mars5-0001-generation-effects.patch"
+   ],
+   "matches_A": true,
+   "differences": [],
+   "matches_A_but_outputs_position": true
+  }
+ }
+}

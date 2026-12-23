@@ -78,3 +78,6 @@ fix is needed only for strict key order.
   and B does not change that.
 
 Added after this review: TTS-WebUI `ccea367b` (#872) put VibeVoice Realtime in the catalog as its own engine, so the `realtime/` package is now installable.
+
+Upstream moved during the survey: `ec17273` (#5, the OpenAI adapter can serve VibeVoice-1.5B) touches only the root package's adapter,
+README and `pyproject.toml`. The patch still applies and the stubbed verdicts are unchanged on that head.

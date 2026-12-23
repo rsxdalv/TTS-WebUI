@@ -238,7 +238,7 @@ func RegisterClaim(c Claim) // call from init() in the route's own file
 | `gradio-file-proxy` | `/api/gradio-file-proxy/{path...}` | `gradio/gradio_file_proxy.go` | B4 | `pages/api/gradio-file-proxy/[...path].tsx` |
 | `data-outputs` | `GET /api/go-data/outputs/{name}` | `data_outputs.go` | B5a | `getStaticProps` of `pages/outputs/[name].tsx` |
 | `data-bark-voices` | `GET /api/go-data/bark-voices` | `data_bark_voices.go` | B5b | `getStaticProps` of `pages/text-to-speech/bark/voices.tsx` |
-| `gradio` | `/api/gradio/{name}` | `gradio/gradio.go` | B6 | `pages/api/gradio/[name].tsx` |
+| `gradio` | `/api/gradio/{name}`, `GET /api/go-data/gradio-progress` | `gradio/gradio.go`, `gradio/progress.go` | B6 | `pages/api/gradio/[name].tsx` |
 
 Everything else passes to Next, including `/`, every page, `/_next/*`, `/_next/data/*` and files from `public/`.
 

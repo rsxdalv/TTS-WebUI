@@ -101,6 +101,37 @@ function harness(page: Page, endpoints: Record<string, ExtEndpoint>, answer: (ur
   return { box, ...makeActions(deps) };
 }
 
+describe("running count (what the page's download notice follows)", () => {
+  const page = pageOf(["ext:generate"]);
+  const eps = { generate: { url: "/api/gen" } };
+
+  it("counts an action from its start to its end, also when it fails", async () => {
+    for (const ok of [true, false]) {
+      let running = 0;
+      const seen: number[] = [];
+      const deps: ActionDeps = {
+        page,
+        options: { resolveExt: (fn) => (fn === "generate" ? eps.generate : undefined) },
+        getState: () => ({}),
+        getData: () => ({}),
+        setState: () => {},
+        replaceState: () => {},
+        setHistory: () => {},
+        setData: () => {},
+        setError: () => {},
+        setRunning: (c) => (running += c),
+        fetch: (async () => {
+          seen.push(running);
+          return { ok, status: ok ? 200 : 500, statusText: "", text: async () => "{}" } as Response;
+        }) as unknown as typeof fetch,
+      };
+      await makeActions(deps).runAction("ext:generate");
+      expect(seen).toEqual([1]);
+      expect(running).toBe(0);
+    }
+  });
+});
+
 const body = (c: { init: RequestInit }) => JSON.parse(c.init.body as string);
 
 describe("ext calls", () => {

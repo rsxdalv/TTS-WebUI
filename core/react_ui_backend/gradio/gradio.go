@@ -51,9 +51,10 @@ type Deps struct {
 	Lookup func(string) string
 }
 
-// NewRoute answers POST /api/gradio/{name}.
+// NewRoute answers POST /api/gradio/{name}, and GET ProgressPath for those calls.
 func NewRoute(d Deps) http.Handler {
 	return &gradioRoute{
+		progress:  newProgressBoard(),
 		core:      d.Core,
 		auth:      d.Auth,
 		files:     d.Files,
@@ -68,6 +69,7 @@ type gradioRoute struct {
 	core      Launcher // for engines that own an api name (gradio_engines.go)
 	auth      string
 	files     *FileModeSetting // how result file URLs are written (gradio_file_modes.go)
+	progress  *progressBoard   // the running calls' gr.Progress (progress.go)
 	publicDir string
 	root      string // the install folder (gradio_open_folders.go)
 }
@@ -76,6 +78,10 @@ type gradioRoute struct {
 const bodyLimit = 1 << 20
 
 func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == ProgressPath {
+		g.progress.serve(w, r)
+		return
+	}
 	body, apiErr := parseNextBody(r)
 	if apiErr != nil {
 		// Node keeps reading an unread body, so the browser can finish
@@ -102,6 +108,9 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		parsed = v
 	}
 
+	report, done := g.progress.start(r.Header.Get(ProgressHeader))
+	defer done()
+
 	// Like Node, the call to Gradio keeps running if the browser leaves.
 	route := g
 	if pkg, owned := engineOwners[name]; owned {
@@ -119,7 +128,7 @@ func (g *gradioRoute) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		cp.backend, cp.engine = backend, pkg
 		route = &cp
 	}
-	call := &gradioCall{route: route, ctx: context.WithoutCancel(r.Context()), selfHost: r.Host}
+	call := &gradioCall{route: route, ctx: context.WithoutCancel(r.Context()), selfHost: r.Host, report: report}
 	result, err := fn(call, parsed)
 	switch {
 	case err == nil:
@@ -352,6 +361,14 @@ type gradioCall struct {
 	// selfHost is the Host of the request: the origin the UI was served from.
 	// getFile may fetch it (see gradio_fetch_guard.go).
 	selfHost string
+	// report takes each status message, for its progress; nil outside the route.
+	report func(msg *jsjson.Object)
+}
+
+func (c *gradioCall) observe(e gradioEvent) {
+	if c.report != nil && e.kind == "status" {
+		c.report(e.msg)
+	}
 }
 
 func (c *gradioCall) connect() (*gradioClient, error) {
@@ -374,6 +391,7 @@ func (c *gradioCall) gradioPredict(endpoint string, data any) (any, error) {
 	dataReturned, statusComplete := false, false
 	var outcome error = errHang
 	_, err = client.submit(c.ctx, endpoint, data, func(e gradioEvent) bool {
+		c.observe(e)
 		switch e.kind {
 		case "data":
 			dataReturned = true
@@ -423,6 +441,7 @@ func (c *gradioCall) gradioSubmitAll(endpoint string, data any) ([]any, error) {
 
 	var events []any
 	closed, err := client.submit(c.ctx, endpoint, data, func(e gradioEvent) bool {
+		c.observe(e)
 		if e.kind == "data" {
 			s, _ := stringifyJSON(e.msg)
 			v, _ := parseJSON([]byte(s))

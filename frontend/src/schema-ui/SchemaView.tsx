@@ -1,4 +1,5 @@
 import React from "react";
+import { RunStatus } from "../components/RunStatus";
 import { NodeView } from "./NodeRenderer";
 import { checkPageJson, type Diagnostic, type Page } from "./contract";
 import { HOST_CAPABILITIES, type PageOptions } from "./host";
@@ -29,6 +30,8 @@ function PageRoot({ page, options }: { page: Page; options: PageOptions }) {
           </div>
         ) : null}
         <NodeView node={page.root} />
+        {/* a page's buttons call actions on their own, so the page says it here, for all of them: a floating card */}
+        <RunStatus busy={runtime.busy} gradio className="fixed bottom-3 right-3 z-30 w-72 max-w-[calc(100vw-1.5rem)] rounded-md border bg-background/95 p-2 shadow-lg" />
       </div>
     </RuntimeContext.Provider>
   );

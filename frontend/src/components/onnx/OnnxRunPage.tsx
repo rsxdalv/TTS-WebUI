@@ -10,6 +10,7 @@ import { audioForOnnx, onnxOptionFields, onnxOptions, runOnnx, type OnnxResults,
 import { Badge, Button, buttonClass, Card, kit, Notice, Page, Section } from "../kit";
 import { OnnxOptions } from "./OnnxOptions";
 import { usePasteFiles } from "../audio/usePasteFiles";
+import { RunStatus } from "../RunStatus";
 
 /** The task to pick in the ONNX searcher to find a model for each page. */
 const SEARCH_FOR: Record<OnnxRunShape, string> = {
@@ -222,6 +223,7 @@ export const OnnxRunPage = <S extends OnnxRunShape>({
               {!ready && !busy && <span className={cn("text-sm", kit.muted)}>{takesText ? "Enter some text to run." : "Choose an audio file to run."}</span>}
               {note && <Badge tone="warning" className="whitespace-normal">{note}</Badge>}
             </div>
+            <RunStatus busy={busy} />
           </Section>
         )}
         {error && (

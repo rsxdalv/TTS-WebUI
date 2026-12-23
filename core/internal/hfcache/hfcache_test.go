@@ -483,3 +483,110 @@ func TestDownloading(t *testing.T) {
 		t.Fatalf("a missing cache must be an empty, non-nil list: %#v", got)
 	}
 }
+
+func TestDownloadingNamesAndReceivedBytes(t *testing.T) {
+	dir := t.TempDir()
+	blobs := filepath.Join(dir, "models--org--name", "blobs")
+	if err := os.MkdirAll(blobs, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sha := strings.Repeat("a1", 32)
+	oid := strings.Repeat("b2", 20)
+	// a sparse file, as hf_xet 1.1 leaves one: 100 MiB long, almost nothing on disk
+	sparse := func(name string) {
+		f, err := os.Create(filepath.Join(blobs, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if _, err := f.WriteAt([]byte("end"), 100<<20); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sparse(sha + ".incomplete")          // old client: the length says nothing
+	sparse(oid + ".0123abcd.incomplete") // new client: written front to back, the length is it
+	got := map[string]Partial{}
+	for _, p := range Downloading(dir, time.Now(), time.Minute) {
+		got[p.ID] = p
+	}
+	old, fresh := got[sha+".incomplete"], got[oid+".0123abcd.incomplete"]
+	if old.Etag() != sha || fresh.Etag() != oid {
+		t.Fatalf("etags: %q %q", old.Etag(), fresh.Etag())
+	}
+	if !fresh.Exact || fresh.Bytes != 100<<20+3 {
+		t.Fatalf("suffixed: %+v", fresh)
+	}
+	switch {
+	case runtime.GOOS == "windows":
+		if old.Exact {
+			t.Fatalf("old name on Windows cannot be exact: %+v", old)
+		}
+	case !old.Exact || old.Bytes > 1<<20:
+		t.Fatalf("a sparse file must count what is on disk: %+v", old)
+	}
+	if e := (Partial{ID: "abc.incomplete"}).Etag(); e != "" {
+		t.Fatalf("not a hash: %q", e)
+	}
+}
+
+func TestTorchHubDirFollowsTorchOrder(t *testing.T) {
+	root := t.TempDir()
+	home := t.TempDir()
+	abs := t.TempDir()
+	for _, c := range []struct {
+		env  []string
+		want string
+	}{
+		{[]string{"HOME=" + home}, filepath.Join(home, ".cache", "torch", "hub")},
+		{[]string{"HOME=" + home, "XDG_CACHE_HOME=" + abs}, filepath.Join(abs, "torch", "hub")},
+		{[]string{"HOME=" + home, "XDG_CACHE_HOME=" + abs, "TORCH_HOME=" + home}, filepath.Join(home, "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME=data/models/torch"}, filepath.Join(root, "data", "models", "torch", "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME=~/t"}, filepath.Join(home, "t", "hub")},
+		{[]string{"HOME=" + home, "TORCH_HOME= "}, filepath.Join(home, ".cache", "torch", "hub")},
+	} {
+		if runtime.GOOS == "windows" {
+			t.Skip("HOME does not set the user folder on Windows")
+		}
+		if got := TorchHubDir(c.env, root); got != c.want {
+			t.Errorf("%q: %s, want %s", c.env, got, c.want)
+		}
+	}
+}
+
+func TestTorchDownloading(t *testing.T) {
+	dir := t.TempDir()
+	id := strings.Repeat("0f", 16)
+	write := func(rel string, age time.Duration) {
+		p := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("12345"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		at := time.Now().Add(-age)
+		if err := os.Chtimes(p, at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("checkpoints/resnet18-f37072fd.pth."+id+".partial", time.Second)
+	write("owner_repo_main.zip."+id+".partial", time.Second)
+	write("checkpoints/dead.pth."+id+".partial", time.Hour) // killed download: stale
+	write("checkpoints/whole.pth", time.Second)             // finished
+	write("checkpoints/other.partial", time.Second)         // not torch's name
+	write("owner_repo_main/x."+id+".partial", time.Second)  // inside a repository: not looked at
+	got := TorchDownloading(dir, time.Now(), 20*time.Second)
+	var names []string
+	for _, p := range got {
+		if p.Bytes != 5 || !p.Exact || p.Total != 0 || p.Etag() != "" {
+			t.Errorf("%+v", p)
+		}
+		names = append(names, p.Repo)
+	}
+	if strings.Join(names, " ") != "torch.hub/owner_repo_main.zip torch.hub/resnet18-f37072fd.pth" {
+		t.Fatalf("got %q", names)
+	}
+	if got := TorchDownloading(filepath.Join(dir, "missing"), time.Now(), time.Minute); got == nil || len(got) != 0 {
+		t.Fatalf("a missing folder must be an empty, non-nil list: %#v", got)
+	}
+}

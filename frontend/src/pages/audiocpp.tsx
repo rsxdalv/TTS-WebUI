@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { AudioOutput } from "../components/AudioComponents";
 import { FilePreview } from "../components/audio/FilePreview";
 import { Template } from "../components/Template";
+import { RunStatus } from "../components/RunStatus";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
@@ -360,6 +361,7 @@ const Generate = ({
         )}
         {note && <span className="text-sm text-muted-foreground">{note}</span>}
       </div>
+      <RunStatus busy={busy} />
       {error && <div className="wrap-break-word text-sm text-red-600">{error}</div>}
       {clip && (
         <div className="flex flex-col gap-2 border-t pt-4">

@@ -86,3 +86,6 @@ Found by reading; only the duplicate-keyword error was reproduced, with a stand-
 - Order: change `OAI/services/adapters.py:55` and the F5 adapter in the same step as the F5 engine, or keep the `infer_decorated` name as the dict-returning function.
 - Do not put `@generation` on other engines' plain `tts` casually: their API requests would start saving.
 - If saving for the whole API is wanted, the one common point for current requests is the harness (`app.py:180`, streaming `:151-176`); the legacy server's is `tts_service.generate_speech`.
+
+Update: `ecc55def` (#878, merged into this branch after the review) serves `global_preset` presets on the Go listener again,
+so the remark that it has none no longer holds.

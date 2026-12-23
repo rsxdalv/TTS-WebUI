@@ -52,6 +52,22 @@ Every other path is a 404. `POST /v1/audio/transcriptions` is below.
 | 502 | the engine did not answer (its registration is dropped, the next request starts it again; a client that gives up first drops nothing), or a stream failed before any audio (the registration stays) |
 | 404 / 400 | no engine serves the model / the request names no model |
 
+## Presets (`global_preset`)
+
+For a client that can send only a model and a voice: model `global_preset`, voice = the name of a preset saved in
+`data/api/presets/global.json` (the API Config page writes it; a change applies to the next request).
+
+```json
+{ "_version": "1.0.0",
+  "global_preset": {
+    "two_voices": { "model": "vibevoice", "params": { "voice": "en-Alice_woman,en-Carter_man", "cfg_scale": 1.5 } } } }
+```
+
+The listener turns the request into one for the preset's `model`: the voice is the preset's `params.voice` (none
+when it has none), `params` are the preset's (the client's are dropped), and every other field stays
+(`openaiapi/presets.go`). `GET /v1/audio/voices/global_preset` lists the preset names, and `global_preset` is in the
+model lists once a preset is saved. `rvc_params`, in a request or a preset, is a 501.
+
 ## Pause tags
 
 `"input": "Chapter one. [pause:1.5s] It was a dark night."` speaks two stretches with 1.5 s of silence between

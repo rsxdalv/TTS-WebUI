@@ -44,6 +44,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/openaiapi"
 )
 
 func init() {
@@ -503,7 +505,7 @@ func (a *openAIAPI) speech(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *openAIAPI) presetsPath() string {
-	return filepath.Join(a.root, "data", "api", "presets", "global.json")
+	return openaiapi.PresetsFile(a.root)
 }
 
 // emptyPresets is what the page gets before any file exists.

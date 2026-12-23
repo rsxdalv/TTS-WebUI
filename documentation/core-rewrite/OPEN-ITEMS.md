@@ -16,8 +16,6 @@ Removed: `PLAN`, `ORCHESTRATOR`, `P0-BASELINE`, `WINDOWS-CHECKS`, `LINUX-RUNS`, 
 - A speech stream that fails midway looks complete to the client: the engine harness ends the response normally. Fix
   in the `openai_tts_api` repository ([OPENAI-API.md](OPENAI-API.md), "When a stream fails"). A failure before any
   audio is a 502 since 2026-12-03.
-- OpenAI API presets are saved to `data/api/presets/global.json` by the settings page, but nothing in Go reads them and
-  `global_preset` is a 404. (OPENAI-API-OUT-OF-GRADIO, phase 4)
 - Server settings are saved as a read, then a whole-section write: a change by another writer in between is lost
   (`react_ui_backend/core_settings.go`). (LEAF-TABS)
 - The archive update extracts the installer zip over the install with no checksum or signature
@@ -92,9 +90,10 @@ Paths are under `core/internal/`. "Read" means seen in the code and not run.
   `tlsProbeClient` and `newRunner` in `serverpy/supervise`; `ParseFlags` and most `PortPlan`
   fields in `serverpy/appenv`; the router's `/api/routes`; `GET /api/go-data/pip-list`.
 
-- The OpenAI API presets in Go. When built: `kokoro` means `hexgrad/Kokoro-82M`; an f5-tts voice is a reference clip
-  plus `params.ref_text`; send the preset's `params.voice`, not its name; chatterbox takes `audio_prompt_path` and
-  `language_id`; `stream` defaults to false; `rvc_params` answers 501. (OPENAI-API-OUT-OF-GRADIO)
+- `rvc_params` on the OpenAI API (RVC voice conversion after the speech, in a request or a preset) answers 501. It
+  needs the RVC engine to serve the API. (OPENAI-API-OUT-OF-GRADIO)
+- The API Config page offers only Kokoro, Chatterbox and "Custom" as a preset's model type, so a preset for another
+  model is written into `data/api/presets/global.json` by hand.
 - The old Gradio tab code of the HF cache manager is still in the checkout with no host to show it. (LEAF-TABS, EXT-A)
 - CI builds the Docker image only on push to main: no pull-request build and no start check. (DOCKER-CHECK)
 - The external extension catalog repo may still list the four retired built-ins (conda optimizer, remixer, YouTube

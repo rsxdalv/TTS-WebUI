@@ -114,6 +114,9 @@ type Options struct {
 	// Transcriber serves the same route with models of this process (audio.cpp),
 	// chosen by model name (transcriptions_local.go). Nil: none.
 	Transcriber Transcriber
+	// PresetsFile holds the presets of the model global_preset (presets.go).
+	// Empty: there are none.
+	PresetsFile string
 	// RegisterWait is how long a request waits for a started engine to register
 	// its model. Zero is 90 seconds.
 	RegisterWait time.Duration

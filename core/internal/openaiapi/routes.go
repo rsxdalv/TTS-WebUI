@@ -176,11 +176,16 @@ func (s *Server) forwardTo(w http.ResponseWriter, r *http.Request, reg Registrat
 // started on demand, and otherwise a 404. For flac, opus, pcm, mp3
 // and aac (and no streaming) the answer is made here: the engine is asked for WAV
 // and the WAV that comes back is converted (see convert.go). An input with
-// [pause:500] tags is spoken in stretches and joined here (pauses.go).
+// [pause:500] tags is spoken in stretches and joined here (pauses.go). The model
+// global_preset is turned into the preset's own model first (presets.go).
 func (s *Server) speech(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSpeechBody))
 	if err != nil {
 		apiError(w, http.StatusRequestEntityTooLarge, "invalid_request_error", "the request is too large")
+		return
+	}
+	body, ok := s.resolveSpeech(w, body)
+	if !ok {
 		return
 	}
 	var req struct {
@@ -247,6 +252,10 @@ func (s *Server) noModel(w http.ResponseWriter, model string) {
 // voices serves GET /v1/audio/voices/{model} the same way.
 func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 	model, err := url.PathUnescape(strings.TrimPrefix(r.URL.Path, voicesPrefix))
+	if err == nil && model == PresetModel {
+		s.presetVoices(w)
+		return
+	}
 	if err == nil && model != "" && !strings.Contains(model, "/") {
 		reg, ok, handled := s.registered(w, r, model)
 		if handled {
@@ -265,7 +274,7 @@ func (s *Server) voices(w http.ResponseWriter, r *http.Request) {
 }
 
 // models serves GET /v1/audio/models: the models of the engines that can be
-// started, and the registered ones, once each.
+// started, the registered ones and, when presets are saved, global_preset.
 func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	items := []map[string]string{}
 	for _, id := range s.modelIDs(r) {
@@ -274,8 +283,7 @@ func (s *Server) models(w http.ResponseWriter, r *http.Request) {
 	httpjson.Write(w, http.StatusOK, map[string]any{"models": items})
 }
 
-// modelIDs is every model once: the engines that can be started, and the
-// registered ones.
+// modelIDs is every model once.
 func (s *Server) modelIDs(r *http.Request) []string {
 	seen := map[string]bool{}
 	var ids []string
@@ -295,6 +303,9 @@ func (s *Server) modelIDs(r *http.Request) []string {
 	}
 	for _, id := range s.localSpeakers(r.Context()) {
 		add(id)
+	}
+	if s.hasPresets() {
+		add(PresetModel)
 	}
 	return ids
 }

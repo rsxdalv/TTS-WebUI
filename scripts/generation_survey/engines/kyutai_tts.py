@@ -13,7 +13,7 @@ PACKAGE = "tts_webui_extension.kyutai_tts"
 MODULE = "tts_webui_extension.kyutai_tts.main"
 # the real harness.result_to_wav for the adapter call (a sibling clone, not the engine under test)
 EXTRA_PATH = (
-    os.path.join(os.environ.get("SURVEY_ENGINES_DIR", "/home/user/engines"), "openai_tts_api"),
+    os.path.join(os.environ.get("SURVEY_ENGINES_DIR", "../engines"), "openai_tts_api"),
 )
 
 # harness.register imports requests at load; it is never called here

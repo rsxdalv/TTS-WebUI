@@ -24,7 +24,7 @@ python3 static_scan.py
 
 `clone.sh` puts the engine repos in `../../../engines` (outside this repository); `SURVEY_ENGINES_DIR` overrides it.
 The repos are cloned at their current heads, so a later run may see newer engine code than the recorded results
-(each result holds the commit it ran).
+(each result holds the commit it ran). `A` is taken from the commit `6b25d5a0`, so this checkout must not be shallow.
 
 ## What one run does
 

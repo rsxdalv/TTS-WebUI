@@ -37,7 +37,7 @@ CALLS = [
 
 
 def _link_voice(ctx):
-    source = pathlib.Path(os.environ.get("SURVEY_PIPER_VOICES", "/home/user/models/piper_tts_survey"))
+    source = pathlib.Path(os.environ.get("SURVEY_PIPER_VOICES", "/tmp/piper_tts_survey"))
     target = pathlib.Path("data/models/piper")
     target.mkdir(parents=True, exist_ok=True)
     for name in (f"{VOICE}.onnx", f"{VOICE}.onnx.json"):

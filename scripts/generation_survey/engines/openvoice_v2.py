@@ -5,6 +5,7 @@ does not accept, so the V2 tab always fails. "v2_as_published" records that; "v2
 runs tts_v2 with that one argument dropped so the effects around it can be compared.
 """
 
+import os
 import sys
 import types
 
@@ -56,7 +57,8 @@ CALLS = [
 # so "v2" uses the same loader shim as the stubbed run, and only the English MeloTTS
 # voice is loaded to keep the downloads small (the other languages fail in the
 # loader's own per-language try).
-REF_WAV = "/home/user/patchwork/openvoice_v2.ref.wav"
+# --real: a few seconds of mono speech to clone from
+REF_WAV = os.environ.get("SURVEY_OPENVOICE_REF", "/tmp/openvoice_v2.ref.wav")
 REAL_CALLS = [
     {"name": "v2_as_published", "direct": lambda ctx: v2_as_published(ctx)},
     {"name": "v1", "api_name": "openvoice_v1", "kwargs": {**V1, "reference_audio": REF_WAV}},

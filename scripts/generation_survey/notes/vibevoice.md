@@ -76,3 +76,5 @@ fix is needed only for strict key order.
 - The realtime catalog entry is still unmerged; whichever lands second should know about the other.
 - Owner: whether the root package's UI and both API adapters should start saving generations. They do not today,
   and B does not change that.
+
+Added after this review: TTS-WebUI `ccea367b` (#872) put VibeVoice Realtime in the catalog as its own engine, so the `realtime/` package is now installable.

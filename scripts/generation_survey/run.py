@@ -34,6 +34,8 @@ PATCHES = REPO / "documentation" / "core-rewrite" / "engine-patches"
 HOST_A_REF = "6b25d5a08b34db7b8f603a42c8fcee9672406caf"  # main as surveyed
 HOST_FIXES = REPO / "documentation" / "core-rewrite" / "pr815-proposed-fixes.patch"
 ENGINES_DIR = pathlib.Path(os.environ.get("SURVEY_ENGINES_DIR", REPO.parent / "engines"))
+# specs that read a sibling clone (an adapter in openai_tts_api) find it through this
+os.environ.setdefault("SURVEY_ENGINES_DIR", str(ENGINES_DIR))
 VARIANTS = ["A", "B_legacy", "B_plain", "B_patch", "B_fixed"]
 
 sys.path.insert(0, str(HERE))

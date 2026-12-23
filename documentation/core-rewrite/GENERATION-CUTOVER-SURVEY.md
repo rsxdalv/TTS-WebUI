@@ -7,14 +7,16 @@ the same effects (`tts_webui/generation/`, [PR 815](https://github.com/rsxdalv/T
 
 ## Summary
 
-- **31 engines carry system A** (29 from the list and catalog, plus Orpheus and UltraSinger, added to the catalog during
-  the survey). The other repos that could be cloned use none of it, and B changes nothing for them.
+- **30 engines carry the decorator stack** (28 from the list and catalog, plus Orpheus and UltraSinger, added to the
+  catalog during the survey), and `audiocraft_mac` imports one helper from it. All 31 have a patch. The other repos that
+  could be cloned use none of it, and B changes nothing for them.
 - **B can ship without touching any engine.** Every published engine on a B host produced the same files, metadata and
   UI values as before (B_legacy, stubbed).
 - **Removing the lines is enough for most, not all.** Where a private decorator, a different model name, a missing
   `dictionarize` or another caller was involved, the patch adds a line or passes data in the result. Two streaming
   engines (Chatterbox, Tortoise) need a host fix first.
-- **PR 815 needs fixes before merge**: its two red checks are its own, and it has a generator bug that loses audio.
+- **PR 815 needs fixes before merge**: its two red checks are its own, and it has a generator bug that would lose audio
+  as soon as a streaming engine drops its decorators (unmigrated ones are not affected).
 - **Release order is the main risk.** A patched engine on a host without B saves nothing and fails, and engines install
   from `@main`.
 
@@ -31,8 +33,9 @@ the same effects (`tts_webui/generation/`, [PR 815](https://github.com/rsxdalv/T
 | 5 | Metadata key order differs from A: `outputs` moves behind `_source`. The design note says "same key order"; through `dictionarize` it is not | In the patch below |
 
 [`pr815-proposed-fixes.patch`](pr815-proposed-fixes.patch) covers 3 to 5 (`git apply`, 2 files, applies to the PR head).
-It is **not applied** to this branch's host code; the harness applies it to a copy for `B_fixed`. The PR's own tests
-and the red checks were reproduced and the fixes for 1 and 2 verified in scratch worktrees
+It is **not applied** to this branch's host code; the harness applies it to a copy for `B_fixed`. With it applied, the
+PR's generation tests and the decorator tests pass (26), and `ruff` passes after formatting. The red checks were
+reproduced and the fixes for 1 and 2 verified in scratch worktrees
 ([host notes](../../scripts/generation_survey/notes/host.md)).
 
 Smaller things worth deciding in the same PR, none applied or covered by the patch:
@@ -70,8 +73,8 @@ Unmigrated engines keep working, so this can go one engine at a time, in any ord
 | Wave | Engines | Why |
 |---|---|---|
 | 0, canary | `kokoro` | Smallest change, real model matched |
-| 1: real model matched | `mms`, `piper_tts`, `parler_tts`, `styletts2`, `vall_e_x`, `openvoice`, `openvoice_v2`, `bark`, `magnet`, `mars5`, `orpheus`, `f5_tts`, `kyutai_tts`, `xtts_simple`, `vibevoice` (realtime) | On PR 815 as is, at most the `outputs` position differs. For `f5_tts` also check `openai_tts_api`, which calls `infer_decorated` by name |
-| 2: stubbed match only | `dia`, `kimi_audio`, `seamless_m4t`, `maha_tts`, `ace_step`, `higgs_v2`, `ultrasinger` | Wiring proven; try each on a GPU (or a free machine) before release |
+| 1: real model matched | `mms`, `piper_tts`, `parler_tts`, `styletts2`, `vall_e_x`, `openvoice`, `openvoice_v2`, `bark`, `magnet`, `mars5`, `orpheus`, `f5_tts`, `kyutai_tts`, `maha_tts`, `xtts_simple`, `vibevoice` (realtime) | On PR 815 as is, at most the `outputs` position differs. For `f5_tts` also check `openai_tts_api`, which calls `infer_decorated` by name |
+| 2: stubbed match only | `dia`, `kimi_audio`, `seamless_m4t`, `ace_step`, `higgs_v2`, `ultrasinger` | Wiring proven; try each on a GPU before release. `ultrasinger` ran for real, but its model does not repeat itself |
 | 3: accept a metadata difference | `musicgen`, `rvc`, `magenta_rt3`, `tangoflux` | Same audio and values; key order (and `_source`) differ |
 | 4: after the host fix | `chatterbox`, `tortoise_tts` | Without fixes 3 and 4 they save per chunk or twice |
 | drop or repair | `audiocraft` (superseded, does not import), `audiocraft_mac` (broken; patch repairs import and hash only) | Owner's call |
@@ -145,7 +148,7 @@ model.** ¹ the only difference is where `"outputs": null` sits in the metadata 
 | kyutai_tts | yes | 5/5 | yes | order¹ | order¹ | yes | yes | yes (0.75B) | yes |
 | magenta_rt3 | yes | 3/3 | yes | **no** | **no** | **no** | yes (py3.12) | not run: 10.9 GB, 11.5 GiB RAM | - |
 | magnet | yes | 2/2 | yes | **no** | order¹ | yes | yes | yes | yes (reduced decoding steps) |
-| maha_tts | yes | 4/4 | yes | order¹ | order¹ | yes | rerun in progress | rerun in progress | rerun in progress |
+| maha_tts | yes | 4/4 | yes | order¹ | order¹ | yes | yes (torch 2.11; 2.16 cannot load) | yes (~37 min per sentence) | yes |
 | mars5 | yes | 2/2 | yes | order¹ | order¹ | yes | yes | yes | yes |
 | mms | yes | 4/4 | yes | order¹ | order¹ | yes | yes | yes | yes |
 | musicgen | yes | 4/4 | yes | **no** | **no** | **no** | yes | yes (`musicgen-small`) | audio and tokens yes; metadata gains `_source`, order differs |
@@ -174,7 +177,7 @@ model.** ¹ the only difference is where `"outputs": null` sits in the metadata 
 ## Breaks only under B
 
 Nothing breaks for an **unpatched** engine on a B host: B_legacy matches A in every engine. These appear once the
-decorators go (or, for the generator engines, in PR 815 itself).
+decorators go (Kimi Audio's extra seeding, and the streaming bug for any new generator, come with PR 815 itself).
 
 | Engine | What | Patch | Needs |
 |---|---|---|---|
@@ -294,7 +297,7 @@ the catalog while the survey ran. "Missing" means GitHub asked for credentials: 
 | vox_cpm | listed | cloned | no | direct `.click` |  | Broken: imports the removed `extensions.builtin.extension_whisper`. |
 | xtts_rvc_ui | listed | cloned | `simple` branch only | direct `.click` |  | `main` branch: no decorators, catalog entry looks broken. The `simple` branch is `xtts_simple` above. |
 | cosyvoice | listed | cloned | no | direct `.click` |  | `CosyVoice-300M*` choices likely fail to load. |
-| audiocraft_mac | listed | cloned | no | direct `.click` |  | see the tables above |
+| audiocraft_mac | listed | cloned | helper import only | direct `.click` |  | see the tables above |
 | ace_step | listed | cloned | yes | direct `.click` |  | see the tables above |
 | bark | listed | cloned | yes | dictionarize (generator) |  | see the tables above |
 | whisper | listed | cloned | no | direct `.click` |  | Needs a GPU by default. |

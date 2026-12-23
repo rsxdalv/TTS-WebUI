@@ -15,7 +15,7 @@ PACKAGE = "tts_webui_extension.f5_tts"
 MODULE = "tts_webui_extension.f5_tts.main"
 # the older adapter that lives in the openai_tts_api extension and imports infer_decorated
 LEGACY_ADAPTERS = pathlib.Path(
-    os.environ.get("SURVEY_ENGINES_DIR", "/home/user/engines")
+    os.environ.get("SURVEY_ENGINES_DIR", "../engines")
 ) / "openai_tts_api/tts_webui_extension/openai_tts_api/services/adapters.py"
 
 CLIP = "voices/f5-tts/alice.wav"

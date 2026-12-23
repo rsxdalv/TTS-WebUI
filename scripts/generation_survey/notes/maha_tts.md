@@ -16,10 +16,14 @@ Engine commit 9cc9c80.
 - B_fixed: matches A strictly (WAV bytes, metadata, folder names, file list).
 
 ## Real result
-- Install: ok (fresh venv, Python 3.11, declared dependencies plus host packages; resolved torch 2.16.0+cpu, transformers 5.24.1). Smolie-in and hifigan weights downloaded (2.6 GB).
-- torch 2.16.0: import ok, generation under A fails at model load (see Broken under A).
-- torch 2.11.0+cpu (the app's pin): the vocoder checkpoint loads, but A, B_patch and B_fixed each hit the 1500 s limit on a heavily shared CPU. **Generation not completed; B was not compared with A on the real model.** The harness keeps no partial output on timeout, so where the time went is unknown.
-- `results/maha_tts.real.json` is that timed-out run: its `import_ok: false` means "no result file", and `a_is_deterministic: true` is meaningless (both A runs timed out).
+
+CPU only, Python 3.11, torch 2.11.0 (the app's pin), real Smolie-in and hifigan weights, one short sentence with a
+synthetic tone as the reference clip (the speech means nothing; the comparison is not affected). One generation takes
+about 37 minutes here. A repeats itself byte for byte; B_patch (PR 815 as is) differs only in the `outputs` position;
+B_fixed matches A strictly (`results/maha_tts.real.json`).
+
+With the newest torch (2.16.0, what an unpinned install resolves) generation under A fails at model load (see Broken
+under A). Earlier runs on a heavily shared CPU hit a 1500 s limit, which is shorter than one generation takes.
 
 ## Broken under A
 - The newest torch (2.16, what the declared dependencies plus an unpinned torch resolve to) cannot load the hifigan vocoder: legacy-format checkpoint refused by `weights_only=True`, raised inside `maha_tts/models/vocoder.py` `load_checkpoint`. Observed. The app's own pin is torch 2.11.0, which loads it (checked). `pyproject.toml` declares no torch bound.

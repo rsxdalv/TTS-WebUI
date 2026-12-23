@@ -14,7 +14,7 @@ PACKAGE = "tts_webui_extension.orpheus"
 MODULE = "tts_webui_extension.orpheus.main"
 
 OPENAI_TTS_API = (
-    pathlib.Path(os.environ.get("SURVEY_ENGINES_DIR", "/home/user/engines"))
+    pathlib.Path(os.environ.get("SURVEY_ENGINES_DIR", "../engines"))
     / "openai_tts_api"
     / "tts_webui_extension"
     / "openai_tts_api"

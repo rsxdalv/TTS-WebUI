@@ -14,6 +14,7 @@ import {
   ScrollTextIcon,
   SearchIcon,
   ServerIcon,
+  Share2Icon,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "../../lib/utils";
@@ -26,6 +27,7 @@ import { LogsSettings } from "./LogsSettings";
 import { OnnxCatalogSettings } from "./OnnxCatalogSettings";
 import { OPENAI_API_PAGES, OpenAiTtsApiSettings } from "./OpenAiApiSettings";
 import { ServerSettings } from "./ServerSettings";
+import { SharingSettings } from "./SharingSettings";
 import { STORAGE_PAGES, StorageSettings } from "./StorageSettings";
 import { SettingsSectionContext } from "./SettingsForm";
 
@@ -43,6 +45,7 @@ type Child = { id: string; label: string; render: () => React.ReactNode };
 const SECTIONS = [
   { id: "appearance", label: "Appearance", icon: PaletteIcon, render: () => <AppearanceSettings /> },
   { id: "server", label: "Server settings", icon: ServerIcon, render: () => <ServerSettings /> },
+  { id: "sharing", label: "Sharing", icon: Share2Icon, render: () => <SharingSettings /> },
   { id: "generated-files", label: "Generated files", icon: NetworkIcon, render: () => <GeneratedFilesSettings /> },
   { id: "storage", label: "Storage", icon: HardDriveIcon, render: () => <StorageSettings />, children: STORAGE_PAGES },
   { id: "onnx-catalog", label: "ONNX catalog", icon: SearchIcon, render: () => <OnnxCatalogSettings /> },

@@ -43,6 +43,7 @@ import (
 	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/loopback"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 )
 
 // PrivilegedMode is how a server treats the privileged routes (Config.Privileged).
@@ -110,39 +111,56 @@ func newGuards(mode PrivilegedMode, controlPort int, lookup func(string) string)
 // thisComputer reports whether the request was addressed to a loopback name by
 // a client on this computer.
 func (g guards) thisComputer(r *http.Request) bool {
+	if share.IsVisitor(r.Context()) {
+		return false
+	}
 	return loopback.Host(r.Host) && (g.allowRemote || loopbackPeer(r.RemoteAddr))
 }
 
 const localOnlyText = "this action is only available on this computer (open the app on localhost), not over the network"
 
-// localOnly guards a LocalOnly route.
-func (g guards) localOnly(next http.Handler) http.Handler {
-	if g.mode == PrivilegedOpen {
-		return next
-	}
+const visitorText = "this action is not available through a share link"
+
+// refuseVisitors keeps share-link visitors out of a guarded route in every mode,
+// TTS_GO_PRIVILEGED_REMOTE included.
+func refuseVisitors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !g.thisComputer(r) {
-			writeAPIError(w, http.StatusForbidden, localOnlyText)
+		if share.IsVisitor(r.Context()) {
+			writeAPIError(w, http.StatusForbidden, visitorText)
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
+// localOnly guards a LocalOnly route.
+func (g guards) localOnly(next http.Handler) http.Handler {
+	if g.mode == PrivilegedOpen {
+		return refuseVisitors(next)
+	}
+	return refuseVisitors(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !g.thisComputer(r) {
+			writeAPIError(w, http.StatusForbidden, localOnlyText)
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
+}
+
 // privileged guards a Privileged route.
 func (g guards) privileged(next http.Handler) http.Handler {
 	switch g.mode {
 	case PrivilegedOpen:
-		return next
+		return refuseVisitors(next)
 	case PrivilegedBlocked:
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		return refuseVisitors(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			writeJSONStatus(w, http.StatusForbidden, map[string]any{
 				"error": "this is the normal port: installing extensions and changing the server settings are done on the control port (" +
 					controlHost(r.Host, g.controlPort) + "); Settings > Server settings on the control port can turn this block off",
 				"blocked":      true,
 				"control_port": g.controlPort,
 			})
-		})
+		}))
 	}
 	return g.localOnly(next)
 }
@@ -182,6 +200,11 @@ type privilegesInfo struct {
 func newPrivilegesInfo(d Deps) http.Handler {
 	g := newGuards(d.Privileged, d.ControlPort, d.Lookup)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if share.IsVisitor(r.Context()) {
+			// No control port to point to: a visitor cannot reach it.
+			writeJSONStatus(w, http.StatusOK, privilegesInfo{Mode: PrivilegedBlocked.String()})
+			return
+		}
 		allowed := false
 		switch d.Privileged {
 		case PrivilegedOpen:

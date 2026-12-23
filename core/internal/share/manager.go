@@ -53,7 +53,7 @@ type Status struct {
 	State     State `json:"state"`
 	Available bool  `json:"available"`
 	Installed bool  `json:"installed"`
-	// Download is the qurl version turning sharing on would download: empty
+	// Download is the qurl version the person can download: empty
 	// when qurl is there, or when there is no release for this system.
 	Download string `json:"download,omitempty"`
 	// Notice is qURL's own terms notice, which it asks programs to pass on.

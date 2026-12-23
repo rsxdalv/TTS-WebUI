@@ -13,7 +13,7 @@ type Share = {
   state: "off" | "starting" | "on" | "stopping";
   available: boolean;
   installed: boolean;
-  /** The qurl version Enable would download first. */
+  /** The qurl version step 1 downloads, when there is no qurl yet. */
   download?: string;
   consented: boolean;
   ttls: string[];
@@ -86,6 +86,8 @@ export const SharingSettings = () => {
     }
   };
 
+  const download = () =>
+    send(async () => setShare(await goSendJson<Share>("POST", `${PATH}/download`, { accept_terms: agreed })));
   const start = () =>
     send(async () => setShare(await goSendJson<Share>("POST", `${PATH}/start`, { accept_terms: agreed })));
   const stop = () =>
@@ -139,11 +141,6 @@ export const SharingSettings = () => {
           <CardContent className="flex flex-col gap-4">
             {!share.available ? (
               <p className="text-sm">Sharing needs the app to be running.</p>
-            ) : !share.installed && !share.download && share.state === "off" ? (
-              <p className="text-sm">
-                Sharing uses the <code>qurl</code> command-line tool, which is not installed.{" "}
-                <Out href={CLI}>Install it</Out>, then reopen this page.
-              </p>
             ) : share.state === "off" ? (
               <>
                 <label className="flex items-start gap-2 text-sm">
@@ -157,20 +154,47 @@ export const SharingSettings = () => {
                     I agree to LayerV's <Out href={TERMS}>Terms of Service</Out> and{" "}
                     <Out href={PRIVACY}>Privacy Policy</Out>. Enabling qURL shares this local instance through
                     qURL's private access links.
-                    {share.download && (
-                      <>
-                        {" "}
-                        It first downloads LayerV's <Out href={SOURCE}>qurl tool {share.download}</Out> into this
-                        app's folder.
-                      </>
-                    )}
                   </span>
                 </label>
-                <div>
-                  <Button onClick={start} disabled={!agreed || busy || onlyOnControl}>
-                    {busy && share.download ? "Downloading..." : "Enable qURL"}
+
+                <section className="flex flex-col items-start gap-2 text-sm" aria-labelledby="share-step-1">
+                  <h3 id="share-step-1" className="font-semibold">
+                    Step 1: Download the qurl tool
+                  </h3>
+                  {share.installed ? (
+                    <p>Done. qurl is on this computer.</p>
+                  ) : share.download ? (
+                    <>
+                      <p>
+                        Downloads LayerV's <code>qurl</code> {share.download} from{" "}
+                        <Out href={SOURCE}>their GitHub releases</Out> into this app's <code>data/qurl-bin</code>{" "}
+                        folder and checks it. Nothing is shared yet.
+                      </p>
+                      <Button onClick={download} disabled={!agreed || busy || onlyOnControl}>
+                        {busy ? "Downloading..." : "Download qurl"}
+                      </Button>
+                    </>
+                  ) : (
+                    <p>
+                      There is no download for this system. <Out href={CLI}>Install qurl yourself</Out>, then
+                      reopen this page.
+                    </p>
+                  )}
+                </section>
+
+                <section className="flex flex-col items-start gap-2 text-sm" aria-labelledby="share-step-2">
+                  <h3 id="share-step-2" className="font-semibold">
+                    Step 2: Enable qURL
+                  </h3>
+                  <p>
+                    {share.installed
+                      ? "Starts sharing this app. You then make a link for each person."
+                      : "Available after step 1."}
+                  </p>
+                  <Button onClick={start} disabled={!share.installed || !agreed || busy || onlyOnControl}>
+                    Enable qURL
                   </Button>
-                </div>
+                </section>
               </>
             ) : (
               <>

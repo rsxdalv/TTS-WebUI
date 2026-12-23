@@ -159,6 +159,9 @@ func TestInstallKeepsOnlyTheExpectedDownload(t *testing.T) {
 		if s := m.Status(); s.Installed || s.Download != Version {
 			t.Fatalf("before: %+v", s)
 		}
+		if err := m.Start(); err != ErrNotInstalled || m.Status().Installed {
+			t.Fatalf("turning sharing on must not download qurl: %v", err)
+		}
 		err := m.Install(context.Background())
 		if (err == nil) != c.want || m.Status().Installed != c.want {
 			t.Errorf("sum %.8s: err = %v, installed = %v", c.sum, err, m.Status().Installed)

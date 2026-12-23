@@ -1,9 +1,11 @@
 package react_ui_backend
 
-// Sharing the app through qURL links (internal/share). Turning it on changes who
-// can reach the app, so it is privileged; turning it off is not. Nothing starts
-// by itself: a person turns it on each run, after accepting LayerV's terms once,
-// which config.json["share"] remembers:
+// Sharing the app through qURL links (internal/share). Two separate steps: a
+// person downloads qurl (when there is none), then turns sharing on. Neither
+// happens by itself or as part of the other, and both need LayerV's terms
+// accepted, since those cover installing the tool too. Downloading installs
+// software and turning on changes who can reach the app, so both are privileged;
+// turning off is not. config.json["share"] remembers the acceptance:
 //
 //	{"consent": {"terms": "https://layerv.ai/terms/", "at": "2026-12-23T10:00:00Z"}}
 
@@ -27,11 +29,12 @@ func init() {
 		Switch: "core-share",
 		Patterns: []string{
 			"GET /api/go-data/share",
+			"POST /api/go-data/share/download",
 			"POST /api/go-data/share/start",
 			"POST /api/go-data/share/link",
 			"POST /api/go-data/share/stop",
 		},
-		Privileged: []string{"POST /api/go-data/share/start", "POST /api/go-data/share/link"},
+		Privileged: []string{"POST /api/go-data/share/download", "POST /api/go-data/share/start", "POST /api/go-data/share/link"},
 		LocalOnly:  []string{"GET /api/go-data/share", "POST /api/go-data/share/stop"},
 		Handler:    func(d Deps) http.Handler { return newShare(d.Core, shareManager) },
 	})
@@ -73,7 +76,7 @@ func newShare(core *Core, m *share.Manager) http.Handler {
 			return
 		}
 		switch r.URL.Path {
-		case "/api/go-data/share/start":
+		case "/api/go-data/share/download", "/api/go-data/share/start":
 			if !in.AcceptTerms {
 				writeAPIError(w, http.StatusBadRequest, "accept LayerV's Terms of Service and Privacy Policy first")
 				return
@@ -89,12 +92,11 @@ func newShare(core *Core, m *share.Manager) http.Handler {
 				coreError(w, err)
 				return
 			}
-			// Agreed to above: only now is qurl downloaded, if there is none.
-			if err := m.Install(r.Context()); err != nil {
-				writeShareError(w, err)
-				return
+			act := m.Start
+			if r.URL.Path == "/api/go-data/share/download" {
+				act = func() error { return m.Install(r.Context()) }
 			}
-			if err := m.Start(); err != nil {
+			if err := act(); err != nil {
 				writeShareError(w, err)
 				return
 			}

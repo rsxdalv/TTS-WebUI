@@ -1,4 +1,6 @@
 import React from "react";
+import { useSearchParams } from "react-router-dom";
+import { DefaultModelsCard } from "../../components/DefaultModels";
 import { Template } from "../../components/Template";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -7,6 +9,7 @@ import { Progress } from "../../components/ui/progress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { errorText } from "../../functions/goData";
 import { goPostStream } from "../../functions/goStream";
+import { DEFAULT_MODELS_DOWNLOAD_PATH } from "../../functions/defaultModels";
 
 /** The folders under data/models the engines look in (the old tab's hint). */
 const MODEL_TYPES = [
@@ -56,7 +59,8 @@ const repoFromInput = (input: string) =>
 const folderOf = (repo: string) => repo.replace(/\//g, "__").replace(/:/g, "_").replace(/\./g, "_");
 
 /**
- * Download a model from the Hugging Face Hub into data/models/<type>/<name>.
+ * The engines' default models (DefaultModelsCard), and any repository of the
+ * Hugging Face Hub into data/models/<type>/<name>.
  * The server (Go) lists the repository and fetches its files; nothing here needs
  * Python or Gradio. A token is only for private or gated models: it is sent with
  * this one request and is not kept anywhere.
@@ -71,6 +75,9 @@ const ModelDownloaderPage = () => {
   const [result, setResult] = React.useState<{ ok: boolean; path?: string } | null>(null);
   const abort = React.useRef<AbortController | null>(null);
   const log = React.useRef<HTMLPreElement>(null);
+  const output = React.useRef<HTMLDivElement>(null);
+  const [finished, setFinished] = React.useState(0);
+  const focus = useSearchParams()[0].get("engine") ?? "";
 
   const repo = repoFromInput(repoText);
   const destination = `data/models/${type.trim() ? type.trim() + "/" : ""}${repo ? folderOf(repo) : "<name>"}`;
@@ -80,7 +87,8 @@ const ModelDownloaderPage = () => {
   }, [lines]);
   React.useEffect(() => () => abort.current?.abort(), []);
 
-  const start = async () => {
+  // `saved` is what the "Done" line says for a download whose answer names no folder
+  const run = async (url: string, body: unknown, saved?: string) => {
     setRunning(true);
     setResult(null);
     setProgress(null);
@@ -90,8 +98,8 @@ const ModelDownloaderPage = () => {
     let path: string | undefined;
     try {
       const ok = await goPostStream(
-        "/api/go-data/model-download",
-        { model_type: type.trim(), repo, token: token.trim() },
+        url,
+        body,
         (line) => setLines((l) => [...l, line]),
         {
           signal: controller.signal,
@@ -101,7 +109,7 @@ const ModelDownloaderPage = () => {
           },
         }
       );
-      setResult({ ok, path });
+      setResult({ ok, path: path ?? saved });
     } catch (e) {
       if (controller.signal.aborted) {
         setLines((l) => [...l, "Cancelled."]);
@@ -113,7 +121,15 @@ const ModelDownloaderPage = () => {
     } finally {
       abort.current = null;
       setRunning(false);
+      setFinished((n) => n + 1);
     }
+  };
+
+  const start = () => run("/api/go-data/model-download", { model_type: type.trim(), repo, token: token.trim() }, destination);
+  const downloadDefaults = (pkg: string, models?: number[]) => {
+    void run(DEFAULT_MODELS_DOWNLOAD_PATH, { package_name: pkg, models }, "where the engine looks for them");
+    // the progress is below the lists
+    setTimeout(() => output.current?.scrollIntoView({ block: "nearest" }), 0);
   };
 
   const percent = progress
@@ -127,6 +143,8 @@ const ModelDownloaderPage = () => {
   return (
     <Template title="Model Downloader">
       <div className="flex w-full max-w-2xl flex-col gap-4 p-4">
+        <DefaultModelsCard focus={focus} busy={running} version={finished} onDownload={downloadDefaults} />
+
         <p className="text-sm text-muted-foreground">
           Models can be found on the{" "}
           <a className="underline" href="https://huggingface.co/models?search=whisper" target="_blank" rel="noreferrer">
@@ -188,22 +206,20 @@ const ModelDownloaderPage = () => {
                 Only for private or gated models. It is used for this download and not saved.
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button onClick={start} disabled={running || !repo}>
-                {running ? "Downloading…" : "Download"}
-              </Button>
-              {running && (
-                <Button variant="outline" onClick={() => abort.current?.abort()}>
-                  Cancel
-                </Button>
-              )}
-            </div>
+            <Button className="self-start" onClick={start} disabled={running || !repo}>
+              {running ? "Downloading…" : "Download"}
+            </Button>
           </CardContent>
         </Card>
 
         {(running || progress || lines.length > 0) && (
-          <Card>
+          <Card ref={output}>
             <CardContent className="flex flex-col gap-3 pt-6">
+              {running && (
+                <Button variant="outline" size="sm" className="self-start" onClick={() => abort.current?.abort()}>
+                  Cancel
+                </Button>
+              )}
               {progress && (
                 <div className="flex flex-col gap-1.5">
                   <Progress value={percent} max={100} />

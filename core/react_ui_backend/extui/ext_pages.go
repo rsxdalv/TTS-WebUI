@@ -92,6 +92,9 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/mmaudio_generate": true,
 	// Kyutai TTS: generate (the voice is a name of kyutai/tts-voices; nothing takes the user's audio).
 	"POST /api/gradio/kyutai_tts_generate": true,
+	// Orpheus TTS: generate (eight fixed voices; nothing takes the user's audio).
+	"POST /api/gradio/orpheus_tts_generate":     true,
+	"POST /api/gradio/orpheus_tts_unload_model": true,
 	// Magnet (Audiocraft): the one-call route the built-in Magnet page and the workflow graphs use.
 	"POST /api/gradio/magnet": true,
 	// Musicgen: generate (the audiocraft engine's route; the melody may be a local_cache_file).
@@ -102,6 +105,8 @@ var extPageHostEndpoints = map[string]bool{
 	"POST /api/gradio/ace_music_flash_generate": true,
 	// Demucs: the one-call route that answers the stems as history items ({audio, typeName}).
 	"POST /api/gradio/demucs_stems": true,
+	// UltraSinger: karaoke files from a song the user uploaded (the audio is a local_cache_file).
+	"POST /api/gradio/ultrasinger_generate": true,
 	// Vocos (one page, two tabs): the wav restore, the NPZ restore, and the Encodec decode of the NPZ tab.
 	"POST /api/gradio/vocos_wav":      true,
 	"POST /api/gradio/vocos_npz":      true,

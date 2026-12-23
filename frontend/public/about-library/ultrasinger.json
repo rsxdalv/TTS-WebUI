@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "family": "ultrasinger",
+  "tagline": "Turns a song into UltraStar karaoke files: timed lyrics, notes, MIDI and separate vocal and instrumental tracks.",
+  "summary": "UltraSinger is not one model but a pipeline, made by rakuri255 and others. Demucs separates the vocals, WhisperX (Whisper plus a wav2vec2 alignment model) writes the lyrics and times each word, the words are split into syllables, SwiftF0 finds the pitch of each one, and the result is written as an UltraStar song file (.txt) with a MIDI file, for games such as UltraStar Deluxe. With separation on, the vocal and instrumental tracks are saved too. In this app the song folder is kept under outputs/ and offered as a zip. The output is a first draft: expect to correct words, timing and notes in an UltraStar editor. The upstream project says it is still under development and asks that it only be used on Creative Commons licensed songs. Upstream installs torch 2.8; here it runs on the app's own torch with that pin overridden, which was run on torch 2.11 on a CPU. It was not run on a GPU, on Windows or on macOS. The UltraSinger code is under the MIT license. The word alignment models for French, German, Spanish and Italian come from VoxPopuli and are licensed CC BY-NC 4.0 (non-commercial); the English one is MIT, and the Japanese, Chinese, Dutch, Ukrainian and Portuguese ones are Apache 2.0.",
+  "facts": [
+    "Song in, UltraStar folder out",
+    "Demucs, WhisperX, SwiftF0",
+    "A first draft to correct",
+    "Code: MIT",
+    "FR, DE, ES, IT alignment: non-commercial",
+    "by rakuri255"
+  ],
+  "links": [
+    {
+      "kind": "code",
+      "label": "UltraSinger on GitHub",
+      "href": "https://github.com/rakuri255/UltraSinger",
+      "note": "The original project: a command line tool, with its options and release notes."
+    },
+    {
+      "kind": "code",
+      "label": "The TTS WebUI extension",
+      "href": "https://github.com/rsxdalv/tts_webui_extension.ultrasinger",
+      "note": "The extension that adds this page's tool to TTS WebUI."
+    },
+    {
+      "kind": "library",
+      "label": "WhisperX",
+      "href": "https://github.com/m-bain/whisperX",
+      "note": "Lyrics and word timing."
+    },
+    {
+      "kind": "library",
+      "label": "Demucs",
+      "href": "https://github.com/facebookresearch/demucs",
+      "note": "Vocal separation."
+    },
+    {
+      "kind": "library",
+      "label": "SwiftF0",
+      "href": "https://github.com/lars76/swift-f0",
+      "note": "Pitch detection."
+    },
+    {
+      "kind": "article",
+      "label": "UltraStar file format",
+      "href": "https://usdx.eu/format/",
+      "note": "What the .txt file holds."
+    }
+  ],
+  "caution": "Use it on songs you have the right to use: upstream asks for Creative Commons songs only. The alignment models for French, German, Spanish and Italian are non-commercial. Looking a song up on musicbrainz.org is off unless you turn it on. Nobody has checked the output for accuracy against a hand-made UltraStar file."
+}

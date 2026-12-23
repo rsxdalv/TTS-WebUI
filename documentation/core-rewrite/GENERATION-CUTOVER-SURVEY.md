@@ -138,11 +138,11 @@ model.** ¹ the only difference is where `"outputs": null` sits in the metadata 
 | bark | yes | 6/6 | yes | fails 5/6 | yes | yes | yes | yes | yes (small models, CPU) |
 | chatterbox | yes | 8/8 | yes | **no** | **no** | **no** | yes | yes (English) | with fixes: TTS and stream audio yes; VC is unseeded, A does not repeat either |
 | dia | yes | 2/2 | yes | order¹ | order¹ | yes | yes | not run: 6.4 GB model | - |
-| f5_tts | yes | 8/8 | yes | **no** | order¹ | yes | rerun in progress | rerun in progress | rerun in progress |
+| f5_tts | yes | 8/8 | yes | **no** | order¹ | yes | yes | yes | yes |
 | higgs_v2 | yes | 6/6 | yes | yes² | yes | yes | yes (`whisper` missing) | not run: 3B model | - |
 | kimi_audio | yes | 6/6 | yes | order¹ | order¹ | yes | yes, Python 3.10 only | not run: CPU load fails; 7B model | - |
 | kokoro | yes | 6/6 | yes | order¹ | order¹ | yes | yes | yes | yes |
-| kyutai_tts | yes | 5/5 | yes | order¹ | order¹ | yes | yes | yes | yes |
+| kyutai_tts | yes | 5/5 | yes | order¹ | order¹ | yes | yes | yes (0.75B) | yes |
 | magenta_rt3 | yes | 3/3 | yes | **no** | **no** | **no** | yes (py3.12) | not run: 10.9 GB, 11.5 GiB RAM | - |
 | magnet | yes | 2/2 | yes | **no** | order¹ | yes | yes | yes | yes (reduced decoding steps) |
 | maha_tts | yes | 4/4 | yes | order¹ | order¹ | yes | rerun in progress | rerun in progress | rerun in progress |

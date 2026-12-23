@@ -14,7 +14,10 @@ The fake is the moshi TTSModel; the engine's tts, synthesize and _generate_part 
 - Patched engine on the old host (main before B): every page generation fails with `KeyError: 'metadata'` and writes nothing.
 
 ## Real result
-PENDING
+
+CPU, real `kyutai/tts-0.75b-en-public`, one sentence, seed 1, UI and API adapter. A repeats itself; B_patch differs only
+in the `outputs` position; B_fixed matches A strictly. The 1.6B default model was not run. An engine venv also needs the
+host's `gradio-iconbutton`.
 
 ## Broken under A
 - openai_api_adapter.py:19-28: API generations bypass seed, wav, metadata and history (may be intended).

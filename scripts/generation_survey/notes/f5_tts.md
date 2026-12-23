@@ -21,7 +21,9 @@ All five variants import, build the tabs and pass all 8 calls (TTS tab twice, bo
 
 ## Real result
 
-Pending.
+CPU, real weights, the library's example reference clip. A repeats itself; both adapter and UI generations run. B_patch
+(PR 815 as is) differs only in the `outputs` position; B_fixed matches A strictly. A first attempt ran while other jobs
+shared the CPU and B_patch hit the 1500 s limit; the recorded result is a rerun on a free machine.
 
 ## Broken under A
 

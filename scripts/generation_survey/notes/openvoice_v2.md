@@ -26,7 +26,9 @@ every variant. Stubs prove the wiring, not the model.
 
 ## Real result
 
-Pending (see below).
+CPU, real weights (`results/openvoice_v2.real.json`), with the V2 call going through the same shim as the stubbed run.
+A repeats itself; B_patch differs only in the `outputs` position; B_fixed matches A strictly. V2 as published was not
+generated, because it cannot run.
 
 ## Broken under A
 

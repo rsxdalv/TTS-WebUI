@@ -17,7 +17,11 @@ The published engine does not run, so the comparison uses spec stand-ins for the
   (text and melody calls).
 
 ## Real result
-PENDING
+
+Not run: no generation is possible on this machine. MLX needs Apple hardware, and on Linux CPU the fork's transformer
+requires `xformers`, so no model builds under A or B (`results/audiocraft_mac.real.json`, with stand-ins for the import
+breakage below). Without the stand-ins the published engine fails at import
+(`results/audiocraft_mac.noshim.real.json`).
 
 ## Broken under A
 1. `tts_webui.history_tab` no longer exists (removed by edbc69bc, #796): import fails (main.py:14).

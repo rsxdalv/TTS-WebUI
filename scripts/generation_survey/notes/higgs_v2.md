@@ -16,7 +16,11 @@ Commit 282d2a2.
 - Stubs prove the wiring, not the model.
 
 ## Real result
-Pending (see below).
+
+Install and import of the engine, its adapter and `boson_multimodal` succeed with torch 2.11.0 (the app's pin); the tab
+builds. With the newest torch (2.16) a dependency (`dac`) fails on `torch.jit.script`. `import whisper` fails: nothing
+declared installs it. Generation not run: a 3B-parameter model, beyond the survey's ~4 GB download limit, and the
+engine's loaders default to CUDA. So B was not compared with A on the real model.
 
 ## Broken under A
 - UI generations are never saved (History stays empty): `gradio_app.py:88-198`, `:368`. Temp WAVs are never deleted (`:191`).

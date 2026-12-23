@@ -133,3 +133,4 @@ neutralinojs.log
 
 # qURL device identity (documentation/sharing-qurl.md): holds a private key
 data/qurl/
+data/qurl-bin/

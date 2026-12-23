@@ -155,3 +155,12 @@ func writeExecutable(dest string, r io.Reader) error {
 	os.Remove(dest)
 	return os.Rename(tmp, dest)
 }
+
+// Fetch downloads url to dest, keeping it only if its SHA-256 is wantSHA.
+func Fetch(ctx context.Context, client *http.Client, url, wantSHA, dest string) error {
+	return download(ctx, client, url, wantSHA, dest, nil)
+}
+
+// Extract writes the file named want (a base name) of a zip or tar.gz archive to
+// dest, executable.
+func Extract(archive, want, dest string) error { return extractMember(archive, want, dest) }

@@ -1,7 +1,11 @@
 package share
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"net"
@@ -10,6 +14,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -128,6 +133,44 @@ func TestShareFailureClosesTheGate(t *testing.T) {
 		t.Fatalf("the gate is still listening: %v", err)
 	}
 	ln.Close()
+}
+
+func TestInstallKeepsOnlyTheExpectedDownload(t *testing.T) {
+	var archive bytes.Buffer
+	gz := gzip.NewWriter(&archive)
+	tw := tar.NewWriter(gz)
+	_ = tw.WriteHeader(&tar.Header{Name: binaryName(), Mode: 0o755, Size: 4, Typeflag: tar.TypeReg})
+	_, _ = tw.Write([]byte("qurl"))
+	_ = tw.Close()
+	_ = gz.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(archive.Bytes()) }))
+	defer srv.Close()
+
+	good := fmt.Sprintf("%x", sha256.Sum256(archive.Bytes()))
+	for _, c := range []struct {
+		sum  string
+		want bool
+	}{{strings.Repeat("0", 64), false}, {good, true}} {
+		m := New()
+		m.Find = func() (string, error) { return "", ErrNotInstalled }
+		m.BaseURL = srv.URL
+		m.Assets = map[string]asset{runtime.GOOS + "/" + runtime.GOARCH: {"qurl.tar.gz", c.sum}}
+		m.SetUpstream(http.NotFoundHandler(), t.TempDir())
+		if s := m.Status(); s.Installed || s.Download != Version {
+			t.Fatalf("before: %+v", s)
+		}
+		err := m.Install(context.Background())
+		if (err == nil) != c.want || m.Status().Installed != c.want {
+			t.Errorf("sum %.8s: err = %v, installed = %v", c.sum, err, m.Status().Installed)
+		}
+	}
+}
+
+func TestChildEnvLeavesSecretsOut(t *testing.T) {
+	got := childEnv([]string{"PATH=/bin", "HF_TOKEN=x", "OPENAI_API_KEY=x", "GRADIO_AUTH=a:b", "QURL_API_KEY=q"})
+	if strings.Join(got, " ") != "PATH=/bin QURL_API_KEY=q" {
+		t.Errorf("env = %v", got)
+	}
 }
 
 func TestGate(t *testing.T) {

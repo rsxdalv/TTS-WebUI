@@ -13,6 +13,8 @@ type Share = {
   state: "off" | "starting" | "on" | "stopping";
   available: boolean;
   installed: boolean;
+  /** The qurl version Enable would download first. */
+  download?: string;
   consented: boolean;
   ttls: string[];
   notice?: string;
@@ -25,6 +27,7 @@ const TERMS = "https://layerv.ai/terms/";
 const PRIVACY = "https://layerv.ai/privacy/";
 const TRUST = "https://layerv.ai/trust/";
 const CLI = "https://layerv.ai/cli/";
+const SOURCE = "https://github.com/layervai/qurl-integrations/releases";
 const PATH = "/api/go-data/share";
 
 const TTL_LABELS: Record<string, string> = { "15m": "15 minutes", "1h": "1 hour", "24h": "24 hours" };
@@ -136,7 +139,7 @@ export const SharingSettings = () => {
           <CardContent className="flex flex-col gap-4">
             {!share.available ? (
               <p className="text-sm">Sharing needs the app to be running.</p>
-            ) : !share.installed && share.state === "off" ? (
+            ) : !share.installed && !share.download && share.state === "off" ? (
               <p className="text-sm">
                 Sharing uses the <code>qurl</code> command-line tool, which is not installed.{" "}
                 <Out href={CLI}>Install it</Out>, then reopen this page.
@@ -154,11 +157,18 @@ export const SharingSettings = () => {
                     I agree to LayerV's <Out href={TERMS}>Terms of Service</Out> and{" "}
                     <Out href={PRIVACY}>Privacy Policy</Out>. Enabling qURL shares this local instance through
                     qURL's private access links.
+                    {share.download && (
+                      <>
+                        {" "}
+                        It first downloads LayerV's <Out href={SOURCE}>qurl tool {share.download}</Out> into this
+                        app's folder.
+                      </>
+                    )}
                   </span>
                 </label>
                 <div>
                   <Button onClick={start} disabled={!agreed || busy || onlyOnControl}>
-                    Enable qURL
+                    {busy && share.download ? "Downloading..." : "Enable qURL"}
                   </Button>
                 </div>
               </>

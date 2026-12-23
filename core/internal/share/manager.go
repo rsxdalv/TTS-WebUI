@@ -53,6 +53,9 @@ type Status struct {
 	State     State `json:"state"`
 	Available bool  `json:"available"`
 	Installed bool  `json:"installed"`
+	// Download is the qurl version turning sharing on would download: empty
+	// when qurl is there, or when there is no release for this system.
+	Download string `json:"download,omitempty"`
 	// Notice is qURL's own terms notice, which it asks programs to pass on.
 	Notice string `json:"notice,omitempty"`
 	Error  string `json:"error,omitempty"`
@@ -72,8 +75,13 @@ type Manager struct {
 	StartTimeout time.Duration
 	// Port is the gate's port; 0 picks a free one.
 	Port int
-	// Find locates the qurl binary.
+	// Find locates a qurl the person installed.
 	Find func() (string, error)
+	// BaseURL and Assets are the release Install downloads.
+	BaseURL string
+	Assets  map[string]asset
+
+	installing sync.Mutex
 
 	mu       sync.Mutex
 	upstream http.Handler
@@ -103,7 +111,7 @@ func New() *Manager {
 	if p, err := strconv.Atoi(os.Getenv("TTS_SHARE_PORT")); err == nil && p > 0 && p < 65536 {
 		port = p
 	}
-	return &Manager{StartTimeout: 90 * time.Second, Port: port, Find: FindBinary, state: Off}
+	return &Manager{StartTimeout: 90 * time.Second, Port: port, Find: FindBinary, BaseURL: releaseURL, Assets: assets, state: Off}
 }
 
 // FindBinary looks for qurl: TTS_QURL_BIN, the PATH, then where qURL's
@@ -147,16 +155,37 @@ func (m *Manager) Close() {
 
 // Status reports where sharing stands.
 func (m *Manager) Status() Status {
-	_, err := m.Find()
+	_, err := m.locate()
+	download := ""
+	if _, ok := m.Assets[runtime.GOOS+"/"+runtime.GOARCH]; ok && err != nil {
+		download = Version
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return Status{State: m.state, Available: m.upstream != nil, Installed: err == nil, Notice: m.notice, Error: m.errMsg}
+	return Status{State: m.state, Available: m.upstream != nil, Installed: err == nil, Download: download, Notice: m.notice, Error: m.errMsg}
+}
+
+// childEnv leaves the app's secrets (HF_TOKEN and the like) out of what qurl is
+// given. qURL's own settings pass.
+func childEnv(env []string) []string {
+	var out []string
+	for _, kv := range env {
+		name, _, _ := strings.Cut(kv, "=")
+		upper := strings.ToUpper(name)
+		secret := slices.ContainsFunc([]string{"TOKEN", "SECRET", "PASSWORD", "API_KEY", "GRADIO_AUTH"}, func(w string) bool {
+			return strings.Contains(upper, w)
+		})
+		if !secret || strings.HasPrefix(upper, "QURL_") {
+			out = append(out, kv)
+		}
+	}
+	return out
 }
 
 // Start opens the gate and runs "qurl publish" for it. It returns once qurl is
 // running; Status says when the share is serving.
 func (m *Manager) Start() error {
-	bin, err := m.Find()
+	bin, err := m.locate()
 	if err != nil {
 		return ErrNotInstalled
 	}
@@ -184,7 +213,7 @@ func (m *Manager) Start() error {
 	addr := ln.Addr().String()
 	r := &shareRun{
 		bin:     bin,
-		env:     append(os.Environ(), "QURL_CONNECTOR_STATE_DIR="+stateDir),
+		env:     append(childEnv(os.Environ()), "QURL_CONNECTOR_STATE_DIR="+stateDir),
 		proc:    &procs.Proc{},
 		srv:     &http.Server{Handler: Gate(m.upstream, addr), ReadHeaderTimeout: 30 * time.Second},
 		stopped: make(chan struct{}),

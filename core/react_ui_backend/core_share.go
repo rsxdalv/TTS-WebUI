@@ -89,6 +89,11 @@ func newShare(core *Core, m *share.Manager) http.Handler {
 				coreError(w, err)
 				return
 			}
+			// Agreed to above: only now is qurl downloaded, if there is none.
+			if err := m.Install(r.Context()); err != nil {
+				writeShareError(w, err)
+				return
+			}
 			if err := m.Start(); err != nil {
 				writeShareError(w, err)
 				return

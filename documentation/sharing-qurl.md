@@ -6,8 +6,10 @@ and it does not turn itself back on after a restart.
 
 ## Using it
 
-1. Install the `qurl` command-line tool: <https://layerv.ai/cli/>. No qURL
-   account is needed.
+1. No qURL account is needed. If you have no `qurl` command-line tool,
+   enabling downloads release 4.12.0 into `data/qurl-bin` and checks it against
+   the SHA-256 pinned in `core/internal/share/install.go`. Your own install
+   (<https://layerv.ai/cli/>) is used instead when there is one.
 2. Open Settings > Sharing on the control port (7999), accept LayerV's
    [Terms](https://layerv.ai/terms/) and [Privacy Policy](https://layerv.ai/privacy/),
    and choose **Enable qURL**.
@@ -31,6 +33,7 @@ Traffic passes through LayerV's servers: <https://layerv.ai/trust/>.
   Requests from the qURL connector arrive from 127.0.0.1, so this listener marks
   each one as a visitor's before the router sees it.
 - qURL's device identity is kept in `data/qurl`.
+- `qurl` is not given the app's tokens, keys or passwords from the environment.
 
 | Variable | Meaning |
 |---|---|

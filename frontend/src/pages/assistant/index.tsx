@@ -4,6 +4,8 @@ import { Template } from "../../components/Template";
 import { AssistantChat } from "../../components/assistant/AssistantChat";
 import { deleteChat, newChatId, renameChat, useChats } from "../../components/assistant/chats";
 import { useAssistantSettings } from "../../components/assistant/settings";
+import { OwnerNotice } from "../../components/OwnerOnly";
+import { usePrivilegesAnswer } from "../../functions/privileges";
 
 /**
  * A CSS height that makes a box fill the window from where it starts to where
@@ -95,4 +97,17 @@ const AssistantPage = () => {
   );
 };
 
-export default AssistantPage;
+/** The assistant runs on the owner's machine only: someone on a share link is told so. */
+const AssistantRoute = () => {
+  const answer = usePrivilegesAnswer();
+
+  if (!answer) return null;
+  if (!answer.privileges?.visitor) return <AssistantPage />;
+  return (
+    <Template title="Assistant">
+      <OwnerNotice title="Assistant" what="and use its assistant" className="p-4" />
+    </Template>
+  );
+};
+
+export default AssistantRoute;

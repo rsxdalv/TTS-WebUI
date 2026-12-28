@@ -15,6 +15,8 @@ package react_ui_backend
 // The usage walks a short list of the app's own folders (not the whole disk), in parallel, under one time
 // budget; a folder it did not finish is "partial" (the size so far, shown as "at least"). The answer is
 // kept for a short while, so opening the page twice does not walk twice. Symlinks are not followed.
+//
+// All of it names folders on the owner's machine, so a share-link visitor gets none of it.
 
 import (
 	"encoding/json"
@@ -34,7 +36,9 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "go-disk",
 		Patterns: []string{"GET /api/go-data/disk", "GET /api/go-data/disk/usage", "GET /api/go-data/disk/platforms"},
-		Handler:  func(d Deps) http.Handler { return newDisk(d.Root, appEnvironment, 3*time.Second, 20*time.Second) },
+		Handler: func(d Deps) http.Handler {
+			return refuseVisitors(newDisk(d.Root, appEnvironment, 3*time.Second, 20*time.Second))
+		},
 	})
 }
 

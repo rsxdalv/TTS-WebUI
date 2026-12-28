@@ -3,13 +3,23 @@
  * (components/settings/OpenAiApiSettings.tsx). The state and the requests are in useVoiceConfig, the cards and their
  * lists in components/settings/apiConfig/.
  */
+import { OwnerOnly } from "../../components/OwnerOnly";
 import { ApiSample } from "../../components/settings/apiConfig/ApiSample";
 import { ConfigOutput } from "../../components/settings/apiConfig/ConfigOutput";
 import { PresetEditor } from "../../components/settings/apiConfig/PresetEditor";
 import { PresetList } from "../../components/settings/apiConfig/PresetList";
 import { useVoiceConfig } from "../../components/settings/apiConfig/useVoiceConfig";
 
-export default function VoiceConfigGenerator() {
+/** Someone on a share link cannot save or try a preset, so the page is not offered to them. */
+export default function ApiConfigPage() {
+  return (
+    <OwnerOnly title="API Config" what="and use its OpenAI TTS API">
+      <VoiceConfigGenerator />
+    </OwnerOnly>
+  );
+}
+
+function VoiceConfigGenerator() {
   const voiceConfig = useVoiceConfig();
 
   return (

@@ -27,6 +27,15 @@ settings (they can neither read nor change them) and everything limited to this
 computer. Their pages say they are on a shared link, and they do not get your
 welcome box, release notes or control-port links.
 
+They are also refused what describes your machine: the logs, the disk and
+storage pages (folder paths and the Hugging Face cache), the model locations,
+the Python package list and the OpenAI TTS API with its settings. The MiniMax
+and OpenAI-style endpoint pages still generate for them, without telling them
+the addresses, or why a call to one failed.
+
+This does not hide everything. Visitors can still see your graphics card, and
+which engines, models, extensions and add-ons are installed and running.
+
 Traffic passes through LayerV's servers: <https://layerv.ai/trust/>.
 
 ## How it works

@@ -264,7 +264,7 @@ type defaultEngineRow struct {
 	Models  []defaultModelRow `json:"models"`
 }
 
-func listDefaultModels(w http.ResponseWriter, root string, env []string) {
+func listDefaultModels(w http.ResponseWriter, root string, env []string, visitor bool) {
 	engines, err := loadDefaultModels(root)
 	if err != nil {
 		writeAPIError(w, http.StatusInternalServerError, err.Error())
@@ -283,6 +283,9 @@ func listDefaultModels(w http.ResponseWriter, root string, env []string) {
 				where = m.CacheDir
 			case m.XDGDir != "":
 				where = filepath.ToSlash(p.folder)
+				if visitor { // the full folder has the owner's user name in it
+					where = "the cache folder, under " + m.XDGDir
+				}
 			}
 			row.Models = append(row.Models, defaultModelRow{Label: m.Label, Repo: m.Repo, Size: m.Size,
 				Files: len(m.Files), Optional: m.Optional, State: modelState(m, p), Where: where})

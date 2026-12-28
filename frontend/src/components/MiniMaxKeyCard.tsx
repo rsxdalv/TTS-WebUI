@@ -12,6 +12,7 @@ import {
   getMiniMaxSettings,
 } from "../functions/generateWithMiniMaxTTS";
 import { errorText, goSendJson } from "../functions/goData";
+import { usePrivilegesAnswer } from "../functions/privileges";
 
 const field = "w-full p-2 border rounded-sm bg-background text-foreground";
 const button =
@@ -27,9 +28,37 @@ const keyStatus = (s: MiniMaxSettings) =>
 /**
  * The MiniMax settings: the key goes to the TTS WebUI server and is never sent
  * back, so the field is empty whatever is stored. Saving and testing work from
- * the machine the app runs on only.
+ * the machine the app runs on only. Someone on a share link is only told that
+ * they are the owner's, and whether there is a key to generate with.
  */
 export const MiniMaxKeyCard = () => {
+  const answer = usePrivilegesAnswer();
+
+  if (!answer) return null;
+  return answer.privileges?.visitor ? <VisitorKeyCard /> : <OwnerKeyCard />;
+};
+
+const VisitorKeyCard = () => {
+  const [hasKey, setHasKey] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    getMiniMaxSettings()
+      .then((s) => setHasKey(s.has_key))
+      .catch(() => undefined);
+  }, []);
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle>API Configuration</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <p>You are on a shared link. Only the person running this app can see or change its MiniMax settings.</p>
+        {hasKey === false && <p>No key is set up, so MiniMax cannot generate speech here.</p>}
+      </CardContent>
+    </Card>
+  );
+};
+
+const OwnerKeyCard = () => {
   const [settings, setSettings] = React.useState<MiniMaxSettings | null>(null);
   const [key, setKey] = React.useState("");
   const [baseUrl, setBaseUrl] = React.useState("");

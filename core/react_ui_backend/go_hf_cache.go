@@ -151,7 +151,9 @@ func newHFCache(root string, environment func(root string) []string) http.Handle
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
 		case "GET /api/go-data/hf-cache/scan":
-			scan(w, r)
+			// The cache folder and every model in it are the owner's. "downloading" below stays
+			// open to share-link visitors: pages show a first-use download with it.
+			refuseVisitors(http.HandlerFunc(scan)).ServeHTTP(w, r)
 		case "GET /api/go-data/hf-cache/downloading":
 			downloading(w, r)
 		case "POST /api/go-data/hf-cache/delete":

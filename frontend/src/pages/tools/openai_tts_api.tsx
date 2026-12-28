@@ -1,5 +1,6 @@
 import React from "react";
 import { openSettings } from "../../components/settings/SettingsDialog";
+import { OwnerOnly } from "../../components/OwnerOnly";
 import { AudioPlayer } from "../../components/MemoizedWaveSurferPlayer";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -68,9 +69,16 @@ const Snippet = ({ text }: { text: string }) => (
  * The OpenAI TTS API: its settings, whether it runs, start, stop and restart, a
  * try-it form and what it offers. The API is served by the TTS WebUI core; each
  * model is answered by its engine. The key is write-only: it never comes back
- * from the app, an empty field keeps the saved one.
+ * from the app, an empty field keeps the saved one. Someone on a share link does
+ * not get it.
  */
-const OpenAITTSApiPage = () => {
+const OpenAITTSApiPage = () => (
+  <OwnerOnly title="OpenAI TTS API" what="and use its OpenAI TTS API">
+    <OpenAITTSApi />
+  </OwnerOnly>
+);
+
+const OpenAITTSApi = () => {
   const [status, setStatus] = React.useState<Status | null>(null);
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState("");

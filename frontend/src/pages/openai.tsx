@@ -9,15 +9,19 @@ import {
   goGetJson,
   goSendJson,
 } from "../functions/goData";
+import { usePrivilegesAnswer } from "../functions/privileges";
 import { SEND_TO_WITHOUT_AUDIO } from "../functions/sendTo";
 
-/** An endpoint as the Go core lists it: the key is never in it. */
+/**
+ * An endpoint as the Go core lists it: the key is never in it. Someone on a
+ * share link is not told the URL or whether there is a key.
+ */
 type Endpoint = {
   name: string;
-  url: string;
+  url?: string;
   model?: string;
   voice?: string;
-  has_key: boolean;
+  has_key?: boolean;
 };
 
 type Clip = {
@@ -39,8 +43,13 @@ const primary =
  * The openai platform: named endpoints that speak the OpenAI speech API, and a
  * page to generate with one. The key is typed here once, sent to Go and never
  * shown again; the clip is saved in outputs/ by Go and appears in History.
+ * Someone on a share link generates with the endpoints there are and does not
+ * manage them.
  */
 const OpenAIPage = () => {
+  // Endpoints are offered for editing only once it is known who is asking.
+  const answer = usePrivilegesAnswer();
+  const visitor = answer?.privileges?.visitor === true;
   const [endpoints, setEndpoints] = React.useState<Endpoint[] | null>(null);
   const [error, setError] = React.useState("");
   const load = React.useCallback(
@@ -72,7 +81,16 @@ const OpenAIPage = () => {
         {endpoints && endpoints.length > 0 && (
           <Generate endpoints={endpoints} />
         )}
-        {endpoints && <Endpoints endpoints={endpoints} reload={load} />}
+        {endpoints && answer && !visitor && (
+          <Endpoints endpoints={endpoints} reload={load} />
+        )}
+        {visitor && (
+          <p className="text-sm">
+            You are on a shared link. Only the person running this app can see
+            or change where the endpoints are.
+            {endpoints?.length === 0 && " They have not added one yet."}
+          </p>
+        )}
       </div>
     </Template>
   );
@@ -122,7 +140,7 @@ const Generate = ({ endpoints }: { endpoints: Endpoint[] }) => {
         >
           {endpoints.map((e) => (
             <option key={e.name} value={e.name}>
-              {e.name} ({e.url})
+              {e.url ? `${e.name} (${e.url})` : e.name}
             </option>
           ))}
         </select>
@@ -330,7 +348,7 @@ const Endpoints = ({
                 onClick={() => {
                   setForm({
                     name: e.name,
-                    url: e.url,
+                    url: e.url ?? "",
                     model: e.model ?? "",
                     voice: e.voice ?? "",
                     key: "",

@@ -41,6 +41,10 @@ func fakeQURL(mode string, args []string) {
 			fmt.Fprintln(os.Stderr, "Error: the service is unavailable")
 			os.Exit(11)
 		}
+		if f, err := os.OpenFile(os.Getenv("TTS_FAKE_QURL_LOG"), os.O_APPEND|os.O_WRONLY, 0o600); err == nil {
+			fmt.Fprintf(f, "state=%s\n", os.Getenv("QURL_CONNECTOR_STATE_DIR"))
+			f.Close()
+		}
 		stop := make(chan os.Signal, 1)
 		signal.Notify(stop, os.Interrupt)
 		fmt.Fprintln(os.Stderr, "starting {not json}")

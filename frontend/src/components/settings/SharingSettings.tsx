@@ -2,12 +2,13 @@ import React from "react";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
-import { controlUrl, usePrivileges } from "../../functions/privileges";
+import { controlUrl, usePrivilegesAnswer, type Privileges } from "../../functions/privileges";
 
 /**
  * Sharing the app through qURL links (core/react_ui_backend/core_share.go).
  * Off until someone turns it on here, each run. Turning it on and making links
  * are done on the control port; turning it off also works on the normal one.
+ * Someone on a share link is only told that they are on one.
  */
 type Share = {
   state: "off" | "starting" | "on" | "stopping";
@@ -39,6 +40,23 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
 );
 
 export const SharingSettings = () => {
+  // Asked first: a share-link visitor is refused everything about sharing, so nothing else is requested for them.
+  const answer = usePrivilegesAnswer();
+
+  if (!answer) return null;
+  if (!answer.privileges?.visitor) return <OwnerSharing privileges={answer.privileges} />;
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <h2 className="text-lg font-semibold">Sharing</h2>
+      <p className="text-sm">
+        You are on a shared link. The person running this app shared it with you, and only they can change or stop
+        sharing.
+      </p>
+    </div>
+  );
+};
+
+const OwnerSharing = ({ privileges }: { privileges: Privileges | null }) => {
   const [share, setShare] = React.useState<Share | null>(null);
   const [agreed, setAgreed] = React.useState(false);
   const [ttl, setTtl] = React.useState("1h");
@@ -46,7 +64,6 @@ export const SharingSettings = () => {
   const [copied, setCopied] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const privileges = usePrivileges();
   const onlyOnControl = privileges?.mode === "blocked";
 
   const refresh = React.useCallback(async (signal?: AbortSignal) => {

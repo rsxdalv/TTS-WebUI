@@ -199,12 +199,9 @@ func (m *Manager) Start() error {
 	}
 	// A state folder of the app's own: qurl gets a device identity for this
 	// install, apart from any qurl setup the person already has.
-	stateDir, err := filepath.Abs(filepath.Join(m.root, "data", "qurl"))
+	stateDir, err := prepareStateDir(m.root)
 	if err != nil {
 		return err
-	}
-	if err := os.MkdirAll(stateDir, 0o700); err != nil {
-		return fmt.Errorf("making the qurl state folder: %w", err)
 	}
 	ln, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", strconv.Itoa(m.Port)))
 	if err != nil {

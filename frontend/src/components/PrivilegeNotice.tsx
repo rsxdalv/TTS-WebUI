@@ -10,7 +10,9 @@ export const PrivilegeNotice = ({ privileges, what }: { privileges: Privileges |
   const url = controlUrl(privileges);
   return (
     <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
-      {privileges.mode === "blocked" ? (
+      {privileges.visitor ? (
+        <>{what} is not available through a share link.</>
+      ) : privileges.mode === "blocked" ? (
         <>
           {what} is off on this port. It is done on the control port
           {url && (

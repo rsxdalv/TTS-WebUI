@@ -48,6 +48,7 @@ export const ServerSettings = () => {
   const privileges = usePrivileges();
   // The normal port refuses changes to these settings (they decide who can reach the app).
   const onlyOnControl = privileges?.mode === "blocked";
+  const visitor = privileges?.visitor === true;
   const [busy, setBusy] = React.useState(false);
   const [applied, setApplied] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -133,7 +134,12 @@ export const ServerSettings = () => {
           takes effect when the app is restarted.
         </p>
 
-        {onlyOnControl && privileges && (
+        {visitor && (
+          <p className="text-sm">
+            You are on a shared link, so these settings cannot be changed here.
+          </p>
+        )}
+        {onlyOnControl && !visitor && privileges && (
           <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
             These settings are changed on the control port, not here:{" "}
             <a className="underline" href={controlUrl(privileges, "/settings/server")}>

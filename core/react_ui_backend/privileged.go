@@ -195,6 +195,8 @@ type privilegesInfo struct {
 	Allowed bool `json:"allowed"`
 	// ControlPort is where the control port is, 0 when there is none.
 	ControlPort int `json:"control_port"`
+	// Visitor: the page was opened through a share link.
+	Visitor bool `json:"visitor,omitempty"`
 }
 
 func newPrivilegesInfo(d Deps) http.Handler {
@@ -202,7 +204,7 @@ func newPrivilegesInfo(d Deps) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if share.IsVisitor(r.Context()) {
 			// No control port to point to: a visitor cannot reach it.
-			writeJSONStatus(w, http.StatusOK, privilegesInfo{Mode: PrivilegedBlocked.String()})
+			writeJSONStatus(w, http.StatusOK, privilegesInfo{Mode: PrivilegedBlocked.String(), Visitor: true})
 			return
 		}
 		allowed := false

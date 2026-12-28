@@ -41,7 +41,7 @@ func TestShareVisitorThroughTheFront(t *testing.T) {
 		want         int
 		body         string
 	}{
-		{"GET", "/api/go-data/privileges", 200, `"allowed":false`},
+		{"GET", "/api/go-data/privileges", 200, `"allowed":false,"control_port":0,"visitor":true`},
 		{"GET", "/api/go-data/share", 403, "share link"},
 		{"POST", "/api/go-data/share/download", 403, "share link"},
 		{"POST", "/api/go-data/share/start", 403, "share link"},

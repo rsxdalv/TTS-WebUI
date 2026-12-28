@@ -8,6 +8,7 @@ import { Sidebar } from "./menu/Sidebar";
 import { CommandPalette } from "./menu/CommandPalette";
 import { SettingsDialog } from "./settings/SettingsDialog";
 import { NoticeHost } from "./notices/NoticeHost";
+import { SharedLinkBanner } from "./SharedLinkBanner";
 export const inter = Inter({ subsets: ["latin"] });
 
 const SidebarMenu = () => {
@@ -36,6 +37,7 @@ export const Template = ({
             className={`flex min-h-screen min-w-0 flex-1 flex-col items-center justify-start px-8 py-6 gap-y-2 ${inter.className}`}
           >
             <Header />
+            <SharedLinkBanner />
             {title && (
               <Head>
                 <title>{`${title} - TTS WebUI`}</title>

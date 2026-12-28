@@ -7,7 +7,9 @@ package react_ui_backend
 // untouched, because a save merges into the section and replaces it whole.
 //
 // Secrets never leave Go: GET says whether a password is set and returns the
-// user names only; PUT keeps what it is not given.
+// user names only; PUT keeps what it is not given. What is left still describes
+// the owner's setup (names, file paths, hosts), so a share-link visitor gets
+// neither method.
 
 import (
 	"bytes"
@@ -24,7 +26,7 @@ func init() {
 		Switch:     "core-settings",
 		Patterns:   []string{"GET /api/go-data/server-settings", "PUT /api/go-data/server-settings"},
 		Privileged: []string{"PUT /api/go-data/server-settings"},
-		Handler:    func(d Deps) http.Handler { return newServerSettings(d.Core) },
+		Handler:    func(d Deps) http.Handler { return refuseVisitors(newServerSettings(d.Core)) },
 	})
 }
 

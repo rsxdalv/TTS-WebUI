@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { whyNot, type Privileges } from "../functions/privileges";
+import { noticesSettled, registeredNotices } from "./notices/registry";
 import { PrivilegeNotice } from "./PrivilegeNotice";
+import { ServerSettings } from "./settings/ServerSettings";
 import { SharingSettings } from "./settings/SharingSettings";
 import { SharedLinkBanner } from "./SharedLinkBanner";
 
@@ -37,6 +39,26 @@ describe("on a share link", () => {
     expect(html).toContain("Updating is not available through a share link.");
     expect(html).not.toContain("control port");
     expect(whyNot(visitor, "Updating")).toBe("Updating is not available through a share link.");
+  });
+
+  it("tells them the server settings are the owner's, with no form and no error", () => {
+    answer.mockReturnValue(visitor);
+    const html = renderToStaticMarkup(<ServerSettings />);
+    expect(html).toContain("You are on a shared link");
+    expect(html).not.toContain("config.json");
+    expect(html).not.toContain("control port");
+    expect(html).not.toContain("<button");
+    answer.mockReturnValue(owner);
+    expect(renderToStaticMarkup(<ServerSettings />)).toContain("config.json");
+  });
+
+  it("registers no welcome notice when the settings are refused", async () => {
+    const refused = vi.fn(async () => new Response('{"error":"refused"}', { status: 403 }));
+    vi.stubGlobal("fetch", refused);
+    await import("./notices/setup/setupNotice");
+    await noticesSettled();
+    expect(refused).toHaveBeenCalledWith("/api/go-data/server-settings");
+    expect(registeredNotices()).toEqual([]);
   });
 
   it("changes nothing for the person who runs the app", () => {

@@ -22,9 +22,10 @@ and it does not turn itself back on after a restart.
 
 Anyone with a link can use the app: generate audio, see saved outputs and use
 installed extensions, including whatever those extensions can do. Visitors are
-refused the control-port actions (installing extensions, server settings) and
-everything limited to this computer. Their pages say they are on a shared link,
-and they do not get your welcome box, release notes or control-port links.
+refused the control-port actions (such as installing extensions), your server
+settings (they can neither read nor change them) and everything limited to this
+computer. Their pages say they are on a shared link, and they do not get your
+welcome box, release notes or control-port links.
 
 Traffic passes through LayerV's servers: <https://layerv.ai/trust/>.
 

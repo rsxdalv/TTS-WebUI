@@ -1,6 +1,7 @@
 package react_ui_backend
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -59,6 +60,56 @@ func TestShareVisitorThroughTheFront(t *testing.T) {
 		gate.ServeHTTP(w, r)
 		if w.Code != c.want || !strings.Contains(w.Body.String(), c.body) {
 			t.Errorf("%s %s: %d %s", c.method, c.path, w.Code, w.Body.String())
+		}
+	}
+}
+
+// The server settings say how the owner's machine is set up: login names,
+// certificate paths, host names. A visitor gets none of it; this computer and
+// the network still do.
+func TestShareVisitorCannotReadServerSettings(t *testing.T) {
+	f := newFakeCore(t)
+	f.config = `{"gradio_interface_options":{"server_name":"owner-pc","auth":"owner-login:pw","ssl_keyfile":"/home/owner/key.pem",` +
+		`"ssl_certfile":"/home/owner/cert.pem"},"proxy":{"allowed_hosts":["my-nas.local"]}}`
+	core := &Core{}
+	core.Set(f.srv.URL, fakeToken)
+	secrets := []string{"owner-pc", "owner-login", "/home/owner/key.pem", "/home/owner/cert.pem", "my-nas.local"}
+	for _, mode := range []PrivilegedMode{PrivilegedLocal, PrivilegedOpen, PrivilegedBlocked} {
+		front, err := NewHandler(Config{Root: exportFixture(t), Port: 7770, Routes: routes(t, "core-settings"), Core: core,
+			Privileged: mode, ControlPort: 7999, LAN: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		front.(*handler).lan.lookup = func() ([]net.IP, error) { return []net.IP{net.ParseIP("192.168.1.5")}, nil }
+		gate := share.Gate(front, "127.0.0.1:7771")
+		for _, method := range []string{"GET", "HEAD"} {
+			r := httptest.NewRequest(method, "http://x/api/go-data/server-settings", nil)
+			r.Host, r.RemoteAddr = "abc.qurl.site", "127.0.0.1:5555"
+			w := httptest.NewRecorder()
+			gate.ServeHTTP(w, r)
+			if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), "share link") {
+				t.Errorf("%s, visitor %s: %d %s", mode, method, w.Code, w.Body.String())
+			}
+			for _, s := range secrets {
+				if strings.Contains(w.Body.String(), s) {
+					t.Errorf("%s, visitor %s: the answer holds %q", mode, method, s)
+				}
+			}
+		}
+		for name, peer := range map[string]string{"127.0.0.1:7770": "127.0.0.1:5555", "192.168.1.5:7770": "192.168.1.9:5555"} {
+			r := httptest.NewRequest("GET", "http://x/api/go-data/server-settings", nil)
+			r.Host, r.RemoteAddr = name, peer
+			w := httptest.NewRecorder()
+			front.ServeHTTP(w, r)
+			if w.Code != http.StatusOK {
+				t.Errorf("%s, %s: %d %s", mode, peer, w.Code, w.Body.String())
+				continue
+			}
+			for _, s := range secrets {
+				if !strings.Contains(w.Body.String(), s) {
+					t.Errorf("%s, %s: %q is missing from %s", mode, peer, s, w.Body.String())
+				}
+			}
 		}
 	}
 }

@@ -22,6 +22,12 @@ export function platformGroup(e: Pick<Ext, "kind" | "extension_class" | "require
   return "Python";
 }
 
+/** The row of the platform the Python engines run on (uv, with its Python). */
+export const PYTHON_PLATFORM = "uv";
+
+/** An engine with a Python environment of its own. */
+export const isPythonEngine = (e: Ext) => e.kind === "interface" && e.proxy === "native" && !e.builtin && platformGroup(e) === "Python";
+
 /** What an extension does, in the order of the sidebar. */
 export const CATEGORIES = [
   { id: "text-to-speech", label: "Text to speech" },

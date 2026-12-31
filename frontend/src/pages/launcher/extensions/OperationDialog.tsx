@@ -1,6 +1,7 @@
 import { Button, kit } from "../../../components/kit";
 import { cn } from "../../../lib/utils";
 import { InstallProgress } from "../InstallDialog";
+import { PYTHON_PLATFORM } from "./model";
 import type { CacheKind } from "./types";
 import type { ExtensionsStore } from "./useExtensions";
 
@@ -15,7 +16,9 @@ export function OperationDialog({ store }: { store: ExtensionsStore }) {
           <div className="flex flex-col gap-2 text-sm">
             <strong>Which GPU is this for?</strong>
             <p className={kit.prose}>
-              {`${ask.ext.name} runs on the uv platform, which is installed first: uv, Python and torch for the GPU you choose.`}{" "}
+              {ask.ext.package_name === PYTHON_PLATFORM
+                ? "This installs uv and Python. Each engine then downloads torch for the GPU you choose."
+                : `${ask.ext.name} runs on the uv platform, which is installed first: uv, Python and torch for the GPU you choose.`}{" "}
               Proposed: <strong>{ask.ask.proposed}</strong> ({ask.ask.reason}). Every engine on the same torch build shares its files; another build is a
               separate download.
             </p>
@@ -58,7 +61,7 @@ export function OperationDialog({ store }: { store: ExtensionsStore }) {
             )}
             <div className="flex gap-2">
               <Button variant="primary" disabled={ask.cache.kind === "custom" && !ask.cache.path.trim()} onClick={() => store.run(ask.ext, "install", ask.pick, ask.cache)}>
-                {`Install uv and ${ask.ext.name}`}
+                {ask.ext.package_name === PYTHON_PLATFORM ? "Install Python" : `Install uv and ${ask.ext.name}`}
               </Button>
               <Button
                 onClick={() => {

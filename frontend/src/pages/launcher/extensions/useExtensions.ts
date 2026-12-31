@@ -96,7 +96,7 @@ export function useExtensions() {
       );
       if (typeof res === "object") {
         // The uv platform is installed first and needs the GPU choice.
-        setLog((prev) => [...prev, "The uv platform must be installed first: choose the GPU."]);
+        setLog((prev) => [...prev, "The uv platform needs the GPU choice first."]);
         setAsk({ ext, ask: res, pick: res.proposed, cache: { kind: "default", path: "" } });
         return;
       }

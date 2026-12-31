@@ -153,6 +153,15 @@ func (h *extHost) list(ctx context.Context, appRunning bool) (extListAnswer, err
 	for _, n := range lists.Disabled {
 		disabled[n] = true
 	}
+	if h.cat.UVSupported() {
+		// Python is a row of its own too: every Python engine requires it, and it can be set up before any of them.
+		ans.Extensions = append(ans.Extensions, extItem{
+			PackageName: uv.Name, Name: "Python " + uv.PythonVersion + " (uv " + uv.Version + ")",
+			Description: "Python and uv, which the Python engines run on. The first Python engine you install brings it, or install it here first. You choose your GPU.",
+			Class:       "platform", Kind: "platform", Installed: h.cat.UVReady(ctx),
+			Requires: []string{}, RequirementsState: []requires.Req{},
+		})
+	}
 	if h.cat.AudioCppSupported() {
 		// The audiocpp platform is a row of its own: models require it.
 		ans.Extensions = append(ans.Extensions, extItem{

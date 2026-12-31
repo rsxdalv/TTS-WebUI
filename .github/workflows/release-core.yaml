@@ -115,6 +115,7 @@ jobs:
           wait "$pid" 2>/dev/null || true
           cat "$RUNNER_TEMP/launcher.log"
           test -d "$dir/installer_scripts" || { echo "::error::the binary did not unpack beside itself"; exit 1; }
+          test -f "$dir/extensions.json" || { echo "::error::the binary did not unpack extensions.json (no Python engine could be installed)"; exit 1; }
           [ "$ok" = 1 ] || { echo "::error::the app did not answer on port 7770"; exit 1; }
           grep -q '<title>TTS WebUI</title>' "$RUNNER_TEMP/home.html" || { echo "::error::port 7770 did not serve the React UI"; exit 1; }
 

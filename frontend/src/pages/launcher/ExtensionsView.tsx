@@ -45,11 +45,14 @@ const ABOUT: Record<string, string> = {
 
 const stripeOf = (e: Ext): Tone | undefined => (!isInstalled(e) ? undefined : e.disabled ? "warning" : e.builtin ? "info" : "success");
 
-/** One entry: what it is and its state on the left, its actions top right, the rest behind Details. */
-function ExtensionRow({ entry: e, store }: { entry: Ext; store: ExtensionsStore }) {
+/**
+ * One entry: what it is and its state on the left, its actions top right, the rest behind Details. `quiet` leaves out the
+ * requirements an install brings with it, for a page that says so once.
+ */
+export function ExtensionRow({ entry: e, store, quiet = false }: { entry: Ext; store: ExtensionsStore; quiet?: boolean }) {
   const status = statusOf(e);
   // Met requirements are noise on every row; what is missing is worth a line.
-  const missing = e.builtin || e.onnx_model ? [] : e.requirements_state.filter((r) => r.state === "missing");
+  const missing = e.builtin || e.onnx_model ? [] : e.requirements_state.filter((r) => r.state === "missing" && !(quiet && r.installable));
   return (
     <Card stripe={stripeOf(e)} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">

@@ -313,7 +313,7 @@ func TestCreateRunsTheStepsOfTheRowAndWritesEntryJSONLast(t *testing.T) {
 			t.Errorf("call %d:\n got %s\nwant %s", i, calls[i], w)
 		}
 	}
-	if !strings.HasPrefix(calls[4], "pip install --python "+py+cache+" bark>=1 scipy gradio<=5.49.1 ") {
+	if !strings.HasPrefix(calls[4], "pip install --python "+py+cache+" --only-binary llvmlite,numba bark>=1 scipy gradio<=5.49.1 ") {
 		t.Errorf("requirements call: %s", calls[4])
 	}
 	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu128" || s.Python != "3.10.11" {
@@ -353,7 +353,7 @@ func TestCreateWithATorchCapInstallsTheCappedRow(t *testing.T) {
 			t.Errorf("call %d:\n got %s\nwant %s", i+1, calls[i+1], w)
 		}
 	}
-	if !strings.HasPrefix(calls[3], "pip install --python "+py+cache+" moshi==0.2.13 ") {
+	if !strings.HasPrefix(calls[3], "pip install --python "+py+cache+" --only-binary llvmlite,numba moshi==0.2.13 ") {
 		t.Errorf("requirements call: %s", calls[3])
 	}
 	if s, ok := f.p.EntryInfo(e.Package); !ok || s.TorchRow != "cu128-torch2.9" {

@@ -24,6 +24,11 @@ import (
 // downloads its spaCy model that way); a uv venv has no pip of its own.
 const compatibility = `gradio<=5.49.1 gradio-iconbutton>=0.0.1 ffmpeg-python==0.2.0 matplotlib scipy pip`
 
+// neverBuild are packages uv must not build from source. numpy is often released before numba supports it, and uv then
+// satisfies the pair with a years-old numba and llvmlite that only come as source and do not build on a new Python
+// (llvmlite 0.36.0 refuses 3.10 and later). With this it takes an older numpy instead.
+const neverBuild = "llvmlite,numba"
+
 // pkgDir is what an entry's package name must match: it becomes a folder name
 // under .venvs.
 var pkgDir = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -158,7 +163,7 @@ func (p *Platform) Create(ctx context.Context, e platform.Entry, emit platform.E
 	if row.Xformers != "" { // only the cu128 row: the wheel is built for cu128
 		steps = append(steps, uvStep{"torch", append(append([]string{}, pip...), row.Xformers)})
 	}
-	reqArgs := append([]string{}, pip...)
+	reqArgs := append(append([]string{}, pip...), "--only-binary", neverBuild)
 	if len(e.Overrides) > 0 {
 		// uv reads the overrides from a file; it stays in the venv folder as the record of what was applied.
 		path := filepath.Join(venv, "overrides.txt")

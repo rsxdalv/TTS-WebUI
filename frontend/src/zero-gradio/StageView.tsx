@@ -7,14 +7,13 @@ import { Engine } from "./engine";
 import { Page, StatusBar, WireLog } from "./ConfigRenderer";
 import { errorText, goSendJson } from "../functions/goData";
 import { Backend, EngineDef, STAGES, StageId, defaultBase, saveBase, stageHref, stageTitle } from "./registry";
-import type { BackendState } from "./useBackend";
+import { isRunning, type BackendState } from "./useBackend";
 import type { StageState } from "./stageState";
 import { SchemaView } from "../schema-ui/SchemaView";
 import { permissionItems, type PermissionItem } from "../ext-pages/permissions";
 
-const dot = (s: BackendState) =>
-  s.kind === "up" ? "bg-green-500" : s.kind === "checking" ? "bg-yellow-400" : "bg-gray-400";
-const word = (s: BackendState) => (s.kind === "up" ? "running" : s.kind === "checking" ? "checking" : "not running");
+const dot = (s: BackendState) => (isRunning(s) ? "bg-green-500" : s.kind === "checking" ? "bg-yellow-400" : "bg-gray-400");
+const word = (s: BackendState) => (isRunning(s) ? "running" : s.kind === "checking" ? "checking" : "not running");
 
 /**
  * Start or stop one backend of the engine through the Go core: the Gradio engine, or its Gradio-free variant
@@ -26,8 +25,8 @@ const BackendControl = ({ def, which, state, base, stopBlocked }: { def: EngineD
   const [error, setError] = React.useState("");
   // the answer of the poll in useBackend ends the wait
   React.useEffect(() => {
-    if (state.kind === "up") setPending(false);
-  }, [state.kind]);
+    if (isRunning(state)) setPending(false);
+  }, [state.kind]); // eslint-disable-line react-hooks/exhaustive-deps
   if (base !== defaultBase(def.pkg, which)) return null;
   const root = `/api/go-data/engines/${encodeURIComponent(def.pkg)}`;
   // No variant would mean the engine's default process: name the one this row is about.
@@ -45,7 +44,7 @@ const BackendControl = ({ def, which, state, base, stopBlocked }: { def: EngineD
   };
   return (
     <span className="flex items-center gap-2">
-      {state.kind === "up" ? (
+      {isRunning(state) ? (
         // stopping is for the control port: disabled here, the reason on hover
         <span title={stopBlocked || "Stop this backend"}>
           <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-xs" disabled={!!stopBlocked} onClick={() => run("stop")}>

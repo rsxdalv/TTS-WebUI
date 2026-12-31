@@ -141,7 +141,9 @@ The page asks `GET /api/go-data/privileges` which port it is on. The control
 port is only in the router layout (`TTS_FRONT_IN_ROUTER`, the default). It serves
 the UI and its API only: extension pages and engine pages (`/<pkg>`) stay on the
 normal port, so their scripts never run on the control origin, and those pages
-are not available when the app is opened on the control port.
+are not available when the app is opened on the control port. An engine's page
+(`/python/<name>`) there takes the engine's state from the core
+(`/api/go-data/engines/<pkg>`) and links to the same page on the normal port.
 
 Still true: on the control port nothing but the bind address, the launcher's
 token and the front's Host/Origin guards limits a caller, and a script in the

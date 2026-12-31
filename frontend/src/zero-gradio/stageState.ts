@@ -1,6 +1,6 @@
 import { unsupportedTypes } from "./ConfigRenderer";
 import { EngineDef, StageId, firstPreferred, landingStage, savedBase } from "./registry";
-import { BackendState, useBackend } from "./useBackend";
+import { BackendState, servedElsewhere, useBackend, usePortKind } from "./useBackend";
 import { useEngineAnswer } from "./useEngineAnswer";
 import { useExtPages } from "../ext-pages/ExtPage";
 import { listProblem } from "../ext-pages/load";
@@ -17,8 +17,9 @@ import { extraViews, isVisible, useEnabledViews } from "./enabledViews";
 export function useStageState(def: EngineDef) {
   const gradioBase = savedBase(def.pkg, "gradio");
   const shimBase = savedBase(def.pkg, "shim");
-  const gradio = useBackend(gradioBase);
-  const shim = useBackend(shimBase);
+  const port = usePortKind();
+  const gradio = useBackend(def.pkg, "gradio", gradioBase, port);
+  const shim = useBackend(def.pkg, "shim", shimBase, port);
   const answer = useEngineAnswer(def.pkg);
   const pages = useExtPages();
   const bundled = pages?.pages.find((p) => p.entry.pkg === def.pkg);
@@ -46,18 +47,29 @@ export function useStageState(def: EngineDef) {
   const preferredRank = (id: StageId): number => (views ? views.preferred.indexOf(id) + 1 : 0);
 
   const lacks = (b: BackendState) => (b.kind === "up" ? unsupportedTypes(b.config) : []);
+  // Why a backend that is not "up" cannot be drawn, when that is not for lack of a process.
+  const unseen = (b: BackendState): string | undefined =>
+    b.kind === "checking"
+      ? "Checking whether the engine is running…"
+      : b.kind === "elsewhere"
+        ? "The control port does not serve engine pages; open the app on its normal port."
+        : undefined;
+  // The view on this port is drawn from an address only the normal port serves.
+  const notServedHere = (id: StageId): boolean =>
+    id === "lite" ? servedElsewhere(port, def.pkg, "shim", shimBase) : servedElsewhere(port, def.pkg, "gradio", gradioBase);
   const why = (id: StageId): string | undefined => {
     switch (id) {
       case "classic":
-        return gradio.kind === "up" ? undefined : "The Gradio engine is not running.";
+        return gradio.kind === "up" ? undefined : (unseen(gradio) ?? "The Gradio engine is not running.");
       case "mirror":
-        if (gradio.kind !== "up") return "The Gradio engine is not running.";
+        if (gradio.kind !== "up") return unseen(gradio) ?? "The Gradio engine is not running.";
         return lacks(gradio).length ? `The renderer lacks: ${lacks(gradio).join(", ")}.` : undefined;
       case "lite":
         if (shim.kind !== "up")
-          return fallback
-            ? `The Gradio-free shim failed to start (${fallback}); the engine runs on Gradio.`
-            : "The Gradio-free shim is not running.";
+          return (
+            unseen(shim) ??
+            (fallback ? `The Gradio-free shim failed to start (${fallback}); the engine runs on Gradio.` : "The Gradio-free shim is not running.")
+          );
         return lacks(shim).length ? `The renderer lacks: ${lacks(shim).join(", ")}.` : undefined;
       case "bundled":
         if (!pages) return "Looking for the extension's page…";
@@ -65,12 +77,12 @@ export function useStageState(def: EngineDef) {
         if (!bundled) return "This extension brings no page of its own. Install one in Add-ons.";
         if (bundled.status !== "ok") return `The extension's page was not drawn: ${bundled.reasons.join("; ")}`;
         // the page calls the host's /api/gradio routes, which are answered by the Gradio engine (and start it when asked)
-        return gradio.kind === "up" ? undefined : "The Gradio engine is not running.";
+        return gradio.kind === "up" ? undefined : (unseen(gradio) ?? "The Gradio engine is not running.");
     }
   };
   // Starting a backend only helps when a backend is what the view lacks: a page that is missing or refused, or the control port, is not fixed by it.
   const startable = (id: StageId) => id !== "bundled" || (!!pages && !listProblem(pages) && bundled?.status === "ok");
-  return { gradio, shim, gradioBase, shimBase, bundled, startable, why, unsupported, preferredRank, views, visible, extras, enabled, setEnabled, defaultStage, fallback };
+  return { port, gradio, shim, gradioBase, shimBase, bundled, notServedHere, startable, why, unsupported, preferredRank, views, visible, extras, enabled, setEnabled, defaultStage, fallback };
 }
 
 export type StageState = ReturnType<typeof useStageState>;

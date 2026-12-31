@@ -123,7 +123,9 @@ func (p *Platform) prefetchWheels(ctx context.Context, id, pkg string, toks []st
 	pinnedFile := filepath.Join(tmp, "pinned.txt")
 	platform.Step(ctx, platform.StepEvent{ID: id, State: platform.StepRunning, Detail: "resolving the requirements"})
 	quiet := func(string) {}
-	compile := append(append([]string{"pip", "compile", "--python", pyExe}, cache...), "--no-header", "--no-annotate", in, "-o", pinnedFile)
+	// Nothing is installed yet to hold numpy where the torch row will put it, so the newest numpy can push the set onto a
+	// beta numba that the requirements step will not use: no pre-releases here.
+	compile := append(append([]string{"pip", "compile", "--python", pyExe}, cache...), "--only-binary", neverBuild, "--prerelease", "disallow", "--no-header", "--no-annotate", in, "-o", pinnedFile)
 	if err := p.run(ctx, quiet, compile...); err != nil {
 		if ctx.Err() == nil {
 			skip("could not resolve them: " + err.Error())
@@ -147,7 +149,7 @@ func (p *Platform) prefetchWheels(ctx context.Context, id, pkg string, toks []st
 	}
 	emit(fmt.Sprintf("Fetching %d requirement wheels into the cache while torch downloads", len(pins)))
 	obs := &uvLines{ctx: ctx, id: id}
-	install := append(append([]string{"pip", "install", "--python", pyExe}, cache...), "--no-deps", "--target", filepath.Join(tmp, "target"), "-r", list)
+	install := append(append([]string{"pip", "install", "--python", pyExe}, cache...), "--only-binary", neverBuild, "--no-deps", "--target", filepath.Join(tmp, "target"), "-r", list)
 	if err := p.run(ctx, func(l string) { obs.observe(l) }, install...); err != nil {
 		if ctx.Err() == nil {
 			skip("could not fetch them: " + err.Error())

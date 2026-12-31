@@ -9,12 +9,16 @@ package react_ui_backend
 // generate with them, but PUT, DELETE and the test call answer 403. "This
 // machine" is a loopback peer address on a request with no forwarding header,
 // so a reverse proxy on the same host does not make a remote user local.
+//
+// A share-link visitor can generate too, and is told only what that takes: the
+// endpoints' names, models and voices (core_visitor.go).
 
 import (
 	"net"
 	"net/http"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/platform/openai"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 )
 
 func init() {
@@ -52,6 +56,10 @@ func thisMachine(r *http.Request) bool {
 
 func newOpenAI(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/go-data/openai/endpoints" && share.IsVisitor(r.Context()) {
+			visitorEndpoints(w, r, core)
+			return
+		}
 		path := "/api/openai/speech"
 		var body []byte
 		if name := r.PathValue("name"); name != "" {
@@ -84,6 +92,10 @@ func newOpenAI(core *Core) http.Handler {
 		resp, err := core.do(r.Context(), r.Method, path, bytesReader(body), contentType)
 		if err != nil {
 			coreError(w, err)
+			return
+		}
+		if r.URL.Path == "/api/go-data/openai/speech" {
+			relaySpeech(w, r, resp)
 			return
 		}
 		relay(w, resp)

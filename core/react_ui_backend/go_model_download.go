@@ -46,6 +46,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 )
 
 func init() {
@@ -169,7 +171,7 @@ func newModelDownload(root string, environment func(root string) []string, clien
 	var busy sync.Mutex
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet { // /api/go-data/default-models
-			listDefaultModels(w, root, environment(root))
+			listDefaultModels(w, root, environment(root), share.IsVisitor(r.Context()))
 			return
 		}
 		if !requireJSON(w, r) {

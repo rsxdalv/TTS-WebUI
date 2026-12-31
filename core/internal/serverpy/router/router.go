@@ -21,6 +21,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 )
 
 // Options configures a Router.
@@ -259,6 +261,9 @@ func (rt *Router) match(path string) *route {
 //
 //	{"detail":"Not Found (proxy server - no route matches /x)","proxy":true}
 //
+// For a share-link visitor, absolute addresses on the forwarded Host are made
+// host-relative in the response (visitor.go).
+//
 // An upstream that cannot be dialled is a 502 "Proxy error: upstream
 // unavailable". Other upstream failures, including no response headers within
 // 300 s, are a 500 "Proxy error: internal error".
@@ -329,10 +334,11 @@ func (rt *Router) newProxy(prefix string, target *url.URL) *httputil.ReverseProx
 		Rewrite: func(pr *httputil.ProxyRequest) { rewriteRequest(pr, prefix, target) },
 		// -1 flushes after every write: Gradio's SSE queue must reach the
 		// browser as it is produced.
-		FlushInterval: -1,
-		Transport:     rt.transport,
-		ErrorHandler:  rt.proxyError,
-		ErrorLog:      slog.NewLogLogger(rt.log.Handler(), slog.LevelWarn),
+		FlushInterval:  -1,
+		ModifyResponse: hostRelative,
+		Transport:      rt.transport,
+		ErrorHandler:   rt.proxyError,
+		ErrorLog:       slog.NewLogLogger(rt.log.Handler(), slog.LevelWarn),
 	}
 }
 
@@ -369,6 +375,9 @@ func rewriteRequest(pr *httputil.ProxyRequest, prefix string, target *url.URL) {
 	}
 	out.Header.Set("X-Forwarded-Host", host)
 	out.Header.Set("X-Forwarded-Proto", scheme)
+	if share.IsVisitor(in.Context()) {
+		visitorRequest(out)
+	}
 }
 
 // stripPrefix removes prefix from the decoded path and, when the request used a

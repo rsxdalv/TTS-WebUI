@@ -161,6 +161,7 @@ export const routes: Route[] = [
     subroutes: [
       { href: "/settings/appearance", text: "Appearance" },
       { href: "/settings/server", text: "Server settings" },
+      { href: "/settings/sharing", text: "Sharing" },
       { href: "/settings/generated-files", text: "Generated files" },
       { href: "/settings/storage", text: "Storage" },
       // Setup, launching and updating the app: control port only (the section says so on the normal port).

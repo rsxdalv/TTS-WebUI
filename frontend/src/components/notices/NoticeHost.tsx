@@ -4,6 +4,7 @@ import { getNotices, putNotice, type NoticeState, type StoredNotices } from "./n
 import { closeActionOf, loadLater, pickNotice, saveLater } from "./noticeState";
 import { onReopen, takePendingReopen, useRegisteredNotices, type NoticeActions } from "./registry";
 import "./builtin";
+import { usePrivilegesAnswer } from "../../functions/privileges";
 
 // What is stored, kept for the life of the page: the shell remounts on each page change.
 let stored: Promise<StoredNotices> | null = null;
@@ -13,7 +14,8 @@ const storedNotices = (): Promise<StoredNotices> => (stored ??= getNotices().cat
  * Opens the registered notices (registry.ts), one at a time, in a dialog.
  * Mounted once, in the app shell (Template). A notice that is stored, or
  * postponed with "later" in this tab, is skipped. When the stored state cannot
- * be read, every notice counts as not yet seen.
+ * be read, every notice counts as not yet seen. Nothing opens for a share-link
+ * visitor.
  */
 export const NoticeHost = () => {
   const all = useRegisteredNotices();
@@ -21,6 +23,10 @@ export const NoticeHost = () => {
   const [activeId, setActiveId] = React.useState<string | null>(null);
   const [forced, setForced] = React.useState<string | null>(() => takePendingReopen());
   const later = React.useRef<Set<string>>(loadLater());
+  // The notices speak to the person who runs the app, so a share-link visitor gets none. Nothing opens until
+  // it is known who this is.
+  const answer = usePrivilegesAnswer();
+  const owner = answer !== null && !answer.privileges?.visitor;
 
   React.useEffect(() => {
     let alive = true;
@@ -49,12 +55,12 @@ export const NoticeHost = () => {
 
   // The next notice, when none is open. A once-notice is stored the moment it opens.
   React.useEffect(() => {
-    if (activeId || !skip) return;
+    if (!owner || activeId || !skip) return;
     const next = pickNotice(all, skip, forced);
     if (!next) return;
     setActiveId(next.id);
     if (next.once && next.id !== forced) remember(next.id, "dismissed");
-  }, [all, skip, activeId, forced, remember]);
+  }, [owner, all, skip, activeId, forced, remember]);
 
   const active = all.find((n) => n.id === activeId);
 

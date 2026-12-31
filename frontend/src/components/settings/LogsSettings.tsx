@@ -1,6 +1,7 @@
 import React from "react";
 import { Button } from "../ui/button";
 import { SimpleMarkdown } from "../SimpleMarkdown";
+import { OwnerOnly } from "../OwnerOnly";
 import {
   errorText,
   goGetJson,
@@ -18,9 +19,15 @@ const q = (params: Record<string, string | number>) =>
 
 /**
  * Settings > Logs: the logs of installer_scripts/logs: list, read, search, analyse, delete. It was the Log Viewer
- * page of the Tools menu (/tools/log_viewer, which now opens this section).
+ * page of the Tools menu (/tools/log_viewer, which now opens this section). Someone on a share link does not get it.
  */
-export const LogsSettings = () => {
+export const LogsSettings = () => (
+  <OwnerOnly title="Logs" what="its logs">
+    <Logs />
+  </OwnerOnly>
+);
+
+const Logs = () => {
   const [kind, setKind] = React.useState<Kind>("all");
   const [files, setFiles] = React.useState<LogFile[]>([]);
   const [stats, setStats] = React.useState("");

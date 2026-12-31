@@ -24,7 +24,9 @@ package react_ui_backend
 // the saved key, as it does in the extension.
 //
 // Only the browser on this machine may change settings, start the server or
-// generate (same rule as core_openai.go): a LAN device can read the status.
+// generate (same rule as core_openai.go): a LAN device can read the status. A
+// share-link visitor cannot: it, and what the server lists (which has the
+// addresses of the engines behind it), describe the owner's machine.
 //
 // The listener itself is the Go core's (internal/openaiapi, started and stopped
 // through the control API); every model is served by an engine process that
@@ -252,7 +254,7 @@ type apiPut struct {
 func (a *openAIAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/go-data/openai-api":
-		a.get(w, r)
+		refuseVisitors(http.HandlerFunc(a.get)).ServeHTTP(w, r)
 	case "PUT /api/go-data/openai-api":
 		a.put(w, r)
 	case "POST /api/go-data/openai-api/activate":
@@ -262,7 +264,7 @@ func (a *openAIAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "POST /api/go-data/openai-api/restart":
 		a.control(w, r, "restart")
 	case "GET /api/go-data/openai-api/backend":
-		a.backendInfo(w, r)
+		refuseVisitors(http.HandlerFunc(a.backendInfo)).ServeHTTP(w, r)
 	case "GET /api/go-data/openai-api/voices":
 		a.voices(w, r)
 	case "POST /api/go-data/openai-api/speech":

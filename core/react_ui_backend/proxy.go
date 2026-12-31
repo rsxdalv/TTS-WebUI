@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 	"github.com/rsxdalv/TTS-WebUI/core/internal/switches"
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend/gradio"
 )
@@ -135,6 +136,9 @@ func NewHandler(cfg Config) (http.Handler, error) {
 
 // ServeHTTP applies the dispatch order in CONTRACTS.md section 5.
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if share.IsVisitor(r.Context()) {
+		r = h.asLocalName(r)
+	}
 	if !h.validHost(r.Host) {
 		http.Error(w, "bad request: invalid Host", http.StatusBadRequest)
 		return
@@ -152,6 +156,19 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.static.ServeHTTP(w, r)
+}
+
+// asLocalName gives a share-link visitor's request the app's own Host and
+// Origin. The share gate has already checked the public ones, and what is built
+// from Host here (the URLs of result files) has to reach this app directly. The
+// request stays a visitor's: its Host says nothing about where it came from.
+func (h *handler) asLocalName(r *http.Request) *http.Request {
+	v := r.Clone(r.Context())
+	v.Host = "127.0.0.1:" + h.port
+	if _, present := v.Header["Origin"]; present {
+		v.Header.Set("Origin", "http://"+v.Host)
+	}
+	return v
 }
 
 // validHost is the DNS-rebinding guard.

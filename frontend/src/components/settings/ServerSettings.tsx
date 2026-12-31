@@ -6,7 +6,7 @@ import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { errorText, goGetJson, goSendJson } from "../../functions/goData";
 import { Field, SettingsSaveBar, useReportDirty } from "./SettingsForm";
-import { controlUrl, usePrivileges } from "../../functions/privileges";
+import { controlUrl, usePrivilegesAnswer, type Privileges } from "../../functions/privileges";
 import {
   accessOf,
   badLine,
@@ -27,9 +27,26 @@ import {
  * password field left empty keeps the stored one, and removing one is its own
  * button. The Gradio-only options of the old tab (inline, share, show_api, ...)
  * are not offered; they stay in the file as they are. Changes apply when the
- * app is restarted, which happens in the launcher.
+ * app is restarted, which happens in the launcher. Someone on a share link is
+ * only told that these are the owner's.
  */
 export const ServerSettings = () => {
+  // Asked first: a share-link visitor is refused these settings, so they are not requested for them.
+  const answer = usePrivilegesAnswer();
+
+  if (!answer) return null;
+  if (!answer.privileges?.visitor) return <OwnerServerSettings privileges={answer.privileges} />;
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <h2 className="text-lg font-semibold">Server settings</h2>
+      <p className="text-sm">
+        You are on a shared link. Only the person running this app can see or change its server settings.
+      </p>
+    </div>
+  );
+};
+
+const OwnerServerSettings = ({ privileges }: { privileges: Privileges | null }) => {
   const [saved, setSaved] = React.useState<Settings | null>(null);
   const [access, setAccess] = React.useState<Access>("local");
   const [name, setName] = React.useState("");
@@ -45,7 +62,6 @@ export const ServerSettings = () => {
   const [controlLocal, setControlLocal] = React.useState(true);
   const [blockMain, setBlockMain] = React.useState(true);
   const [blockAddOns, setBlockAddOns] = React.useState(true);
-  const privileges = usePrivileges();
   // The normal port refuses changes to these settings (they decide who can reach the app).
   const onlyOnControl = privileges?.mode === "blocked";
   const [busy, setBusy] = React.useState(false);

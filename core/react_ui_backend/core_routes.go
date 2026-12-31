@@ -3,7 +3,9 @@ package react_ui_backend
 // Routes for pip list, logs and model locations (the pages that replaced the
 // Settings tabs extension_pip_list, extension_log_viewer and
 // extension_model_location). Each one
-// forwards to a loopback service with the token; see core_client.go.
+// forwards to a loopback service with the token; see core_client.go. All three
+// describe the owner's machine (package list, log text, folder paths), so a
+// share-link visitor gets none of them.
 
 import (
 	"net/http"
@@ -15,19 +17,19 @@ func init() {
 	RegisterClaim(Claim{
 		Switch:   "core-pip",
 		Patterns: []string{"GET /api/go-data/pip-list"},
-		Handler:  func(d Deps) http.Handler { return newPipList(d.Core) },
+		Handler:  func(d Deps) http.Handler { return refuseVisitors(newPipList(d.Core)) },
 	})
 	RegisterClaim(Claim{
 		Switch:    "core-logs",
 		Patterns:  []string{"GET /api/go-data/logs/{op}", "POST /api/go-data/logs/{op}"},
 		LocalOnly: []string{"POST /api/go-data/logs/{op}"},
-		Handler:   func(d Deps) http.Handler { return newLogs(d.Core) },
+		Handler:   func(d Deps) http.Handler { return refuseVisitors(newLogs(d.Core)) },
 	})
 	RegisterClaim(Claim{
 		Switch:    "core-model-locations",
 		Patterns:  []string{"GET /api/go-data/model-locations", "PUT /api/go-data/model-locations"},
 		LocalOnly: []string{"PUT /api/go-data/model-locations"},
-		Handler:   func(d Deps) http.Handler { return newModelLocations(d.Core) },
+		Handler:   func(d Deps) http.Handler { return refuseVisitors(newModelLocations(d.Core)) },
 	})
 }
 

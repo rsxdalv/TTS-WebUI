@@ -14,7 +14,10 @@ export type MiniMaxClip = {
   voice_id: string;
 };
 
-/** The settings as the Go core lists them: the key is never in it. */
+/**
+ * The settings as the Go core lists them: the key is never in it. Someone on a
+ * share link gets model, voice and has_key only.
+ */
 export type MiniMaxSettings = {
   base_url: string;
   model: string;

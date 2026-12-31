@@ -7,9 +7,14 @@ package react_ui_backend
 // Who may change the settings: the browser on this machine only (thisMachine, as
 // for the openai endpoints). A request from another device (the UI open to the
 // LAN, D20) can read the settings (no key) and generate, but PUT and the test
-// call answer 403.
+// call answer 403. A share-link visitor can generate, and of the settings is
+// told the model, the voice and whether there is a key (core_visitor.go).
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
+)
 
 func init() {
 	RegisterClaim(Claim{
@@ -27,6 +32,10 @@ func init() {
 
 func newMiniMax(core *Core) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/go-data/minimax/settings" && r.Method != http.MethodPut && share.IsVisitor(r.Context()) {
+			visitorMiniMaxSettings(w, r, core)
+			return
+		}
 		path := "/api/minimax/" + r.URL.Path[len("/api/go-data/minimax/"):]
 		if r.URL.Path != "/api/go-data/minimax/speech" && r.Method != http.MethodGet && !thisMachine(r) {
 			writeAPIError(w, http.StatusForbidden, "the MiniMax settings can be changed and tested only from the machine TTS WebUI runs on")
@@ -47,6 +56,10 @@ func newMiniMax(core *Core) http.Handler {
 		resp, err := core.do(r.Context(), r.Method, path, bytesReader(body), contentType)
 		if err != nil {
 			coreError(w, err)
+			return
+		}
+		if r.URL.Path == "/api/go-data/minimax/speech" {
+			relaySpeech(w, r, resp)
 			return
 		}
 		relay(w, resp)

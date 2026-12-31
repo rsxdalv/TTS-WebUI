@@ -13,3 +13,6 @@ config.json
 .env
 core/dist
 *.exe
+# qURL device identity: a private key
+data/qurl
+data/qurl-bin

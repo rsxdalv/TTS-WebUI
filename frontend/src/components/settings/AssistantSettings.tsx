@@ -5,6 +5,7 @@ import { Label } from "../ui/label";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Switch } from "../ui/switch";
 import { errorText } from "../../functions/goData";
+import { OwnerOnly } from "../OwnerOnly";
 import {
   PRESETS,
   presetOf,
@@ -93,7 +94,13 @@ const selectClass =
  * key, so switching the type does not lose the other's. The presets (OpenAI,
  * OpenRouter, LM Studio, Ollama, Anthropic) only fill in the address.
  */
-export const AssistantSettings = () => {
+export const AssistantSettings = () => (
+  <OwnerOnly title="Assistant" what="and use its assistant">
+    <OwnerAssistantSettings />
+  </OwnerOnly>
+);
+
+const OwnerAssistantSettings = () => {
   const { settings: saved, setSettings, error: loadError } = useAssistantSettings();
   const [type, setType] = React.useState<ApiType>("openai");
   const [openaiBase, setOpenaiBase] = React.useState("");

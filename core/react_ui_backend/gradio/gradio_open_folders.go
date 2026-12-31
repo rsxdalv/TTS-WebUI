@@ -27,6 +27,7 @@ import (
 	"strings"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/loopback"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 )
 
 // openInFileManager starts the platform's folder opener without waiting for it.
@@ -95,7 +96,7 @@ func subPathUnder(root, sub string) (string, error) {
 
 // openFolder is the open_folder endpoint.
 func openFolder(c *gradioCall, params any) (any, error) {
-	if !loopback.Host(c.selfHost) {
+	if !loopback.Host(c.selfHost) || (c.ctx != nil && share.IsVisitor(c.ctx)) {
 		return nil, errOpenNotLocal
 	}
 	f, err := fields(params, "path")

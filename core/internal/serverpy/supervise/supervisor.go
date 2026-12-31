@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/rsxdalv/TTS-WebUI/core/internal/procs"
+	"github.com/rsxdalv/TTS-WebUI/core/internal/share"
 	"github.com/rsxdalv/TTS-WebUI/core/react_ui_backend"
 )
 
@@ -294,7 +295,15 @@ func (s *Supervisor) startFront(c Config, plan Plan, core *react_ui_backend.Core
 		if plan.Switches.ProxyLAN {
 			slog.Warn(react_ui_backend.LANWarning(c.PublicPort))
 		}
-		return func() { side.Router.RemoveRoute("/") }, nil
+		// Sharing (off until someone turns it on) opens the router, so it
+		// covers the extension pages too. It ends with the front.
+		if router, ok := side.Router.(http.Handler); ok {
+			share.Default.SetUpstream(router, c.Root.Dir())
+		}
+		return func() {
+			share.Default.Close()
+			side.Router.RemoveRoute("/")
+		}, nil
 	}
 	front, err := react_ui_backend.Start(cfg)
 	if err != nil {

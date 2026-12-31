@@ -1,6 +1,6 @@
 import React from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
+import { ExternalLinkIcon, LoaderCircleIcon, PackageIcon, PlayIcon, PowerOffIcon, SettingsIcon, SquareIcon, TriangleAlertIcon } from "lucide-react";
 import { enginePkgOfSlug } from "../../functions/enginePath";
 import { DefaultModelsHint } from "../../components/DefaultModels";
 import { Template } from "../../components/Template";
@@ -16,6 +16,8 @@ import { ENGINES, STAGES, stageTitle, type StageId } from "../../zero-gradio/reg
 import { useEngineDef } from "../../zero-gradio/useEngineDef";
 import { useEngineAnswer } from "../../zero-gradio/useEngineAnswer";
 import { useStageState } from "../../zero-gradio/stageState";
+import { isRunning } from "../../zero-gradio/useBackend";
+import { useNormalUrl } from "../../zero-gradio/useNormalUrl";
 import { BackendStatus, Bundled, BundledPermissions, Rendered, StageLinks } from "../../zero-gradio/StageView";
 import { BackendConsole, EngineFailureTail } from "./EngineConsole";
 import { HelpTip } from "../../components/HelpTip";
@@ -150,6 +152,8 @@ const EnginePage = () => {
         await new Promise((r) => setTimeout(r, 1500));
         a = await goGetJson<Answer>(`${base}?variant=${which}`);
       }
+      // "starting" lasts until the page's own polls (every 2s) have seen it too, or it would say "not running" between
+      if (a.state === "ready") await new Promise((r) => setTimeout(r, 2500));
       if (a.state === "failed" || a.state === "exited") {
         setStartFailed(which);
         setError(`${which === "shim" ? "The Gradio-free shim" : "The Gradio engine"} did not start${a.error ? `: ${a.error}` : "."}`);
@@ -180,11 +184,13 @@ const EnginePage = () => {
   };
 
   const installed = info ? info.installed : true;
-  const up = st.gradio.kind === "up" || st.shim.kind === "up" || answer?.state === "ready";
+  const up = isRunning(st.gradio) || isRunning(st.shim) || answer?.state === "ready";
+  // not asked yet: the page does not claim the engine is stopped before it knows
+  const checking = !up && (st.gradio.kind === "checking" || st.shim.kind === "checking");
   const starting = pending || answer?.state === "starting";
   const failed = answer?.state === "failed" || (answer?.state === "exited" && !stoppedByUser);
   const title = def?.title ?? pkg.split(".").pop() ?? "Python engine";
-  const status = !installed ? "not installed" : up ? "running" : starting ? "starting…" : failed ? answer!.state : "stopped";
+  const status = !installed ? "not installed" : up ? "running" : starting ? "starting…" : failed ? answer!.state : checking ? "checking" : "stopped";
   const settings = showSettings ?? false;
   // the view the engine opens on is a setting in config.json: the control port's
   const opensOnBlocked = whyNot(privileges, "Changing the opening view");
@@ -198,6 +204,9 @@ const EnginePage = () => {
   const shown = def && installed ? def : undefined;
   const stage = STAGES.find((s) => s.id === asked) ?? STAGES.find((s) => s.id === st.defaultStage) ?? STAGES[0];
   const reason = shown ? st.why(stage.id) : undefined;
+  // the control port: the view's address is not served here, so it is the normal port's page that is offered
+  const away = !!shown && st.notServedHere(stage.id);
+  const normalUrl = useNormalUrl(away);
 
   return (
     <Template title={shown ? `${title} · ${stageTitle(stage)}` : title}>
@@ -357,12 +366,33 @@ const EnginePage = () => {
               <PowerOffIcon className="h-8 w-8 text-muted-foreground" aria-hidden />
             )}
             <p className="text-lg font-medium">
-              {up || starting ? `${stageTitle(stage)} is not available yet` : `${title} is not running`}
+              {checking && !starting
+                ? `Checking ${title}…`
+                : away
+                  ? `${title} is ${up ? "running" : starting ? "starting" : "not running"}`
+                  : up || starting
+                    ? `${stageTitle(stage)} is not available yet`
+                    : `${title} is not running`}
             </p>
-            <p className="max-w-md text-sm text-muted-foreground">{reason}</p>
+            <p className="max-w-md text-sm text-muted-foreground">
+              {away
+                ? "Its page opens on the normal port. This is the control port, which does not serve engine pages, so that their scripts cannot reach the installer."
+                : reason}
+            </p>
+            {away &&
+              (normalUrl ? (
+                <Button asChild variant={up ? "default" : "outline"}>
+                  <a href={normalUrl}>
+                    <ExternalLinkIcon className="mr-1.5 h-4 w-4" aria-hidden />
+                    Open on the normal port ({new URL(normalUrl).host})
+                  </a>
+                </Button>
+              ) : (
+                <p className="text-sm text-muted-foreground">Looking for the normal port's address…</p>
+              ))}
             {starting ? (
               <p className="text-sm text-muted-foreground">Starting. The first start can take a minute.</p>
-            ) : st.startable(stage.id) ? (
+            ) : !checking && !(away && up) && (away || st.startable(stage.id)) ? (
               <Button onClick={() => start(needs(stage.id))}>
                 <PlayIcon className="mr-1.5 h-4 w-4" aria-hidden />
                 Start {title}

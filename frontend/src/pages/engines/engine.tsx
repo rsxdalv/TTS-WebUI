@@ -51,9 +51,9 @@ const EnginePage = () => {
   const store = useExtensions();
   const entry = store.entries.find((e) => e.package_name === pkg);
   const privileges = usePrivileges();
-  const { def } = useEngineDef(pkg);
-  const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [info, setInfo] = React.useState<ExtState | null>(null);
+  const { def } = useEngineDef(pkg, info?.installed);
+  const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [pending, setPending] = React.useState(false);
   // an engine that exited because the user shut it down did not fail
   const [stoppedByUser, setStoppedByUser] = React.useState(false);

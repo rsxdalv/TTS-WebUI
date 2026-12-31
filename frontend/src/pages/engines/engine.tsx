@@ -20,6 +20,7 @@ import { BackendStatus, Bundled, BundledPermissions, Rendered, StageLinks } from
 import { BackendConsole, EngineFailureTail } from "./EngineConsole";
 import { HelpTip } from "../../components/HelpTip";
 import { usePrivileges, whyNot } from "../../functions/privileges";
+import { OperationDialog, useExtensions } from "../launcher/extensions";
 
 /**
  * /python/<name>: one Python engine, on one page. A header card says what the engine is doing and holds its one
@@ -46,10 +47,13 @@ const EnginePage = () => {
   const asked = useSearchParams()[0].get("stage");
   const base = `/api/go-data/engines/${encodeURIComponent(pkg)}`;
   const answer = useEngineAnswer(pkg, 2000);
+  // the list's operations: an install through them asks for the GPU when Python has to be installed first
+  const store = useExtensions();
+  const entry = store.entries.find((e) => e.package_name === pkg);
   const privileges = usePrivileges();
-  const { def } = useEngineDef(pkg);
-  const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [info, setInfo] = React.useState<ExtState | null>(null);
+  const { def } = useEngineDef(pkg, info?.installed);
+  const st = useStageState(def ?? Object.values(ENGINES)[0]);
   const [pending, setPending] = React.useState(false);
   // an engine that exited because the user shut it down did not fail
   const [stoppedByUser, setStoppedByUser] = React.useState(false);
@@ -74,9 +78,10 @@ const EnginePage = () => {
       // the page keeps what it knew
     }
   }, [pkg]);
+  // and again after each of the list's operations, which read the list anew
   React.useEffect(() => {
     refreshInfo();
-  }, [refreshInfo]);
+  }, [refreshInfo, store.data]);
 
   // the answer of the poll ends the wait for a start
   React.useEffect(() => {
@@ -96,7 +101,11 @@ const EnginePage = () => {
     };
 
   const actions: ExtensionActions = {
-    install: streamed("install"),
+    install: async (log) => {
+      if (!entry) return streamed("install")!(log);
+      setShowSettings(false); // the install window takes over
+      await store.run(entry, "install");
+    },
     uninstall: streamed("uninstall"),
     setEnabled: async (enabled, log) => {
       const r = await config(enabled ? "enable" : "disable");
@@ -365,6 +374,7 @@ const EnginePage = () => {
         {shown && !reason && stage.id === "mirror" && <Rendered key={st.gradioBase} base={st.gradioBase} />}
         {shown && !reason && stage.id === "lite" && <Rendered key={st.shimBase} base={st.shimBase} />}
         {shown && !reason && stage.id === "bundled" && <Bundled st={st} />}
+        <OperationDialog store={store} />
       </div>
     </Template>
   );

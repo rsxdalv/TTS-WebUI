@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -114,6 +115,56 @@ func writeStd(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// serveUVInstall is serveInstall for the uv platform itself, so Python can be set up from the Platforms and Python
+// pages before any engine. It asks the same GPU question as an engine install that brings the platform with it.
+// Removing it is not here: the launcher's storage row does that, because it knows whether the app is running on it.
+func (s *Store) serveUVInstall(w http.ResponseWriter, r *http.Request, op string, o *Obj) {
+	var err error
+	switch {
+	case s.opts.UV == nil:
+		err = invalidf("the uv platform is not available here")
+	case op != "install":
+		err = invalidf("the uv platform has no %s here (remove it under Platforms, Disk)", op)
+	case s.opts.UV.Status(r.Context()).Ready:
+		err = invalidf("the uv platform is already installed")
+	}
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	pl := plan{Platforms: []string{uv.Name}, Total: 1}
+	err = s.chooseGPU(&pl, o.Str("gpu"))
+	if err == nil {
+		err = s.chooseModelCache(&pl, o)
+	}
+	if err != nil {
+		s.failInstall(w, err)
+		return
+	}
+	if !s.install.TryLock() {
+		s.fail(w, fmt.Errorf("%w: another install is running", errBusy))
+		return
+	}
+	defer s.install.Unlock()
+	s.stream(w, r, func(ctx context.Context, emit func(string)) bool {
+		return s.runSteps(ctx, pl, nil, emit)
+	})
+}
+
+// UVSupported is whether there is a uv platform this machine can install.
+func (s *Store) UVSupported() bool {
+	if s.opts.UV == nil {
+		return false
+	}
+	_, err := uv.ArchiveFor(runtime.GOOS, runtime.GOARCH)
+	return err == nil
+}
+
+// UVReady is whether the uv platform is installed.
+func (s *Store) UVReady(ctx context.Context) bool {
+	return s.opts.UV != nil && s.opts.UV.Status(ctx).Ready
 }
 
 // installPlatform installs a platform of a plan.

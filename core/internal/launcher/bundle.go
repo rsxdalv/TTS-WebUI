@@ -34,8 +34,7 @@ func bundleInfo(r *zip.Reader) (archiveInfo, error) {
 }
 
 // UnpackBundle writes the bundled files into the install folder unless they are
-// there already (its archive.json names the same commit, and engine-repos/,
-// which `tts-webui remove-engines` deletes, is still there). Like an update from
+// there already (its archive.json names the same commit). Like an update from
 // the zip, it overwrites the files it brings and leaves everything else, so
 // outputs, config.json and .env stay. A git clone is never written to. A plain
 // build does nothing.
@@ -52,8 +51,7 @@ func (l *Launcher) UnpackBundle(ctx context.Context) error {
 		return err
 	}
 	have, ok := readArchiveInfo(l.root)
-	_, repos := os.Stat(filepath.Join(l.root.Dir(), "engine-repos"))
-	if ok && have.Commit == want.Commit && downloadDone(l.root) && repos == nil {
+	if ok && have.Commit == want.Commit && downloadDone(l.root) {
 		return nil
 	}
 	if !ok {

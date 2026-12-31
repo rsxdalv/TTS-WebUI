@@ -25,9 +25,13 @@ import (
 // tracked are the paths an install reads, the same as the installer zip's
 // (.github/workflows/update-full-repo-zip.yaml) without the launchers, the macOS
 // start script and the README.
+//
+// extensions.json is the app's own extension list: it says which engines run in
+// their own Python environment. Without it every engine asks for a main Python
+// env no install has, and none can be installed.
 var tracked = []string{
-	"LICENSE", "core/THIRD_PARTY_NOTICES.md", "core/third_party/licenses",
-	"frontend/public", "tts_webui", "extensions", "engine-repos",
+	"LICENSE", "core/THIRD_PARTY_NOTICES.md", "core/third_party/licenses", "extensions.json",
+	"frontend/public", "tts_webui", "extensions",
 	"installer_scripts", "data", "voices", "collections", "outputs-rvc",
 }
 

@@ -25,7 +25,6 @@ func testBundle(t *testing.T, commit, page string) []byte {
 	for name, body := range map[string]string{
 		"frontend/out/index.html":     page,
 		"installer_scripts/README.md": "x",
-		"engine-repos/README.md":      "x",
 		"archive.json":                `{"commit":"` + commit + `"}`,
 	} {
 		w, err := zw.Create(name)
@@ -76,15 +75,6 @@ func TestUnpackBundle(t *testing.T) {
 	unpack(t, dir, testBundle(t, "aaa", "first"))
 	if got := page(dir); got != "edited" {
 		t.Fatalf("same commit: page = %q, want it untouched", got)
-	}
-
-	// `remove-engines` deletes engine-repos/; the next start brings it back.
-	if err := os.RemoveAll(filepath.Join(dir, "engine-repos")); err != nil {
-		t.Fatal(err)
-	}
-	unpack(t, dir, testBundle(t, "aaa", "first"))
-	if _, err := os.Stat(filepath.Join(dir, "engine-repos", "README.md")); err != nil {
-		t.Fatalf("engine-repos did not come back: %v", err)
 	}
 
 	// A new build replaces them and keeps the user's files.

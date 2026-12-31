@@ -68,6 +68,10 @@ func TestExtensionsListNewFolderSaysWhatWouldBeInstalled(t *testing.T) {
 	if _, ok := rows["gradio-host"]; ok {
 		t.Error("there is a gradio-host row")
 	}
+	// Python is a row of its own, there before any engine needs it.
+	if p, ok := rows["uv"]; !ok || len(p.Requires) != 0 {
+		t.Errorf("the uv platform row: %v %+v", ok, p)
+	}
 	nat := rows["extension_native"]
 	if len(nat.Requires) != 1 || nat.Requires[0] != "uv" || len(nat.RequirementsState) != 1 {
 		t.Fatalf("native: %+v", nat)

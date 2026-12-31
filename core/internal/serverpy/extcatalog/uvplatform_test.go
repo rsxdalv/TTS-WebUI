@@ -311,3 +311,25 @@ func TestNativeInstallOnTheOlderNVIDIAChoiceUsesCu126(t *testing.T) {
 		t.Errorf("uv log:\n%s", l)
 	}
 }
+
+// The uv platform can be installed on its own, from the Platforms and Python pages, with the same GPU question.
+func TestInstallingTheUVPlatformItself(t *testing.T) {
+	s, _, _ := nativeStore(t)
+	code, body := call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"uv"}`, "tok")
+	if code != 409 || !strings.Contains(body, `"needs":"gpu_choice"`) {
+		t.Fatalf("no choice: %d %s", code, body)
+	}
+	if code, body = call(t, s.Handler(), "POST", Prefix+"uninstall", `{"package_name":"uv"}`, "tok"); code != 400 {
+		t.Fatalf("uninstall is the disk row's: %d %s", code, body)
+	}
+	_, got, _ := stream(t, s, `install {"package_name":"uv","gpu":"Custom (Manual torch install)"}`)
+	if !got.ok {
+		t.Fatalf("install: %+v", got.lines)
+	}
+	if !s.UVReady(t.Context()) {
+		t.Fatal("the platform is not ready after its install")
+	}
+	if code, body = call(t, s.Handler(), "POST", Prefix+"install", `{"package_name":"uv","gpu":"Custom (Manual torch install)"}`, "tok"); code != 400 {
+		t.Fatalf("installed twice: %d %s", code, body)
+	}
+}

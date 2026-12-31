@@ -20,7 +20,7 @@ import (
 
 // serveInstall streams an install, an uninstall or a dependency check (see stream). The package is looked up by name
 // in the merged lists, interface first: no requirements string is taken from the caller, and built-ins are refused.
-// The names "audiocpp" and "onnx" install and remove those platforms.
+// The names "audiocpp" and "onnx" install and remove those platforms, and "uv" installs the uv platform.
 //
 // A dependency check is a pip dry run of the requirements in the main env, so it is refused for an entry with a venv
 // of its own and on an install that has no main env.
@@ -52,6 +52,10 @@ func (s *Store) serveInstall(w http.ResponseWriter, r *http.Request, op string) 
 	}
 	if pkg == onnx.Name {
 		s.serveONNXPlatform(w, r, op)
+		return
+	}
+	if pkg == uv.Name {
+		s.serveUVInstall(w, r, op, o)
 		return
 	}
 	entry, err := s.find(pkg)

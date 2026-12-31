@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button, buttonClass, kit } from "../../../components/kit";
 import { cn } from "../../../lib/utils";
-import { blocker, openHref, requirementText } from "./model";
+import { PYTHON_PLATFORM, blocker, openHref, requirementText } from "./model";
 import type { Ext } from "./types";
 import type { ExtensionsStore } from "./useExtensions";
 
@@ -33,7 +33,8 @@ export function ExtensionActions({ entry: e, store, showOpen = true, className }
               Install
             </Button>
           )}
-          {!e.builtin && e.installed && (
+          {/* Python is removed under Platforms, Disk, which knows whether engines still use it */}
+          {!e.builtin && e.installed && e.package_name !== PYTHON_PLATFORM && (
             <>
               {e.kind !== "platform" && (
                 <>

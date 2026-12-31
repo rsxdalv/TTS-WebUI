@@ -1,49 +1,65 @@
 import React from "react";
-import { Link } from "react-router-dom";
 import { Template } from "../../components/Template";
-import { errorText, goGetJson } from "../../functions/goData";
-import { LauncherExtensionsLink } from "../../components/LauncherExtensionsLink";
-import { enginePageHref } from "../../functions/enginePath";
-
-type Engine = { package: string; name: string; description: string };
+import { Notice, SearchInput, Section, kit } from "../../components/kit";
+import { cn } from "../../lib/utils";
+import { ExtensionRow } from "../launcher/ExtensionsView";
+import { OperationDialog, PYTHON_PLATFORM, ReadOnlyNotice, isPythonEngine, matchesText, useExtensions } from "../launcher/extensions";
 
 /**
- * The engines installed in their own venv (the launcher's Extensions page
- * installs them). Opening one starts it and shows its own page.
+ * /python: the engines that run in their own Python environment. Python itself (the uv platform) is at the top, then the
+ * installed engines and the ones that can be installed, each with the buttons the catalog has. Installing an engine
+ * installs Python first when it is missing.
  */
 const EnginesPage = () => {
-  const [engines, setEngines] = React.useState<Engine[] | null>(null);
-  const [error, setError] = React.useState("");
+  const store = useExtensions();
+  const { data, error, entries } = store;
+  const [filter, setFilter] = React.useState("");
 
-  React.useEffect(() => {
-    goGetJson<Engine[]>("/api/go-data/engine-list")
-      .then(setEngines)
-      .catch((e) => setError(errorText(e)));
-  }, []);
+  const python = entries.find((e) => e.package_name === PYTHON_PLATFORM);
+  const engines = entries.filter(isPythonEngine).sort((a, b) => a.name.localeCompare(b.name));
+  const found = engines.filter((e) => matchesText(e, filter));
+  const installed = found.filter((e) => e.installed);
+  const available = found.filter((e) => !e.installed);
+  const searching = !!filter.trim();
 
   return (
     <Template title="Python engines">
-      <div className="flex flex-col gap-3 p-4">
-        {error && <div className="text-red-600">{error}</div>}
-        {engines && engines.length === 0 && (
-          <p>
-            No engine is installed. Install one from the{" "}
-            <LauncherExtensionsLink />.
-          </p>
-        )}
-        <ul className="flex flex-col gap-2">
-          {(engines ?? []).map((e) => (
-            <li key={e.package} className="border rounded-sm p-3">
-              <Link
-                className="font-semibold underline"
-                to={enginePageHref(e.package)}
+      <div className="flex w-full max-w-6xl flex-col gap-4 p-2">
+        <p className={cn("text-sm", kit.muted)}>Engines that run in their own Python environment. Install one here, then open it to start it.</p>
+        {error && <Notice tone="danger">{error}</Notice>}
+        {!data && !error && <p className={cn("text-sm", kit.muted)}>Reading engines…</p>}
+        {data && (
+          <>
+            <ReadOnlyNotice store={store} />
+            {data.requires_error && <Notice tone="danger">{data.requires_error}</Notice>}
+            {data.warning && <Notice tone="warning">{data.warning}</Notice>}
+            {python && (
+              <Section
+                data-testid="python-platform"
+                title="Python"
+                description={python.installed ? "Ready for engines." : "Installed with your first engine, or install it now."}
               >
-                {e.name || e.package}
-              </Link>
-              <div className="text-sm text-gray-600">{e.description}</div>
-            </li>
-          ))}
-        </ul>
+                <ExtensionRow entry={python} store={store} />
+              </Section>
+            )}
+            <SearchInput value={filter} onChange={setFilter} label="Search engines" />
+            <Section data-testid="installed-engines" title="Installed" count={installed.length}>
+              {installed.length === 0 && (
+                <p className={cn("text-sm", kit.muted)}>{searching ? "No installed engine matches." : "No engine is installed yet. Pick one below."}</p>
+              )}
+              {installed.map((e) => (
+                <ExtensionRow key={e.package_name} entry={e} store={store} />
+              ))}
+            </Section>
+            <Section data-testid="available-engines" title="Available to install" count={available.length}>
+              {available.length === 0 && <p className={cn("text-sm", kit.muted)}>{searching ? "No engine matches." : "Every engine is installed."}</p>}
+              {available.map((e) => (
+                <ExtensionRow key={e.package_name} entry={e} store={store} quiet />
+              ))}
+            </Section>
+          </>
+        )}
+        <OperationDialog store={store} />
       </div>
     </Template>
   );

@@ -16,6 +16,9 @@ import { AudioPlayer } from "@/components/MemoizedWaveSurferPlayer";
 import { FolderOpenIcon, RefreshCwIcon, Trash2Icon, type LucideIcon } from "lucide-react";
 import type { Config, Engine, FileData, Node } from "./engine";
 import { EnhancedAudioInput, audioSources } from "@/components/audio/EnhancedAudioInput";
+import { DownloadNotice } from "@/components/DownloadNotice";
+import { elapsedText } from "@/functions/gradioProgress";
+import { useElapsed } from "@/hooks/useElapsed";
 
 /** Component types the renderer draws. A tab with any other type cannot use the Mirror and Lite stages. */
 export const SUPPORTED_TYPES = new Set([
@@ -799,20 +802,23 @@ function Block({ node }: { node: Node }) {
 export function StatusBar({ engine, className }: { engine: Engine; className?: string }) {
   useSyncExternalStore(engine.subscribe, engine.snapshot, engine.snapshot);
   const running = [...engine.busy].map((id) => engine.config.dependencies[id]);
+  useElapsed(running.length > 0); // draws again every second while something runs
   if (!running.length && !engine.errors.length && !engine.toasts.length) return null;
   return (
     <div className={`flex flex-col gap-1 text-xs${className ? ` ${className}` : ""}`}>
       {running.map((d) => {
         const p = engine.progress.get(d.id);
+        const seconds = (Date.now() - (engine.started.get(d.id) ?? Date.now())) / 1000;
         return (
           <div key={d.id} className="flex flex-col gap-1">
             <span>
-              running <code>{d.api_name}</code> {p?.desc ? `— ${p.desc}` : ""}
+              running <code>{d.api_name}</code> <span className="tabular-nums">{elapsedText(seconds)}</span> {p?.desc ? `— ${p.desc}` : ""}
             </span>
             <Progress value={(p?.fraction ?? 0) * 100} />
           </div>
         );
       })}
+      <DownloadNotice busy={running.length > 0} />
       {engine.errors.slice(-2).map((m, i) => (
         <div key={i} className="text-destructive">
           {m}

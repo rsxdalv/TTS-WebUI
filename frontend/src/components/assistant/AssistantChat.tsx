@@ -1,6 +1,7 @@
 import React from "react";
 import { ArrowUpIcon, PencilIcon, PlusIcon, SettingsIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { Button } from "../ui/button";
+import { DownloadNotice } from "../DownloadNotice";
 import { useAssistantChat, type ChatMessage } from "./chat";
 import { Markdown } from "./Markdown";
 import { ToolCard } from "./ToolCard";
@@ -303,6 +304,7 @@ export const AssistantChat = ({
           {error}
         </p>
       )}
+      <DownloadNotice busy={busy} className="shrink-0" />
       <div className="shrink-0">
         <PromptBox busy={busy} disabled={!ready} onSend={send} onStop={stop} />
       </div>

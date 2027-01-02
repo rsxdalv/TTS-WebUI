@@ -164,11 +164,7 @@ One port, 7770 (env:TTS_PORT): the React UI is at `/`, engine pages are under `/
 docker compose up -d
 ```
 
-The container will take some time to generate the first output while models are downloaded in the background. The status of this download can be verified by checking the container logs:
-
-```
-docker logs tts-webui
-```
+The first generation with a model downloads it, which can take a long time. See [Following model downloads](#following-model-downloads).
 
 #### Installing engines in Docker
 
@@ -182,6 +178,15 @@ The image ships no engine. Installing one is done on the control port (7999), wh
 3. Run `docker compose up -d --force-recreate` and open http://127.0.0.1:7999.
 
 The control port has no password and can install and run code. With this setting other containers on the same Docker network can reach it too, and with `network_mode: host` your whole network can, so leave it off in those setups.
+
+#### Following model downloads
+
+A container has no terminal to watch, so the app shows it:
+
+- While a page is generating, a notice says which model is being downloaded, how much has arrived and how fast. When Hugging Face gives the file's size it also says how far along it is (not for private or gated models, or offline). This covers the Hugging Face cache and torch.hub, on the React pages and the Mirror and Lite views; Gradio's own pages show what Gradio shows.
+- The engine's console, with its progress bars and errors, is under **Settings** on the engine's page. It is answered only to the computer the app runs on, and a browser reaching a container's published port does not count as that, so in Docker it needs the control port: open it as under [Installing engines in Docker](#installing-engines-in-docker), then use the engine's page at http://127.0.0.1:7999.
+
+`docker logs tts-webui` shows the app's own messages, not what the engines print while they work.
 
 #### Updating, and what is kept
 

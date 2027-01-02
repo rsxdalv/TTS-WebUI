@@ -15,7 +15,7 @@ import { Textarea } from "../components/ui/textarea";
 import { AudioOutput, AudioPlayer } from "../components/AudioComponents";
 import { mustFill, shownOptions, type ModelOption } from "../functions/audioCppModelOptions";
 import { cn } from "../lib/utils";
-import { DownloadNotice } from "../components/DownloadNotice";
+import { RunStatus } from "../components/RunStatus";
 import { EnhancedAudioInput } from "../components/audio/EnhancedAudioInput";
 import { usePasteFiles } from "../components/audio/usePasteFiles";
 import { clock, subtitles, TRANSCRIBE_MAX_SECONDS, type TranscriptSpan } from "../functions/audiocppTranscribe";
@@ -692,7 +692,7 @@ export const GenerateBar = ({ run, label = "Generate" }: { run: Run; label?: str
     {!run.busy && run.blockers.length > 0 && (
       <span className="text-xs text-muted-foreground">To run: {run.blockers.join("; ")}.</span>
     )}
-    <DownloadNotice busy={run.busy} />
+    <RunStatus busy={run.busy} />
     {run.note && <span className="text-sm text-muted-foreground">{run.note}</span>}
     {run.error && <div className="wrap-break-word text-sm text-red-600">{run.error}</div>}
   </div>

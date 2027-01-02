@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { AudioOutput } from "../components/AudioComponents";
 import { FilePreview } from "../components/audio/FilePreview";
 import { Template } from "../components/Template";
+import { RunStatus } from "../components/RunStatus";
 import { Button } from "../components/ui/button";
 import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
@@ -308,6 +309,7 @@ const Process = ({
           </span>
         )}
       </div>
+      <RunStatus busy={busy} />
       {error && <div className="wrap-break-word text-sm text-red-600">{error}</div>}
 
       {result && (

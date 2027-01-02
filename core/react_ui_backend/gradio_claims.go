@@ -11,7 +11,7 @@ import (
 func init() {
 	RegisterClaim(Claim{
 		Switch:   "gradio",
-		Patterns: []string{"/api/gradio/{name}"},
+		Patterns: []string{"/api/gradio/{name}", "GET " + gradio.ProgressPath},
 		Handler:  func(d Deps) http.Handler { return gradio.NewRoute(gradioDeps(d)) },
 	})
 	RegisterClaim(Claim{

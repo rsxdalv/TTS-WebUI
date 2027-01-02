@@ -9,7 +9,7 @@ import { Switch } from "./ui/switch";
 import { Label } from "./ui/label";
 import { cn } from "../lib/utils";
 import { Button } from "./ui/button";
-import { DownloadNotice } from "./DownloadNotice";
+import { RunStatus } from "./RunStatus";
 import { ArrowRightIcon, BanIcon, CheckIcon, SendHorizontalIcon, XIcon } from "lucide-react";
 
 const getParams = <T extends { seed: number }>(
@@ -30,15 +30,19 @@ const getParams = <T extends { seed: number }>(
 const progressMiddleware = (setProgress, max) =>
   function* (next) {
     setProgress({ current: 0, max });
-    for (const params of next) {
-      yield params;
-      setProgress(({ current, max }) => ({
-        current: current + 1,
-        max,
-        params,
-      }));
+    try {
+      for (const params of next) {
+        yield params;
+        setProgress(({ current, max }) => ({
+          current: current + 1,
+          max,
+          params,
+        }));
+      }
+    } finally {
+      // also when a generation fails: max > 0 means "running" to the page and to the download notice
+      setProgress({ current: 0, max: 0 });
     }
-    setProgress({ current: 0, max: 0 });
   };
 
 const interruptionMiddleware = (interrupted) =>
@@ -75,7 +79,7 @@ const finalPipe = async (
   }
 };
 
-const batchRunner2 = (interrupted, consume, paramsList, setProgress) =>
+export const batchRunner2 = (interrupted, consume, paramsList, setProgress) =>
   finalPipe(
     consume,
     paramsList,
@@ -151,7 +155,7 @@ export const HyperParameters = ({
         <Label htmlFor="splitByLines">Each line as a separate prompt</Label>
       </div>
       <ProgressStatus value={progress.current} max={progress.max || 1} />
-      <DownloadNotice busy={progress.max > 0} />
+      <RunStatus busy={progress.max > 0} gradio />
       <div className="flex gap-2">
         <Button className="p-2" variant="destructive" onClick={interrupt}>
           {interrupted.current ? "Interrupted..." : "Interrupt"}

@@ -74,6 +74,8 @@ type stubGradio struct {
 	names   []string         // the file name of each upload
 	script  map[int][]string // fn_index -> SSE messages after process_starts
 	pending map[string][]string
+	// release lets a stream stopped at a "wait" message go on.
+	release chan struct{}
 }
 
 const stubConfig = `{
@@ -118,7 +120,7 @@ const stubInfo = `{"named_endpoints": {
 }, "unnamed_endpoints": {}}`
 
 func newStubGradio(t *testing.T) *stubGradio {
-	s := &stubGradio{t: t, script: map[int][]string{}, pending: map[string][]string{}}
+	s := &stubGradio{t: t, script: map[int][]string{}, pending: map[string][]string{}, release: make(chan struct{})}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /config", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, stubConfig) })
 	mux.HandleFunc("GET /gradio_api/info", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, stubInfo) })
@@ -164,6 +166,10 @@ func newStubGradio(t *testing.T) *stubGradio {
 		send(`{"msg":"estimation","event_id":"ev1","rank":0,"queue_size":1,"rank_eta":null}`)
 		send(`{"msg":"process_starts","event_id":"ev1","eta":null}`)
 		for _, m := range msgs {
+			if m == "wait" {
+				<-s.release
+				continue
+			}
 			if m == "hold" {
 				<-r.Context().Done()
 				return
@@ -281,7 +287,9 @@ func serveRoutes(t *testing.T, root string, core Launcher) string {
 	}
 	d := Deps{Root: root, Core: core, Files: files}
 	mux := http.NewServeMux()
-	mux.Handle("/api/gradio/{name}", NewRoute(d))
+	route := NewRoute(d)
+	mux.Handle("/api/gradio/{name}", route)
+	mux.Handle("GET "+ProgressPath, route)
 	mux.Handle("/api/gradio-file-proxy/{path...}", NewFileProxy(d))
 	front := httptest.NewServer(mux)
 	t.Cleanup(front.Close)

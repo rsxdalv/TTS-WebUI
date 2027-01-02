@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.audiobook"
+version = "0.1.0"
+description = "Turn EPUB, PDF, Word and text books into audiobooks with any engine of the TTS WebUI speech API."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "rsxdalv" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+# Keep this list short and permissive: see the license table in README.md.
+# Gradio is not listed: TTS WebUI puts it in every extension environment.
+dependencies = [
+    "pypdf>=5.0",
+]
+
+[project.optional-dependencies]
+# Only for running the web page outside TTS WebUI.
+standalone = ["gradio<=5.49.1"]
+test = ["pytest>=7.4"]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.audiobook"
+
+[project.scripts]
+tts-webui-audiobook = "tts_webui_extension.audiobook.cli:main"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.package-data]
+"tts_webui_extension.audiobook" = ["ui/*.json"]
+
+[tool.setuptools.packages.find]
+include = ["tts_webui_extension*"]
+namespaces = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,138 +1,64 @@
-import functools
-import importlib
+"""Decorator extensions are retired.
+
+They let a third-party extension wrap every engine's generate function
+(`decorator_*` functions in an extension's main.py, loaded here and stacked as
+"outer" and "inner"). In practice the only one ever written was the built-in
+Save Ogg/Flac, no third-party one is known, and Go (core/internal/audioenc) and
+tts_webui.generation now cover what they were for.
+
+The four names stay so that the published engines, which still carry
+
+    @decorator_extension_outer
+    ...
+    @decorator_extension_inner
+
+keep importing. They return the function unchanged. Nothing is loaded, so an
+engine process no longer imports extension code, or asks the core about it, at
+start-up.
+
+New engines do not need these, or any other decorator: see tts_webui/generation.
+"""
+
 import json
 import os
-import time
-from typing import Literal
 
-import gradio as gr
-
-from tts_webui.core_bridge import bridge
-
-# Set by the Go core for extension processes, which have no control API (and no
-# token): the resolved decorators of both classes, {"outer": ..., "inner": ...}.
-# Same name as extcatalog.DecoratorsEnv.
+# Set by the Go core for extension processes: the resolved decorators of both
+# classes, {"outer": ..., "inner": ...}. Only read to say they are ignored.
 DECORATORS_ENV = "TTS_WEBUI_DECORATORS"
 
 
-def _get_pretty_time(elapsed):
-    seconds = f"{elapsed:.2f}"
-    seconds = seconds.replace("0.", " .")
-    return f"{seconds.rjust(6, ' ')} seconds."
+def _warn_if_configured():
+    try:
+        resolved = json.loads(os.environ.get(DECORATORS_ENV) or "{}")
+        names = [
+            x.get("name", x.get("package_name", "?"))
+            for cls in ("outer", "inner")
+            for x in resolved.get(cls, {}).get("extensions", [])
+            if x.get("enabled")
+        ]
+    except Exception:
+        return
+    if names:
+        print(
+            "Decorator extensions are retired and ignored: "
+            + ", ".join(sorted(set(names)))
+        )
 
 
-def _resolve(class_name: str):
-    """Go's answer for the decorators of one class (see bridge.extcatalog.resolve)."""
-    handed_over = os.environ.get(DECORATORS_ENV)
-    if handed_over:
-        return json.loads(handed_over)[class_name]
-    return bridge.extcatalog.resolve("decorator", class_name)
+_warn_if_configured()
 
 
-def _load_decorators(class_name: Literal["outer", "inner"]):
-    """
-    Loads all decorators from extensions.
-
-    The decorators are loaded from the "main" module of the extension.
-    Decorators must be functions prefixed with "decorator_".
-    Generators are detected by the suffix "_generator".
-
-    For example:
-    def decorator_save_ogg(fn):
-        def wrapper(*args, **kwargs):
-            return fn(*args, **kwargs)
-        return wrapper
-
-    def decorator_save_ogg_generator(fn):
-        def wrapper(*args, **kwargs):
-            yield from fn(*args, **kwargs)
-        return wrapper
-
-    Go decides which extensions are listed, in which order and which are
-    disabled; the decorator functions a module defines are only known here, so
-    the disabled function names (from the same list) are applied here.
-
-    Args:
-        class_name (str): "outer" or "inner"
-
-    Returns:
-        wrappers (list): List of decorators.
-        gen_wrappers (list): List of decorators for generators.
-    """
-    wrappers = []
-    gen_wrappers = []
-    resolved = _resolve(class_name)
-    disabled_names = set(resolved.get("disabled_names", []))
-
-    def _load(x: dict):
-        module = importlib.import_module(f"{x['package_name']}.main")
-        names = [n for n in dir(module) if n.startswith("decorator_")]
-        loaded = [n for n in names if n not in disabled_names]
-        skipped = [n for n in names if n in disabled_names]
-        for name in loaded:
-            wrapper = getattr(module, name)
-            if name.endswith("_generator"):
-                gen_wrappers.append(wrapper)
-            else:
-                wrappers.append(wrapper)
-        return loaded, skipped
-
-    for x in resolved["extensions"]:
-        if not x["enabled"]:
-            print(f"Skipping disabled decorator extension {x['name']}")
-            continue
-        print(f"Loading decorator {x['name'].ljust(30, '.')}...", end="")
-        start_time = time.time()
-        try:
-            loaded, skipped = _load(x)
-            print(_get_pretty_time(time.time() - start_time))
-
-            if loaded:
-                print(f"  Loaded: {', '.join(loaded)}")
-            if skipped:
-                print(f"  Skipped: {', '.join(skipped)}")
-        except Exception as e:
-            print(f"Failed to load: {e}")
-
-    wrappers.reverse()
-    gen_wrappers.reverse()
-    return wrappers, gen_wrappers
+def decorator_extension_outer(fn):
+    return fn
 
 
-OUTER_WRAPPERS, OUTER_WRAPPERS_GEN = _load_decorators("outer")
-INNER_WRAPPERS, INNER_WRAPPERS_GEN = _load_decorators("inner")
+def decorator_extension_inner(fn):
+    return fn
 
 
-def _create_decorator(wrappers_list):
-    def decorator(fn0):
-        for wrapper in wrappers_list:
-            fn0 = wrapper(fn0)
-
-        @functools.wraps(fn0)
-        def wrapped(*args, **kwargs):
-            return fn0(*args, **kwargs)
-
-        return wrapped
-
-    return decorator
+def decorator_extension_outer_generator(fn):
+    return fn
 
 
-def _create_decorator_generator(wrappers_list):
-    def decorator(fn0):
-        for wrapper in wrappers_list:
-            fn0 = wrapper(fn0)
-
-        @functools.wraps(fn0)
-        def wrapped(*args, **kwargs):
-            yield from fn0(*args, **kwargs)
-
-        return wrapped
-
-    return decorator
-
-
-# Define the four decorators using the helper function
-decorator_extension_outer = _create_decorator(OUTER_WRAPPERS)
-decorator_extension_inner = _create_decorator(INNER_WRAPPERS)
-decorator_extension_outer_generator = _create_decorator_generator(OUTER_WRAPPERS_GEN)
-decorator_extension_inner_generator = _create_decorator_generator(INNER_WRAPPERS_GEN)
+def decorator_extension_inner_generator(fn):
+    return fn

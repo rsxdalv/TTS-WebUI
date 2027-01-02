@@ -527,64 +527,32 @@ class ExtensionLoadingTest(unittest.TestCase):
             "tts_webui.extensions_loader.decorator_extensions"
         )
 
-    def test_decorators_load_what_go_lists(self):
-        de = self._decorators()
-        module = mock.Mock(spec=[])
-        module.decorator_plain = lambda fn: fn
-        module.decorator_gen_generator = lambda fn: fn
-        module.decorator_skipped = lambda fn: fn  # named in disabled_decorators
-        module.helper = lambda: None
-        with mock.patch.object(
-            de.importlib, "import_module", return_value=module
-        ) as imp:
-            wrappers, gen_wrappers = de._load_decorators("outer")
-        self.assertEqual([c.args[0] for c in imp.call_args_list], ["deco.one.main"])
-        self.assertEqual(wrappers, [module.decorator_plain])
-        self.assertEqual(gen_wrappers, [module.decorator_gen_generator])
-
-    def test_decorator_output_and_failed_import(self):
+    def test_decorator_extensions_are_retired(self):
         import contextlib
         import io
 
         de = self._decorators()
+        # the four names stay for engines that still import them, and change nothing
+        fn = lambda: 1  # noqa: E731
+        for name in (
+            "decorator_extension_outer",
+            "decorator_extension_inner",
+            "decorator_extension_outer_generator",
+            "decorator_extension_inner_generator",
+        ):
+            self.assertIs(getattr(de, name)(fn), fn, name)
+        # nothing is loaded and Go is not asked: an extension process has no control API
+        self.assertFalse(hasattr(de, "_load_decorators"))
+        # a list handed over by an older core is only reported
+        handed = {"outer": {"extensions": [X("deco.env", "Env")]}, "inner": {}}
         out = io.StringIO()
         with (
+            mock.patch.dict(os.environ, {de.DECORATORS_ENV: json.dumps(handed)}),
             contextlib.redirect_stdout(out),
-            mock.patch.object(
-                de.importlib, "import_module", side_effect=ImportError("nope")
-            ),
         ):
-            self.assertEqual(de._load_decorators("outer"), ([], []))
-        text = out.getvalue()
-        self.assertIn("Skipping disabled decorator extension Off", text)
-        self.assertIn("Failed to load: nope", text)
-        self.assertNotIn(
-            "Failed to load: cannot unpack", text
-        )  # the old loader's message for a disabled one
-
-    def test_extension_processes_get_the_list_from_go_through_the_environment(self):
-        de = self._decorators()
-        handed = {
-            "outer": {"extensions": [X("deco.env", "Env")]},
-            "inner": {"extensions": []},
-        }
-        env = {
-            k: v for k, v in os.environ.items() if k != "TTS_CORE_URL"
-        }  # no control API there
-        env[de.DECORATORS_ENV] = json.dumps(handed)
-        module = mock.Mock(spec=[])
-        module.decorator_env = lambda fn: fn
-        asked = len(self.stub.requests)
-        with (
-            mock.patch.dict(os.environ, env, clear=True),
-            mock.patch.object(
-                de.importlib, "import_module", return_value=module
-            ) as imp,
-        ):
-            wrappers, _ = de._load_decorators("outer")
-        self.assertEqual(wrappers, [module.decorator_env])
-        self.assertEqual(imp.call_args.args[0], "deco.env.main")
-        self.assertEqual(len(self.stub.requests), asked)  # no call to Go
+            de._warn_if_configured()
+        self.assertIn("retired", out.getvalue())
+        self.assertIn("Env", out.getvalue())
 
     def test_core_off_raises(self):
         env = {k: v for k, v in os.environ.items() if k != "TTS_CORE_URL"}
